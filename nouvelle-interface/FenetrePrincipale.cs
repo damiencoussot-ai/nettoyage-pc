@@ -12,6 +12,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 
 namespace NettoyagePC.Nouveau
 {
@@ -498,6 +499,14 @@ namespace NettoyagePC.Nouveau
             Source = source;
             Title = "Velox";
             Width = 1240; Height = 800; MinWidth = 980; MinHeight = 640;
+            // pas de barre de titre Windows : le contenu de Velox occupe toute la fenêtre, « réduire » et « quitter »
+            // sont dans l'en-tête, et la fenêtre se déplace en tirant le haut (en-tête ou logo). Windows garde les bords
+            // pour redimensionner, l'ombre, et l'aimantation (Win+flèches, glisser contre un bord de l'écran).
+            ExtendClientAreaToDecorationsHint = true;
+            ExtendClientAreaChromeHints = Avalonia.Platform.ExtendClientAreaChromeHints.NoChrome;
+            ExtendClientAreaTitleBarHeightHint = -1;
+            // agrandie, une fenêtre sans barre déborde un peu de l'écran : on rentre le contenu d'autant
+            PropertyChanged += (s, e) => { if (e.Property == OffScreenMarginProperty || e.Property == WindowStateProperty) AjusterMarges(); };
             try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://NettoyagePC/Assets/NettoyagePC.ico"))); } catch { }
             DefinirRubriques();
             Construire();
@@ -562,6 +571,7 @@ namespace NettoyagePC.Nouveau
             if (Habillage.Hud) fond.Children.Add(new GrilleFond { IsHitTestVisible = false });   // grille holographique derrière les pages
             fond.Children.Add(racine); fond.Children.Add(calqueDialogue);
             Content = fond;
+            AjusterMarges();
             Afficher(PageActive, false);
         }
 
@@ -580,7 +590,10 @@ namespace NettoyagePC.Nouveau
             if (Habillage.Arrondi && !Installation5.Apercu) version = "v" + Appli.Version + " · " + Langue.T(Habillage.Gamer ? "mode gamer" : "en ligne");
             noms.Children.Add(new TextBlock { Text = Habillage.Hud ? version.ToUpper(Langue.Culture) : version, FontFamily = Habillage.Hud ? Habillage.Console : Habillage.Corps, FontSize = Habillage.Hud ? 10.5 : 11, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 150, Foreground = Habillage.Pinceau(Habillage.Hud ? Color.FromRgb(111, 168, 188) : Color.FromRgb(138, 160, 180)) });
             tete.Children.Add(noms);
-            grille.Children.Add(tete);
+            // le haut de la barre de menu (logo) sert aussi à déplacer la fenêtre ; une bande transparente couvre la marge
+            var poignee = new Panel { Background = Brushes.Transparent, Children = { tete } };
+            PoigneeDeplacement(poignee);
+            grille.Children.Add(poignee);
             // menu principal et groupe du bas
             var haut = new StackPanel { Spacing = 2 };
             var bas = new StackPanel { Spacing = 1, Margin = new Thickness(0, 0, 0, 16) };
@@ -674,9 +687,17 @@ namespace NettoyagePC.Nouveau
             bTheme.Clic += () => { ChangerTheme(!Habillage.P.Sombre); EnregistrerReglage(r => r.Theme = Habillage.P.Sombre ? "Sombre" : "Clair"); };
             droite.Children.Add(bTheme);
             if (!ModeSimple) droite.Children.Add(PastilleSimulation());
+            // boutons de la fenêtre (il n'y a plus de barre de titre Windows)
+            var bReduire = new BoutonFenetre("reduire") { VerticalAlignment = VerticalAlignment.Center };
+            bReduire.Clic += () => WindowState = WindowState.Minimized;
+            var bQuitter = new BoutonFenetre("quitter") { VerticalAlignment = VerticalAlignment.Center };
+            bQuitter.Clic += () => Close();
+            droite.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 0, -10, 0), VerticalAlignment = VerticalAlignment.Center, Children = { bReduire, bQuitter } });
             Grid.SetColumn(droite, 1);
             g.Children.Add(droite);
             cadre.Children.Add(g);
+            cadre.Background = Brushes.Transparent;   // tout l'en-tête reçoit le pointeur, même entre les textes
+            PoigneeDeplacement(cadre);
             // trait du bas et lumière qui le parcourt au changement de rubrique
             ligneEntete = new Panel { Height = 2, ClipToBounds = true, IsVisible = !Habillage.Arrondi || Habillage.Gamer };
             ligneEntete.Children.Add(new Border { Height = 1, VerticalAlignment = VerticalAlignment.Bottom, Background = Habillage.Pinceau(P.Accent, P.Sombre ? 40 : 60) });
@@ -711,6 +732,32 @@ namespace NettoyagePC.Nouveau
             Grid.SetRow(ligneEntete, 1);
             cadre.Children.Add(ligneEntete);
             return cadre;
+        }
+
+        /// <summary>Fond de la fenêtre (rebâti à chaque thème) : rentré quand la fenêtre agrandie déborde de l'écran.</summary>
+        private void AjusterMarges()
+        {
+            if (Content is Control c) c.Margin = WindowState == WindowState.Maximized ? OffScreenMargin : default;
+        }
+
+        /// <summary>Tirer la zone (bouton gauche) déplace la fenêtre ; un double-clic l'agrandit ou la rétablit.
+        /// Les boutons, la recherche et la pastille du mode gardent leur clic : ils traitent l'appui eux-mêmes
+        /// ou sont repérés à leur curseur en forme de main.</summary>
+        private void PoigneeDeplacement(Control zone)
+        {
+            zone.PointerPressed += (s, e) =>
+            {
+                if (e.Handled || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+                for (var v = e.Source as Visual; v != null && v != zone; v = v.GetVisualParent())
+                    if (v is Avalonia.Input.InputElement ie && ie.Cursor != null) return;   // élément cliquable (curseur main)
+                if (e.ClickCount == 2)
+                {
+                    WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+                    e.Handled = true;
+                    return;
+                }
+                try { BeginMoveDrag(e); e.Handled = true; } catch { }
+            };
         }
 
         private static Control Pastille(string texte, int colonne)

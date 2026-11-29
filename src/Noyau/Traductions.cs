@@ -4048,6 +4048,8 @@ namespace NettoyagePC
             "Enregistrement long lancé : joue normalement. F9 à chaque « tic », F10 quand un ennemi te surprend. Il s'arrête seul au bout de 5 minutes.", "Long recording started: play normally. F9 at each \"tick\", F10 when an enemy surprises you. It stops by itself after 5 minutes.", "Grabación larga iniciada: juega con normalidad. F9 en cada «tic», F10 cuando un enemigo te sorprenda. Se detiene sola a los 5 minutos.",
             "Arrêt de l'enregistrement…", "Stopping the recording…", "Deteniendo la grabación…",
             "Enregistré sur ton Bureau, dossier « {0} » : {1} tic(s), {2} ennemi(s) raté(s) marqués. Envoie le dossier pour l'analyse.", "Saved on your Desktop, folder \"{0}\": {1} tick(s), {2} missed enemy(ies) marked. Send the folder for analysis.", "Guardado en tu Escritorio, carpeta «{0}»: {1} tic(s), {2} enemigo(s) no oído(s) marcados. Envía la carpeta para el análisis.",
+            "Réduire", "Minimize", "Minimizar",
+            "Quitter", "Quit", "Salir",
         };
         private static readonly string[] Prefixes =
         {
