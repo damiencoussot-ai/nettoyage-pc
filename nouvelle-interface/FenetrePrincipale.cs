@@ -515,6 +515,8 @@ namespace NettoyagePC.Nouveau
             Opened += (s, e) => { try { Overlay5.Initialiser(this); } catch (Exception ex) { JournalDemarrage.Erreur("overlay en jeu", ex); } };
             // Audio jeu : veille de l'Auto Warzone et de la sortie par défaut (rien n'est lu tant que l'outil ne sert pas)
             Opened += (s, e) => { try { AudioJeu5.Demarrer(this); } catch (Exception ex) { JournalDemarrage.Erreur("audio jeu", ex); } };
+            // BOOST automatique (Premium, par le gardien) : le bouton BOOST suit la partie, rapport de session à la fin
+            Opened += (s, e) => { try { BoostAuto5.Demarrer(this); } catch (Exception ex) { JournalDemarrage.Erreur("boost automatique", ex); } };
             Activated += (s, e) => Horloge.Pause(false);
             // retour dans Velox après Sécurité Windows, une page de pilote… : bilan recalculé si on est à l'accueil
             Activated += (s, e) => { if (BilanPerime && PageActive == "Accueil" && !Simulation) ActualiserBilan(); };

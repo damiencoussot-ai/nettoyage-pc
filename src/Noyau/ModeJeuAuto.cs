@@ -66,6 +66,22 @@ namespace NettoyagePC
         private static string FichierSessions { get { return Path.Combine(Chemins.Local, "modejeu-sessions.json"); } }
 
         private static HashSet<string> exesJeux;
+        private static readonly HashSet<string> nonJeux = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // « numéro:nom » des programmes ouverts déjà vus : pas des jeux
+        /// <summary>Un seul démarrage ou une seule fin à la fois, entre la fenêtre de Velox et le gardien.</summary>
+        private const string NomVerrou = @"Local\NettoyagePC-ModeJeuAuto";
+
+        private static T SousVerrou<T>(Func<T> f)
+        {
+            System.Threading.Mutex m = null; bool pris = false;
+            try
+            {
+                m = new System.Threading.Mutex(false, NomVerrou);
+                try { pris = m.WaitOne(15000); } catch (System.Threading.AbandonedMutexException) { pris = true; }
+            }
+            catch { }
+            try { return f(); }
+            finally { if (pris) { try { m.ReleaseMutex(); } catch { } } if (m != null) m.Dispose(); }
+        }
         private static DateTime exesLus = DateTime.MinValue;
 
         /// <summary>Jeu ouvert en ce moment (titre de sa fenêtre), ou null : programme d'un jeu détecté (Steam, Epic...).</summary>
@@ -77,6 +93,7 @@ namespace NettoyagePC
                 try { exesJeux = new HashSet<string>(DetectionJeux.Lister().Where(j => j.Exe != "").Select(j => Path.GetFileName(j.Exe)), StringComparer.OrdinalIgnoreCase); }
                 catch { exesJeux = new HashSet<string>(StringComparer.OrdinalIgnoreCase); }
                 exesLus = DateTime.Now;
+                lock (nonJeux) nonJeux.Clear();
             }
             foreach (var p in Process.GetProcesses())
             {
@@ -86,11 +103,16 @@ namespace NettoyagePC
                     string exe = p.ProcessName + ".exe";
                     // les lanceurs eux-mêmes ne sont pas des jeux
                     if (Regex.IsMatch(p.ProcessName, @"^(steam|steamwebhelper|EpicGamesLauncher|EADesktop|Origin|UbisoftConnect|upc|Battle\.net|RiotClientServices|GalaxyClient|XboxPcApp)$", RegexOptions.IgnoreCase)) continue;
-                    bool jeu = exesJeux.Contains(exe);
-                    if (!jeu)
+                    // jeux de la bibliothèque (Steam, Epic…) et jeux reconnus par l'audio (Call of Duty / Warzone, Valorant…)
+                    bool jeu = exesJeux.Contains(exe) || AudioJeu.EstJeu(exe);
+                    string vu = p.Id + ":" + p.ProcessName;
+                    bool dejaVu; lock (nonJeux) dejaVu = nonJeux.Contains(vu);
+                    if (!jeu && !dejaVu)
                     {
+                        // chemin du programme : lu une fois par programme ouvert (la fenêtre de Velox regarde toutes les 5 s)
                         string chemin = ""; try { chemin = p.MainModule.FileName; } catch { }
                         jeu = Regex.IsMatch(chemin, @"steamapps\\common|\\Epic Games\\|\\XboxGames\\|\\Riot Games\\|Ubisoft Game Launcher\\games|\\EA Games\\|GOG Galaxy\\Games", RegexOptions.IgnoreCase);
+                        if (!jeu) lock (nonJeux) nonJeux.Add(vu);
                     }
                     // jeu exclu par son profil : le mode jeu automatique ne se déclenche pas pour lui
                     ProfilJeu pj;
@@ -105,6 +127,48 @@ namespace NettoyagePC
 
         public static bool Actif { get { return File.Exists(FichierEtat); } }
 
+        private static string FichierCoupe { get { return Path.Combine(Chemins.Local, "modejeu-auto-coupe.txt"); } }
+
+        /// <summary>« Stop boost » dans Velox pendant une partie lancée toute seule : tout revient comme avant, et le gardien
+        /// ne relance pas le mode jeu pour ce jeu tant qu'il n'est pas fermé.</summary>
+        public static SessionJeu CouperALaMain()
+        {
+            string exe = JeuDeLaSession();
+            try { if (exe != "") { Directory.CreateDirectory(Chemins.Local); File.WriteAllText(FichierCoupe, exe); } } catch { }
+            return Terminer();
+        }
+
+        /// <summary>Jeu coupé à la main depuis la dernière lecture (lu une fois, puis effacé), sinon null.</summary>
+        public static string LireCoupeALaMain()
+        {
+            try
+            {
+                if (!File.Exists(FichierCoupe)) return null;
+                string exe = File.ReadAllText(FichierCoupe).Trim();
+                File.Delete(FichierCoupe);
+                return Regex.IsMatch(exe, @"^[^\\/:*?""<>|]{1,120}\.exe$", RegexOptions.IgnoreCase) ? exe : null;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>Début de la session en cours (DateTime.MinValue si aucune).</summary>
+        public static DateTime DebutSession()
+        {
+            try
+            {
+                DateTime d;
+                if (DateTime.TryParse(Json.Texte(Json.LireFichier(FichierEtat) as Dictionary<string, object>, "Debut"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out d)) return d;
+            }
+            catch { }
+            return DateTime.MinValue;
+        }
+
+        /// <summary>Programme du jeu de la session en cours (« cod.exe »), "" si inconnu.</summary>
+        public static string JeuDeLaSession()
+        {
+            try { return Json.Texte(Json.LireFichier(FichierEtat) as Dictionary<string, object>, "Exe"); } catch { return ""; }
+        }
+
         /// <summary>Jeu pour lequel le mode jeu est actif ("" si inactif).</summary>
         public static string JeuActif()
         {
@@ -112,7 +176,9 @@ namespace NettoyagePC
         }
 
         /// <summary>Active le mode jeu. Retourne ce qui a été fait (pour la notification).</summary>
-        public static string Demarrer(string jeu, bool pauseOneDrive)
+        public static string Demarrer(string jeu, bool pauseOneDrive) { return SousVerrou(() => DemarrerSeul(jeu, pauseOneDrive)); }
+
+        private static string DemarrerSeul(string jeu, bool pauseOneDrive)
         {
             if (Actif) return "";
             var faits = new List<string>();
@@ -163,14 +229,16 @@ namespace NettoyagePC
             try
             {
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(FichierEtat, Json.Ecrire(new Dictionary<string, object> { { "Jeu", jeu ?? "" }, { "Debut", DateTime.Now.ToString("o") }, { "PlanAvant", avant }, { "OneDrive", oneDrive } }));
+                File.WriteAllText(FichierEtat, Json.Ecrire(new Dictionary<string, object> { { "Jeu", jeu ?? "" }, { "Exe", DernierExe ?? "" }, { "Debut", DateTime.Now.ToString("o") }, { "PlanAvant", avant }, { "OneDrive", oneDrive } }));
             }
             catch { }
             return string.Join(", ", faits);
         }
 
         /// <summary>Remet tout comme avant le jeu et note la session. Retourne la session (null si le mode jeu n'était pas actif).</summary>
-        public static SessionJeu Terminer()
+        public static SessionJeu Terminer() { return SousVerrou(TerminerSeul); }
+
+        private static SessionJeu TerminerSeul()
         {
             if (!Actif) return null;
             Dictionary<string, object> e = null;

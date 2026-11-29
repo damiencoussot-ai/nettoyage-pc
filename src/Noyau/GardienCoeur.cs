@@ -106,7 +106,7 @@ namespace NettoyagePC
                     if (R.Energie) { if (energie == null) energie = new Energie.Releveur(); energie.Mesurer(); }
                     if (R.Sante && n % 720 == 61) VerifierSante();
                     if (R.RappelMensuel && n % 120 == 17) VerifierEntretienMensuel();
-                    if (R.ModeJeuAuto || ModeJeuAuto.Actif) VerifierModeJeu();
+                    if (!JeuRapide && (R.ModeJeuAuto || ModeJeuAuto.Actif)) VerifierModeJeu(1);
                     VerifierAudioJeu();
                     MoteurSon.Surveiller();   // « Pas boostés » : moteur relancé s'il s'est arrêté
                     if (R.Bulletin && n % 120 == 47) VerifierBulletin();
@@ -273,28 +273,49 @@ namespace NettoyagePC
         }
 
         // ------------------------------------------------------------ Mode jeu automatique
-        private int sansJeu;
+        /// <summary>Le jeu est regardé par un minuteur à part (version 5 : toutes les 5 secondes) et plus à chaque minute.</summary>
+        public bool JeuRapide;
+        public const int IntervalleJeuMs = 5000;
+        private int jeuOccupe;
+        private SuiviBoost suiviJeu;
+        private int toursSuivi;
 
-        private void VerifierModeJeu()
+        /// <summary>Minuteur rapide : seulement le mode jeu automatique, à part des autres vérifications (plus lentes).</summary>
+        public void VerifierJeu()
         {
-            string jeu = R.ModeJeuAuto ? ModeJeuAuto.JeuEnCours() : null;
-            if (jeu != null)
+            if (!R.ModeJeuAuto && !ModeJeuAuto.Actif) return;
+            if (Interlocked.CompareExchange(ref jeuOccupe, 1, 0) != 0) return;
+            System.Threading.Tasks.Task.Run(() =>
             {
-                sansJeu = 0;
-                if (ModeJeuAuto.Actif) return;
+                try { VerifierModeJeu(3); }   // 3 tours de 5 s sans jeu : PC remis comme avant
+                catch (Exception ex) { JournalDemarrage.Erreur("mode jeu automatique du gardien", ex); }
+                finally { Interlocked.Exchange(ref jeuOccupe, 0); }
+            });
+        }
+
+        private void VerifierModeJeu(int toursAvantFin)
+        {
+            if (suiviJeu == null || toursSuivi != toursAvantFin) { suiviJeu = new SuiviBoost(toursAvantFin); toursSuivi = toursAvantFin; }
+            // « Stop boost » dans Velox pendant la partie : pas relancé avant la fermeture de ce jeu
+            string coupe = ModeJeuAuto.LireCoupeALaMain();
+            if (coupe != null) suiviJeu.CoupeParLaPersonne(coupe);
+            string jeu = R.ModeJeuAuto ? ModeJeuAuto.JeuEnCours() : null;
+            string exe = jeu != null ? ModeJeuAuto.DernierExe : null;
+            bool manuel = File.Exists(Chemins.Fichier("modejeu.json"));   // BOOST lancé à la main : il reste à la main
+            var action = suiviJeu.Suivre(exe, ModeJeuAuto.Actif, manuel);
+            if (action == ActionBoost.Demarrer)
+            {
                 string fait = ModeJeuAuto.Demarrer(jeu, R.PauseOneDrive);
                 string texte = fait != "" ? Langue.F("Pour « {0} » : {1}. Tout revient comme avant quand tu fermes le jeu.", jeu, fait)
                     : Langue.F("Pour « {0} ». Ton PC est déjà en mode performances : rien à changer. Tout revient comme avant quand tu fermes le jeu.", jeu);
                 S.SurUi(() => Notifier("Mode jeu activé", texte, 0, () => OuvrirAppli("--ouvrir modejeu")));
-                return;
             }
-            if (!ModeJeuAuto.Actif) return;
-            // le jeu doit être fermé depuis 2 minutes (chargements, changement de fenêtre)
-            if (R.ModeJeuAuto && ++sansJeu < 2) return;
-            sansJeu = 0;
-            var s = ModeJeuAuto.Terminer();
-            if (s != null && s.Duree.TotalMinutes >= 1)
-                S.SurUi(() => Notifier("Mode jeu terminé", Langue.F("{0} de jeu sur « {1} ». Ton PC est revenu comme avant.", ModeJeuAuto.TexteDuree(s.Duree), s.Jeu), 0, null));
+            else if (action == ActionBoost.Terminer)
+            {
+                var s = ModeJeuAuto.Terminer();
+                if (s != null && s.Duree.TotalMinutes >= 1)
+                    S.SurUi(() => Notifier("Mode jeu terminé", Langue.F("{0} de jeu sur « {1} ». Ton PC est revenu comme avant.", ModeJeuAuto.TexteDuree(s.Duree), s.Jeu), 0, null));
+            }
         }
 
         // ------------------------------------------------------------ Audio jeu : Auto Warzone, même Velox fermé

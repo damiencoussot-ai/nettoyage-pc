@@ -120,6 +120,21 @@ namespace NettoyagePC.Nouveau
             bModeJeu = new BoutonNoyau(actif ? "Terminer le mode jeu" : "Lancer le mode jeu", !actif, 0, 50) { TaillePolice = 15, Capitales = true, HorizontalAlignment = HorizontalAlignment.Stretch };
             bModeJeu.Clic += () => Gamer5.Boost(F, MajBouton);
             c.Children.Add(bModeJeu);
+            // BOOST automatique (Premium) : le gardien lance le mode jeu dès qu'un jeu s'ouvre et l'arrête à sa fermeture
+            Func<string> texteAuto = () => !Licence.Premium ? "Boost auto (Premium)" : BoostAuto5.Disponible(ReglagesGardien.Lire()) ? "Boost auto : oui" : "Boost auto : non";
+            var bBoostAuto = new BoutonNoyau(texteAuto(), false, 0, 32) { TaillePolice = 11.5, Capitales = true, HorizontalAlignment = HorizontalAlignment.Stretch };
+            ToolTip.SetTip(bBoostAuto, Langue.T("Premium : le BOOST se lance tout seul quelques secondes après l'ouverture d'un jeu et s'arrête quand tu le fermes, même Velox fermé (par le gardien)."));
+            bBoostAuto.Clic += () =>
+            {
+                if (!Licence.Premium) { F.Afficher("Premium", true); return; }
+                bool v = !BoostAuto5.Disponible(ReglagesGardien.Lire());
+                OutilsPremium2.Regler(x => x.ModeJeuAuto = v);
+                // le gardien fait le travail : allumé s'il ne l'était pas
+                if (v && !ReglagesGardien.Lire().Actif) { string err = Gardien.Activer(); if (err != "") F.Statut(Langue.T("Gardien : ") + Langue.T(err), true); }
+                bBoostAuto.Changer(texteAuto());
+                Recalculer();
+            };
+            c.Children.Add(bBoostAuto);
             var fps = new BoutonNoyau("Preuve en FPS", false, 0, 40) { TaillePolice = 13, Capitales = true, HorizontalAlignment = HorizontalAlignment.Stretch };
             fps.Clic += () => F.OuvrirOutil("fps");
             c.Children.Add(fps);
@@ -220,7 +235,7 @@ namespace NettoyagePC.Nouveau
         {
             var P = Habillage.P;
             bool auto = false;
-            try { auto = Licence.Premium && ReglagesGardien.Lire().ModeJeuAuto; } catch { }
+            try { auto = BoostAuto5.Disponible(ReglagesGardien.Lire()); } catch { }
             // (point, réussi ?, connu ?)
             var points = new List<Tuple<string, bool, bool>>
             {
