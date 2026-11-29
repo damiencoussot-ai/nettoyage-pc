@@ -3,6 +3,8 @@
 // jeu) et s'affiche ou se cache avec Ctrl+Alt+O, même quand Velox est en arrière-plan. Visible dans les jeux en
 // mode « fenêtré plein écran » (sans bordure) ; un jeu en plein écran exclusif passe par-dessus.
 // Pendant le mode jeu, il note aussi les mesures de la session (rapport de session à la fin).
+// 5.25 : avec « Pas boostés » allumé, il montre aussi son état et sa force, et un voyant gauche / centre / droite qui
+// s'allume quand un pas est remonté (désactivable : certains tournois interdisent ce genre de radar).
 using System;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -39,6 +41,14 @@ namespace NettoyagePC.Nouveau
         private static bool raccourci;
         private static TextBlock tCpu, tGpu, tRam, tHeure, tFps;
         private static StackPanel zoneFps;
+        // « Pas boostés » : état et force, voyant gauche / centre / droite
+        private static StackPanel zonePas, zoneVoyant;
+        private static TextBlock tPas;
+        private static Avalonia.Controls.Shapes.Shape[] voyants;
+        private static readonly bool[] voyantsAllumes = new bool[3];
+        private static DispatcherTimer minuteurVoyant;
+        private static bool voyantVoulu = true, voyantPossible;
+        private static readonly IBrush VoyantEteint = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), VoyantAllume = new SolidColorBrush(Color.FromRgb(34, 230, 255));
         private static Border cadreOverlay;
         private static int chaud;                                   // relevés chauds d'affilée
         private static DateTime derniereAlerte = DateTime.MinValue;
@@ -178,6 +188,7 @@ namespace NettoyagePC.Nouveau
             ligne.Children.Add(new Border { Width = 14 });
             ligne.Children.Add(Nom("RAM")); ligne.Children.Add(tRam);
             ligne.Children.Add(new Border { Width = 14 });
+            ligne.Children.Add(ZonePas());
             ligne.Children.Add(tHeure);
             var cadre = new Border { Child = ligne, Padding = new Thickness(12, 6), Background = new SolidColorBrush(Color.FromArgb(185, 8, 3, 20)), BorderBrush = new SolidColorBrush(Color.FromArgb(170, 255, 43, 214)), BorderThickness = new Thickness(1) };
             cadreOverlay = cadre;   // gardé pour le passer en rouge en cas de surchauffe
@@ -204,7 +215,7 @@ namespace NettoyagePC.Nouveau
             };
             minuteur = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             minuteur.Tick += (s, e) => Mesurer(f);
-            w.Closed += (s, e) => { fenetre = null; if (minuteur != null) minuteur.Stop(); };
+            w.Closed += (s, e) => { fenetre = null; if (minuteur != null) minuteur.Stop(); if (minuteurVoyant != null) minuteurVoyant.Stop(); };
             if (!fermetureSuivie) { fermetureSuivie = true; f.Closed += (s, e) => { if (fenetre != null) fenetre.Close(); }; }
             fenetre = w;
             w.Show();
@@ -255,6 +266,7 @@ namespace NettoyagePC.Nouveau
                 // les FPS sont lus une seule fois par seconde, par la Boîte noire (qui enregistre aussi la partie)
                 if (Fps.DirectActif) fps = BoiteNoire5.FpsActuel;
                 try { SeuilCpu(); } catch { }
+                try { etatPas = EtatPas.Lire(); } catch { etatPas = new EtatPas(); }
                 return Tuple.Create(m, g, usage, fps);
             }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
@@ -287,7 +299,108 @@ namespace NettoyagePC.Nouveau
                 tGpu.Text = (usage >= 0 ? Math.Round(usage) + "%" : "") + (g > 0 ? (usage >= 0 ? " " : "") + Math.Round(g) + "°" : usage >= 0 ? "" : "—");
                 tGpu.Foreground = new SolidColorBrush(g >= 85 ? Color.FromRgb(255, 122, 138) : Colors.White);
                 tHeure.Text = DateTime.Now.ToString("HH:mm");
+                MajPas(etatPas);
             }));
+        }
+
+        private static volatile EtatPas etatPas = new EtatPas();
+
+        /// <summary>« PAS FORT ◀ ● ▶ » : caché tant que « Pas boostés » est coupé.</summary>
+        private static Control ZonePas()
+        {
+            try { voyantVoulu = Parametres.Lire().OverlayVoyantPas; } catch { voyantVoulu = true; }
+            tPas = Valeur(); tPas.Text = "…";
+            Func<string, Avalonia.Controls.Shapes.Shape> fleche = d => new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(d), Fill = VoyantEteint, VerticalAlignment = VerticalAlignment.Center };
+            voyants = new Avalonia.Controls.Shapes.Shape[]
+            {
+                fleche("M 8,0 L 0,5 L 8,10 Z"),
+                new Avalonia.Controls.Shapes.Ellipse { Width = 9, Height = 9, Fill = VoyantEteint, VerticalAlignment = VerticalAlignment.Center },
+                fleche("M 0,0 L 8,5 L 0,10 Z"),
+            };
+            for (int k = 0; k < 3; k++) voyantsAllumes[k] = false;
+            zoneVoyant = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Margin = new Thickness(6, 0, 0, 0), IsVisible = false, Children = { voyants[0], voyants[1], voyants[2] } };
+            zonePas = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, IsVisible = false, Children = { Nom(Langue.T("PAS")), tPas, zoneVoyant, new Border { Width = 14 } } };
+            voyantPossible = false;
+            return zonePas;
+        }
+
+        private static void MajPas(EtatPas e)
+        {
+            if (zonePas == null || e == null) return;
+            bool visible = e.Actif, avant = zonePas.IsVisible, voyantAvant = zoneVoyant.IsVisible;
+            zonePas.IsVisible = visible;
+            tPas.Text = e.Texte;
+            tPas.Foreground = new SolidColorBrush(e.Traite ? Color.FromRgb(34, 230, 255) : e.Erreur ? Color.FromRgb(255, 122, 138) : Color.FromArgb(150, 255, 255, 255));
+            voyantPossible = visible && e.Traite;
+            zoneVoyant.IsVisible = voyantPossible && voyantVoulu;
+            if (zoneVoyant.IsVisible && (minuteurVoyant == null || !minuteurVoyant.IsEnabled)) DemarrerVoyant();
+            if (!zoneVoyant.IsVisible && minuteurVoyant != null && minuteurVoyant.IsEnabled) { minuteurVoyant.Stop(); EteindreVoyants(); }
+            if (avant != visible || voyantAvant != zoneVoyant.IsVisible) Dispatcher.UIThread.Post(() => { try { if (fenetre != null) Placer(fenetre); } catch { } }, DispatcherPriority.Background);
+        }
+
+        /// <summary>Voyant relu 20 fois par seconde (mémoire partagée avec le moteur audio : rien sur le disque).</summary>
+        private static void DemarrerVoyant()
+        {
+            if (minuteurVoyant == null)
+            {
+                minuteurVoyant = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+                minuteurVoyant.Tick += (s, e) =>
+                {
+                    if (fenetre == null || voyants == null) { minuteurVoyant.Stop(); return; }
+                    bool[] l;
+                    try { l = VoyantPas.Lire(); } catch { return; }
+                    for (int k = 0; k < 3; k++)
+                        if (l[k] != voyantsAllumes[k]) { voyantsAllumes[k] = l[k]; voyants[k].Fill = l[k] ? VoyantAllume : VoyantEteint; }
+                };
+            }
+            minuteurVoyant.Start();
+        }
+
+        private static void EteindreVoyants()
+        {
+            if (voyants == null) return;
+            for (int k = 0; k < 3; k++) { voyantsAllumes[k] = false; voyants[k].Fill = VoyantEteint; }
+        }
+
+        public static bool VoyantActif { get { try { return Parametres.Lire().OverlayVoyantPas; } catch { return true; } } }
+
+        /// <summary>Allume ou coupe le voyant des pas de l'overlay (et retient le choix).</summary>
+        public static void ReglerVoyant(FenetrePrincipale f, bool actif)
+        {
+            voyantVoulu = actif;
+            f.EnregistrerReglage(r => r.OverlayVoyantPas = actif);
+            if (zoneVoyant != null) MajPas(etatPas);
+            f.Statut(Langue.T(actif ? "Voyant des pas affiché dans l'overlay (Ctrl+Alt+O)." : "Voyant des pas retiré de l'overlay. Certains tournois interdisent ce genre de radar : vérifie le règlement avant d'y jouer."));
+        }
+    }
+
+    /// <summary>« Pas boostés » vu par l'overlay : allumé ou non, texte à afficher (force, attente d'un jeu, erreur).</summary>
+    internal sealed class EtatPas
+    {
+        public bool Actif, Traite, Erreur;
+        public string Texte = "";
+
+        /// <summary>Lu dans les réglages et l'état du moteur (fichiers, hors du fil de l'interface).</summary>
+        public static EtatPas Lire()
+        {
+            var r = MoteurSon.LireExact();
+            return Depuis(r, r != null && r.Actif ? MoteurSon.LireEtat() : null);
+        }
+
+        internal static EtatPas Depuis(ReglagesMoteurSon r, MoteurSon.EtatMoteur et)
+        {
+            var e = new EtatPas();
+            if (r == null || !r.Actif) return e;
+            e.Actif = true;
+            et = et ?? new MoteurSon.EtatMoteur();
+            if (!et.Marche) { e.Erreur = et.Erreur != ""; e.Texte = Langue.T(e.Erreur ? "ERREUR" : "…"); return e; }
+            if (!et.Jeu) { e.Texte = Langue.T("ATTENTE"); return e; }   // « seulement en jeu » : aucun jeu reconnu, le son passe tel quel
+            int force, arme; r.Effectifs(et.JeuCle, out force, out arme);
+            string nom = null;
+            foreach (var n in MoteurSon.Niveaux) if (n.Item2 == force) nom = n.Item1;
+            e.Traite = true;
+            e.Texte = nom != null ? Langue.T(nom).ToUpperInvariant() : force + " %";
+            return e;
         }
     }
 

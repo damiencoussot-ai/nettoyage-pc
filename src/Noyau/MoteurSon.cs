@@ -234,6 +234,13 @@ namespace NettoyagePC
         internal double PartRenfort { get { return kRenfort; } }
         internal double GainLimiteur { get { return gainLim; } }
         public double RenfortRelevéMax;                               // (relevé) plus forte remontée d'un pas, dB
+        /// <summary>(relevé, voyant de l'overlay) plus forte remontée d'un pas depuis la dernière lecture, selon son côté :
+        /// VoyantPas.Gauche, Centre, Droite (dB). Le moteur la lit et la remet à zéro après chaque paquet.</summary>
+        public readonly double[] PasParCote = new double[3];
+        /// <summary>Remontée à partir de laquelle un pas allume le voyant, pour ce réglage.</summary>
+        public double SeuilVoyant { get { return VoyantPas.Seuil(RenfortMax); } }
+        // 5.1 / 7.1 : niveau des voies de gauche (avant, arrière, côté) et de droite, pour le voyant seulement
+        private double pGaucheV = 1e-12, pDroiteV = 1e-12;
 
         /// <summary>Filtre du 2e ordre (un par canal), pour le renforceur.</summary>
         private sealed class Biquad2
@@ -560,6 +567,22 @@ namespace NettoyagePC
                         double pcBouge = poidsCentre - Math.Max(0, poidsCentre - PoidsCentreEnMouvement) * bouge * PartMono;
                         double w = PoidsCote(10 * Math.Log10(pGauche + 1e-18), 10 * Math.Log10(pDroite + 1e-18), pcBouge);
                         gp *= w; gc *= w;
+                    }
+                    // voyant de l'overlay : de quel côté vient le pas remonté (rien ne change dans le son)
+                    if (canaux >= 4)
+                    {
+                        // ordre Windows : avant G, avant D, centre, caisson, arrière G, arrière D, côté G, côté D
+                        double g2 = 0, d2 = 0;
+                        for (int c = 0; c < canaux && c < 8; c++) { if (c == 2 || c == 3) continue; double q = bufPas[c] * bufPas[c]; if (c % 2 == 0) g2 += q; else d2 += q; }
+                        pGaucheV = g2 > pGaucheV ? rfMonte * pGaucheV + (1 - rfMonte) * g2 : rfDescendRapide * pGaucheV + (1 - rfDescendRapide) * g2;
+                        pDroiteV = d2 > pDroiteV ? rfMonte * pDroiteV + (1 - rfMonte) * d2 : rfDescendRapide * pDroiteV + (1 - rfDescendRapide) * d2;
+                    }
+                    if (gp > 0)
+                    {
+                        int cote = VoyantPas.Centre;
+                        if (canaux == 2) cote = VoyantPas.Cote(10 * Math.Log10(pGauche + 1e-18), 10 * Math.Log10(pDroite + 1e-18));
+                        else if (canaux >= 4) cote = VoyantPas.Cote(10 * Math.Log10(pGaucheV + 1e-18), 10 * Math.Log10(pDroiteV + 1e-18));
+                        if (gp * melange > PasParCote[cote]) PasParCote[cote] = gp * melange;   // hors jeu (son d'origine) : rien
                     }
                     double kp = Math.Pow(10, gp / 20) - 1, kc = Math.Pow(10, gc / 20) - 1;
                     for (int c = 0; c < canaux && c < 16; c++)

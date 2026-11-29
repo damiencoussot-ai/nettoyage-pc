@@ -1923,6 +1923,12 @@ namespace NettoyagePC.Nouveau
                     ToolTip.SetTip(bMesPas, Langue.T("Tes pas et ceux d'un ennemi juste devant ou derrière toi arrivent au même endroit du son : Velox ne peut pas les séparer à l'oreille. Il regarde donc si tu te déplaces (ZQSD, WASD, flèches ou stick de la manette) : pendant que tu bouges, les pas au centre sont moins remontés. Arrête-toi pour écouter : tout est de nouveau remonté en plein. Les ennemis sur les côtés ne changent pas."));
                     Marquer(bMesPas, m.MesPas, Studio.Cyan);
                     ligne.Children.Add(bMesPas);
+                    // voyant des pas dans l'overlay en jeu (Ctrl+Alt+O) : gauche, centre ou droite
+                    bool voyant = Overlay5.VoyantActif;
+                    var bVoyant = Puce(Langue.T("Voyant dans l'overlay"), () => { Overlay5.ReglerVoyant(F, !voyant); signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu()); });
+                    ToolTip.SetTip(bVoyant, Langue.T("Dans l'overlay en jeu (Ctrl+Alt+O, profil Gamer) : un voyant gauche, centre ou droite s'allume quand Velox remonte un pas. En stéréo, devant et derrière arrivent tous les deux au centre. Certains tournois interdisent ce genre de radar : coupe-le avant d'y jouer."));
+                    Marquer(bVoyant, voyant, Studio.Cyan);
+                    ligne.Children.Add(bVoyant);
                     zonePas.Children.Add(ligne);
                     // ton arme : tes propres tirs baissés, ceux des ennemis gardés
                     var ligneArme = new WrapPanel();
