@@ -798,8 +798,15 @@ namespace NettoyagePC
         /// <summary>Demande au moteur de rejouer les dernières secondes (sans puis avec Velox), ou d'arrêter (« stop »).</summary>
         public static string DemanderReecoute(bool lancer)
         {
-            try { Directory.CreateDirectory(Chemins.Local); File.WriteAllText(FichierReecoute, lancer ? "go" : "stop"); return ""; }
-            catch (Exception ex) { return ex.Message; }
+            try { FichierPartage.Remplacer(FichierReecoute, lancer ? "go" : "stop"); return ""; }
+            catch (Exception ex) { return Raison(ex); }
+        }
+
+        /// <summary>Message d'un échec d'écriture des fichiers de Velox (traduit, sans le texte technique de Windows).</summary>
+        private static string Raison(Exception ex)
+        {
+            if (ex is IOException || ex is UnauthorizedAccessException) return "Le moteur audio n'a pas reçu la demande (fichier retenu par un autre programme) : réessaie dans un instant.";
+            return ex.Message;
         }
 
         /// <summary>Résultat du dernier enregistrement pour analyse, écrit par le moteur : « ok|chemin », « vide » (moins de
@@ -809,8 +816,8 @@ namespace NettoyagePC
         /// <summary>Demande au moteur d'enregistrer les dernières secondes (sans et avec Velox) sur le Bureau.</summary>
         public static string DemanderExport()
         {
-            try { Directory.CreateDirectory(Chemins.Local); try { File.Delete(FichierExport); } catch { } File.WriteAllText(FichierReecoute, "export"); return ""; }
-            catch (Exception ex) { return ex.Message; }
+            try { Directory.CreateDirectory(Chemins.Local); try { File.Delete(FichierExport); } catch { } FichierPartage.Remplacer(FichierReecoute, "export"); return ""; }
+            catch (Exception ex) { return Raison(ex); }
         }
 
         /// <summary>Attend (au plus « ms ») le résultat de l'enregistrement : null si le moteur n'a pas répondu.</summary>
@@ -836,9 +843,9 @@ namespace NettoyagePC
             {
                 Directory.CreateDirectory(Chemins.Local);
                 if (lancer) { try { File.Delete(FichierLong); } catch { } }
-                File.WriteAllText(FichierReecoute, lancer ? "long" : "long-stop"); return "";
+                FichierPartage.Remplacer(FichierReecoute, lancer ? "long" : "long-stop"); return "";
             }
-            catch (Exception ex) { return ex.Message; }
+            catch (Exception ex) { return Raison(ex); }
         }
 
         /// <summary>Attend (au plus « ms ») le résultat de l'enregistrement long : null si rien n'est arrivé.</summary>

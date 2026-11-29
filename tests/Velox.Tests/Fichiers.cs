@@ -117,6 +117,19 @@ namespace Velox.Tests
         }
 
         [Fact]
+        public void Pas_boostes_demande_au_moteur_ecrite_d_un_coup()
+        {
+            // le moteur lit la demande pendant que la page en écrit une autre : l'écriture passe, rien n'est laissé à côté
+            File.WriteAllText(MoteurSon.FichierReecoute, "stop");
+            using (new FileStream(MoteurSon.FichierReecoute, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                Assert.Equal("", MoteurSon.DemanderReecoute(true));
+            Assert.Equal("go", File.ReadAllText(MoteurSon.FichierReecoute));
+            Assert.Equal("", MoteurSon.DemanderLong(false));
+            Assert.Equal("long-stop", File.ReadAllText(MoteurSon.FichierReecoute));
+            Assert.False(File.Exists(MoteurSon.FichierReecoute + ".tmp"));
+        }
+
+        [Fact]
         public void Partage_lit_un_fichier_ouvert_en_ecriture_par_un_autre()
         {
             string f = Path.Combine(racine, "etat.txt");

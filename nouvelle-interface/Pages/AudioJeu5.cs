@@ -337,7 +337,9 @@ namespace NettoyagePC.Nouveau
                 // le gardien (Premium) suit le jeu même Velox fermé : l'égaliseur reste comme il est
                 if (r.Moteur != "vm" && Licence.Premium && Gardien.EnCours) return;
                 var c = r.Copie(); c.Actif = false;
-                if (c.Moteur == "vm") Voicemeeter.Couper(c.BusVm, false); else AudioJeu.Appliquer(c, "", false);
+                // (un refus était ignoré sans trace : l'égaliseur restait actif après la fermeture sans qu'on sache pourquoi)
+                string err = c.Moteur == "vm" ? Voicemeeter.Couper(c.BusVm, false) : AudioJeu.Appliquer(c, "", false);
+                if (!string.IsNullOrEmpty(err)) JournalDemarrage.Noter("fermeture (audio jeu) : égaliseur pas coupé : " + err);
             }
             catch (Exception ex) { JournalDemarrage.Erreur("fermeture (audio jeu)", ex); }
         }
@@ -2164,7 +2166,7 @@ namespace NettoyagePC.Nouveau
             if (et.Reecoute != 0) { F.Statut(Langue.T("Attends la fin de la réécoute, puis clique de nouveau."), true); return; }
             if (exportEnCours) return;
             string err = MoteurSon.DemanderExport();
-            if (err != "") { F.Statut(err, true); return; }
+            if (err != "") { F.Statut(Langue.T(err), true); return; }
             exportEnCours = true;
             F.Statut(Langue.T("Enregistrement en cours…"));
             var f = F;
@@ -2220,7 +2222,7 @@ namespace NettoyagePC.Nouveau
             if (lancer && et.Reecoute != 0) { F.Statut(Langue.T("Attends la fin de la réécoute, puis clique de nouveau."), true); return; }
             if (lancer && longDemande) return;
             string err = MoteurSon.DemanderLong(lancer);
-            if (err != "") { F.Statut(err, true); return; }
+            if (err != "") { F.Statut(Langue.T(err), true); return; }
             if (lancer)
             {
                 longDemande = true; longDemandeA = DateTime.Now;
@@ -2256,7 +2258,7 @@ namespace NettoyagePC.Nouveau
             if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
             var et = (Releve ?? new ReleveAudioJeu()).MoteurEtat ?? new MoteurSon.EtatMoteur();
             string err = MoteurSon.DemanderReecoute(et.Reecoute == 0);
-            if (err != "") { F.Statut(err, true); return; }
+            if (err != "") { F.Statut(Langue.T(err), true); return; }
             F.Statut(Langue.T(et.Reecoute == 0 ? "Réécoute : d'abord sans Velox, puis avec Velox, au même volume." : "Réécoute arrêtée."));
         }
 

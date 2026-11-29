@@ -445,8 +445,11 @@ namespace NettoyagePC
                         if (d != vu) { var nr = LireExact(); if (nr != null) { vu = d; lock (verrouReglages) reglagesLus = nr; } }
                         if (File.Exists(FichierReecoute))
                         {
-                            string dem = "";
-                            try { dem = File.ReadAllText(FichierReecoute).Trim(); File.Delete(FichierReecoute); } catch { }
+                            // la demande est d'abord mise de côté d'un coup : une nouvelle demande écrite par la page entre la
+                            // lecture et l'effacement était effacée sans être lue, et une lecture pendant l'écriture la gênait
+                            string dem = "", prise = FichierReecoute + ".prise";
+                            try { File.Move(FichierReecoute, prise, true); dem = (FichierPartage.Lire(prise) ?? "").Trim(); } catch { }
+                            try { File.Delete(prise); } catch { }
                             if (dem != "") demandes.Enqueue(dem);
                         }
                     }
