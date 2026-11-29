@@ -798,8 +798,15 @@ namespace NettoyagePC
         /// <summary>Demande au moteur de rejouer les dernières secondes (sans puis avec Velox), ou d'arrêter (« stop »).</summary>
         public static string DemanderReecoute(bool lancer)
         {
-            try { Directory.CreateDirectory(Chemins.Local); File.WriteAllText(FichierReecoute, lancer ? "go" : "stop"); return ""; }
-            catch (Exception ex) { return ex.Message; }
+            try { FichierPartage.Remplacer(FichierReecoute, lancer ? "go" : "stop"); return ""; }
+            catch (Exception ex) { return Raison(ex); }
+        }
+
+        /// <summary>Message d'un échec d'écriture des fichiers de Velox (traduit, sans le texte technique de Windows).</summary>
+        private static string Raison(Exception ex)
+        {
+            if (ex is IOException || ex is UnauthorizedAccessException) return "Le moteur audio n'a pas reçu la demande (fichier retenu par un autre programme) : réessaie dans un instant.";
+            return ex.Message;
         }
 
         /// <summary>Résultat du dernier enregistrement pour analyse, écrit par le moteur : « ok|chemin », « vide » (moins de
@@ -809,8 +816,8 @@ namespace NettoyagePC
         /// <summary>Demande au moteur d'enregistrer les dernières secondes (sans et avec Velox) sur le Bureau.</summary>
         public static string DemanderExport()
         {
-            try { Directory.CreateDirectory(Chemins.Local); try { File.Delete(FichierExport); } catch { } File.WriteAllText(FichierReecoute, "export"); return ""; }
-            catch (Exception ex) { return ex.Message; }
+            try { Directory.CreateDirectory(Chemins.Local); try { File.Delete(FichierExport); } catch { } FichierPartage.Remplacer(FichierReecoute, "export"); return ""; }
+            catch (Exception ex) { return Raison(ex); }
         }
 
         /// <summary>Attend (au plus « ms ») le résultat de l'enregistrement : null si le moteur n'a pas répondu.</summary>
@@ -836,9 +843,9 @@ namespace NettoyagePC
             {
                 Directory.CreateDirectory(Chemins.Local);
                 if (lancer) { try { File.Delete(FichierLong); } catch { } }
-                File.WriteAllText(FichierReecoute, lancer ? "long" : "long-stop"); return "";
+                FichierPartage.Remplacer(FichierReecoute, lancer ? "long" : "long-stop"); return "";
             }
-            catch (Exception ex) { return ex.Message; }
+            catch (Exception ex) { return Raison(ex); }
         }
 
         /// <summary>Attend (au plus « ms ») le résultat de l'enregistrement long : null si rien n'est arrivé.</summary>
@@ -856,18 +863,37 @@ namespace NettoyagePC
         /// <summary>Préréglages proposés dans la page.</summary>
         public static readonly Tuple<string, int>[] Niveaux = { Tuple.Create("Léger", 35), Tuple.Create("Fort", 65), Tuple.Create("Extrême", 100), Tuple.Create("Ultra", 130) };
 
-        public static ReglagesMoteurSon Lire()
+        /// <summary>Réglages enregistrés ; ceux par défaut si le fichier manque ou reste illisible (affichage seulement :
+        /// pour les modifier, LirePourModifier).</summary>
+        public static ReglagesMoteurSon Lire() { return LireExact() ?? new ReglagesMoteurSon(); }
+
+        /// <summary>
+        /// Réglages enregistrés (ceux par défaut s'il n'y a pas encore de fichier, ou s'il est abîmé), ou null si le fichier
+        /// existe mais reste illisible (retenu par un autre programme). Le moteur s'en sert : une lecture refusée un instant
+        /// ne doit pas passer pour « Pas boostés coupé » (le moteur s'arrêtait net). Le fichier est toujours remplacé d'un
+        /// coup : il n'est jamais lu à moitié écrit.
+        /// </summary>
+        internal static ReglagesMoteurSon LireExact()
         {
-            try { if (File.Exists(FichierReglages)) return ReglagesMoteurSon.Lire(File.ReadAllText(FichierReglages)); } catch { }
-            return new ReglagesMoteurSon();
+            string texte;
+            try { texte = FichierPartage.Lire(FichierReglages); } catch { return null; }
+            return texte == null ? new ReglagesMoteurSon() : ReglagesMoteurSon.Lire(texte);
         }
+
+        /// <summary>Réglages à modifier puis réécrire. Exception si le fichier est illisible : réécrire les réglages par
+        /// défaut par-dessus effacerait le casque, la sortie à remettre, les réglages par jeu…</summary>
+        public static ReglagesMoteurSon LirePourModifier()
+        {
+            var r = LireExact();
+            if (r == null) throw new IOException(ReglagesIllisibles);
+            return r;
+        }
+
+        public const string ReglagesIllisibles = "Les réglages de « Pas boostés » sont retenus par un autre programme en ce moment : rien n'a été modifié, réessaie dans un instant.";
 
         public static void Ecrire(ReglagesMoteurSon r)
         {
-            Directory.CreateDirectory(Chemins.Local);
-            string temp = FichierReglages + ".tmp";
-            File.WriteAllText(temp, r.Borner().Json());
-            File.Move(temp, FichierReglages, true);
+            FichierPartage.Remplacer(FichierReglages, r.Borner().Json());
         }
 
         /// <summary>

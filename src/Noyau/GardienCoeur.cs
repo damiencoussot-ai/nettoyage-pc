@@ -314,8 +314,12 @@ namespace NettoyagePC
             string defaut = AudioJeu.SortieParDefaut();
             string guid = AudioJeu.Resoudre(r.Cible, AudioJeu.Sorties(), defaut, out etat, AudioJeu.NomSortie(defaut), r.AppareilVm);
             string err = AudioJeu.Appliquer(r, guid, false);
-            if (err != "") JournalDemarrage.Noter("Gardien, Auto jeux : " + err);
+            // même refus à chaque tour (dossier protégé en écriture…) : noté une fois, pas à chaque vérification
+            if (err != "" && err != derniereErreurAudio) JournalDemarrage.Noter("Gardien, Auto jeux : " + err);
+            derniereErreurAudio = err;
         }
+
+        private string derniereErreurAudio = "";
 
         // ------------------------------------------------------------ Bulletin mensuel
         private void VerifierBulletin()
