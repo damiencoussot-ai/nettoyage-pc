@@ -1,25 +1,115 @@
-VELOX 5.14
-================
+VELOX 5.24
+==========
 
 Installation
 ------------
-1. Double-clique sur « Velox-Setup-5.14.exe ».
+1. Double-clique sur « Velox-Setup-5.24.exe ».
 2. Windows peut afficher « Windows a protégé votre ordinateur » (SmartScreen) : clique sur
    « Informations complémentaires » puis « Exécuter quand même ». C'est normal pour un programme
    qui n'est pas signé par un éditeur connu.
-3. Accepte le contrat de licence, puis suis l'installation. Velox s'installe dans C:\Program Files\Nettoyage PC (le dossier garde l\'ancien nom), avec une
+3. Accepte le contrat de licence, puis suis l'installation. Velox s'installe dans C:\Program Files\Nettoyage PC (le dossier garde l'ancien nom), avec une
    entrée dans le menu Démarrer et, si tu le choisis, un raccourci sur le Bureau.
 4. Lance « Velox ». Il démarre avec les droits normaux : Windows ne demande l'autorisation
    administrateur (fenêtre « Voulez-vous autoriser... », clique sur Oui) qu'au moment d'une action
    qui touche tout le PC (nettoyage profond, disques, réparation...), et seulement pour elle.
 
-Mise à jour depuis la version 4 (ou 3) : installe simplement la version 5.2 par-dessus (ou clique
+Mise à jour depuis la version 4 (ou 3) : installe simplement la dernière version par-dessus (ou clique
 sur « Installer maintenant » dans la rubrique Mises à jour). L'historique, les réglages, les
 statistiques, l'entretien automatique et Premium sont conservés.
 
 Désinstaller : Paramètres > Applications > Applications installées > Velox > Désinstaller.
 La désinstallation retire aussi l'entretien automatique (tâches planifiées), ainsi que le fichier de
 l'égaliseur « Audio jeu » et sa ligne dans la configuration d'Equalizer APO.
+
+Le détail complet de chaque version est sur la page des versions :
+https://github.com/damiencoussot-ai/nettoyage-pc/releases
+
+Nouveautés de la version 5.24
+-----------------------------
+- Pas boostés, style Puissant : un ennemi en face ou derrière toi est remonté autant qu'un ennemi sur le côté, et
+  la traîne des tirs n'est plus prise pour un pas. Le son reste naturel.
+- Mes pas plus discrets : tes propres pas sont moins remontés pendant que tu te déplaces, les ennemis gardent
+  toute leur remontée.
+- Changer de réglage en jeu ne fait plus d'à-coup de volume, et nouvel enregistrement long de 5 min avec marqueurs
+  F9 et F10.
+- Plus de barre de titre Windows : réduire et quitter sont dans l'en-tête de Velox.
+- L'égaliseur s'allume même si config.txt d'Equalizer APO est en lecture seule, et les réglages de Pas boostés ne
+  sont plus perdus quand l'antivirus tient le fichier.
+
+Nouveautés de la version 5.23
+-----------------------------
+- Pas boostés, style Puissant : les pas brefs ressortent encore un peu plus, sans remonter le fond ni les tirs.
+- Mise à jour : si Velox est ouvert, l'installation le ferme toute seule (après t'avoir prévenu), installe, puis
+  le relance.
+
+Nouveautés de la version 5.22
+-----------------------------
+- Nouveau look arrondi, plus clair et plus doux : cartes et boutons arrondis, menu avec une icône par rubrique,
+  accent violet et rose. Le look d'avant reste à un clic (Réglages, « Style de l'interface »).
+- Accueil repensé : le score dans un anneau, l'état de ton PC, tes mesures avec leur jauge, l'accès rapide en
+  grandes tuiles et une seule liste « À faire ».
+- Onglets en pastilles, en-tête avec l'icône de la rubrique, et « Audio » s'appelle maintenant « Studio son » dans
+  le menu.
+- Studio son simplifié : il s'ouvre sur un seul écran (gros bouton, force des pas, Puissant ou Net, réécoute, tes
+  chiffres et tes dernières parties). Tous les réglages restent dans « Expert ».
+- Pas boostés, style Puissant : le fond n'est plus remonté autant, les pas gardent tout leur relief.
+
+Nouveautés de la version 5.21
+-----------------------------
+- Guide pas à pas dans le Studio son : de l'installation aux réglages dans Warzone, chaque étape cochée quand elle
+  est faite, avec son bouton.
+- Pas boostés réglé sur de vrais enregistrements de Warzone : deux styles, Puissant (tout plus fort) ou Net (les
+  pas gardent leur relief), et un renforceur qui détache les pas faibles.
+- Retard du son plus court avec Pas boostés (réserve adaptative), profil choisi retenu pour chaque jeu, et nom «
+  Velox Studio » retrouvé au rallumage.
+- La mise à jour n'est plus bloquée par « Velox est encore ouvert » quand Pas boostés tourne.
+
+Nouveautés de la version 5.20
+-----------------------------
+- Pas boostés : les explosions sont baissées à part, sans toucher aux pas. Un pas pendant une explosion ressort de
+  +7 dB, les pas lointains encore plus présents.
+- Nouveau niveau « Ultra » dans Pas boostés : le plus fort, les pas passent devant tout (+11 dB sous une
+  explosion, +27 dB au loin).
+- « Ton arme » : tes rafales sont baissées, pas celles des ennemis. Un ennemi sur le côté pendant que tu tires
+  ressort jusqu'à +8 dB (+13 dB en 7.1).
+- Présence adaptative : les aigus des pas ressortent quand c'est calme, les tirs ne deviennent jamais criards.
+- Réécoute sans / avec Velox : les 10 dernières secondes de ta partie, rejouées au même volume.
+- Un réglage par jeu, et deux tests d'écoute : direction des pas (8 directions) et audition de tes deux oreilles.
+
+Nouveautés de la version 5.19
+-----------------------------
+- « Velox Studio » ne mène plus nulle part : quand Pas boostés est coupé, le câble reprend son nom d'origine, et
+  Velox prévient s'il le porte encore.
+
+Nouveautés de la version 5.18
+-----------------------------
+- « Velox Studio » dans Windows, Discord et tes jeux : un bouton du Studio son donne ce nom à la sortie par
+  laquelle Velox traite ton son.
+- VB-Cable et Voicemeeter reconnus par leur pilote : tout marche même quand la sortie est renommée.
+
+Nouveautés de la version 5.17
+-----------------------------
+- Studio son : mode Simple par défaut (l'essentiel seulement), « Expert » pour tous les réglages.
+- Vérification du son : Velox contrôle tout le chemin du son et te dit quoi corriger ; « Tester à l'oreille »
+  montre si l'égaliseur agit vraiment.
+- La fenêtre d'Equalizer APO s'ouvre aussi sur les PC où elle refusait (« no Qt platform plugin »).
+
+Nouveautés de la version 5.16
+-----------------------------
+- Equalizer APO s'installe d'un clic partout où il apparaît dans le Studio son (témoin du haut, chaque sortie,
+  Voicemeeter), avec un téléchargement plus fiable.
+- Pas boostés (bêta) : si le moteur audio ne démarre pas ou se bloque, ton casque est remis en sortie par défaut :
+  le son ne se perd plus.
+
+Nouveautés de la version 5.15
+-----------------------------
+- Nouveau : Démarrage rapide. Un bouton, et Velox fait tout pour ta première utilisation : Equalizer APO installé
+  et branché, casque reconnu et calibré, profil et Auto jeux réglés.
+- Duel à l'oreille : choisis ton profil à l'aveugle, au même volume, deux sons à la fois ; Velox garde celui où tu
+  entends le mieux les pas.
+- Pas boostés (bêta) : Velox traite le son de ton jeu en direct, les pas lointains remontent face aux explosions
+  (+9 à +23 dB), sans saturer. Il faut VB-Cable (gratuit).
+- Anti-saturation plus précise avec la calibration du casque.
 
 Nouveautés de la version 5.14
 -----------------------------

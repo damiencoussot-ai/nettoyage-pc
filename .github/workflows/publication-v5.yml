@@ -84,6 +84,18 @@ jobs:
           Get-Content moteur.txt -Tail 25
           if ($p.ExitCode -ne 0) { throw "Moteur en échec (code $($p.ExitCode))" }
 
+      - name: LISEZMOI à la version
+        shell: pwsh
+        run: |
+          # le titre et le nom de l'installateur suivent la version de Base.cs (le LISEZMOI était resté en 5.14 jusqu'à la 5.24)
+          $v = '${{ steps.version.outputs.version }}'
+          $l = [IO.File]::ReadAllLines("$PWD\LISEZMOI.txt", [Text.Encoding]::UTF8)
+          $l[0] = "VELOX $v"; $l[1] = '=' * $l[0].Length
+          $l = $l | ForEach-Object { $_ -replace 'Velox-Setup-[\d.]+\.exe', "Velox-Setup-$v.exe" }
+          [IO.File]::WriteAllLines("$PWD\LISEZMOI.txt", [string[]]$l, (New-Object Text.UTF8Encoding $false))
+          if (-not ($l -contains "Nouveautés de la version $v")) { Write-Warning "LISEZMOI.txt : pas de section « Nouveautés de la version $v »" }
+          Get-Content LISEZMOI.txt -TotalCount 8 -Encoding utf8
+
       - name: Installateur
         shell: pwsh
         run: |
@@ -101,6 +113,24 @@ jobs:
           Write-Host "SHA256 : $h"
           # copie au nom fixe (bouton « Télécharger » du site) : seulement pour une version normale
           if ('${{ steps.version.outputs.beta }}' -ne 'true') { Copy-Item $f NettoyagePC-Setup.exe }
+
+      - name: Fiche winget de la version
+        shell: pwsh
+        run: |
+          # les trois fichiers de winget/, mis à la version, à l'adresse et au SHA256 de l'installateur qui vient d'être fabriqué
+          $v = '${{ steps.version.outputs.version }}'
+          $h = (Get-FileHash "Velox-Setup-$v.exe" -Algorithm SHA256).Hash.ToUpper()
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/${{ steps.version.outputs.tag }}/Velox-Setup-$v.exe"
+          $d = "winget-sortie\manifests\d\DamienCoussot\Velox\$v"
+          New-Item -ItemType Directory -Force $d | Out-Null
+          foreach ($f in Get-ChildItem winget\*.yaml) {
+            $t = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8)
+            $t = $t -replace '(?m)^PackageVersion: .*$', "PackageVersion: $v"
+            $t = $t -replace '(?m)^(\s*InstallerUrl: ).*$', "`${1}$url"
+            $t = $t -replace '(?m)^(\s*InstallerSha256: ).*$', "`${1}$h"
+            [IO.File]::WriteAllText((Join-Path $d $f.Name), $t, (New-Object Text.UTF8Encoding $false))
+          }
+          Get-Content (Join-Path $d 'DamienCoussot.Velox.installer.yaml')
 
       - name: Passage depuis la version 4 (installation silencieuse par-dessus la version publiée)
         shell: pwsh
@@ -152,6 +182,7 @@ jobs:
             NettoyagePC-Setup-*.sha256
             Velox-Setup-*.exe
             Velox-Setup-*.sha256
+            winget-sortie/**
 
       # Fichiers pour une publication à la main (branche fabrication-5) : chiffrés, rien n'est publié en clair
       - name: Fichiers chiffrés pour l'éditeur
@@ -218,3 +249,17 @@ jobs:
             NettoyagePC-Setup-${{ steps.version.outputs.version }}.exe
             NettoyagePC-Setup-${{ steps.version.outputs.version }}.sha256
             NettoyagePC-Setup.exe
+
+      # Envoi au catalogue winget de Microsoft (dépôt microsoft/winget-pkgs) : seulement si l'éditeur a créé le secret
+      # WINGET_TOKEN (jeton GitHub « public_repo » du compte qui propose la fiche), et jamais pour une pré-version.
+      # Sans ce secret, rien n'est envoyé : la fiche est dans les fichiers de la version (dossier winget-sortie).
+      - name: Envoi à winget
+        if: steps.version.outputs.publier == 'true' && steps.version.outputs.beta != 'true'
+        shell: pwsh
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if (-not $env:WINGET_TOKEN) { Write-Host "::notice::Pas de secret WINGET_TOKEN : fiche winget non envoyée (elle est dans les fichiers de la version)."; exit 0 }
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          .\wingetcreate.exe submit --token $env:WINGET_TOKEN --prtitle "New version: DamienCoussot.Velox version ${{ steps.version.outputs.version }}" "winget-sortie\manifests\d\DamienCoussot\Velox\${{ steps.version.outputs.version }}"
+          if ($LASTEXITCODE -ne 0) { Write-Host "::warning::Envoi à winget en échec (code $LASTEXITCODE) : la version est publiée quand même, la fiche est dans les fichiers de la version."; exit 0 }
