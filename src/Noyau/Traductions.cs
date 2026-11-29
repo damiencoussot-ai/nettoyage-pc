@@ -3660,6 +3660,8 @@ namespace NettoyagePC
             "Câble ou casque non choisi.", "Cable or headset not chosen.", "Cable o auriculares sin elegir.",
             "Le câble virtuel n'est plus là.", "The virtual cable is gone.", "El cable virtual ya no está.",
             "Le casque n'est plus branché.", "The headset is no longer plugged in.", "Los auriculares ya no están conectados.",
+            "Casque absent : « Pas boostés » repart tout seul dès qu'il revient.", "Headset not found: “Boosted footsteps” restarts on its own as soon as it comes back.", "Auriculares ausentes: «Pasos potenciados» se reanuda solo en cuanto vuelvan.",
+            "CASQUE ABSENT", "NO HEADSET", "SIN AURICULARES",
             "Capture du câble impossible.", "Cannot capture the cable.", "No se puede capturar el cable.",
             "Lecture sur le casque impossible.", "Cannot play on the headset.", "No se puede reproducir en los auriculares.",
             "Format du câble illisible.", "Cable format unreadable.", "Formato del cable ilegible.",
