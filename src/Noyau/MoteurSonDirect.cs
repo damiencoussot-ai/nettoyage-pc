@@ -478,7 +478,7 @@ namespace NettoyagePC
             int canaux = 2, fe = 48000; bool flottant = true; int bits = 32;
             bool jeu = false; string erreur = "", jeuCle = "";
             float[] tampon = new float[0];
-            int forceEnCours = -1, armeEnCours = -1, styleEnCours = -1;
+            int forceEnCours = -1, armeEnCours = -1, styleEnCours = -1; bool mesPasEnCours = true;
             MemoireReecoute memoire = null;
             // enregistrement long avec marqueurs : préparé par un autre fil (dossier, mémoire), puis pris ici
             EnregistrementLong enrLong = null; float[] copieSans = new float[0]; bool jeuNote = false;
@@ -564,20 +564,21 @@ namespace NettoyagePC
                     // réglages effectifs : ceux retenus pour le jeu en cours (« un réglage par jeu »), sinon les réglages généraux
                     if (cap != null && ren != null)
                     {
-                        int fv, av; r.Effectifs(jeuCle, out fv, out av);
-                        if (relais != null && (fv != forceEnCours || av != armeEnCours || r.Style != styleEnCours))
+                        int fv, av, sv; bool mpv; r.Effectifs(jeuCle, out fv, out av, out sv, out mpv);
+                        mesPasEnCours = mpv;
+                        if (relais != null && (fv != forceEnCours || av != armeEnCours || sv != styleEnCours))
                         {
                             // réglage changé (ou réglage propre au jeu qui démarre) : le nouveau moteur se prépare d'abord sur
                             // la dernière demi-seconde du son, puis prend le relais en fondu sur 30 ms (branché « à froid », il
                             // remontait le fond de +9 à +14 dB pendant ~0,1 s : un à-coup de volume à chaque changement)
-                            relais.Changer(new CompresseurPas(fv, fe, av, true, r.Style)); forceEnCours = fv; armeEnCours = av; styleEnCours = r.Style;
-                            if (enrLong != null) enrLong.Noter("réglage : " + DecrireReglage(fv, av, r.Style));
+                            relais.Changer(new CompresseurPas(fv, fe, av, true, sv)); forceEnCours = fv; armeEnCours = av; styleEnCours = sv;
+                            if (enrLong != null) enrLong.Noter("réglage : " + DecrireReglage(fv, av, sv));
                         }
                     }
                     if (relais != null)
                     {
                         relais.MelangeCible = !r.JeuxSeulement || jeu ? 1 : 0;
-                        relais.JoueurBouge = r.MesPas && DeplacementJoueur.Bouge;
+                        relais.JoueurBouge = mesPasEnCours && DeplacementJoueur.Bouge;
                     }
                     comp = relais != null ? relais.Actuel : null;
                     // ouverture (ou réouverture après une erreur, une seconde plus tard)
@@ -604,11 +605,11 @@ namespace NettoyagePC
                                 string source = r.Source;
                                 ThreadPool.QueueUserWorkItem(_ => RemettreCableSiBesoin(source));
                             }
-                            int fv, av; r.Effectifs(jeuCle, out fv, out av);
+                            int fv, av, sv; bool mpv; r.Effectifs(jeuCle, out fv, out av, out sv, out mpv);
                             if (relais == null || relais.Canaux != canaux || relais.Frequence != fe) relais = new RelaisReglage(canaux, fe);
-                            relais.Demarrer(comp = new CompresseurPas(fv, fe, av, true, r.Style)); forceEnCours = fv; armeEnCours = av; styleEnCours = r.Style;
+                            relais.Demarrer(comp = new CompresseurPas(fv, fe, av, true, sv)); forceEnCours = fv; armeEnCours = av; styleEnCours = sv; mesPasEnCours = mpv;
                             relais.MelangeCible = !r.JeuxSeulement || jeu ? 1 : 0;
-                            relais.JoueurBouge = r.MesPas && DeplacementJoueur.Bouge;
+                            relais.JoueurBouge = mpv && DeplacementJoueur.Bouge;
                             if (memoire == null || memoire.Canaux != canaux || memoire.Frequence != fe) memoire = new MemoireReecoute(canaux, fe, 10);
                             if (enrLong != null && (enrLong.Canaux != canaux || enrLong.Frequence != fe)) { enrLong.Finir(); enrLong = null; }
                             else if (enrLong != null) enrLong.Noter("appareil rouvert");

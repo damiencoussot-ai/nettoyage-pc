@@ -403,11 +403,10 @@ namespace NettoyagePC.Nouveau
         /// </summary>
         internal void TraiterCommande(CommandeExterne c, bool auDemarrage)
         {
-            if (c == null || c.Vide) return;
+            if (c == null || (c.Vide && !c.Montrer)) return;
             try
             {
-                if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-                Activate();
+                Ramener();
                 if (c.Page != null && (!ModeSimple || !auDemarrage)) Executer("page:" + c.Page, c.Page);
                 if (c.Ouvrir != null) OuvrirOutil(c.Ouvrir);
                 if (c.Action != null)
@@ -511,6 +510,10 @@ namespace NettoyagePC.Nouveau
             PropertyChanged += (s, e) => { if (e.Property == OffScreenMarginProperty || e.Property == WindowStateProperty) AjusterMarges(); };
             try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://NettoyagePC/Assets/NettoyagePC.ico"))); } catch { }
             DefinirRubriques();
+            // taille, position et dernière rubrique de la fois d'avant ; le × peut laisser Velox en fond (raccourcis en jeu)
+            Retenir = OperatingSystem.IsWindows() && !source.Immediat && App.FichierEssaiDemarrage == null && !Installation5.Apercu;
+            if (Retenir) RetablirFenetre();
+            Closing += (s, e) => SurFermeture(e);
             Construire();
             Horloge.Fenetre = this;
             // profil Gamer : raccourci Ctrl+Alt+O de l'overlay en jeu, et suivi des sessions de mode jeu
@@ -740,6 +743,139 @@ namespace NettoyagePC.Nouveau
         }
 
         /// <summary>Fond de la fenêtre (rebâti à chaque thème) : rentré quand la fenêtre agrandie déborde de l'écran.</summary>
+        // ------------------------------------------------------------ fenêtre retenue, Velox en fond
+
+        /// <summary>La fenêtre retient sa taille, sa position et sa rubrique (jamais pendant les essais ni sous Linux).</summary>
+        private readonly bool Retenir;
+        /// <summary>Le prochain Close() ferme vraiment Velox (menu de l'icône « Quitter Velox »).</summary>
+        private bool quitterVraiment;
+        private TrayIcon icone;
+        /// <summary>Dernière taille et position de la fenêtre non agrandie (une fenêtre agrandie rouvre à sa taille d'avant).</summary>
+        private double largeurNormale, hauteurNormale;
+        private PixelPoint positionNormale;
+        private bool normaleConnue;
+        /// <summary>Velox tourne en fond : fenêtre cachée, icône près de l'horloge.</summary>
+        public bool EnFond { get; private set; }
+
+        private void RetablirFenetre()
+        {
+            var et = EtatFenetre.Lire();
+            if (et.TailleConnue) { Width = et.Largeur; Height = et.Hauteur; }
+            try
+            {
+                var ecrans = Screens;
+                double k = ecrans != null && ecrans.Primary != null ? ecrans.Primary.Scaling : 1;
+                if (et.TailleConnue && ecrans != null && EtatFenetre.PositionVisible(et.X, et.Y, (int)(et.Largeur * k),
+                    ecrans.All.Select(e => new[] { e.WorkingArea.X, e.WorkingArea.Y, e.WorkingArea.Width, e.WorkingArea.Height })))
+                {
+                    WindowStartupLocation = WindowStartupLocation.Manual;
+                    Position = new PixelPoint(et.X, et.Y);
+                }
+                else WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            }
+            catch { WindowStartupLocation = WindowStartupLocation.CenterScreen; }
+            if (et.Agrandie) WindowState = WindowState.Maximized;
+            if (et.Page != "" && Rubriques.Any(r => r.Cle == et.Page)) PageActive = et.Page;
+            // taille et position « normales » suivies pendant que la fenêtre n'est ni agrandie ni réduite
+            PositionChanged += (s, e) => NoterNormale();
+            PropertyChanged += (s, e) => { if (e.Property == BoundsProperty) NoterNormale(); };
+        }
+
+        private void NoterNormale()
+        {
+            if (WindowState != WindowState.Normal || !IsVisible) return;
+            largeurNormale = Bounds.Width; hauteurNormale = Bounds.Height; positionNormale = Position; normaleConnue = true;
+        }
+
+        private void RetenirFenetre()
+        {
+            if (!Retenir) return;
+            try
+            {
+                NoterNormale();
+                bool agrandie = WindowState == WindowState.Maximized;
+                string page = ModeSimple ? "" : PageActive == "Accueil" ? "" : PageActive;
+                EtatFenetre.Modifier(x =>
+                {
+                    if (normaleConnue && largeurNormale >= EtatFenetre.LargeurMin && hauteurNormale >= EtatFenetre.HauteurMin)
+                    { x.X = positionNormale.X; x.Y = positionNormale.Y; x.Largeur = largeurNormale; x.Hauteur = hauteurNormale; }
+                    x.Agrandie = agrandie; x.Page = page;
+                });
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("fenêtre (état retenu)", ex); }
+        }
+
+        /// <summary>Des raccourcis en jeu ne marchent que Velox ouvert : Ctrl+Alt+F6 à F10 (Studio son), Ctrl+Alt+O (overlay).</summary>
+        private static bool RaccourcisEnJeu { get { return RaccourcisAudio.Actifs || Overlay5.RaccourciActif; } }
+
+        private void SurFermeture(WindowClosingEventArgs e)
+        {
+            RetenirFenetre();
+            if (quitterVraiment || !Retenir || e.CloseReason != WindowCloseReason.WindowClosing || !RaccourcisEnJeu) return;
+            var et = EtatFenetre.Lire();
+            if (!et.FondALaFermeture) return;
+            e.Cancel = true;
+            MettreEnFond(!et.FondExplique);
+        }
+
+        /// <summary>Cache la fenêtre : Velox continue en fond (raccourcis, overlay, Auto jeux), une icône près de l'horloge
+        /// le ramène. Relancer Velox le ramène aussi.</summary>
+        private void MettreEnFond(bool expliquer)
+        {
+            EnFond = true;
+            MontrerIcone(true);
+            Hide();
+            Horloge.Pause(true);
+            if (expliquer)
+            {
+                EtatFenetre.Modifier(x => x.FondExplique = true);
+                BulleAudio.Montrer(Langue.T("VELOX RESTE EN FOND"), Langue.T("raccourcis actifs · icône près de l'horloge"), true);
+            }
+            JournalDemarrage.Noter("Fenêtre fermée avec des raccourcis en jeu actifs : Velox reste en fond (icône près de l'horloge).");
+        }
+
+        /// <summary>Remet la fenêtre à l'écran (icône près de l'horloge, nouveau lancement de Velox, gardien).</summary>
+        public void Ramener()
+        {
+            EnFond = false;
+            MontrerIcone(false);
+            if (!IsVisible) Show();
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            Activate();
+            Horloge.Pause(false);
+        }
+
+        private void QuitterVraiment()
+        {
+            quitterVraiment = true;
+            MontrerIcone(false);
+            Close();
+        }
+
+        private void MontrerIcone(bool oui)
+        {
+            try
+            {
+                if (icone == null)
+                {
+                    if (!oui) return;
+                    var menuIcone = new NativeMenu();
+                    var ouvrir = new NativeMenuItem(Langue.T("Ouvrir Velox"));
+                    ouvrir.Click += (s, e) => Ramener();
+                    var quitter = new NativeMenuItem(Langue.T("Quitter Velox"));
+                    quitter.Click += (s, e) => QuitterVraiment();
+                    menuIcone.Items.Add(ouvrir);
+                    menuIcone.Items.Add(new NativeMenuItemSeparator());
+                    menuIcone.Items.Add(quitter);
+                    icone = new TrayIcon { Icon = Icon, ToolTipText = Langue.T("Velox (en fond : raccourcis en jeu actifs)"), Menu = menuIcone };
+                    icone.Clicked += (s, e) => Ramener();
+                    TrayIcon.SetIcons(Application.Current, new TrayIcons { icone });
+                }
+                icone.IsVisible = oui;
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("icône près de l'horloge", ex); }
+        }
+
         private void AjusterMarges()
         {
             if (Content is Control c) c.Margin = WindowState == WindowState.Maximized ? OffScreenMargin : default;
