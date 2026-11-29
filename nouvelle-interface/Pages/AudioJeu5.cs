@@ -168,6 +168,7 @@ namespace NettoyagePC.Nouveau
                 releve = t.Result;
                 try { Reagir(); } catch (Exception ex) { JournalDemarrage.Erreur("veille de l'audio jeu", ex); }
                 if (page != null) page.MettreAJour();
+                if (page != null) page.FaireActionAide();
             }));
         }
 
@@ -855,7 +856,7 @@ namespace NettoyagePC.Nouveau
                 Child = new TextBlock { Text = "!", FontFamily = Studio.Titre, FontSize = 20, FontWeight = FontWeight.Bold, Foreground = Studio.P(Studio.Fond1), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             };
             var titre = Langue.T("Studio son : en cours de travaux");
-            var detail = Langue.T("Cet outil n'est pas terminé : il peut mal marcher, surtout « Pas boostés ». Tu peux l'essayer, mais ne le juge pas encore comme une version finie. Un souci ? Dis-le avec « Signaler un problème ».");
+            var detail = Langue.T("Cet outil n'est pas terminé : il peut mal marcher, surtout « Pas boostés ». Tu peux l'essayer, mais ne le juge pas encore comme une version finie. Un souci ? La rubrique Aide (menu de gauche) vérifie ton installation et propose un ticket Discord si besoin.");
             var textes = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
             textes.Children.Add(new TextBlock { Text = titre.ToUpper(Langue.Culture), FontFamily = Studio.Titre, FontSize = 15, FontWeight = FontWeight.Bold, LetterSpacing = 1, Foreground = Studio.P(Studio.Ambre), TextWrapping = TextWrapping.Wrap });
             textes.Children.Add(new TextBlock { Text = detail, FontFamily = Studio.Corps, FontSize = 12.5, Foreground = Studio.P(Studio.Texte), TextWrapping = TextWrapping.Wrap });

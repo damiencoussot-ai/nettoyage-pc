@@ -43,7 +43,8 @@ namespace NettoyagePC
             { "Accueil", "bilan du PC" }, { "Nettoyage", "nettoyage" }, { "Disques", "espace disque" }, { "Doublons", "fichiers en double" }, { "Optimisation", "optimisation, mode d'alimentation, mémoire" },
             { "Demarrage", "programmes au démarrage" }, { "Applications", "applications installées, désinstaller" }, { "Jeux", "jeux, mode jeu" }, { "Securite", "sécurité" }, { "Sauvegarde", "sauvegarde des documents" },
             { "Materiel", "matériel, températures, mémoire vive" }, { "Potentiel", "réglages qui brident le matériel (écran, EXPO, ReBAR)" }, { "Reseau", "Internet, DNS, Wi-Fi" }, { "Aide", "aide à distance par un proche" },
-            { "Pilotes", "pilotes et mises à jour Windows" }, { "Historique", "historique et annulation" }, { "Reglages", "réglages de Velox" }
+            { "Pilotes", "pilotes et mises à jour Windows" }, { "Historique", "historique et annulation" }, { "Reglages", "réglages de Velox" },
+            { "Audio", "Studio son : Pas boostés, égaliseur, VB-Cable, Equalizer APO, nom « Velox Studio »" }, { "Assistance", "Aide : vérifications pas à pas et ticket sur le serveur Discord" }
         };
 
         public static readonly Dictionary<string, string> OutilsPermis = new Dictionary<string, string>
@@ -105,6 +106,7 @@ namespace NettoyagePC
             sb.AppendLine("- Appuie-toi uniquement sur l'état du PC ci-dessous ; si une information manque, dis-le au lieu d'inventer.");
             sb.AppendLine("- Tu ne fais rien toi-même. Pour proposer une action de l'application, écris sur une ligne à part [ACTION:clé] ; pour ouvrir une page, [PAGE:clé] ; pour un outil, [OUTIL:clé]. Trois au plus, seulement des clés des listes ci-dessous. La personne clique puis confirme.");
             sb.AppendLine("- Ne dis jamais qu'une action a été faite. Ne conseille jamais de désactiver l'antivirus, le pare-feu, Windows Update ou le contrôle de compte, ni d'installer un « optimiseur » ou un logiciel piraté. Ne demande jamais de mot de passe ni de coordonnées bancaires.");
+            sb.AppendLine("- Son, Studio son, Pas boostés, égaliseur, Equalizer APO, VB-Cable, « Velox Studio » : appuie-toi sur l'état du son, les vérifications de l'Aide et les questions fréquentes ci-dessous, et donne les noms de boutons tels qu'ils y sont écrits. Si rien ne l'explique ou si le problème reste, propose [PAGE:Assistance] : l'Aide ouvre un ticket sur le serveur Discord avec le rapport.");
             sb.AppendLine("- Si quelqu'un a appelé la personne pour « réparer » son PC ou lui demande d'installer un logiciel de prise en main à distance, c'est une arnaque : dis-le clairement et propose [OUTIL:bouclier].");
             sb.AppendLine("Actions : " + string.Join(" ; ", ActionsPermises.Select(a => a.Key + " = " + a.Value)));
             sb.AppendLine("Pages : " + string.Join(" ; ", PagesPermises.Select(a => a.Key + " = " + a.Value)));
@@ -117,6 +119,21 @@ namespace NettoyagePC
             foreach (var l in EtatPc.Lignes()) sb.AppendLine("- " + l);
             var pts = (pointsBilan ?? Enumerable.Empty<string>()).ToList();
             sb.AppendLine(pts.Count == 0 ? "- Bilan de l'application : rien à signaler." : "- Points relevés par le bilan de l'application : " + string.Join(" | ", pts));
+            // le même relevé que la rubrique Aide : l'assistant parle du Studio son d'après l'état réel, pas de mémoire
+            if (Natif.EstWindows)
+            {
+                sb.AppendLine();
+                try { sb.Append(RapportBug.SectionSon()); } catch { }
+                try
+                {
+                    var pb = Depannage.Resume(Depannage.Relever(false));
+                    sb.AppendLine(pb.Count == 0 ? "Vérifications de l'Aide : aucun problème trouvé." : "Problèmes trouvés par les vérifications de l'Aide : " + string.Join(" | ", pb));
+                }
+                catch { }
+            }
+            sb.AppendLine();
+            sb.AppendLine("Questions fréquentes (réponses exactes de Velox) :");
+            sb.Append(Depannage.QuestionsTexte());
             return sb.ToString();
         }
 
@@ -150,7 +167,7 @@ namespace NettoyagePC
         {
             var corps = new Dictionary<string, object>
             {
-                { "model", modele }, { "stream", true }, { "options", new Dictionary<string, object> { { "temperature", 0.3 } } },
+                { "model", modele }, { "stream", true }, { "options", new Dictionary<string, object> { { "temperature", 0.3 }, { "num_ctx", 8192 } } },
                 { "messages", new[] { new Dictionary<string, object> { { "role", "system" }, { "content", contexte } } }.Concat(messages.Select(m => new Dictionary<string, object> { { "role", m.Role }, { "content", m.Texte } })).ToArray() }
             };
             var r = Requete("/api/chat", "POST", 120000);

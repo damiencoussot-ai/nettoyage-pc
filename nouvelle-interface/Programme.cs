@@ -1570,6 +1570,27 @@ namespace NettoyagePC.Nouveau
             }
             catch (Exception ex) { Etat5.Exemple = null; Favoris5.Exemple = null; erreurs++; rapport.AppendLine("ERREUR : favoris et état : " + ex); }
 
+            // Aide : cartes des problèmes, puis le diagnostic de « je n'entends pas mieux les pas » sur un PC d'exemple où
+            // Pas boostés est coupé et « Velox Studio » est le nom du casque (rien n'est lu sur le PC)
+            try
+            {
+                Depannage5.Exemple = new ReleveAide
+                {
+                    Premium = true, Sorties = { "CABLE Input (VB-Audio Virtual Cable)", "Velox Studio (Arctis Nova Pro Wireless)" }, SortieDefaut = "Velox Studio (Arctis Nova Pro Wireless)",
+                    ApoPresent = true, ApoRelie = true, EgaliseurActif = true, Cables = 1, PasActif = false, PasJeuxSeulement = true, Force = 65, Style = 1, Jeu = "cod.exe",
+                };
+                f.Afficher("Assistance", false);
+                for (int k = 0; k < 4; k++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+                Capturer(f, dossier, "sombre-aide.png", rapport, ref erreurs);
+                foreach (var pg in f.GetVisualDescendants().OfType<Depannage5>().Take(1)) pg.Essayer("pas");
+                for (int k = 0; k < 8; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(40); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+                bool vu = f.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == Langue.T("Pas boostés est coupé"));
+                if (!vu) { erreurs++; rapport.AppendLine("ERREUR : Aide : le diagnostic « pas » n'affiche pas « Pas boostés est coupé »"); }
+                Capturer(f, dossier, "sombre-aide-diagnostic.png", rapport, ref erreurs);
+                Depannage5.Exemple = null;
+            }
+            catch (Exception ex) { Depannage5.Exemple = null; erreurs++; rapport.AppendLine("ERREUR : Aide : " + ex); }
+
             // Outils : matériel, aide à distance (plein potentiel : sous Windows seulement, l'analyse lit le matériel)
             try
             {

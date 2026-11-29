@@ -97,7 +97,7 @@ namespace NettoyagePC.Nouveau
             zoneConversation = new Border { Child = defilement, CornerRadius = Habillage.Rayon(3), Background = Habillage.Pinceau(P.Carte), BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1) };
             Children.Add(zoneConversation);
             Children.Add(propositions);
-            foreach (var q in new[] { "Pourquoi mon PC est lent ?", "Mon PC est-il bien protégé ?", "Comment libérer de la place ?", "Mon matériel est-il bien réglé pour jouer ?" })
+            foreach (var q in new[] { "Pourquoi mon PC est lent ?", "Pourquoi je n'entends pas mieux les pas ?", "Comment libérer de la place ?", "Mon matériel est-il bien réglé pour jouer ?" })
             {
                 string question = Langue.T(q);
                 var b = new BoutonNoyau(question, false, 0, 30) { TaillePolice = 12.5, Margin = new Thickness(0, 0, 8, 6) };
