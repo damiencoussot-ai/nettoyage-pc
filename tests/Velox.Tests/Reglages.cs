@@ -23,7 +23,8 @@ namespace Velox.Tests
             Assert.True(l.Actif); Assert.Equal(100, l.Force); Assert.False(l.JeuxSeulement);
             Assert.Equal(Entree, l.Source); Assert.Equal(Sortie, l.Destination); Assert.Equal(Sortie, l.DefautAvant);
             Assert.Equal(2, l.Arme); Assert.Equal(CompresseurPas.StyleNet, l.Style); Assert.False(l.ParJeuActif); Assert.True(l.RenommerAuRallumage);
-            Assert.Equal(new[] { 130, 0 }, l.ParJeu["cod"]); Assert.Equal(new[] { 35, 1 }, l.ParJeu["valorant"]);
+            // ancien format (force, arme) : style et « mes pas » suivent le réglage général (−1)
+            Assert.Equal(new[] { 130, 0, -1, -1 }, l.ParJeu["cod"]); Assert.Equal(new[] { 35, 1, -1, -1 }, l.ParJeu["valorant"]);
         }
 
         [Fact]
@@ -33,7 +34,7 @@ namespace Velox.Tests
                                            " \"ParJeu\": {\"cod\": [999, 7], \"PAS VALIDE\": [10, 1], \"bf\": [1, 2, 3]}}");
             Assert.Equal(130, l.Force); Assert.Equal(0, l.Arme); Assert.Equal(1, l.Style);
             Assert.Equal("", l.Source); Assert.Equal("", l.Destination);
-            Assert.Equal(new[] { 130, 2 }, l.ParJeu["cod"]);
+            Assert.Equal(new[] { 130, 2, -1, -1 }, l.ParJeu["cod"]);
             Assert.False(l.ParJeu.ContainsKey("PAS VALIDE")); Assert.False(l.ParJeu.ContainsKey("bf"));
         }
 

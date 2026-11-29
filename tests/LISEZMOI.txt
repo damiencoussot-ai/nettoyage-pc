@@ -27,6 +27,8 @@ Ce qui est vérifié
   et ne se coupe que si une autre sortie reste choisie 5 s (pas pour un « Mains libres » Bluetooth passager).
 - Marqueurs.cs : enregistrement long avec marqueurs (src/Noyau/EnregistrementLong.cs) : WAV complets et exacts,
   marqueurs F9 / F10 au bon instant (format Audacity), arrêt seul à la durée prévue, ligne d'état du moteur.
+- Confort.cs : réglage par jeu complet (force, arme, style, mes pas ; ancien format relu), crans de force des
+  raccourcis Ctrl+Alt+F7 / F8, fenêtre retenue (fenetre.json, position reprise seulement sur un écran branché).
 - Reglages.cs : fichier moteur-son.json (aller-retour, bornes, fichier abîmé, réglage par jeu) et réécoute
   « avant / après » au même volume.
 

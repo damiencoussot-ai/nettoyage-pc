@@ -252,7 +252,7 @@ namespace NettoyagePC.Nouveau
             var m = v.Moteur ?? new ReglagesMoteurSon();
             var et = v.MoteurEtat ?? new MoteurSon.EtatMoteur();
             bool cable = v.Cables.Count > 0;
-            int forceVue, armeVue; m.Effectifs(et.Marche ? et.JeuCle : "", out forceVue, out armeVue);
+            int forceVue, armeVue, styleVu; bool mesPasVu; m.Effectifs(et.Marche ? et.JeuCle : "", out forceVue, out armeVue, out styleVu, out mesPasVu);
             string jeu = et.Marche ? NomJeuCle(et.JeuCle) : "";
             int etatCible; Cible(v, out etatCible);
             var diag = Diagnostic(r, v, Vm, etatCible);
@@ -260,14 +260,14 @@ namespace NettoyagePC.Nouveau
             string probleme = diag.Where(x => !x.Item1).Select(x => x.Item2).FirstOrDefault() ?? "";
             var p = AudioJeu.ProfilDe(r.Gains);
             var parties = (v.Parties ?? new List<PartieJouee>()).AsEnumerable().Reverse().Take(5).ToList();
-            string sig = string.Join("|", cable, m.Actif, forceVue, armeVue, m.Style, pasOccupe, et.Marche, et.Erreur, guideComplet, jeu, r.Actif, r.CalibActive, r.CalibNom, r.CalibSource,
+            string sig = string.Join("|", cable, m.Actif, forceVue, armeVue, styleVu, pasOccupe, et.Marche, et.Erreur, guideComplet, jeu, r.Actif, r.CalibActive, r.CalibNom, r.CalibSource,
                 AudioJeu.NomProfil(r), ok, probleme, string.Join(";", parties.Select(x => x.Ligne())), DateTime.Now.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
             if (sig != signatureSimple)
             {
                 signatureSimple = sig;
                 zoneSimple.Children.Clear();
                 zoneSimple.Children.Add(EnTeteSimple(jeu));
-                zoneSimple.Children.Add(Heros(m, et, cable, forceVue));
+                zoneSimple.Children.Add(Heros(m, et, cable, forceVue, styleVu));
                 zoneSimple.Children.Add(Cartes(p, ok, probleme));
                 zoneSimple.Children.Add(DernieresParties(parties));
                 AjusterSimple(zoneSimple.Bounds.Width > 0 ? zoneSimple.Bounds.Width : 1000);
@@ -335,7 +335,7 @@ namespace NettoyagePC.Nouveau
             return g;
         }
 
-        private Control Heros(ReglagesMoteurSon m, MoteurSon.EtatMoteur et, bool cable, int forceVue)
+        private Control Heros(ReglagesMoteurSon m, MoteurSon.EtatMoteur et, bool cable, int forceVue, int styleVu)
         {
             grilleHeros = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto") };
             // le gros bouton : Pas boostés
@@ -376,8 +376,8 @@ namespace NettoyagePC.Nouveau
                 var ligne = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
                 ligne.Children.Add(Segment(new[]
                 {
-                    Tuple.Create("Puissant", m.Style == CompresseurPas.StylePuissant, (Action)(() => ReglerStyle(CompresseurPas.StylePuissant)), Langue.T("Tout est plus fort, les pas très en avant.")),
-                    Tuple.Create("Net", m.Style != CompresseurPas.StylePuissant, (Action)(() => ReglerStyle(CompresseurPas.StyleNet)), Langue.T("Les pas gardent leur relief, le fond monte peu.")),
+                    Tuple.Create("Puissant", styleVu == CompresseurPas.StylePuissant, (Action)(() => ReglerStyle(CompresseurPas.StylePuissant)), Langue.T("Tout est plus fort, les pas très en avant.")),
+                    Tuple.Create("Net", styleVu != CompresseurPas.StylePuissant, (Action)(() => ReglerStyle(CompresseurPas.StyleNet)), Langue.T("Les pas gardent leur relief, le fond monte peu.")),
                 }));
                 var reecoute = BoutonE("▶ " + Langue.T("Réécouter sans / avec"), BasculerReecoute, Langue.T("Rejoue les 10 dernières secondes du jeu : d'abord sans Velox, puis avec, au même volume."));
                 reecoute.IsEnabled = m.Actif && et.Marche && !pasOccupe;

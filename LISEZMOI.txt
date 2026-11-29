@@ -31,6 +31,10 @@ Nouveautés de la version 5.25
 - Overlay en jeu : « Pas boostés » et sa force, avec un voyant gauche / centre / droite des pas remontés
   (désactivable dans le Studio son).
 - Casque débranché ou en veille : « Pas boostés » attend le casque et repart tout seul dès qu'il revient.
+- Raccourcis Pas boostés (Premium) : Ctrl+Alt+F6 allume ou coupe, Ctrl+Alt+F7 / F8 changent la force. Velox
+  reste en fond près de l'horloge pour qu'ils marchent même fenêtre fermée.
+- La fenêtre retient sa taille, sa position et la dernière rubrique, et le réglage par jeu retient aussi le style et
+  « Mes pas plus discrets ».
 
 Nouveautés de la version 5.24
 -----------------------------

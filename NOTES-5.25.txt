@@ -29,5 +29,18 @@ Pas boostés et casque
 - Casque rebranché sur un autre port USB : reconnu par son nom. Si tu choisis une autre sortie pendant l'absence
   (haut-parleurs…) et la gardes 5 s, « Pas boostés » se coupe proprement.
 
+Raccourcis et confort
+- Raccourcis Pas boostés (Premium, avec l'option « Raccourcis clavier ») : Ctrl+Alt+F6 allume ou coupe,
+  Ctrl+Alt+F7 / F8 baissent ou montent la force d'un cran (Léger, Fort, Extrême, Ultra). En partie, avec « un réglage
+  par jeu », la force est retenue pour ce jeu. Un bip et une bulle disent ce qui a changé.
+- Velox reste en fond quand des raccourcis sont actifs : le × cache la fenêtre au lieu de quitter, et une icône près
+  de l'horloge la ramène (clic droit : « Quitter Velox »). Relancer Velox ramène aussi la fenêtre. Réglages >
+  « Fermer la fenêtre » permet de toujours quitter. Avec le profil Gamer, Ctrl+Alt+O est toujours actif, donc le ×
+  laisse Velox en fond par défaut.
+- La fenêtre est retenue : taille, position, agrandie ou non, et dernière rubrique ouverte. Si l'écran n'est plus
+  branché, elle s'ouvre au centre.
+- Réglage par jeu complet : en plus de la force et de « ton arme », chaque jeu retient maintenant son style
+  (Puissant ou Net) et « Mes pas plus discrets ». Les réglages par jeu déjà faits sont gardés.
+
 Divers
 - LISEZMOI à jour, et fiche winget préparée à chaque publication.

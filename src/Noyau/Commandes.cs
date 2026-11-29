@@ -16,6 +16,8 @@ namespace NettoyagePC
     internal class CommandeExterne
     {
         public string Page, Ouvrir, Action, Question;
+        /// <summary>Simple relance de Velox : la fenêtre déjà ouverte revient à l'écran (elle peut être cachée, Velox en fond).</summary>
+        public bool Montrer;
         public bool Vide { get { return Page == null && Ouvrir == null && Action == null && Question == null; } }
 
         public static readonly string[] Outils = { "gardien", "bouclier", "assistant", "enqueteur", "sante", "energie", "fps", "modejeu", "majapps", "photos", "bulletin", "reseau", "audiojeu" };
@@ -50,11 +52,12 @@ namespace NettoyagePC
         /// <summary>Deuxième lancement : transmet la commande à la fenêtre déjà ouverte.</summary>
         public bool Transmettre()
         {
-            if (Vide) return false;
             try
             {
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(Fichier, Json.Ecrire(VersJson()));
+                var d = VersJson();
+                if (Vide) d["montrer"] = true;   // simple relance : la fenêtre revient (même cachée en fond)
+                File.WriteAllText(Fichier, Json.Ecrire(d));
                 using (var e = EventWaitHandle.OpenExisting(NomSignal)) e.Set();
                 return true;
             }
@@ -73,7 +76,7 @@ namespace NettoyagePC
                 attente = ThreadPool.RegisterWaitForSingleObject(signal, (o, t) =>
                 {
                     var c = LireFichier();
-                    if (c != null && !c.Vide) recue(c);
+                    if (c != null && (!c.Vide || c.Montrer)) recue(c);
                 }, null, -1, false);
             }
             catch (Exception ex) { JournalDemarrage.Erreur("écoute des commandes", ex); }
@@ -95,7 +98,9 @@ namespace NettoyagePC
                     string v = Json.Texte(d, k == "assistant" ? "question" : k);
                     if (!string.IsNullOrEmpty(v)) { args.Add("--" + k); args.Add(v); }
                 }
-                return Lire(args.ToArray());
+                var c = Lire(args.ToArray());
+                c.Montrer = Json.Bool(d, "montrer");
+                return c;
             }
             catch { return null; }
         }

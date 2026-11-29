@@ -349,6 +349,7 @@ namespace NettoyagePC.Nouveau
         {
             var f = principale;
             if (f == null || !Licence.Premium) return;
+            if (quoi >= 2) { RaccourciPas(f, quoi); return; }
             if (f.Simulation) { f.Statut(Langue.T("Simulation : le fichier d'Equalizer APO serait réécrit, rien n'est modifié."), true); return; }
             var r = Reglages;
             string message;
@@ -370,6 +371,91 @@ namespace NettoyagePC.Nouveau
             }
             if (page != null) page.Recharger();
             Ecrire(f, true, false, message);
+        }
+
+        private static bool pasOccupeRaccourci;
+
+        /// <summary>
+        /// Raccourcis de « Pas boostés », en plein jeu : 2 allume ou coupe (Ctrl+Alt+F6), 3 baisse la force d'un cran
+        /// (Ctrl+Alt+F7), 4 la monte (Ctrl+Alt+F8). Pendant une partie, avec « un réglage par jeu », la force est retenue
+        /// pour ce jeu, comme dans la page. Un bip et une bulle disent ce qui a changé.
+        /// </summary>
+        private static void RaccourciPas(FenetrePrincipale f, int quoi)
+        {
+            if (f.Simulation) { f.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
+            if (pasOccupeRaccourci) return;
+            if (quoi == 2)
+            {
+                bool allumer = !MoteurSon.Lire().Actif;
+                pasOccupeRaccourci = true;
+                bool renomme = false;
+                Task.Run(() =>
+                {
+                    var cables = MoteurSon.Cables();
+                    if (cables.Count == 0) return "VB-Cable n'est pas installé : installe-le (gratuit), redémarre, puis réessaie.";
+                    var m = MoteurSon.Lire();
+                    return AllumerOuCouperPas(allumer, m.Force, m.JeuxSeulement, cables.Select(c => c.Sortie).ToList(), out renomme);
+                }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+                {
+                    pasOccupeRaccourci = false;
+                    string err = t.IsFaulted ? (t.Exception.InnerException ?? t.Exception).Message : t.Result;
+                    if (err != "")
+                    {
+                        Bip(new[] { 330, 330 });
+                        BulleAudio.Montrer(Langue.T("PAS BOOSTÉS"), Langue.T("impossible : regarde dans Velox"), false);
+                        f.Statut(Langue.T(err), true);
+                    }
+                    else
+                    {
+                        Bip(allumer ? new[] { 660, 990 } : new[] { 990, 660 });
+                        BulleAudio.Montrer(Langue.T(allumer ? "PAS BOOSTÉS ALLUMÉ" : "PAS BOOSTÉS COUPÉ"), allumer ? Langue.T(NomForce(MoteurSon.Lire())) : Langue.T("le son va directement au casque"), allumer);
+                        f.Statut(Langue.T(allumer ? "« Pas boostés » allumé par le raccourci Ctrl+Alt+F6." : "« Pas boostés » coupé par le raccourci Ctrl+Alt+F6 : ton casque est de nouveau la sortie par défaut.")
+                            + (renomme ? " " + Langue.T("Le câble s'appelle de nouveau « Velox Studio » : si ton jeu était ouvert, relance-le pour le voir.") : ""));
+                    }
+                    if (page != null) page.Recharger();
+                }));
+                return;
+            }
+            try
+            {
+                var m = MoteurSon.LirePourModifier();
+                var et = MoteurSon.LireEtat();
+                string jeuCle = et.Marche ? et.JeuCle : "";
+                int force, arme; m.Effectifs(jeuCle, out force, out arme);
+                int rang = CranForce(force);
+                int nouveau = Math.Max(0, Math.Min(MoteurSon.Niveaux.Length - 1, rang + (quoi == 4 ? 1 : -1)));
+                if (nouveau == rang && MoteurSon.Niveaux[rang].Item2 == force)
+                {
+                    Bip(new[] { 330 });   // déjà au plus bas ou au plus haut
+                    BulleAudio.Montrer(Langue.T("PAS BOOSTÉS"), Langue.F(quoi == 4 ? "déjà au plus fort : {0}" : "déjà au plus léger : {0}", Langue.T(MoteurSon.Niveaux[rang].Item1)), m.Actif);
+                    return;
+                }
+                AppliquerReglagePas(m, jeuCle, MoteurSon.Niveaux[nouveau].Item2, null);
+                MoteurSon.Ecrire(m);   // le moteur relit ses réglages dans les 100 ms
+                Bip(Enumerable.Repeat(740, nouveau + 1).ToArray());
+                string nomJeu = NomJeuCle(jeuCle);
+                BulleAudio.Montrer(Langue.T(MoteurSon.Niveaux[nouveau].Item1).ToUpper(Langue.Culture),
+                    !m.Actif ? Langue.T("force choisie (Pas boostés coupé)") : m.ParJeuActif && nomJeu != "" ? Langue.F("retenu pour {0}", nomJeu) : Langue.T("force des pas"), m.Actif);
+                f.Statut(Langue.F("Pas boostés : force « {0} » (raccourci).", Langue.T(MoteurSon.Niveaux[nouveau].Item1)));
+                if (page != null) page.Recharger();
+            }
+            catch (Exception ex) { f.Statut(Langue.T(ex.Message), true); }
+        }
+
+        /// <summary>Cran (Léger, Fort, Extrême, Ultra) le plus proche de cette force.</summary>
+        internal static int CranForce(int force)
+        {
+            int rang = 0;
+            for (int i = 1; i < MoteurSon.Niveaux.Length; i++)
+                if (Math.Abs(MoteurSon.Niveaux[i].Item2 - force) < Math.Abs(MoteurSon.Niveaux[rang].Item2 - force)) rang = i;
+            return rang;
+        }
+
+        private static string NomForce(ReglagesMoteurSon m)
+        {
+            var et = MoteurSon.LireEtat();
+            int force, arme; m.Effectifs(et.Marche ? et.JeuCle : "", out force, out arme);
+            return MoteurSon.Niveaux[CranForce(force)].Item1;
         }
 
         // ---- bouton « Comparer » : tant qu'il est maintenu, l'égaliseur est coupé (rien n'est enregistré ni noté)
@@ -1127,14 +1213,14 @@ namespace NettoyagePC.Nouveau
             z.Children.Add(Ligne("Auto jeux", "L'égaliseur s'active quand un jeu reconnu tourne (Warzone, Valorant, CS2, Fortnite, Apex, PUBG, Rainbow Six, Tarkov, Overwatch, Battlefield) et se coupe quand tu le fermes. Avec le gardien activé, ça marche même Velox fermé ; sinon, tant que Velox est ouvert (même réduit).", r.AutoJeu, BasculerAuto));
             z.Children.Add(Ligne("Profil adapté à chaque jeu", "Au lancement d'un jeu, Velox charge le profil prévu pour lui (là où tombent ses pas). Tu peux l'ajuster pendant la partie : ton réglage n'est pas écrasé.", r.ProfilParJeu, BasculerProfilJeu));
             var touches = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
-            foreach (var t in new[] { Tuple.Create("F9", "égaliseur marche / arrêt"), Tuple.Create("F10", "profil suivant") })
+            foreach (var t in new[] { Tuple.Create("F6", "Pas boostés marche / arrêt"), Tuple.Create("F7", "force des pas −"), Tuple.Create("F8", "force des pas +"), Tuple.Create("F9", "égaliseur marche / arrêt"), Tuple.Create("F10", "profil suivant") })
             {
                 var s = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, 0, 14, 4) };
                 foreach (var k in new[] { "Ctrl", "Alt", t.Item1 }) s.Children.Add(new Border { Padding = new Thickness(7, 2), CornerRadius = new CornerRadius(5), BorderThickness = new Thickness(1), BorderBrush = Studio.P(Studio.Bord), Background = Studio.P(Studio.Fond1), Child = new TextBlock { Text = k, FontFamily = Studio.Chiffres, FontSize = 11, Foreground = Studio.P(Studio.Texte) } });
                 s.Children.Add(new TextBlock { Text = Langue.T(t.Item2), FontFamily = Studio.Corps, FontSize = 12, Foreground = Studio.P(Studio.Discret), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) });
                 touches.Children.Add(s);
             }
-            z.Children.Add(Ligne("Raccourcis clavier", "Même en plein jeu : un bip aigu quand l'égaliseur s'allume, un grave quand il se coupe, et autant de bips que le numéro du profil choisi.", r.Raccourcis, BasculerRaccourcis));
+            z.Children.Add(Ligne("Raccourcis clavier", "Même en plein jeu, sans quitter la partie : un bip aigu quand l'égaliseur ou Pas boostés s'allume, un grave quand il se coupe, autant de bips que le numéro du profil choisi ou du cran de force (Léger 1, Fort 2, Extrême 3, Ultra 4). Velox doit rester ouvert : fermer la fenêtre le laisse en fond, près de l'horloge.", r.Raccourcis, BasculerRaccourcis));
             z.Children.Add(touches);
             if (RaccourcisAudio.Erreur != "") z.Children.Add(Studio.T(Langue.T(RaccourcisAudio.Erreur), 12, Studio.Rouge));
         }
@@ -1890,8 +1976,8 @@ namespace NettoyagePC.Nouveau
             var m = v.Moteur ?? new ReglagesMoteurSon();
             var et = v.MoteurEtat ?? new MoteurSon.EtatMoteur();
             bool cable = v.Cables.Count > 0;
-            int forceVue, armeVue; m.Effectifs(et.JeuCle, out forceVue, out armeVue);
-            string sig = cable + "|" + m.Actif + "|" + forceVue + "|" + armeVue + "|" + m.ParJeuActif + "|" + m.Style + "|" + et.JeuCle + "|" + m.JeuxSeulement + "|" + m.MesPas + "|" + pasOccupe + "|" + (et.Erreur != "");
+            int forceVue, armeVue, styleVu; bool mesPasVu; m.Effectifs(et.JeuCle, out forceVue, out armeVue, out styleVu, out mesPasVu);
+            string sig = cable + "|" + m.Actif + "|" + forceVue + "|" + armeVue + "|" + m.ParJeuActif + "|" + styleVu + "|" + et.JeuCle + "|" + m.JeuxSeulement + "|" + mesPasVu + "|" + pasOccupe + "|" + (et.Erreur != "");
             if (sig != signaturePas)
             {
                 signaturePas = sig;
@@ -1919,9 +2005,9 @@ namespace NettoyagePC.Nouveau
                     ToolTip.SetTip(bJeux, Langue.T("Le son est traité seulement quand un jeu reconnu tourne (Warzone, Valorant, CS2…) : musique et vidéos restent intactes."));
                     Marquer(bJeux, m.JeuxSeulement, Studio.Cyan);
                     ligne.Children.Add(bJeux);
-                    var bMesPas = Puce(Langue.T("Mes pas plus discrets"), () => ReglerMesPas(!m.MesPas));
+                    var bMesPas = Puce(Langue.T("Mes pas plus discrets"), () => ReglerMesPas(!mesPasVu));
                     ToolTip.SetTip(bMesPas, Langue.T("Tes pas et ceux d'un ennemi juste devant ou derrière toi arrivent au même endroit du son : Velox ne peut pas les séparer à l'oreille. Il regarde donc si tu te déplaces (ZQSD, WASD, flèches ou stick de la manette) : pendant que tu bouges, les pas au centre sont moins remontés. Arrête-toi pour écouter : tout est de nouveau remonté en plein. Les ennemis sur les côtés ne changent pas."));
-                    Marquer(bMesPas, m.MesPas, Studio.Cyan);
+                    Marquer(bMesPas, mesPasVu, Studio.Cyan);
                     ligne.Children.Add(bMesPas);
                     // voyant des pas dans l'overlay en jeu (Ctrl+Alt+O) : gauche, centre ou droite
                     bool voyant = Overlay5.VoyantActif;
@@ -1950,7 +2036,7 @@ namespace NettoyagePC.Nouveau
                     {
                         var sst = st;
                         var b = Puce(Langue.T(st.Item2), () => ReglerStyle(sst.Item1));
-                        Marquer(b, m.Style == st.Item1, Studio.Magenta);
+                        Marquer(b, styleVu == st.Item1, Studio.Magenta);
                         ligneStyle.Children.Add(b);
                     }
                     ToolTip.SetTip(ligneStyle, Langue.T("Puissant : tout est plus fort, les pas très en avant (le fond monte aussi). Net : les pas gardent leur relief, le fond monte peu. Change en pleine partie et garde celui où tu entends le mieux les ennemis."));
@@ -1958,7 +2044,7 @@ namespace NettoyagePC.Nouveau
                     // un réglage par jeu
                     var ligneJeu = new WrapPanel();
                     var bParJeu = Puce(Langue.T("Un réglage par jeu"), () => ReglerParJeu(!m.ParJeuActif));
-                    ToolTip.SetTip(bParJeu, Langue.T("Change la force ou « Ton arme » pendant une partie : Velox retient ce réglage pour ce jeu et le reprend à chaque fois qu'il tourne. Hors jeu, tu règles le réglage général."));
+                    ToolTip.SetTip(bParJeu, Langue.T("Change la force, « Ton arme », le style ou « Mes pas plus discrets » pendant une partie : Velox retient ce réglage pour ce jeu et le reprend à chaque fois qu'il tourne. Hors jeu, tu règles le réglage général."));
                     Marquer(bParJeu, m.ParJeuActif, Studio.Cyan);
                     ligneJeu.Children.Add(bParJeu);
                     string nomJeu = NomJeuCle(et.JeuCle);
@@ -2055,30 +2141,7 @@ namespace NettoyagePC.Nouveau
             var f = F;
             var cables = (Releve ?? new ReleveAudioJeu()).Cables.Select(c => c.Sortie).ToList();
             bool renomme = false;
-            Task.Run(() =>
-            {
-                if (allumer)
-                {
-                    string ea = MoteurSon.Allumer(force, jeux);
-                    if (ea != "") return ea;
-                    // il s'appelait « Velox Studio » avant d'être coupé : il retrouve ce nom (autorisation de Windows demandée)
-                    var ma = MoteurSon.Lire();
-                    if (ma.RenommerAuRallumage)
-                    {
-                        var cable = MoteurSon.Cables().FirstOrDefault(c => c.Entree == ma.Source);
-                        if (cable != null && NomStudio.Appliquer(cable.Sortie) == "") renomme = true;
-                        try { ma = MoteurSon.LirePourModifier(); ma.RenommerAuRallumage = false; MoteurSon.Ecrire(ma); } catch (Exception ex) { JournalDemarrage.Erreur("Pas boostés (nom du câble)", ex); }
-                    }
-                    return "";
-                }
-                bool etaitNomme = cables.Any(c => { try { return NomStudio.EstNomme(c); } catch { return false; } });
-                string e = MoteurSon.Couper(true);
-                // le câble ne mène plus au casque : s'il s'appelait « Velox Studio », il reprend son nom (piège sinon) ; il le
-                // retrouvera au prochain allumage
-                foreach (var c in cables) { try { NomStudio.RetablirUn(c); } catch { } }
-                if (etaitNomme) { try { var mc = MoteurSon.LirePourModifier(); mc.RenommerAuRallumage = true; MoteurSon.Ecrire(mc); } catch (Exception ex) { JournalDemarrage.Erreur("Pas boostés (nom du câble)", ex); } }
-                return e;
-            }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+            Task.Run(() => AllumerOuCouperPas(allumer, force, jeux, cables, out renomme)).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
                 pasOccupe = false; signaturePas = null; signatureSimple = null;
                 string err = t.IsFaulted ? (t.Exception.InnerException ?? t.Exception).Message : t.Result;
@@ -2088,6 +2151,34 @@ namespace NettoyagePC.Nouveau
                     + (renomme ? " " + Langue.T("Le câble s'appelle de nouveau « Velox Studio » : si ton jeu était ouvert, relance-le pour le voir.") : ""));
                 Relever();
             }));
+        }
+
+        /// <summary>Allume ou coupe « Pas boostés » (hors du fil de l'interface) : "" si c'est fait, sinon la raison. Sert à la
+        /// page et aux raccourcis clavier. Le câble reprend ou retrouve son nom « Velox Studio » comme avant.</summary>
+        private static string AllumerOuCouperPas(bool allumer, int force, bool jeux, List<string> cables, out bool renomme)
+        {
+            renomme = false;
+            if (allumer)
+            {
+                string ea = MoteurSon.Allumer(force, jeux);
+                if (ea != "") return ea;
+                // il s'appelait « Velox Studio » avant d'être coupé : il retrouve ce nom (autorisation de Windows demandée)
+                var ma = MoteurSon.Lire();
+                if (ma.RenommerAuRallumage)
+                {
+                    var cable = MoteurSon.Cables().FirstOrDefault(c => c.Entree == ma.Source);
+                    if (cable != null && NomStudio.Appliquer(cable.Sortie) == "") renomme = true;
+                    try { ma = MoteurSon.LirePourModifier(); ma.RenommerAuRallumage = false; MoteurSon.Ecrire(ma); } catch (Exception ex) { JournalDemarrage.Erreur("Pas boostés (nom du câble)", ex); }
+                }
+                return "";
+            }
+            bool etaitNomme = cables.Any(c => { try { return NomStudio.EstNomme(c); } catch { return false; } });
+            string e = MoteurSon.Couper(true);
+            // le câble ne mène plus au casque : s'il s'appelait « Velox Studio », il reprend son nom (piège sinon) ; il le
+            // retrouvera au prochain allumage
+            foreach (var c in cables) { try { NomStudio.RetablirUn(c); } catch { } }
+            if (etaitNomme) { try { var mc = MoteurSon.LirePourModifier(); mc.RenommerAuRallumage = true; MoteurSon.Ecrire(mc); } catch (Exception ex) { JournalDemarrage.Erreur("Pas boostés (nom du câble)", ex); } }
+            return e;
         }
 
         private void ReglerPas(int? force, bool? jeux)
@@ -2120,17 +2211,24 @@ namespace NettoyagePC.Nouveau
         /// Applique un changement de force ou d'arme : pendant une partie (avec « un réglage par jeu »), il est retenu pour
         /// ce jeu ; sinon il change le réglage général.
         /// </summary>
-        internal static void AppliquerReglagePas(ReglagesMoteurSon m, string jeuCle, int? force, int? arme)
+        internal static void AppliquerReglagePas(ReglagesMoteurSon m, string jeuCle, int? force, int? arme, int? style = null, bool? mesPas = null)
         {
             if (m.ParJeuActif && NomJeuCle(jeuCle) != "")
             {
+                // style et « mes pas » : ils suivent le réglage général tant qu'ils n'ont pas été changés pendant ce jeu
                 int f, a; m.Effectifs(jeuCle, out f, out a);
-                m.ParJeu[jeuCle] = new[] { force ?? f, arme ?? a };
+                int[] v = m.ReglageDuJeu(jeuCle);
+                int s = v != null && v.Length == 4 ? v[2] : ReglagesMoteurSon.CommeGeneral, mp = v != null && v.Length == 4 ? v[3] : ReglagesMoteurSon.CommeGeneral;
+                if (style.HasValue) s = style.Value;
+                if (mesPas.HasValue) mp = mesPas.Value ? 1 : 0;
+                m.ParJeu[jeuCle] = new[] { force ?? f, arme ?? a, s, mp };
             }
             else
             {
                 if (force.HasValue) m.Force = force.Value;
                 if (arme.HasValue) m.Arme = arme.Value;
+                if (style.HasValue) m.Style = style.Value;
+                if (mesPas.HasValue) m.MesPas = mesPas.Value;
             }
         }
 
@@ -2274,7 +2372,7 @@ namespace NettoyagePC.Nouveau
             if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
             try
             {
-                var m = MoteurSon.LirePourModifier(); m.Style = style; MoteurSon.Ecrire(m);   // le moteur l'applique dans la demi-seconde
+                var m = MoteurSon.LirePourModifier(); AppliquerReglagePas(m, JeuEnCoursMoteur(), null, null, style, null); MoteurSon.Ecrire(m);   // le moteur l'applique dans la demi-seconde
                 if (Releve != null) Releve.Moteur = m;
                 Confirmer(F, Langue.T("Style"), Langue.T(style == 1 ? "Puissant" : "Net"), true);
                 signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
@@ -2290,7 +2388,7 @@ namespace NettoyagePC.Nouveau
             try
             {
                 var m = MoteurSon.LirePourModifier();
-                m.MesPas = actif;
+                AppliquerReglagePas(m, JeuEnCoursMoteur(), null, null, null, actif);
                 MoteurSon.Ecrire(m);   // le moteur relit ses réglages dans les 100 ms
                 if (Releve != null) Releve.Moteur = m;
                 Confirmer(F, Langue.T("Mes pas plus discrets"), Langue.T(actif ? "activé" : "coupé"), actif);
@@ -2901,7 +2999,7 @@ namespace NettoyagePC.Nouveau
                 AudioJeu.Enregistrer(Reglages);
                 RaccourcisAudio.Activer(voulu && Premium);
             }
-            F.Statut(Langue.T(voulu ? (RaccourcisAudio.Erreur == "" ? "Raccourcis activés : Ctrl+Alt+F9 pour l'égaliseur, Ctrl+Alt+F10 pour le profil suivant." : RaccourcisAudio.Erreur) : "Raccourcis désactivés."), voulu && RaccourcisAudio.Erreur != "");
+            F.Statut(Langue.T(voulu ? (RaccourcisAudio.Erreur == "" ? "Raccourcis activés : Ctrl+Alt+F6 pour Pas boostés, F7 et F8 pour sa force, Ctrl+Alt+F9 pour l'égaliseur, Ctrl+Alt+F10 pour le profil suivant." : RaccourcisAudio.Erreur) : "Raccourcis désactivés."), voulu && RaccourcisAudio.Erreur != "");
             Construire(zoneAuto);
         }
 
@@ -3128,7 +3226,8 @@ namespace NettoyagePC.Nouveau
         }
     }
 
-    /// <summary>Raccourcis clavier globaux de l'audio (Premium, désactivés par défaut) : Ctrl+Alt+F9 et Ctrl+Alt+F10,
+    /// <summary>Raccourcis clavier globaux de l'audio (Premium, désactivés par défaut) : Ctrl+Alt+F9 et Ctrl+Alt+F10 pour
+    /// l'égaliseur, Ctrl+Alt+F6 / F7 / F8 pour « Pas boostés » (allumer ou couper, force −, force +),
     /// enregistrés par un petit fil qui attend les messages de Windows (même principe que Ctrl+Alt+O de l'overlay).
     /// Touches de fonction choisies exprès : Ctrl+Alt+lettre, c'est AltGr+lettre sur un clavier français (€ avec E).</summary>
     internal static class RaccourcisAudio
@@ -3140,8 +3239,15 @@ namespace NettoyagePC.Nouveau
         [DllImport("user32.dll")] private static extern bool PostThreadMessageW(uint thread, uint msg, IntPtr w, IntPtr l);
         [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
         [StructLayout(LayoutKind.Sequential)] private struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public int x, y; }
-        private const uint MOD_ALT = 1, MOD_CONTROL = 2, MOD_NOREPEAT = 0x4000, WM_HOTKEY = 0x312, WM_QUIT = 0x12, VK_F9 = 0x78, VK_F10 = 0x79;
-        private const int IdEq = 0x5611, IdProfil = 0x5612;
+        private const uint MOD_ALT = 1, MOD_CONTROL = 2, MOD_NOREPEAT = 0x4000, WM_HOTKEY = 0x312, WM_QUIT = 0x12, VK_F6 = 0x75, VK_F7 = 0x76, VK_F8 = 0x77, VK_F9 = 0x78, VK_F10 = 0x79;
+        private const int IdEq = 0x5611, IdProfil = 0x5612, IdPas = 0x5613, IdMoins = 0x5614, IdPlus = 0x5615;
+        /// <summary>Touches (Ctrl+Alt+…) et action passée à AudioJeu5.Raccourci : 0 égaliseur, 1 profil, 2 Pas boostés,
+        /// 3 force −, 4 force +.</summary>
+        private static readonly int[] Ids = { IdEq, IdProfil, IdPas, IdMoins, IdPlus };
+        private static readonly uint[] Touches = { VK_F9, VK_F10, VK_F6, VK_F7, VK_F8 };
+        private static readonly string[] Noms = { "Ctrl+Alt+F9", "Ctrl+Alt+F10", "Ctrl+Alt+F6", "Ctrl+Alt+F7", "Ctrl+Alt+F8" };
+        /// <summary>Vrai tant que les raccourcis sont écoutés (Velox doit rester ouvert, au besoin en fond).</summary>
+        public static bool Actifs { get { return fil != null && fil.IsAlive; } }
         private static Thread fil;
         private static volatile uint idFil;
         private static readonly ManualResetEventSlim pret = new ManualResetEventSlim(false);
@@ -3173,15 +3279,15 @@ namespace NettoyagePC.Nouveau
                     MSG p; PeekMessageW(out p, IntPtr.Zero, 0, 0, 0);   // file de messages créée avant d'annoncer que le fil est prêt
                     idFil = GetCurrentThreadId();
                     pret.Set();
-                    bool eq = RegisterHotKey(IntPtr.Zero, IdEq, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_F9);
-                    bool profil = RegisterHotKey(IntPtr.Zero, IdProfil, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_F10);
-                    if (!eq || !profil) Erreur = !eq && !profil ? "Ctrl+Alt+F9 et Ctrl+Alt+F10 sont déjà pris par un autre logiciel." : !eq ? "Ctrl+Alt+F9 est déjà pris par un autre logiciel." : "Ctrl+Alt+F10 est déjà pris par un autre logiciel.";
+                    var pris = new bool[Ids.Length];
+                    for (int i = 0; i < Ids.Length; i++) pris[i] = RegisterHotKey(IntPtr.Zero, Ids[i], MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, Touches[i]);
+                    var refuses = Enumerable.Range(0, Ids.Length).Where(i => !pris[i]).Select(i => Noms[i]).ToList();
+                    if (refuses.Count > 0) Erreur = refuses.Count == 1 ? Langue.F("{0} est déjà pris par un autre logiciel.", refuses[0]) : Langue.F("{0} sont déjà pris par un autre logiciel.", string.Join(", ", refuses));
                     prise.Set();
                     MSG m;
                     while (GetMessageW(out m, IntPtr.Zero, 0, 0) > 0)
-                        if (m.message == WM_HOTKEY) { int id = m.wParam.ToInt32(); Dispatcher.UIThread.Post(() => AudioJeu5.Raccourci(id == IdEq ? 0 : 1)); }
-                    if (eq) UnregisterHotKey(IntPtr.Zero, IdEq);
-                    if (profil) UnregisterHotKey(IntPtr.Zero, IdProfil);
+                        if (m.message == WM_HOTKEY) { int quoi = Array.IndexOf(Ids, m.wParam.ToInt32()); if (quoi >= 0) Dispatcher.UIThread.Post(() => AudioJeu5.Raccourci(quoi)); }
+                    for (int i = 0; i < Ids.Length; i++) if (pris[i]) UnregisterHotKey(IntPtr.Zero, Ids[i]);
                 }
                 catch (Exception ex) { JournalDemarrage.Erreur("raccourcis de l'audio", ex); }
                 finally { idFil = 0; pret.Set(); prise.Set(); }

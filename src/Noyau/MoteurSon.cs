@@ -34,7 +34,8 @@ namespace NettoyagePC
         /// (les pas gardent leur relief, le fond monte peu).</summary>
         public int Style = 1;
         /// <summary>« Un réglage par jeu » : un réglage fait pendant une partie est retenu pour ce jeu (clé « cod »,
-        /// « valorant »…) et repris à chaque fois qu'il tourne. Valeurs : force, arme.</summary>
+        /// « valorant »…) et repris à chaque fois qu'il tourne. Valeurs : force, arme, style, mes pas (style et mes pas à
+        /// −1 : ceux du réglage général ; les fichiers d'avant la 5.25 n'ont que force et arme).</summary>
         public bool ParJeuActif = true;
         /// <summary>Le câble s'appelait « Velox Studio » quand « Pas boostés » a été coupé (il a repris son nom d'origine) :
         /// il le retrouve au prochain allumage.</summary>
@@ -44,12 +45,35 @@ namespace NettoyagePC
         public Dictionary<string, int[]> ParJeu = new Dictionary<string, int[]>();
         private static readonly Regex CleJeu = new Regex("^[a-z0-9]{1,24}$");
 
+        /// <summary>Valeur « comme le réglage général » pour le style et « mes pas » d'un réglage par jeu.</summary>
+        public const int CommeGeneral = -1;
+
         /// <summary>Force et arme à utiliser quand ce jeu tourne ("" : aucun jeu).</summary>
         public void Effectifs(string jeu, out int force, out int arme)
         {
+            int style; bool mesPas; Effectifs(jeu, out force, out arme, out style, out mesPas);
+        }
+
+        /// <summary>Force, arme, style et « mes pas » à utiliser quand ce jeu tourne ("" : aucun jeu).</summary>
+        public void Effectifs(string jeu, out int force, out int arme, out int style, out bool mesPas)
+        {
+            force = Force; arme = Arme; style = Style; mesPas = MesPas;
+            int[] v = ReglageDuJeu(jeu);
+            if (v == null) return;
+            force = v[0]; arme = v[1];
+            if (v.Length >= 4)
+            {
+                if (v[2] != CommeGeneral) style = v[2];
+                if (v[3] != CommeGeneral) mesPas = v[3] == 1;
+            }
+        }
+
+        /// <summary>Réglage retenu pour ce jeu (force, arme, style, mes pas), ou null s'il n'y en a pas (ou « un réglage par
+        /// jeu » coupé).</summary>
+        public int[] ReglageDuJeu(string jeu)
+        {
             int[] v;
-            if (ParJeuActif && !string.IsNullOrEmpty(jeu) && ParJeu != null && ParJeu.TryGetValue(jeu, out v) && v != null && v.Length == 2) { force = v[0]; arme = v[1]; }
-            else { force = Force; arme = Arme; }
+            return ParJeuActif && !string.IsNullOrEmpty(jeu) && ParJeu != null && ParJeu.TryGetValue(jeu, out v) && v != null && (v.Length == 2 || v.Length == 4) ? v : null;
         }
 
         public ReglagesMoteurSon Borner()
@@ -60,8 +84,10 @@ namespace NettoyagePC
             var pj = new Dictionary<string, int[]>();
             if (ParJeu != null)
                 foreach (var kv in ParJeu)
-                    if (kv.Key != null && CleJeu.IsMatch(kv.Key) && kv.Value != null && kv.Value.Length == 2 && pj.Count < 64)
-                        pj[kv.Key] = new[] { Math.Max(0, Math.Min(130, kv.Value[0])), Math.Max(0, Math.Min(2, kv.Value[1])) };
+                    if (kv.Key != null && CleJeu.IsMatch(kv.Key) && kv.Value != null && (kv.Value.Length == 2 || kv.Value.Length == 4) && pj.Count < 64)
+                        pj[kv.Key] = new[] { Math.Max(0, Math.Min(130, kv.Value[0])), Math.Max(0, Math.Min(2, kv.Value[1])),
+                            kv.Value.Length == 4 ? Math.Max(CommeGeneral, Math.Min(1, kv.Value[2])) : CommeGeneral,
+                            kv.Value.Length == 4 ? Math.Max(CommeGeneral, Math.Min(1, kv.Value[3])) : CommeGeneral };
             ParJeu = pj;
             if (!AudioWindows.IdValide(Destination)) Destination = "";
             if (!AudioWindows.IdEntreeValide(Source)) Source = "";
@@ -75,7 +101,7 @@ namespace NettoyagePC
             {
                 { "Actif", Actif }, { "Force", Force }, { "JeuxSeulement", JeuxSeulement },
                 { "Source", Source }, { "Destination", Destination }, { "DefautAvant", DefautAvant }, { "Arme", Arme }, { "Style", Style },
-                { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)new object[] { kv.Value[0], kv.Value[1] }) },
+                { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)kv.Value.Select(x => (object)x).ToArray()) },
             });
         }
 
@@ -104,7 +130,7 @@ namespace NettoyagePC
                         var l = new List<int>();
                         if (kv.Value is System.Collections.IEnumerable en && !(kv.Value is string))
                             foreach (var x in en) { try { l.Add((int)Math.Round(Convert.ToDouble(x, CultureInfo.InvariantCulture))); } catch { } }
-                        if (l.Count == 2) r.ParJeu[kv.Key] = l.ToArray();
+                        if (l.Count == 2 || l.Count == 4) r.ParJeu[kv.Key] = l.ToArray();
                     }
             }
             catch { return new ReglagesMoteurSon(); }
