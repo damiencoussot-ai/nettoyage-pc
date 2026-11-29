@@ -957,7 +957,7 @@ namespace NettoyagePC.Nouveau
                             rapport.AppendLine("Pas boostés : contraste des pas proches sur un fond faible (style Net)" + sbC);
                             verifier(okC, "pas boostés : les pas proches gardent leur contraste sur le fond (plus d'écrasement)" + sbC);
                         }
-                        verifier(ReglagesMoteurSon.Lire(new ReglagesMoteurSon { Style = 0 }.Json()).Style == 0 && new ReglagesMoteurSon().Style == 1 && ReglagesMoteurSon.Lire("{\"Style\":7}").Style == 1, "pas boostés : style (Puissant par défaut, Net) gardé et borné");
+                        verifier(ReglagesMoteurSon.Lire(new ReglagesMoteurSon { Style = 0 }.Json()).Style == 0 && new ReglagesMoteurSon().Style == 0 && new ReglagesMoteurSon().Force == 130 && ReglagesMoteurSon.Lire("{\"Style\":7}").Style == 1 && ReglagesMoteurSon.Lire("{\"Actif\":true}").Force == 65, "pas boostés : style (Net et Ultra de base, ancien fichier gardé) gardé et borné");
                         verifier(ReglagesMoteurSon.Lire(new ReglagesMoteurSon { RenommerAuRallumage = true }.Json()).RenommerAuRallumage && !new ReglagesMoteurSon().RenommerAuRallumage, "Velox Studio : le nom à remettre au rallumage est gardé dans les réglages");
                     }
                     {
