@@ -828,6 +828,11 @@ namespace NettoyagePC
         private static void AssurerInclude(out bool ajoute, out bool sansSaut)
         {
             bool a = false, s = false;
+            // ligne déjà là (cas courant) : config.txt est seulement lu. L'ouvrir en écriture « au cas où » échouait quand
+            // il est en lecture seule (HeSuVi, Peace ou une réinstallation d'Equalizer APO le laissent parfois ainsi) : Windows
+            // refusait, et l'égaliseur ne pouvait plus s'allumer alors que rien n'était à changer dans ce fichier.
+            var deja = LireOctets(Config);
+            if (deja != null && IncludePresent(TexteBrut.Lire(deja).Texte)) { ajoute = false; sansSaut = false; return; }
             Reessayer(() =>
             {
                 using (var fs = new FileStream(Config, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read))

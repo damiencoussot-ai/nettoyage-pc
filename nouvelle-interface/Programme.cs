@@ -426,6 +426,15 @@ namespace NettoyagePC.Nouveau
                 byte[] configActif = File.ReadAllBytes(config);
                 var extreme = r1.Copie(); extreme.Gains = (double[])AudioJeu.Profil("extreme").Gains.Clone();
                 verifier(AudioJeu.Appliquer(extreme, ga, true) == "" && AudioJeu.Appliquer(extreme.Copie(), ga, true) == "" && File.ReadAllBytes(config).SequenceEqual(configActif) && File.ReadAllText(fichier).Contains("Gain -8.0 dB"), "autre profil : le fichier suit, config.txt ne bouge plus");
+                // config.txt en lecture seule (laissé ainsi par HeSuVi, Peace ou une réinstallation) avec la ligne Include déjà
+                // là : l'égaliseur s'allume quand même (il était refusé : « Windows refuse l'écriture… »)
+                var coupeLs = extreme.Copie(); coupeLs.Actif = false;
+                verifier(AudioJeu.Appliquer(coupeLs, ga, true) == "" && !AudioJeu.Etat().Actif, "lecture seule : égaliseur coupé d'abord");
+                File.SetAttributes(config, File.GetAttributes(config) | FileAttributes.ReadOnly);
+                string errLs;
+                try { errLs = AudioJeu.Appliquer(extreme.Copie(), ga, true); }
+                finally { File.SetAttributes(config, File.GetAttributes(config) & ~FileAttributes.ReadOnly); }
+                verifier(errLs == "" && AudioJeu.Etat().Actif && File.ReadAllText(fichier).Contains("Gain -8.0 dB") && File.ReadAllBytes(config).SequenceEqual(configActif), "config.txt en lecture seule, ligne Include déjà là : l'égaliseur se rallume (" + errLs + ")");
                 var arret = extreme.Copie(); arret.Actif = false;
                 verifier(AudioJeu.Appliquer(arret, ga, true) == "" && File.ReadAllText(fichier) == "# MW Sound Optimizer : desactive\r\n" && File.ReadAllBytes(config).SequenceEqual(configActif) && !AudioJeu.Etat().Actif && arret.CibleEcrite == "", "égaliseur coupé : une ligne de commentaire");
 
