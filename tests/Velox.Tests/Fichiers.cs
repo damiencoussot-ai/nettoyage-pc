@@ -73,7 +73,7 @@ namespace Velox.Tests
             lache.Wait();
             Assert.NotNull(lu);
             Assert.True(lu.Actif); Assert.Equal(100, lu.Force); Assert.Equal(r.Destination, lu.Destination); Assert.Equal(r.DefautAvant, lu.DefautAvant);
-            Assert.Equal(new[] { 130, 2 }, lu.ParJeu["cod"]);
+            Assert.Equal(new[] { 130, 2, -1, -1 }, lu.ParJeu["cod"]);
         }
 
         [Fact]

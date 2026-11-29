@@ -24,6 +24,7 @@ namespace NettoyagePC.Nouveau
             Parametres r;
             try { r = Parametres.Lire(); } catch { r = new Parametres(); }
             string theme = r.Theme ?? "Sombre";
+            bool fond = EtatFenetre.Lire().FondALaFermeture;
             string libelleTheme = theme == "Auto" ? "Automatique (comme Windows)" : theme == "Clair" ? "Thème clair" : "Thème sombre";
             var entretien = CarteAction.A("Entretien automatique", "Nettoyage rapide chaque dimanche, optimisation complète toutes les 4 semaines et surveillance des disques, même application fermée.", "Activer", "planifier", true);
             pile.Children.Add(Cartes.Grille(f, new[]
@@ -51,6 +52,13 @@ namespace NettoyagePC.Nouveau
                             if (!oui) return;
                             f.EnregistrerReglage(x => x.ViderCorbeille = true); f.Statut(Langue.T("La Corbeille sera vidée à chaque nettoyage.")); f.Afficher("Reglages", false);
                         });
+                    }),
+                CarteAction.Code("Fermer la fenêtre", Langue.T("Les raccourcis en jeu (Pas boostés, égaliseur, overlay Ctrl+Alt+O) ne marchent que Velox ouvert. Quand ils sont actifs, le × peut laisser Velox en fond : une icône près de l'horloge le ramène, et son clic droit le quitte.") + " " + Langue.T(fond ? "Actuellement : Velox reste en fond quand des raccourcis sont actifs." : "Actuellement : le × quitte toujours Velox."),
+                    fond ? "Toujours quitter" : "Rester en fond", () =>
+                    {
+                        EtatFenetre.Modifier(x => x.FondALaFermeture = !fond);
+                        f.Statut(Langue.T(fond ? "Le × quittera Velox, même avec des raccourcis actifs." : "Le × laissera Velox en fond quand des raccourcis en jeu sont actifs."));
+                        f.Afficher("Reglages", false);
                     }),
                 CarteAction.Code("Visite guidée", "30 secondes pour découvrir l'interface : les rubriques, l'indice du PC, l'accès rapide, les alertes et Ctrl+K.", "Lancer la visite", () => { f.Afficher("Accueil", false); Visite5.Lancer(f); }),
                 CarteAction.Code("Mode simple", "Pour un débutant (un parent, par exemple) : un seul écran avec trois gros boutons, sans les options avancées.", "Activer le mode simple", () =>
