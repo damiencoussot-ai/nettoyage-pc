@@ -2059,7 +2059,7 @@ namespace NettoyagePC.Nouveau
                     {
                         var cable = MoteurSon.Cables().FirstOrDefault(c => c.Entree == ma.Source);
                         if (cable != null && NomStudio.Appliquer(cable.Sortie) == "") renomme = true;
-                        ma = MoteurSon.Lire(); ma.RenommerAuRallumage = false; try { MoteurSon.Ecrire(ma); } catch { }
+                        try { ma = MoteurSon.LirePourModifier(); ma.RenommerAuRallumage = false; MoteurSon.Ecrire(ma); } catch (Exception ex) { JournalDemarrage.Erreur("Pas boostés (nom du câble)", ex); }
                     }
                     return "";
                 }
@@ -2068,7 +2068,7 @@ namespace NettoyagePC.Nouveau
                 // le câble ne mène plus au casque : s'il s'appelait « Velox Studio », il reprend son nom (piège sinon) ; il le
                 // retrouvera au prochain allumage
                 foreach (var c in cables) { try { NomStudio.RetablirUn(c); } catch { } }
-                if (etaitNomme) { try { var mc = MoteurSon.Lire(); mc.RenommerAuRallumage = true; MoteurSon.Ecrire(mc); } catch { } }
+                if (etaitNomme) { try { var mc = MoteurSon.LirePourModifier(); mc.RenommerAuRallumage = true; MoteurSon.Ecrire(mc); } catch (Exception ex) { JournalDemarrage.Erreur("Pas boostés (nom du câble)", ex); } }
                 return e;
             }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
@@ -2088,7 +2088,7 @@ namespace NettoyagePC.Nouveau
             if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
             try
             {
-                var m = MoteurSon.Lire();
+                var m = MoteurSon.LirePourModifier();
                 if (force.HasValue) AppliquerReglagePas(m, JeuEnCoursMoteur(), force.Value, null);
                 if (jeux.HasValue) m.JeuxSeulement = jeux.Value;
                 MoteurSon.Ecrire(m);   // le moteur relit ses réglages dans les 100 ms
@@ -2097,7 +2097,7 @@ namespace NettoyagePC.Nouveau
                 signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
                 signatureSimple = null; MajSimple(Releve ?? new ReleveAudioJeu());
             }
-            catch (Exception ex) { F.Statut(ex.Message, true); }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
         }
 
         /// <summary>Nom du jeu reconnu pour cette clé ("" si aucune).</summary>
@@ -2134,12 +2134,12 @@ namespace NettoyagePC.Nouveau
             if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
             try
             {
-                var m = MoteurSon.Lire(); m.ParJeuActif = actif; MoteurSon.Ecrire(m);
+                var m = MoteurSon.LirePourModifier(); m.ParJeuActif = actif; MoteurSon.Ecrire(m);
                 if (Releve != null) Releve.Moteur = m;
                 Confirmer(F, Langue.T("Un réglage par jeu"), Langue.T(actif ? "activé" : "coupé"), actif);
                 signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
             }
-            catch (Exception ex) { F.Statut(ex.Message, true); }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
         }
 
         private void OublierParJeu()
@@ -2148,12 +2148,12 @@ namespace NettoyagePC.Nouveau
             if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
             try
             {
-                var m = MoteurSon.Lire(); m.ParJeu.Clear(); MoteurSon.Ecrire(m);
+                var m = MoteurSon.LirePourModifier(); m.ParJeu.Clear(); MoteurSon.Ecrire(m);
                 if (Releve != null) Releve.Moteur = m;
                 F.Statut(Langue.T("Réglages par jeu oubliés : le réglage général s'applique partout."));
                 signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
             }
-            catch (Exception ex) { F.Statut(ex.Message, true); }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
         }
 
         private void ExporterSon()
@@ -2266,13 +2266,13 @@ namespace NettoyagePC.Nouveau
             if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
             try
             {
-                var m = MoteurSon.Lire(); m.Style = style; MoteurSon.Ecrire(m);   // le moteur l'applique dans la demi-seconde
+                var m = MoteurSon.LirePourModifier(); m.Style = style; MoteurSon.Ecrire(m);   // le moteur l'applique dans la demi-seconde
                 if (Releve != null) Releve.Moteur = m;
                 Confirmer(F, Langue.T("Style"), Langue.T(style == 1 ? "Puissant" : "Net"), true);
                 signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
                 signatureSimple = null; MajSimple(Releve ?? new ReleveAudioJeu());
             }
-            catch (Exception ex) { F.Statut(ex.Message, true); }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
         }
 
         private void ReglerMesPas(bool actif)
@@ -2281,14 +2281,14 @@ namespace NettoyagePC.Nouveau
             if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
             try
             {
-                var m = MoteurSon.Lire();
+                var m = MoteurSon.LirePourModifier();
                 m.MesPas = actif;
                 MoteurSon.Ecrire(m);   // le moteur relit ses réglages dans les 100 ms
                 if (Releve != null) Releve.Moteur = m;
                 Confirmer(F, Langue.T("Mes pas plus discrets"), Langue.T(actif ? "activé" : "coupé"), actif);
                 signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
             }
-            catch (Exception ex) { F.Statut(ex.Message, true); }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
         }
 
         private void ReglerArme(int arme)
@@ -2297,14 +2297,14 @@ namespace NettoyagePC.Nouveau
             if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
             try
             {
-                var m = MoteurSon.Lire();
+                var m = MoteurSon.LirePourModifier();
                 AppliquerReglagePas(m, JeuEnCoursMoteur(), null, arme);
                 MoteurSon.Ecrire(m);   // le moteur relit ses réglages dans les 100 ms
                 if (Releve != null) Releve.Moteur = m;
                 Confirmer(F, Langue.T("Ton arme"), Langue.T(arme == 0 ? "Normale" : arme == 1 ? "Réduite" : "Très réduite"), true);
                 signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
             }
-            catch (Exception ex) { F.Statut(ex.Message, true); }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
         }
 
         // ---------------------------------------------------------------- duel à l'oreille (choix du profil à l'aveugle)

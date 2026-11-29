@@ -656,11 +656,28 @@ namespace NettoyagePC
 
         private static string FichierReglages { get { return ReglagesEssai ?? Path.Combine(Chemins.Local, "audio-jeu.json"); } }
 
-        public static ReglagesAudioJeu Lire() { return ReglagesAudioJeu.DepuisJson(Json.LireFichier(FichierReglages) as Dictionary<string, object>); }
+        /// <summary>Réglages enregistrés (lus avec quelques nouveaux essais si le fichier est retenu un instant : une lecture
+        /// refusée donnait les réglages par défaut, que la page pouvait ensuite réécrire par-dessus ceux de l'utilisateur).</summary>
+        public static ReglagesAudioJeu Lire()
+        {
+            string texte = null;
+            try { texte = FichierPartage.Lire(FichierReglages); } catch { }
+            return ReglagesAudioJeu.DepuisJson(Json.Lire(texte) as Dictionary<string, object>);
+        }
 
         public static void Enregistrer(ReglagesAudioJeu r)
         {
-            try { Directory.CreateDirectory(Path.GetDirectoryName(FichierReglages)); FichierSur.EcrireInterface(FichierReglages, Json.Ecrire(r.VersJson())); }
+            try
+            {
+                string texte = Json.Ecrire(r.VersJson());
+                // déjà enregistrés tels quels (cas courant : chaque bascule automatique et chaque écriture les enregistrait
+                // deux fois) : le fichier n'est pas réécrit
+                string avant = null;
+                try { avant = FichierPartage.Lire(FichierReglages); } catch { }
+                if (avant != null && avant.TrimStart('\uFEFF') == texte) return;
+                Directory.CreateDirectory(Path.GetDirectoryName(FichierReglages));
+                if (!FichierSur.EcrireInterface(FichierReglages, texte)) JournalDemarrage.Noter("réglages de l'audio jeu : écriture refusée (" + FichierReglages + ")");
+            }
             catch (Exception ex) { JournalDemarrage.Erreur("réglages de l'audio jeu", ex); }
         }
 
@@ -853,6 +870,11 @@ namespace NettoyagePC
         private static void RetirerInclude(bool sansSaut)
         {
             if (!File.Exists(Config)) return;
+            // ligne déjà absente (retirée à la main, ou par un autre outil) : config.txt est seulement lu. L'ouvrir en écriture
+            // « au cas où » échouait quand il est protégé en écriture : l'annulation dans l'Historique et la désinstallation
+            // étaient refusées alors qu'il n'y avait rien à y changer.
+            var deja = LireOctets(Config);
+            if (deja == null || !IncludePresent(TexteBrut.Lire(deja).Texte)) return;
             Reessayer(() =>
             {
                 using (var fs = new FileStream(Config, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))

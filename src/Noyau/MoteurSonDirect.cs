@@ -152,7 +152,7 @@ namespace NettoyagePC
             try
             {
                 if (!File.Exists(FichierEtat) || (DateTime.UtcNow - File.GetLastWriteTimeUtc(FichierEtat)).TotalSeconds > 4) { e.Marche = false; return e; }
-                return LireLigneEtat(File.ReadAllText(FichierEtat));
+                return LireLigneEtat(FichierPartage.Lire(FichierEtat));
             }
             catch { }
             return e;
@@ -192,15 +192,11 @@ namespace NettoyagePC
         }
 
         /// <summary>Écrit l'état d'un coup (fichier temporaire puis remplacement) : la page ne lit jamais une ligne à moitié écrite.</summary>
+        /// (Avant, un remplacement refusé finissait en écriture directe : la page pouvait lire une ligne coupée et croire le
+        /// moteur arrêté. La page lit maintenant sans gêner le remplacement ; un état manqué est réécrit 0,5 s plus tard.)
         private static void EcrireLigneEtat(string ligne)
         {
-            try
-            {
-                string temp = FichierEtat + ".tmp";
-                File.WriteAllText(temp, ligne);
-                File.Move(temp, FichierEtat, true);
-            }
-            catch { try { File.WriteAllText(FichierEtat, ligne); } catch { } }
+            try { FichierPartage.Remplacer(FichierEtat, ligne); } catch { }
         }
 
         private static void EcrireEtat(bool marche, int latence, double reduction, bool jeu, string erreur, int canaux = 0, double reductionArme = 0,
@@ -222,7 +218,8 @@ namespace NettoyagePC
             var cables = Cables(sorties);
             if (cables.Count == 0) return "VB-Cable n'est pas installé : installe-le (gratuit), redémarre, puis réessaie.";
             var cable = cables[0];
-            var r = Lire();
+            var r = LireExact();
+            if (r == null) return ReglagesIllisibles;
             string defaut = AudioWindows.ParDefaut();
             string casque = defaut != "" && defaut != cable.Sortie && !cables.Any(x => x.Sortie == defaut) ? defaut : r.Destination;
             if (casque == "" || !sorties.Any(x => x.Id == casque)) return "Mets d'abord ton casque comme sortie par défaut de Windows, puis allume « Pas boostés ».";
@@ -245,9 +242,12 @@ namespace NettoyagePC
         /// le redevient (sinon le son n'arriverait plus nulle part).</summary>
         public static string Couper(bool remettreSortie = true)
         {
-            var r = Lire();
+            // fichier illisible un instant : on n'écrit pas les réglages par défaut par-dessus (le casque et la sortie à
+            // remettre seraient perdus). Écriture refusée : le moteur tournerait encore, c'est dit (c'était passé sous silence).
+            var r = LireExact();
+            if (r == null) return ReglagesIllisibles;
             r.Actif = false;
-            try { Ecrire(r); } catch { }
+            try { Ecrire(r); } catch { return ReglagesIllisibles; }
             for (int i = 0; i < 30 && EnMarche(); i++) Thread.Sleep(50);
             if (!remettreSortie || !Natif.EstWindows) return "";
             string defaut = AudioWindows.ParDefaut();
@@ -440,7 +440,9 @@ namespace NettoyagePC
                     {
                         DateTime d = DateTime.MinValue;
                         try { d = File.GetLastWriteTimeUtc(FichierReglages); } catch { }
-                        if (d != vu) { vu = d; var nr = Lire(); lock (verrouReglages) reglagesLus = nr; }
+                        // (fichier retenu un instant par un autre programme : relu au tour suivant, et surtout pas pris
+                        // pour « coupé » : le moteur s'arrêtait)
+                        if (d != vu) { var nr = LireExact(); if (nr != null) { vu = d; lock (verrouReglages) reglagesLus = nr; } }
                         if (File.Exists(FichierReecoute))
                         {
                             string dem = "";

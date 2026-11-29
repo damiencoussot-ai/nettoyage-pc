@@ -117,8 +117,33 @@ namespace NettoyagePC
                     if (File.Exists(Fichier(Path.Combine("hrir", "44", modele + ".wav")))) ecrire["conv44.txt"] = TexteConv(modele, true);
                 }
                 var avant = new Dictionary<string, object>();
-                foreach (var k in ecrire.Keys) { string a = Lire(Fichier(k)); avant[k] = a == null ? "" : Convert.ToBase64String(Encoding.ASCII.GetBytes(a)); }
-                foreach (var kv in ecrire) EcrireFichier(Fichier(kv.Key), kv.Value);
+                foreach (var k in ecrire.Keys.ToList())
+                {
+                    string a = Lire(Fichier(k));
+                    // présent mais illisible (retenu un instant) : noté « absent », « Annuler » l'aurait effacé
+                    if (a == null && File.Exists(Fichier(k))) return Occupe;
+                    // déjà comme voulu : pas réécrit. Chaque fichier réécrit fait recharger toute la configuration à
+                    // Equalizer APO (petite coupure du son) et échouait quand le dossier est protégé en écriture.
+                    if (a == ecrire[k]) { ecrire.Remove(k); continue; }
+                    avant[k] = a == null ? "" : Convert.ToBase64String(Encoding.ASCII.GetBytes(a));
+                }
+                if (ecrire.Count == 0) return "";   // rien à changer : rien d'écrit, rien dans l'Historique
+                var faits = new List<string>();
+                try { foreach (var kv in ecrire) { EcrireFichier(Fichier(kv.Key), kv.Value); faits.Add(kv.Key); } }
+                catch
+                {
+                    // un fichier refusé après un autre déjà écrit : ceux déjà écrits reviennent comme avant (« rien n'a été modifié »)
+                    foreach (var k in faits)
+                    {
+                        try
+                        {
+                            string b = Convert.ToString(avant[k], CultureInfo.InvariantCulture);
+                            if (b == "") File.Delete(Fichier(k)); else EcrireFichier(Fichier(k), Encoding.ASCII.GetString(Convert.FromBase64String(b)));
+                        }
+                        catch { }
+                    }
+                    throw;
+                }
                 string titre = actif == false ? "Son 7.1 virtuel coupé (HeSuVi)" : "Son 7.1 virtuel : " + (modele ?? e.Modele) + " (HeSuVi)";
                 Noter(titre, avant);
                 return "";
@@ -127,11 +152,37 @@ namespace NettoyagePC
             catch (Exception ex) { return "HeSuVi : " + ex.Message; }
         }
 
+        /// <summary>
+        /// Écrit un réglage de HeSuVi d'un coup (à côté puis à la place). Le service audio de Windows relit ces fichiers à
+        /// chaque changement et peut en tenir un un court instant : quelques nouveaux essais. Si le dossier refuse un nouveau
+        /// fichier (droits limités aux fichiers eux-mêmes), écriture directe. Le fichier temporaire n'est jamais laissé
+        /// (il restait dans le dossier de HeSuVi quand le remplacement échouait).
+        /// </summary>
+        public const string Occupe = "Un réglage de HeSuVi est retenu par un autre programme en ce moment : rien n'a été modifié, réessaie dans un instant.";
+
         private static void EcrireFichier(string chemin, string texte)
         {
             string temp = chemin + ".velox-tmp";
-            File.WriteAllText(temp, texte, Encoding.ASCII);
-            File.Move(temp, chemin, true);
+            var octets = Encoding.ASCII.GetBytes(texte);
+            try
+            {
+                Reessayer(() => { File.WriteAllBytes(temp, octets); File.Move(temp, chemin, true); });
+                return;
+            }
+            catch (UnauthorizedAccessException) { }
+            catch (IOException) { }
+            finally { try { if (File.Exists(temp)) File.Delete(temp); } catch { } }
+            Reessayer(() => { using (var fs = new FileStream(chemin, FileMode.Create, FileAccess.Write, FileShare.Read)) fs.Write(octets, 0, octets.Length); });
+        }
+
+        private static void Reessayer(Action faire)
+        {
+            for (int essai = 1; ; essai++)
+            {
+                try { faire(); return; }
+                catch (DirectoryNotFoundException) { throw; }
+                catch (IOException) when (essai < 12) { System.Threading.Thread.Sleep(40); }
+            }
         }
 
         private static void Noter(string titre, Dictionary<string, object> avant)
@@ -174,10 +225,11 @@ namespace NettoyagePC
                 foreach (var kv in remettre)
                 {
                     if (kv.Value == "") { if (File.Exists(Fichier(kv.Key))) File.Delete(Fichier(kv.Key)); }   // il n'existait pas avant
-                    else EcrireFichier(Fichier(kv.Key), kv.Value);
+                    else if (Lire(Fichier(kv.Key)) != kv.Value) EcrireFichier(Fichier(kv.Key), kv.Value);   // déjà comme avant : pas réécrit
                 }
                 return "";
             }
+            catch (UnauthorizedAccessException) { return "Windows refuse l'écriture dans le dossier de HeSuVi : rien n'a été modifié."; }
             catch (Exception ex) { return ex.Message; }
         }
     }

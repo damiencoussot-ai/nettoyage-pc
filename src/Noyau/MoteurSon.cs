@@ -856,18 +856,37 @@ namespace NettoyagePC
         /// <summary>Préréglages proposés dans la page.</summary>
         public static readonly Tuple<string, int>[] Niveaux = { Tuple.Create("Léger", 35), Tuple.Create("Fort", 65), Tuple.Create("Extrême", 100), Tuple.Create("Ultra", 130) };
 
-        public static ReglagesMoteurSon Lire()
+        /// <summary>Réglages enregistrés ; ceux par défaut si le fichier manque ou reste illisible (affichage seulement :
+        /// pour les modifier, LirePourModifier).</summary>
+        public static ReglagesMoteurSon Lire() { return LireExact() ?? new ReglagesMoteurSon(); }
+
+        /// <summary>
+        /// Réglages enregistrés (ceux par défaut s'il n'y a pas encore de fichier, ou s'il est abîmé), ou null si le fichier
+        /// existe mais reste illisible (retenu par un autre programme). Le moteur s'en sert : une lecture refusée un instant
+        /// ne doit pas passer pour « Pas boostés coupé » (le moteur s'arrêtait net). Le fichier est toujours remplacé d'un
+        /// coup : il n'est jamais lu à moitié écrit.
+        /// </summary>
+        internal static ReglagesMoteurSon LireExact()
         {
-            try { if (File.Exists(FichierReglages)) return ReglagesMoteurSon.Lire(File.ReadAllText(FichierReglages)); } catch { }
-            return new ReglagesMoteurSon();
+            string texte;
+            try { texte = FichierPartage.Lire(FichierReglages); } catch { return null; }
+            return texte == null ? new ReglagesMoteurSon() : ReglagesMoteurSon.Lire(texte);
         }
+
+        /// <summary>Réglages à modifier puis réécrire. Exception si le fichier est illisible : réécrire les réglages par
+        /// défaut par-dessus effacerait le casque, la sortie à remettre, les réglages par jeu…</summary>
+        public static ReglagesMoteurSon LirePourModifier()
+        {
+            var r = LireExact();
+            if (r == null) throw new IOException(ReglagesIllisibles);
+            return r;
+        }
+
+        public const string ReglagesIllisibles = "Les réglages de « Pas boostés » sont retenus par un autre programme en ce moment : rien n'a été modifié, réessaie dans un instant.";
 
         public static void Ecrire(ReglagesMoteurSon r)
         {
-            Directory.CreateDirectory(Chemins.Local);
-            string temp = FichierReglages + ".tmp";
-            File.WriteAllText(temp, r.Borner().Json());
-            File.Move(temp, FichierReglages, true);
+            FichierPartage.Remplacer(FichierReglages, r.Borner().Json());
         }
 
         /// <summary>
