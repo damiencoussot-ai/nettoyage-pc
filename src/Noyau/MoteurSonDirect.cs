@@ -467,7 +467,7 @@ namespace NettoyagePC
             long dernierJeu = -10000, dernierEtat = 0, derniereErreur = -10000;
             var r = Lire();
             // moteur de traitement en service ; un nouveau réglage se prépare sur le son récent avant de prendre le relais
-            RelaisReglage relais = null; CompresseurPas comp = null;
+            RelaisReglage relais = null; CompresseurPas comp = null, voyantVu = null;
             int canaux = 2, fe = 48000; bool flottant = true; int bits = 32;
             bool jeu = false; string erreur = "", jeuCle = "";
             float[] tampon = new float[0];
@@ -677,6 +677,10 @@ namespace NettoyagePC
                                 if (enrLong != null) { if (copieSans.Length < n) copieSans = new float[n]; Array.Copy(tampon, copieSans, n); }
                                 relais.Traiter(tampon, images);
                                 comp = relais.Actuel;
+                                // voyant des pas de l'overlay : côté des pas remontés dans ce paquet (un nouveau réglage
+                                // s'est préparé sur le son d'avant : ce qu'il a relevé alors n'est pas montré)
+                                if (comp != voyantVu) { if (comp != null) Array.Clear(comp.PasParCote, 0, 3); voyantVu = comp; }
+                                else if (comp != null) VoyantPas.Publier(comp.PasParCote, comp.SeuilVoyant);
                                 if (memoire != null) memoire.GarderTraite(tampon, images);
                                 if (enrLong != null) enrLong.Ajouter(copieSans, tampon, images);
                             }

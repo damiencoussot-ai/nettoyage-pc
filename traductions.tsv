@@ -3097,6 +3097,14 @@ Afficher les FPS	Show FPS	Mostrar los FPS
 Préparation des FPS en direct…	Preparing live FPS…	Preparando los FPS en directo…
 FPS en direct : le compteur apparaît dans l'overlay dès qu'un jeu affiche des images.	Live FPS: the counter appears in the overlay as soon as a game displays frames.	FPS en directo: el contador aparece en el overlay en cuanto un juego muestra imágenes.
 Overlay en jeu affiché : Ctrl+Alt+O pour l'afficher ou le cacher.	In-game overlay shown: Ctrl+Alt+O to show or hide it.	Overlay en el juego mostrado: Ctrl+Alt+O para mostrarlo u ocultarlo.
+PAS	STEPS	PASOS
+ATTENTE	WAITING	ESPERA
+Voyant des pas affiché dans l'overlay (Ctrl+Alt+O).	Footstep indicator shown in the overlay (Ctrl+Alt+O).	Indicador de pasos mostrado en el overlay (Ctrl+Alt+O).
+Voyant des pas retiré de l'overlay. Certains tournois interdisent ce genre de radar : vérifie le règlement avant d'y jouer.	Footstep indicator removed from the overlay. Some tournaments ban this kind of radar: check the rules before playing there.	Indicador de pasos quitado del overlay. Algunos torneos prohíben este tipo de radar: revisa el reglamento antes de jugar.
+Overlay : voyant des pas	Overlay: footstep indicator	Overlay: indicador de pasos
+Pas boostés : gauche, centre ou droite s'allume quand un pas est remonté	Boosted footsteps: left, centre or right lights up when a step is boosted	Pasos potenciados: izquierda, centro o derecha se enciende cuando se realza un paso
+Voyant dans l'overlay	Overlay indicator	Indicador en el overlay
+Dans l'overlay en jeu (Ctrl+Alt+O, profil Gamer) : un voyant gauche, centre ou droite s'allume quand Velox remonte un pas. En stéréo, devant et derrière arrivent tous les deux au centre. Certains tournois interdisent ce genre de radar : coupe-le avant d'y jouer.	In the in-game overlay (Ctrl+Alt+O, Gamer profile): a left, centre or right light comes on when Velox boosts a step. In stereo, front and back both arrive in the centre. Some tournaments ban this kind of radar: turn it off before playing there.	En el overlay del juego (Ctrl+Alt+O, perfil Gamer): una luz izquierda, centro o derecha se enciende cuando Velox realza un paso. En estéreo, delante y detrás llegan ambos al centro. Algunos torneos prohíben este tipo de radar: desactívalo antes de jugar allí.
 Surchauffe : {0}. Baisse les réglages graphiques du jeu ou vérifie les ventilateurs.	Overheating: {0}. Lower the game's graphics settings or check the fans.	Sobrecalentamiento: {0}. Baja los ajustes gráficos del juego o revisa los ventiladores.
 carte graphique à {0} °C	graphics card at {0} °C	tarjeta gráfica a {0} °C
 processeur à {0} °C	processor at {0} °C	procesador a {0} °C
