@@ -2261,6 +2261,38 @@ namespace NettoyagePC.Nouveau
             }
             catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : petite fenêtre : " + ex); }
 
+            // radar des pas de l'overlay (5.26) : 7.1 (arrière droite, avant gauche, un pas qui s'efface) et stéréo (gauche)
+            try
+            {
+                const long t0 = 100000;
+                var septun = new CarteRadar { Canaux = 8, Maintenant = t0, Points = new[]
+                {
+                    new PointRadar { Instant = t0 - 1100, Angle = -35, Niveau = -50, Nettete = 0.9 },
+                    new PointRadar { Instant = t0 - 300, Angle = 145, Niveau = -30, Nettete = 0.85 },
+                    new PointRadar { Instant = t0 - 50, Angle = 150, Niveau = -28, Nettete = 0.9 },
+                    new PointRadar { Instant = t0 - 120, Angle = 80, Niveau = -45, Nettete = 0.4 },
+                } };
+                var stereo = new CarteRadar { Canaux = 2, Maintenant = t0, Points = new[]
+                {
+                    new PointRadar { Instant = t0 - 80, Angle = -70, Niveau = -32, Nettete = 0.8, Stereo = true },
+                    new PointRadar { Instant = t0 - 700, Angle = 5, Niveau = -48, Nettete = 0.1, Stereo = true },
+                } };
+                var vide = new CarteRadar { Canaux = 8, Maintenant = t0 };
+                var w = new Window
+                {
+                    Width = 3 * CarteRadar.Diametre + 80, Height = CarteRadar.Diametre + 40, SystemDecorations = SystemDecorations.None,
+                    Background = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(40, 52, 44)),
+                    Content = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 20, Margin = new Thickness(20), Children = { septun, stereo, vide } },
+                };
+                w.Show();
+                for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+                var image = w.CaptureRenderedFrame();
+                if (image != null) { using (image) image.Save(Path.Combine(dossier, "radar-pas.png")); rapport.AppendLine("OK : radar-pas.png"); }
+                else { erreurs++; rapport.AppendLine("ERREUR : capture vide radar-pas.png"); }
+                w.Close();
+            }
+            catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : radar des pas : " + ex); }
+
             // anglais et espagnol : une nouvelle fenêtre dans chaque langue (les textes sont posés à la construction)
             foreach (var code in new[] { "en", "es" })
             {

@@ -703,8 +703,8 @@ namespace NettoyagePC
                                 comp = relais.Actuel;
                                 // voyant des pas de l'overlay : côté des pas remontés dans ce paquet (un nouveau réglage
                                 // s'est préparé sur le son d'avant : ce qu'il a relevé alors n'est pas montré)
-                                if (comp != voyantVu) { if (comp != null) Array.Clear(comp.PasParCote, 0, 3); voyantVu = comp; }
-                                else if (comp != null) VoyantPas.Publier(comp.PasParCote, comp.SeuilVoyant);
+                                if (comp != voyantVu) { if (comp != null) { Array.Clear(comp.PasParCote, 0, 3); comp.PasRadar = default(PointRadar); } voyantVu = comp; }
+                                else if (comp != null) { VoyantPas.Publier(comp.PasParCote, comp.SeuilVoyant); RadarPas.Publier(ref comp.PasRadar, comp.SeuilVoyant); }
                                 if (memoire != null) memoire.GarderTraite(tampon, images);
                                 if (enrLong != null) enrLong.Ajouter(copieSans, tampon, images);
                             }

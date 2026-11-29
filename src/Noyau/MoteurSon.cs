@@ -267,9 +267,33 @@ namespace NettoyagePC
         public double SeuilVoyant { get { return VoyantPas.Seuil(RenfortMax); } }
         // 5.1 / 7.1 : niveau des voies de gauche (avant, arrière, côté) et de droite, pour le voyant seulement
         private double pGaucheV = 1e-12, pDroiteV = 1e-12;
+        /// <summary>(relevé, radar de l'overlay) pas le plus remonté depuis la dernière lecture, avec sa direction
+        /// (Force 0 : aucun). Le moteur le lit et le remet à zéro après chaque paquet. Rien ne change dans le son.</summary>
+        public PointRadar PasRadar;
+        // niveau de chaque voie dans la bande des pas (même suivi que le voyant), pour la direction du radar
+        private readonly double[] pVoie = new double[16];
+        /// <summary>5.1 / 7.1 : part de la voie centrale au-delà de laquelle un pas, pendant que tu bouges, est pris pour
+        /// le tien (le jeu joue tes propres sons au centre) et n'est pas mis sur le radar.</summary>
+        internal const double RadarCentreMien = 0.5;
         // pas de voyant pendant 150 ms après un son fort (la traîne d'un tir ou d'une explosion, encore remontée un instant,
         // n'est pas un pas), ni pendant les 300 premières ms (le démarrage du son serait pris pour un son bref)
         private readonly int voyantPause; private int voyantAttente;
+
+        /// <summary>Radar : direction du pas remonté de « force » dB (gardé s'il est le plus fort du paquet). Tes propres pas
+        /// (pendant que tu bouges : son mono au centre en stéréo, voie centrale en 5.1 / 7.1) n'y sont pas mis.</summary>
+        private void NoterRadar(double force, double niveauDb, int canaux)
+        {
+            double angle, nettete;
+            if (!RadarPas.Direction(pVoie, canaux, out angle, out nettete)) return;
+            if (canaux == 2 && bouge * PartMono > 0.5) return;
+            if (canaux >= 6 && JoueurBouge)
+            {
+                double tot = 0;
+                for (int c = 0; c < canaux && c < 16; c++) if (c != 3) tot += pVoie[c];
+                if (tot > 0 && pVoie[2] / tot > RadarCentreMien) return;
+            }
+            PasRadar = new PointRadar { Force = force, Angle = angle, Niveau = niveauDb, Nettete = nettete, Stereo = canaux == 2 };
+        }
 
         /// <summary>Filtre du 2e ordre (un par canal), pour le renforceur.</summary>
         private sealed class Biquad2
@@ -608,6 +632,12 @@ namespace NettoyagePC
                         pGaucheV = g2 > pGaucheV ? rfMonte * pGaucheV + (1 - rfMonte) * g2 : rfDescendRapide * pGaucheV + (1 - rfDescendRapide) * g2;
                         pDroiteV = d2 > pDroiteV ? rfMonte * pDroiteV + (1 - rfMonte) * d2 : rfDescendRapide * pDroiteV + (1 - rfDescendRapide) * d2;
                     }
+                    for (int c = 0; c < canaux && c < 16; c++)
+                    {
+                        double q = bufPas[c] * bufPas[c];
+                        pVoie[c] = q > pVoie[c] ? rfMonte * pVoie[c] + (1 - rfMonte) * q : rfDescendRapide * pVoie[c] + (1 - rfDescendRapide) * q;
+                    }
+                    if (gp * melange > PasRadar.Force && voyantAttente == 0) NoterRadar(gp * melange, rp, canaux);
                     if (gp > 0 && voyantAttente == 0)
                     {
                         int cote = VoyantPas.Centre;

@@ -31,6 +31,10 @@ Ce qui est vérifié
   raccourcis Ctrl+Alt+F7 / F8, fenêtre retenue (fenetre.json, position reprise seulement sur un écran branché).
 - Reglages.cs : fichier moteur-son.json (aller-retour, bornes, fichier abîmé, réglage par jeu) et réécoute
   « avant / après » au même volume.
+- Radar.cs : radar des pas de l'overlay (src/Noyau/RadarPas.cs) : direction de chaque voie en stéréo, quadri, 5.1 et
+  7.1 ; pas réels remontés à la bonne direction (arrière droite, avant gauche, derrière, côté) ; en stéréo, gauche /
+  droite seulement ; tes propres pas (au centre pendant que tu bouges), les tirs et le son hors jeu jamais sur la carte ;
+  un point par pas au plus ; anneau de mémoire partagée (aller-retour, 24 derniers pas, effacement en 1,5 s).
 
 Les seuils ont une marge sur les valeurs mesurées en version 5.23. Si un réglage du moteur change volontairement un
 comportement, mets à jour l'essai concerné dans le même envoi (et dis pourquoi).
