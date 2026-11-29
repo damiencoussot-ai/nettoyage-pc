@@ -39,6 +39,8 @@ namespace NettoyagePC.Nouveau
         private static Window fenetre;
         private static FenetrePrincipale principale;
         private static bool raccourci;
+        /// <summary>Ctrl+Alt+O est écouté (profil Gamer) : Velox doit rester ouvert, au besoin en fond.</summary>
+        public static bool RaccourciActif { get { return raccourci && filActif != null && filActif.IsAlive; } }
         private static TextBlock tCpu, tGpu, tRam, tHeure, tFps;
         private static StackPanel zoneFps;
         // « Pas boostés » : état et force, voyant gauche / centre / droite

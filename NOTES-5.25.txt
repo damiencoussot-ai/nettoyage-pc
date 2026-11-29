@@ -1,0 +1,46 @@
+Velox 5.25
+
+BOOST automatique (Premium)
+- Le mode jeu démarre tout seul quand tu lances un jeu, en 5 s au plus (avant : jusqu'à une minute), et s'arrête
+  15 s après la fermeture du jeu (avant : 2 min).
+- Allumé de base avec le profil Gamer, tant que tu ne l'as pas réglé toi-même. Bouton « Boost auto » dans le QG Gamer.
+- Les jeux reconnus par le Studio son (Call of Duty / Warzone, Valorant…) comptent aussi, même hors de ta
+  bibliothèque Steam ou Epic.
+- Un jeu relancé par son lanceur ne coupe pas le boost. « Stop boost » est respecté jusqu'à la fermeture du jeu, et
+  coupe un boost automatique sans demander l'autorisation administrateur. Un BOOST lancé à la main n'est jamais touché.
+- Le bouton BOOST de l'accueil suit la partie, et le rapport de session t'attend dans Velox après la partie.
+- Le boost automatique bascule l'alimentation en « Performances élevées », règle la priorité si le profil du jeu le
+  demande et met OneDrive en pause si l'option est cochée. Il ne libère pas la mémoire vive, pour ne jamais ouvrir de
+  fenêtre d'autorisation Windows par-dessus le jeu.
+
+Overlay en jeu (Ctrl+Alt+O)
+- L'overlay montre « Pas boostés » quand il est allumé : la force utilisée (réglage par jeu compris), « ATTENTE »
+  quand il attend un jeu, « ERREUR » quand le moteur est bloqué.
+- Voyant ◀ ● ▶ : il s'allume un court instant du côté d'où vient un pas que Velox vient de remonter. En stéréo,
+  devant et derrière arrivent au centre : le voyant dit « centre ». En 5.1 / 7.1, la gauche est comparée à la droite.
+  Les tirs, explosions et sons continus n'allument rien.
+- Désactivable : bouton « Voyant dans l'overlay » dans le Studio son. Certains tournois interdisent ce genre de radar.
+
+Pas boostés et casque
+- Casque débranché, éteint ou casque sans fil en veille : « Pas boostés » n'est plus coupé. Il attend le casque
+  (« Casque absent ») et repart tout seul en environ 1 s quand il revient, avec les mêmes réglages.
+- Si Windows donne la sortie par défaut au casque revenu, Velox remet le câble à sa place (sinon le jeu ne passerait
+  plus par Velox).
+- Casque rebranché sur un autre port USB : reconnu par son nom. Si tu choisis une autre sortie pendant l'absence
+  (haut-parleurs…) et la gardes 5 s, « Pas boostés » se coupe proprement.
+
+Raccourcis et confort
+- Raccourcis Pas boostés (Premium, avec l'option « Raccourcis clavier ») : Ctrl+Alt+F6 allume ou coupe,
+  Ctrl+Alt+F7 / F8 baissent ou montent la force d'un cran (Léger, Fort, Extrême, Ultra). En partie, avec « un réglage
+  par jeu », la force est retenue pour ce jeu. Un bip et une bulle disent ce qui a changé.
+- Velox reste en fond quand des raccourcis sont actifs : le × cache la fenêtre au lieu de quitter, et une icône près
+  de l'horloge la ramène (clic droit : « Quitter Velox »). Relancer Velox ramène aussi la fenêtre. Réglages >
+  « Fermer la fenêtre » permet de toujours quitter. Avec le profil Gamer, Ctrl+Alt+O est toujours actif, donc le ×
+  laisse Velox en fond par défaut.
+- La fenêtre est retenue : taille, position, agrandie ou non, et dernière rubrique ouverte. Si l'écran n'est plus
+  branché, elle s'ouvre au centre.
+- Réglage par jeu complet : en plus de la force et de « ton arme », chaque jeu retient maintenant son style
+  (Puissant ou Net) et « Mes pas plus discrets ». Les réglages par jeu déjà faits sont gardés.
+
+Divers
+- LISEZMOI à jour, et fiche winget préparée à chaque publication.

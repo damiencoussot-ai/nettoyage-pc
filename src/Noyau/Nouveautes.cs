@@ -7,6 +7,11 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.25", "BOOST automatique (Premium) : le mode jeu démarre tout seul avec le jeu et s'arrête 15 s après sa fermeture. Allumé de base avec le profil Gamer.",
+                "Overlay en jeu : « Pas boostés » et sa force, avec un voyant gauche / centre / droite des pas remontés (désactivable dans le Studio son).",
+                "Casque débranché ou en veille : « Pas boostés » attend le casque et repart tout seul dès qu'il revient.",
+                "Raccourcis Pas boostés (Premium) : Ctrl+Alt+F6 allume ou coupe, Ctrl+Alt+F7 / F8 changent la force. Velox reste en fond près de l'horloge pour qu'ils marchent même fenêtre fermée.",
+                "La fenêtre retient sa taille, sa position et la dernière rubrique, et le réglage par jeu retient aussi le style et « Mes pas plus discrets »."),
             N("5.24", "Pas boostés, style Puissant : un ennemi en face ou derrière toi est remonté autant qu'un ennemi sur le côté, et la traîne des tirs n'est plus prise pour un pas. Le son reste naturel.",
                 "Mes pas plus discrets : tes propres pas sont moins remontés pendant que tu te déplaces, les ennemis gardent toute leur remontée.",
                 "Changer de réglage en jeu ne fait plus d'à-coup de volume, et nouvel enregistrement long de 5 min avec marqueurs F9 et F10.",
