@@ -5,6 +5,7 @@
 // Pendant le mode jeu, il note aussi les mesures de la session (rapport de session à la fin).
 // 5.25 : avec « Pas boostés » allumé, il montre aussi son état et sa force, et un voyant gauche / centre / droite qui
 // s'allume quand un pas est remonté (désactivable : certains tournois interdisent ce genre de radar).
+// 5.26 : radar des pas en option (petite carte ronde sous le bandeau, voir Radar5.cs), coupé de base.
 using System;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -52,6 +53,11 @@ namespace NettoyagePC.Nouveau
         private static bool voyantVoulu = true, voyantPossible;
         private static readonly IBrush VoyantEteint = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), VoyantAllume = new SolidColorBrush(Color.FromRgb(34, 230, 255));
         private static Border cadreOverlay;
+        // radar des pas (5.26) : sous le bandeau (au-dessus si l'overlay est en bas de l'écran)
+        private static CarteRadar carte;
+        private static StackPanel pile;
+        private static bool radarVoulu;
+        private static int pointsVus;
         private static int chaud;                                   // relevés chauds d'affilée
         private static DateTime derniereAlerte = DateTime.MinValue;
         private static double seuilCpu;                             // 0 = pas encore déterminé
@@ -194,10 +200,15 @@ namespace NettoyagePC.Nouveau
             ligne.Children.Add(tHeure);
             var cadre = new Border { Child = ligne, Padding = new Thickness(12, 6), Background = new SolidColorBrush(Color.FromArgb(185, 8, 3, 20)), BorderBrush = new SolidColorBrush(Color.FromArgb(170, 255, 43, 214)), BorderThickness = new Thickness(1) };
             cadreOverlay = cadre;   // gardé pour le passer en rouge en cas de surchauffe
+            try { radarVoulu = Parametres.Lire().OverlayRadarPas; } catch { radarVoulu = false; }
+            carte = new CarteRadar { IsVisible = false };
+            pile = new StackPanel { Orientation = Orientation.Vertical, Spacing = 6 };
+            pile.Children.Add(cadre); pile.Children.Add(carte);
+            Disposer();
             var w = new Window
             {
                 SizeToContent = SizeToContent.WidthAndHeight, SystemDecorations = SystemDecorations.None, Topmost = true, CanResize = false, ShowInTaskbar = false, ShowActivated = false,
-                Background = Brushes.Transparent, TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent }, Title = "Velox overlay", Content = cadre, Focusable = false,
+                Background = Brushes.Transparent, TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent }, Title = "Velox overlay", Content = pile, Focusable = false,
             };
             w.Opened += (s, e) =>
             {
@@ -244,6 +255,19 @@ namespace NettoyagePC.Nouveau
             w.Position = new PixelPoint(x, y);
         }
 
+        /// <summary>Radar collé au coin de l'écran : à droite pour un coin droit, au-dessus du bandeau pour un coin du bas.</summary>
+        private static void Disposer()
+        {
+            if (pile == null || carte == null || cadreOverlay == null) return;
+            if (coin < 0) { try { coin = Math.Max(0, Math.Min(3, Parametres.Lire().OverlayCoin)); } catch { coin = 0; } }
+            bool droite = coin == 1 || coin == 2, bas = coin >= 2;
+            var al = droite ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            carte.HorizontalAlignment = al; cadreOverlay.HorizontalAlignment = al;
+            pile.Children.Clear();
+            if (bas) { pile.Children.Add(carte); pile.Children.Add(cadreOverlay); }
+            else { pile.Children.Add(cadreOverlay); pile.Children.Add(carte); }
+        }
+
         /// <summary>Passe l'overlay au coin suivant de l'écran (et retient le choix).</summary>
         public static void ChangerCoin(FenetrePrincipale f)
         {
@@ -251,7 +275,8 @@ namespace NettoyagePC.Nouveau
             coin = (coin + 1) % 4;
             int c = coin;
             f.EnregistrerReglage(r => r.OverlayCoin = c);
-            if (fenetre != null) { try { Placer(fenetre); } catch { } }
+            Disposer();
+            if (fenetre != null) { try { Placer(fenetre); Dispatcher.UIThread.Post(() => { try { if (fenetre != null) Placer(fenetre); } catch { } }, DispatcherPriority.Background); } catch { } }
             f.Statut(Langue.F("Overlay placé {0}.", Langue.T(NomsCoins[c])) + (fenetre == null ? " " + Langue.T("Affiche-le avec Ctrl+Alt+O (profil Gamer).") : ""));
         }
 
@@ -329,18 +354,26 @@ namespace NettoyagePC.Nouveau
         private static void MajPas(EtatPas e)
         {
             if (zonePas == null || e == null) return;
-            bool visible = e.Actif, avant = zonePas.IsVisible, voyantAvant = zoneVoyant.IsVisible;
+            bool visible = e.Actif, avant = zonePas.IsVisible, voyantAvant = zoneVoyant.IsVisible, radarAvant = carte != null && carte.IsVisible;
             zonePas.IsVisible = visible;
             tPas.Text = e.Texte;
             tPas.Foreground = new SolidColorBrush(e.Traite ? Color.FromRgb(34, 230, 255) : e.Erreur ? Color.FromRgb(255, 122, 138) : Color.FromArgb(150, 255, 255, 255));
             voyantPossible = visible && e.Traite;
             zoneVoyant.IsVisible = voyantPossible && voyantVoulu;
-            if (zoneVoyant.IsVisible && (minuteurVoyant == null || !minuteurVoyant.IsEnabled)) DemarrerVoyant();
-            if (!zoneVoyant.IsVisible && minuteurVoyant != null && minuteurVoyant.IsEnabled) { minuteurVoyant.Stop(); EteindreVoyants(); }
-            if (avant != visible || voyantAvant != zoneVoyant.IsVisible) Dispatcher.UIThread.Post(() => { try { if (fenetre != null) Placer(fenetre); } catch { } }, DispatcherPriority.Background);
+            if (carte != null)
+            {
+                carte.Canaux = e.Canaux;
+                carte.IsVisible = voyantPossible && radarVoulu;
+                if (!carte.IsVisible && carte.Points.Length > 0) { carte.Points = new PointRadar[0]; pointsVus = 0; }
+            }
+            bool radar = carte != null && carte.IsVisible;
+            if ((zoneVoyant.IsVisible || radar) && (minuteurVoyant == null || !minuteurVoyant.IsEnabled)) DemarrerVoyant();
+            if (!zoneVoyant.IsVisible && !radar && minuteurVoyant != null && minuteurVoyant.IsEnabled) { minuteurVoyant.Stop(); EteindreVoyants(); }
+            if (!zoneVoyant.IsVisible) EteindreVoyants();
+            if (avant != visible || voyantAvant != zoneVoyant.IsVisible || radarAvant != radar) Dispatcher.UIThread.Post(() => { try { if (fenetre != null) Placer(fenetre); } catch { } }, DispatcherPriority.Background);
         }
 
-        /// <summary>Voyant relu 20 fois par seconde (mémoire partagée avec le moteur audio : rien sur le disque).</summary>
+        /// <summary>Voyant et radar relus 20 fois par seconde (mémoire partagée avec le moteur audio : rien sur le disque).</summary>
         private static void DemarrerVoyant()
         {
             if (minuteurVoyant == null)
@@ -349,10 +382,23 @@ namespace NettoyagePC.Nouveau
                 minuteurVoyant.Tick += (s, e) =>
                 {
                     if (fenetre == null || voyants == null) { minuteurVoyant.Stop(); return; }
-                    bool[] l;
-                    try { l = VoyantPas.Lire(); } catch { return; }
-                    for (int k = 0; k < 3; k++)
-                        if (l[k] != voyantsAllumes[k]) { voyantsAllumes[k] = l[k]; voyants[k].Fill = l[k] ? VoyantAllume : VoyantEteint; }
+                    if (zoneVoyant != null && zoneVoyant.IsVisible)
+                    {
+                        bool[] l = null;
+                        try { l = VoyantPas.Lire(); } catch { }
+                        if (l != null)
+                            for (int k = 0; k < 3; k++)
+                                if (l[k] != voyantsAllumes[k]) { voyantsAllumes[k] = l[k]; voyants[k].Fill = l[k] ? VoyantAllume : VoyantEteint; }
+                    }
+                    if (carte != null && carte.IsVisible)
+                    {
+                        PointRadar[] p;
+                        try { p = RadarPas.Lire(); } catch { p = new PointRadar[0]; }
+                        carte.Points = p; carte.Maintenant = Environment.TickCount64;
+                        // redessiné tant qu'un pas s'efface, puis une dernière fois quand la carte est vide
+                        if (p.Length > 0 || pointsVus > 0) carte.InvalidateVisual();
+                        pointsVus = p.Length;
+                    }
                 };
             }
             minuteurVoyant.Start();
@@ -362,6 +408,19 @@ namespace NettoyagePC.Nouveau
         {
             if (voyants == null) return;
             for (int k = 0; k < 3; k++) { voyantsAllumes[k] = false; voyants[k].Fill = VoyantEteint; }
+        }
+
+        public static bool RadarActif { get { try { return Parametres.Lire().OverlayRadarPas; } catch { return false; } } }
+
+        /// <summary>Affiche ou retire le radar des pas de l'overlay (et retient le choix).</summary>
+        public static void ReglerRadar(FenetrePrincipale f, bool actif)
+        {
+            radarVoulu = actif;
+            f.EnregistrerReglage(r => r.OverlayRadarPas = actif);
+            if (zonePas != null) MajPas(etatPas);
+            f.Statut(Langue.T(actif
+                ? "Radar des pas affiché dans l'overlay (Ctrl+Alt+O). Interdit dans la plupart des tournois, et le règlement de Call of Duty interdit les logiciels qui donnent un avantage : à tes risques, coupe-le avant un tournoi."
+                : "Radar des pas retiré de l'overlay."));
         }
 
         public static bool VoyantActif { get { try { return Parametres.Lire().OverlayVoyantPas; } catch { return true; } } }
@@ -381,6 +440,8 @@ namespace NettoyagePC.Nouveau
     {
         public bool Actif, Traite, Erreur;
         public string Texte = "";
+        /// <summary>Voies du son du jeu vues par le moteur (2 stéréo, 6 en 5.1, 8 en 7.1 ; 0 inconnu).</summary>
+        public int Canaux;
 
         /// <summary>Lu dans les réglages et l'état du moteur (fichiers, hors du fil de l'interface).</summary>
         public static EtatPas Lire()
@@ -401,6 +462,7 @@ namespace NettoyagePC.Nouveau
             string nom = null;
             foreach (var n in MoteurSon.Niveaux) if (n.Item2 == force) nom = n.Item1;
             e.Traite = true;
+            e.Canaux = et.Canaux;
             e.Texte = nom != null ? Langue.T(nom).ToUpperInvariant() : force + " %";
             return e;
         }

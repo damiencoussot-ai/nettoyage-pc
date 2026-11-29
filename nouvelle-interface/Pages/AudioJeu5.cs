@@ -2015,6 +2015,12 @@ namespace NettoyagePC.Nouveau
                     ToolTip.SetTip(bVoyant, Langue.T("Dans l'overlay en jeu (Ctrl+Alt+O, profil Gamer) : un voyant gauche, centre ou droite s'allume quand Velox remonte un pas. En stéréo, devant et derrière arrivent tous les deux au centre. Certains tournois interdisent ce genre de radar : coupe-le avant d'y jouer."));
                     Marquer(bVoyant, voyant, Studio.Cyan);
                     ligne.Children.Add(bVoyant);
+                    // radar des pas (5.26) : petite carte ronde dans l'overlay, coupée de base
+                    bool radar = Overlay5.RadarActif;
+                    var bRadar = Puce(Langue.T("Radar des pas"), () => { Overlay5.ReglerRadar(F, !radar); signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu()); });
+                    ToolTip.SetTip(bRadar, Langue.T("Petite carte ronde dans l'overlay en jeu (Ctrl+Alt+O) : les pas remontés apparaissent autour de toi. Jeu réglé en 7.1 ou 5.1 vers le câble : direction sur 360°. En stéréo : gauche ou droite seulement (une barre de l'avant à l'arrière, devant et derrière sont confondus). Un pas fort est dessiné plus près : ce n'est pas une vraie distance. Rien n'est lu dans le jeu, seulement son son. Interdit dans la plupart des tournois : coupé de base."));
+                    Marquer(bRadar, radar, Studio.Cyan);
+                    ligne.Children.Add(bRadar);
                     zonePas.Children.Add(ligne);
                     // ton arme : tes propres tirs baissés, ceux des ennemis gardés
                     var ligneArme = new WrapPanel();
