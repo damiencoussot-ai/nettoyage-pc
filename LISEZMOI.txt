@@ -1,9 +1,9 @@
-VELOX 5.24
+VELOX 5.25
 ==========
 
 Installation
 ------------
-1. Double-clique sur « Velox-Setup-5.24.exe ».
+1. Double-clique sur « Velox-Setup-5.25.exe ».
 2. Windows peut afficher « Windows a protégé votre ordinateur » (SmartScreen) : clique sur
    « Informations complémentaires » puis « Exécuter quand même ». C'est normal pour un programme
    qui n'est pas signé par un éditeur connu.
@@ -23,6 +23,14 @@ l'égaliseur « Audio jeu » et sa ligne dans la configuration d'Equalizer APO.
 
 Le détail complet de chaque version est sur la page des versions :
 https://github.com/damiencoussot-ai/nettoyage-pc/releases
+
+Nouveautés de la version 5.25
+-----------------------------
+- BOOST automatique (Premium) : le mode jeu démarre tout seul avec le jeu et s'arrête 15 s après sa fermeture.
+  Allumé de base avec le profil Gamer.
+- Overlay en jeu : « Pas boostés » et sa force, avec un voyant gauche / centre / droite des pas remontés
+  (désactivable dans le Studio son).
+- Casque débranché ou en veille : « Pas boostés » attend le casque et repart tout seul dès qu'il revient.
 
 Nouveautés de la version 5.24
 -----------------------------
