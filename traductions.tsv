@@ -4049,7 +4049,7 @@ Conseillé : {0}	Recommended: {0}	Recomendado: {0}
 Dans la fenêtre d'Equalizer APO, coche ton casque (pas « Velox Studio » ni « CABLE Input »), clique OK, puis redémarre le PC. Laisse les « Améliorations audio » de Windows activées sur ton casque : Equalizer APO en a besoin.	In the Equalizer APO window, tick your headset (not “Velox Studio” or “CABLE Input”), click OK, then restart the PC. Leave Windows “Audio enhancements” on for your headset: Equalizer APO needs them.	En la ventana de Equalizer APO, marca tus auriculares (no «Velox Studio» ni «CABLE Input»), pulsa OK y reinicia el PC. Deja activadas las «Mejoras de audio» de Windows en tus auriculares: Equalizer APO las necesita.
 Dans {0} (à vérifier toi-même)	In {0} (check it yourself)	En {0} (compruébalo tú mismo)
 Donner le nom « Velox Studio »	Give it the name “Velox Studio”	Darle el nombre «Velox Studio»
-Force conseillée : Fort (Extrême si tu veux encore plus de pas). Ton arme : Réduite. Velox met le câble en sortie par défaut et joue le son traité sur ton casque.	Recommended strength: Strong (Extreme for even more footsteps). Your weapon: Reduced. Velox sets the cable as default output and plays the processed sound on your headset.	Fuerza recomendada: Fuerte (Extremo si quieres aún más pasos). Tu arma: Reducida. Velox pone el cable como salida predeterminada y reproduce el sonido procesado en tus auriculares.
+Réglage conseillé (celui de base) : style Net, force Ultra, ton arme Réduite. Velox met le câble en sortie par défaut et joue le son traité sur ton casque.	Recommended setting (the default one): Clear style, Ultra strength, your weapon Reduced. Velox sets the cable as default output and plays the processed sound on your headset.	Ajuste recomendado (el predeterminado): estilo Nítido, fuerza Ultra, tu arma Reducida. Velox pone el cable como salida predeterminada y reproduce el sonido procesado en tus auriculares.
 Il fait passer le son du jeu par Velox. Décompresse le fichier téléchargé, fais un clic droit sur VBCABLE_Setup_x64.exe, « Exécuter en tant qu'administrateur », clique « Install Driver », puis redémarre le PC.	It routes the game sound through Velox. Unzip the downloaded file, right-click VBCABLE_Setup_x64.exe, “Run as administrator”, click “Install Driver”, then restart the PC.	Hace pasar el sonido del juego por Velox. Descomprime el archivo descargado, haz clic derecho en VBCABLE_Setup_x64.exe, «Ejecutar como administrador», pulsa «Install Driver» y reinicia el PC.
 Installer Equalizer APO (gratuit)	Install Equalizer APO (free)	Instalar Equalizer APO (gratis)
 Installer VB-Cable (gratuit)	Install VB-Cable (free)	Instalar VB-Cable (gratis)
@@ -4123,7 +4123,7 @@ Pas boostés n'est pas encore installé : suis le guide ci-dessous (2 minutes).	
 Pas boostés est coupé : allume-le pour entendre les pas.	Boosted footsteps is off: turn it on to hear footsteps.	Pasos potenciados está desactivado: actívalo para oír los pasos.
 Pas boostés allumé · {0} · {1}	Boosted footsteps on · {0} · {1}	Pasos potenciados activado · {0} · {1}
 Couper Pas boostés	Turn off Boosted footsteps	Desactivar Pasos potenciados
-Conseil : Puissant et Fort. Monte à Extrême si tu veux encore plus de pas.	Tip: Powerful and Strong. Go up to Extreme for even more footsteps.	Consejo: Potente y Fuerte. Sube a Extremo si quieres aún más pasos.
+Conseil : Net et Ultra, le réglage de base. Baisse à Extrême ou Fort si le fond te paraît trop présent.	Tip: Clear and Ultra, the default setting. Go down to Extreme or Strong if the background feels too present.	Consejo: Nítido y Ultra, el ajuste predeterminado. Baja a Extremo o Fuerte si el fondo te parece demasiado presente.
 Rejoue les 10 dernières secondes du jeu : d'abord sans Velox, puis avec, au même volume.	Replays the last 10 seconds of the game: first without Velox, then with it, at the same volume.	Reproduce los últimos 10 segundos del juego: primero sin Velox y luego con él, al mismo volumen.
 Lance une partie, puis reviens ici.	Start a match, then come back here.	Inicia una partida y vuelve aquí.
 Vérifier mon son	Check my sound	Comprobar mi sonido
@@ -4210,6 +4210,7 @@ L'égaliseur s'allume même si config.txt d'Equalizer APO est en lecture seule, 
 Retard ajouté	Added delay	Retraso añadido
 En direct	Live	En directo
 discret	subtle	discreto
+équilibré	balanced	equilibrado
 conseillé	recommended	recomendado
 encore plus	even more	aún más
 maximum	maximum	máximo
