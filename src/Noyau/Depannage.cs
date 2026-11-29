@@ -105,7 +105,7 @@ namespace NettoyagePC
             new QuestionAide { Question = "Faut-il redémarrer après l'installation ?", Mots = new[] { "redemarr", "install", "vb", "cable", "apo", "reboot" },
                 Reponse = "Oui : après VB-Cable comme après Equalizer APO (une fois ta sortie cochée dans sa fenêtre), redémarre le PC. Avant le redémarrage, ils n'agissent pas encore." },
             new QuestionAide { Question = "Quelle force choisir pour Pas boostés ?", Mots = new[] { "force", "leger", "extreme", "ultra", "reglage", "arme", "style", "net", "puissant" },
-                Reponse = "Force conseillée : Fort (Extrême si tu veux encore plus de pas). Ton arme : Réduite. Le style Net remonte surtout les sons sur les côtés ; Puissant remonte aussi ceux devant et derrière toi, mais remonte plus de petits bruits." },
+                Reponse = "Réglage conseillé (celui de base) : style Net, force Ultra, ton arme Réduite. Le style Net remonte surtout les sons sur les côtés ; Puissant remonte aussi ceux devant et derrière toi, mais remonte plus de petits bruits (« tic tic »)." },
             new QuestionAide { Question = "Comment comparer avec et sans Velox ?", Mots = new[] { "compar", "reecout", "avant", "apres", "test", "difference", "marche" },
                 Reponse = "Lance une partie, puis « Réécouter sans / avec Velox » juste après un combat. Fais aussi le test de direction (module « Tests d'écoute »).", Action = ActionStudio, Bouton = "Ouvrir le Studio son" },
             new QuestionAide { Question = "Ma voix sur Discord est bizarre, ou mes amis sonnent mal", Mots = new[] { "discord", "voix", "ami", "micro", "vocal", "chat", "team" },
@@ -222,7 +222,7 @@ namespace NettoyagePC
             {
                 l.Add(C(ConstatAide.Bon, "Pas boostés tourne et traite le son", r.MoteurTraite ? Langue.F("Le son du jeu passe par Velox ({0} canaux, retard {1} ms).", r.Canaux, r.LatenceMs) : "Le moteur est prêt."));
                 l.Add(C(ConstatAide.Conseil, "À vérifier toi-même dans le jeu", "Menu Audio : sortie sur « Velox Studio » ou « Par défaut ». Si tu as allumé Pas boostés jeu ouvert, relance le jeu : il ne voit la nouvelle sortie qu'au démarrage."));
-                if (r.Force < 65) l.Add(C(ConstatAide.Conseil, "Force basse", "Force conseillée : Fort (Extrême si tu veux encore plus de pas).", ActionStudio, "Ouvrir le Studio son"));
+                if (r.Force < 65) l.Add(C(ConstatAide.Conseil, "Force basse", "Réglage conseillé : style Net, force Ultra, ton arme Réduite.", ActionStudio, "Ouvrir le Studio son"));
             }
         }
 
