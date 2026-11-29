@@ -2648,7 +2648,7 @@ namespace NettoyagePC
             "Calcul de ton rang…", "Calculating your rank…", "Calculando tu rango…",
             "Mode jeu actif", "Game mode on", "Modo juego activo",
             "Boost", "Boost", "Boost",
-            "Lance le mode jeu : alimentation « Performances élevées » et mémoire vive libérée. Rien n'est fermé.", "Starts game mode: \"High performance\" power plan and memory freed. Nothing is closed.", "Activa el modo juego: plan de energía «Alto rendimiento» y memoria liberada. No se cierra nada.",
+            "Lance le mode jeu : alimentation « Performances élevées » et mémoire vive libérée. Rien n'est fermé. Avec Premium, « Boost auto » le lance tout seul quand un jeu s'ouvre.", "Starts game mode: \"High performance\" power plan and memory freed. Nothing is closed. With Premium, \"Auto boost\" starts it by itself when a game opens.", "Activa el modo juego: plan de energía «Alto rendimiento» y memoria liberada. No se cierra nada. Con Premium, «Boost auto» lo inicia solo cuando se abre un juego.",
             "RANG : {0}  ·  NIV. {1}  ·  {2} XP  ·  {3}/{4} SUCCÈS", "RANK: {0}  ·  LVL {1}  ·  {2} XP  ·  {3}/{4} ACHIEVEMENTS", "RANGO: {0}  ·  NIV. {1}  ·  {2} XP  ·  {3}/{4} LOGROS",
             "INITIALISATION DU MODE JEU", "INITIALISING GAME MODE", "INICIANDO EL MODO JUEGO",
             "BOOST ENGAGÉ", "BOOST ENGAGED", "BOOST ACTIVADO",
@@ -4057,6 +4057,11 @@ namespace NettoyagePC
             "Enregistré sur ton Bureau, dossier « {0} » : {1} tic(s), {2} ennemi(s) raté(s) marqués. Envoie le dossier pour l'analyse.", "Saved on your Desktop, folder \"{0}\": {1} tick(s), {2} missed enemy(ies) marked. Send the folder for analysis.", "Guardado en tu Escritorio, carpeta «{0}»: {1} tic(s), {2} enemigo(s) no oído(s) marcados. Envía la carpeta para el análisis.",
             "Réduire", "Minimize", "Minimizar",
             "Quitter", "Quit", "Salir",
+            "Boost auto (Premium)", "Auto boost (Premium)", "Boost auto (Premium)",
+            "Boost auto : oui", "Auto boost: on", "Boost auto: sí",
+            "Boost auto : non", "Auto boost: off", "Boost auto: no",
+            "Premium : le BOOST se lance tout seul quelques secondes après l'ouverture d'un jeu et s'arrête quand tu le fermes, même Velox fermé (par le gardien).", "Premium: BOOST starts by itself a few seconds after a game opens and stops when you close it, even with Velox closed (through the guardian).", "Premium: el BOOST se inicia solo unos segundos después de abrir un juego y se detiene cuando lo cierras, incluso con Velox cerrado (mediante el guardián).",
+            "Gardien : ", "Guardian: ", "Guardián: ",
         };
         private static readonly string[] Prefixes =
         {

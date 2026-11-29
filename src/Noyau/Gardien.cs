@@ -14,7 +14,7 @@ namespace NettoyagePC
     {
         public bool Actif;
         public bool Demarrage = true, Disque = true, NettoyageAuto = true, Antivirus = true, Memoire = true, Temperature = true, Arnaque = true, Sante = true, Energie = true, RappelMensuel = true, Bulletin = true, NouveauxAppareils = true, ResumeSemaine = true;
-        public bool ModeJeuAuto, PauseOneDrive;            // mode jeu automatique : à activer soi-même
+        public bool ModeJeuAuto, PauseOneDrive;            // mode jeu automatique : allumé de base avec le profil Gamer (5.25), sinon à activer soi-même
         public int SeuilDisque = 10;                      // % d'espace libre sur le disque de Windows
         public bool SauvegardeAuto;
         public string SauvegardeId = "", SauvegardeLibelle = "";
@@ -29,13 +29,13 @@ namespace NettoyagePC
             try
             {
                 var d = Json.LireFichier(Fichier) as Dictionary<string, object>;
-                if (d == null) return r;
+                if (d == null) { r.ModeJeuAuto = ProfilGamer(); return r; }
                 r.Actif = Json.Bool(d, "Actif");
                 r.Demarrage = Json.Bool(d, "Demarrage", true); r.Disque = Json.Bool(d, "Disque", true); r.NettoyageAuto = Json.Bool(d, "NettoyageAuto", true);
                 r.Antivirus = Json.Bool(d, "Antivirus", true); r.Memoire = Json.Bool(d, "Memoire", true); r.Temperature = Json.Bool(d, "Temperature", true);
                 r.Arnaque = Json.Bool(d, "Arnaque", true); r.Sante = Json.Bool(d, "Sante", true); r.Energie = Json.Bool(d, "Energie", true);
                 r.RappelMensuel = Json.Bool(d, "RappelMensuel", true); r.Bulletin = Json.Bool(d, "Bulletin", true); r.NouveauxAppareils = Json.Bool(d, "NouveauxAppareils", true); r.ResumeSemaine = Json.Bool(d, "ResumeSemaine", true);
-                r.ModeJeuAuto = Json.Bool(d, "ModeJeuAuto"); r.PauseOneDrive = Json.Bool(d, "PauseOneDrive");
+                r.ModeJeuAuto = d.ContainsKey("ModeJeuAuto") ? Json.Bool(d, "ModeJeuAuto") : ProfilGamer(); r.PauseOneDrive = Json.Bool(d, "PauseOneDrive");
                 long s = Json.Long(d, "SeuilDisque"); if (s >= 3 && s <= 30) r.SeuilDisque = (int)s;
                 r.SauvegardeAuto = Json.Bool(d, "SauvegardeAuto");
                 r.SauvegardeId = Json.Texte(d, "SauvegardeId"); r.SauvegardeLibelle = Json.Texte(d, "SauvegardeLibelle");
@@ -46,6 +46,9 @@ namespace NettoyagePC
             catch { }
             return r;
         }
+
+        /// <summary>Profil Gamer choisi : le mode jeu automatique (le BOOST tout seul) est allumé tant qu'il n'a pas été réglé.</summary>
+        private static bool ProfilGamer() { try { return Parametres.Lire().ProfilUsage == "gamer"; } catch { return false; } }
 
         public void Ecrire()
         {

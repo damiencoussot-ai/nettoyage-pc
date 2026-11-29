@@ -107,9 +107,10 @@ namespace NettoyagePC.Nouveau
         private static Color Magenta { get { return Color.FromRgb(255, 43, 214); } }
         private static Color Cyan { get { return Color.FromRgb(34, 230, 255); } }
 
+        /// <summary>BOOST en cours : lancé à la main, ou tout seul au lancement d'un jeu (mode jeu automatique, Premium).</summary>
         public static bool ModeJeuActif()
         {
-            try { return File.Exists(Chemins.Fichier("modejeu.json")); } catch { return false; }
+            try { return File.Exists(Chemins.Fichier("modejeu.json")) || ModeJeuAuto.Actif; } catch { return false; }
         }
 
         /// <summary>Titre « glitch » : deux copies décalées (cyan et magenta) qui tremblent de temps en temps.</summary>
@@ -147,7 +148,7 @@ namespace NettoyagePC.Nouveau
             contenu.Children.Add(gauche);
             var boost = new BoutonNoyau(ModeJeuActif() ? "Stop boost" : "Boost", true, 190, 56) { TaillePolice = 19, Capitales = true, VerticalAlignment = VerticalAlignment.Center };
             boost.Clic += () => Boost(f, () => boost.Changer(ModeJeuActif() ? "Stop boost" : "Boost"));
-            ToolTip.SetTip(boost, Langue.T("Lance le mode jeu : alimentation « Performances élevées » et mémoire vive libérée. Rien n'est fermé."));
+            ToolTip.SetTip(boost, Langue.T("Lance le mode jeu : alimentation « Performances élevées » et mémoire vive libérée. Rien n'est fermé. Avec Premium, « Boost auto » le lance tout seul quand un jeu s'ouvre."));
             // halo qui pulse derrière BOOST (invite à cliquer), 30 images par seconde
             var halo = new Border { Margin = new Thickness(6), Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)), BoxShadow = BoxShadows.Parse("0 0 28 6 #FF2BD6"), IsHitTestVisible = false };
             var zoneBoost = new Panel { VerticalAlignment = VerticalAlignment.Center, Children = { halo, boost } };
@@ -169,6 +170,8 @@ namespace NettoyagePC.Nouveau
         /// <summary>Lance (ou termine) le mode jeu ; s'il est bien lancé, la cinématique « BOOST » se joue.</summary>
         public static void Boost(FenetrePrincipale f, Action apres)
         {
+            // boost lancé tout seul avec le jeu : « Stop boost » le coupe (sans autorisation à demander)
+            if (BoostAuto5.EnCoursAuto) { BoostAuto5.Arreter(f, apres); return; }
             f.LancerAction(ModeJeuActif() ? "finmodejeu" : "modejeu", () => Dispatcher.UIThread.Post(() => { if (apres != null) apres(); }));
         }
 

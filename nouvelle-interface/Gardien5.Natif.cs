@@ -15,7 +15,7 @@ namespace NettoyagePC.Nouveau
         private const int WM_LBUTTONDBLCLK = 0x0203, WM_RBUTTONUP = 0x0205, WM_CONTEXTMENU = 0x007B, NIN_BALLOONUSERCLICK = 0x0405;
         private const int NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2, NIF_MESSAGE = 1, NIF_ICON = 2, NIF_TIP = 4, NIF_INFO = 0x10;
         private const int MF_STRING = 0, MF_GRAYED = 1, MF_SEPARATOR = 0x800, TPM_RETURNCMD = 0x100, TPM_RIGHTBUTTON = 2;
-        private const int MINUTEUR = 1, PREMIER = 2;
+        private const int MINUTEUR = 1, PREMIER = 2, JEU = 3;
         private const int C_OUVRIR = 10, C_SAUVEGARDER = 11, C_REGLAGES = 12, C_PAUSE = 13, C_ARRETER = 14;
 
         private static Mutex verrou;
@@ -71,6 +71,9 @@ namespace NettoyagePC.Nouveau
             attenteRecharger = ThreadPool.RegisterWaitForSingleObject(evRecharger, (o, t) => SurUi(coeur.Recharger), null, -1, false);
             SetTimer(fenetre, MINUTEUR, 60000, IntPtr.Zero);
             SetTimer(fenetre, PREMIER, 30000, IntPtr.Zero);   // première vérification une demi-minute après l'ouverture de session
+            // mode jeu automatique : le jeu est regardé toutes les 5 secondes (boost quasi immédiat au lancement)
+            coeur.JeuRapide = true;
+            SetTimer(fenetre, JEU, GardienCoeur.IntervalleJeuMs, IntPtr.Zero);
 
             MSG m;
             while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { TranslateMessage(ref m); DispatchMessage(ref m); }
@@ -112,7 +115,7 @@ namespace NettoyagePC.Nouveau
 
         public void Quitter()
         {
-            try { KillTimer(fenetre, MINUTEUR); KillTimer(fenetre, PREMIER); } catch { }
+            try { KillTimer(fenetre, MINUTEUR); KillTimer(fenetre, PREMIER); KillTimer(fenetre, JEU); } catch { }
             try { coeur.Arreter(); } catch { }
             try { attenteArret.Unregister(null); attenteRecharger.Unregister(null); } catch { }
             var d = Donnees(0);
@@ -136,6 +139,7 @@ namespace NettoyagePC.Nouveau
                 if (msg == WM_APP_UI) { Action a; while (aFaire.TryDequeue(out a)) { try { a(); } catch (Exception ex) { JournalDemarrage.Erreur("gardien (version 5)", ex); } } return IntPtr.Zero; }
                 if (msg == WM_TIMER)
                 {
+                    if ((int)w == JEU) { if (coeur != null) coeur.VerifierJeu(); return IntPtr.Zero; }
                     if ((int)w == PREMIER) KillTimer(h, PREMIER);
                     if (coeur != null) coeur.Verifier();
                     return IntPtr.Zero;
