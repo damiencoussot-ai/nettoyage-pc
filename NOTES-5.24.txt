@@ -55,6 +55,25 @@ Casque
   ne vont pas tout à fait au même rythme, Velox ne saute plus de son d'un coup, il accélère ou ralentit le son de 1 %
   le temps de rattraper (inaudible). Le retard ajouté ne change pas.
 
+Fenêtre
+- Plus de barre de titre Windows : Velox occupe toute sa fenêtre. Réduire (–) et quitter (×) sont à droite de
+  l'en-tête. La fenêtre se déplace en tirant l'en-tête ou le logo, un double-clic l'agrandit ou la rétablit, et
+  Windows garde les bords, l'ombre et l'aimantation (Win+flèches).
+
+Égaliseur (Equalizer APO)
+- L'égaliseur s'allume même quand le fichier config.txt d'Equalizer APO est en lecture seule (avant : « Windows
+  refuse l'écriture dans le dossier d'Equalizer APO » et l'égaliseur restait coupé). L'annulation dans l'Historique
+  et la désinstallation marchent aussi dans ce cas.
+- HeSuVi : seuls les réglages qui changent sont écrits (chaque écriture faisait une petite coupure du son), et si
+  Windows refuse au milieu, ce qui avait déjà été écrit est remis comme avant.
+
+Pas boostés : réglages jamais perdus
+- Quand l'antivirus ou l'indexation de Windows tenait un court instant le fichier de réglages, le moteur pouvait
+  s'arrêter net (coupure du son en jeu) et la page pouvait effacer tes réglages (casque, réglages par jeu). Velox
+  attend maintenant que le fichier soit libre, et ne remplace plus jamais tes réglages par ceux de base.
+- « Couper » qui échoue est signalé au lieu de laisser le moteur tourner en silence, et une demande (réécoute,
+  enregistrement) n'est plus perdue si elle arrive au mauvais moment.
+
 Désinstallation
 - VB-Cable n'est plus laissé sans moyen de le retirer : Velox propose de le retirer aussi (fenêtre de VB-Audio), et
   s'il est gardé, son installateur reste dans le dossier de Velox.
