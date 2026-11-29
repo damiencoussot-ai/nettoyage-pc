@@ -137,6 +137,8 @@ namespace NettoyagePC
             public string JeuCle = "";
             /// <summary>Enregistrement long : secondes faites et durée prévue (0 : aucun en cours), marqueurs F9 et F10.</summary>
             public int LongSecondes, LongMax, LongTics, LongEnnemis;
+            /// <summary>Casque absent (débranché, éteint, en veille) : le moteur l'attend et repart tout seul à son retour.</summary>
+            public bool AttenteCasque;
         }
 
         public static bool EnMarche()
@@ -177,18 +179,21 @@ namespace NettoyagePC
                 if (p.Length >= 15 && int.TryParse(p[11], NumberStyles.Integer, c, out ls) && int.TryParse(p[12], NumberStyles.Integer, c, out lm)
                     && int.TryParse(p[13], NumberStyles.Integer, c, out lt) && int.TryParse(p[14], NumberStyles.Integer, c, out le))
                 { e.LongMax = Math.Max(0, Math.Min(3600, lm)); e.LongSecondes = Math.Max(0, Math.Min(e.LongMax, ls)); e.LongTics = Math.Max(0, lt); e.LongEnnemis = Math.Max(0, le); }
+                if (p.Length >= 16) e.AttenteCasque = p[15] == "1";
             }
             catch { }
             return e;
         }
 
         private static string LigneEtat(bool marche, int latence, double reduction, bool jeu, string erreur, int canaux = 0, double reductionArme = 0,
-            int reecoute = 0, int reecouteSecondes = 0, int memoire = 0, string jeuCle = "", int longSec = 0, int longMax = 0, int longTics = 0, int longEnnemis = 0)
+            int reecoute = 0, int reecouteSecondes = 0, int memoire = 0, string jeuCle = "", int longSec = 0, int longMax = 0, int longTics = 0, int longEnnemis = 0,
+            bool attenteCasque = false)
         {
             var c = CultureInfo.InvariantCulture;
             return (marche ? "marche" : "arret") + "|" + latence.ToString(c) + "|" + reduction.ToString("F1", c) + "|" + (jeu ? "1" : "0") + "|" + (erreur ?? "").Replace('|', ' ').Replace('\n', ' ').Replace('\r', ' ') + "|" + canaux.ToString(c) + "|" + reductionArme.ToString("F1", c)
                 + "|" + reecoute.ToString(c) + "|" + reecouteSecondes.ToString(c) + "|" + memoire.ToString(c) + "|" + (jeuCle ?? "")
-                + "|" + longSec.ToString(c) + "|" + longMax.ToString(c) + "|" + longTics.ToString(c) + "|" + longEnnemis.ToString(c);
+                + "|" + longSec.ToString(c) + "|" + longMax.ToString(c) + "|" + longTics.ToString(c) + "|" + longEnnemis.ToString(c)
+                + "|" + (attenteCasque ? "1" : "0");
         }
 
         /// <summary>Écrit l'état d'un coup (fichier temporaire puis remplacement) : la page ne lit jamais une ligne à moitié écrite.</summary>
@@ -292,9 +297,11 @@ namespace NettoyagePC
                     Couper(true);
                     return;
                 }
-                // moteur en marche mais bloqué sur une erreur (casque débranché…) depuis plus de 20 s : même sécurité
+                // moteur en marche mais bloqué sur une erreur depuis plus de 20 s : même sécurité. Sauf casque absent
+                // (débranché, éteint, casque sans fil en veille) : le moteur l'attend et repart tout seul à son retour
+                // (avant, « Pas boostés » était coupé ici et il fallait le rallumer à la main)
                 var et = LireEtat();
-                if (et.Erreur != "" && !et.Marche) { if (erreurDepuis == DateTime.MinValue) erreurDepuis = DateTime.UtcNow; else if ((DateTime.UtcNow - erreurDepuis).TotalSeconds > 20) { erreurDepuis = DateTime.MinValue; Couper(true); } }
+                if (et.Erreur != "" && !et.Marche && !et.AttenteCasque) { if (erreurDepuis == DateTime.MinValue) erreurDepuis = DateTime.UtcNow; else if ((DateTime.UtcNow - erreurDepuis).TotalSeconds > 20) { erreurDepuis = DateTime.MinValue; Couper(true); } }
                 else erreurDepuis = DateTime.MinValue;
             }
             catch (Exception ex) { JournalDemarrage.Erreur("moteur audio (surveillance)", ex); }
@@ -480,6 +487,7 @@ namespace NettoyagePC
             // plein (un son de jeu ne dépasse pas ~1) : au 3e dépassement net (×2), elle est coupée pour la session
             int depassements = 0; bool sansCompensation = false; long derniereVariation = -10000;
             var suivi = new SuiviPartie();   // « Dernières parties » : jeu, durée, réglage, explosions tenues, retard
+            var absence = new RetourCasque.Suivi(); bool casqueAttendu = false;   // casque disparu : attendu, le son repart à son retour
             try
             {
                 while (true)
@@ -578,9 +586,24 @@ namespace NettoyagePC
                         if (cap != null) cap.Fermer(); if (ren != null) ren.Fermer(); cap = null; ren = null;
                         if (format != IntPtr.Zero) { Marshal.FreeCoTaskMem(format); format = IntPtr.Zero; }
                         erreur = Ouvrir(e, r, evenement, out cap, out ren, out format, out canaux, out fe, out flottant, out bits);
-                        if (erreur != "") { derniereErreur = t; if (cap != null) cap.Fermer(); if (ren != null) ren.Fermer(); cap = null; ren = null; }
+                        if (erreur != "")
+                        {
+                            derniereErreur = t; if (cap != null) cap.Fermer(); if (ren != null) ren.Fermer(); cap = null; ren = null;
+                            string destAvant = r.Destination;
+                            if (!SuivreAbsence(absence, r)) return;   // une autre sortie choisie pendant l'absence : coupé
+                            if (absence.Absent || r.Destination != destAvant) { erreur = RetourCasque.Message; casqueAttendu = true; }
+                        }
                         else
                         {
+                            if (casqueAttendu)
+                            {
+                                // casque revenu : le son repart dessus, mêmes réglages. Si Windows lui a donné la sortie par
+                                // défaut, le câble la reprend (par un autre fil : ça lance un petit processus)
+                                casqueAttendu = false; absence.Absent = false;
+                                JournalDemarrage.Noter("Moteur audio : casque revenu, « Pas boostés » reparti tout seul.");
+                                string source = r.Source;
+                                ThreadPool.QueueUserWorkItem(_ => RemettreCableSiBesoin(source));
+                            }
                             int fv, av; r.Effectifs(jeuCle, out fv, out av);
                             if (relais == null || relais.Canaux != canaux || relais.Frequence != fe) relais = new RelaisReglage(canaux, fe);
                             relais.Demarrer(comp = new CompresseurPas(fv, fe, av, true, r.Style)); forceEnCours = fv; armeEnCours = av; styleEnCours = r.Style;
@@ -605,7 +628,7 @@ namespace NettoyagePC
                         string ligne = LigneEtat(cap != null && ren != null, lat, red, !r.JeuxSeulement || jeu, erreur, cap != null ? canaux : 0, redA,
                             memoire != null ? memoire.Phase : 0, memoire != null ? memoire.SecondesRestantes : 0, memoire != null ? memoire.Secondes : 0, jeuCle,
                             enrLong != null ? enrLong.Secondes : 0, enrLong != null ? enrLong.SecondesMax : (nouveauLong != null ? nouveauLong.SecondesMax : 0),
-                            enrLong != null ? enrLong.Tics : 0, enrLong != null ? enrLong.Ennemis : 0);
+                            enrLong != null ? enrLong.Tics : 0, enrLong != null ? enrLong.Ennemis : 0, absence.Absent && (cap == null || ren == null));
                         lock (verrouEtat)
                         {
                             etatEnAttente = ligne;
@@ -816,6 +839,61 @@ namespace NettoyagePC
             if (flottant) Marshal.Copy(t, debut * canaux, dest, n);
             else for (int i = 0; i < n; i++) Marshal.WriteInt16(dest, i * 2, (short)Math.Round(Math.Max(-1, Math.Min(1, t[debut * canaux + i])) * 32767));
             ren.Rendu.ReleaseBuffer(images, 0);
+        }
+
+        /// <summary>
+        /// (son pas ouvert) Le casque est-il absent ? Si oui, il est attendu : rien n'est coupé. Revenu sous un autre
+        /// identifiant (autre port USB) : il devient la destination. Une autre sortie choisie par défaut pendant l'absence
+        /// (les haut-parleurs…) : « Pas boostés » est coupé (réglages notés « coupé ») et le moteur doit s'arrêter : faux.
+        /// </summary>
+        private static bool SuivreAbsence(RetourCasque.Suivi absence, ReglagesMoteurSon r)
+        {
+            try
+            {
+                var sorties = AudioWindows.Lister();
+                bool avant = absence.Absent;
+                var cables = Cables(sorties).Select(c => c.Sortie).ToList();
+                string nouveau, dest = r.Destination;
+                var action = absence.Tour(dest, () => AudioJeu.NomSortie(AudioWindows.GuidDe(dest)), sorties, cables, AudioWindows.ParDefaut(), out nouveau);
+                if (absence.Absent && !avant) JournalDemarrage.Noter("Moteur audio : casque absent (" + (absence.NomCasque != "" ? absence.NomCasque : "sans nom") + "), attendu.");
+                if (action == RetourCasque.Action.Adopter)
+                {
+                    var f = LireExact();
+                    if (f == null || !f.Actif) { absence.Absent = true; return true; }   // illisible un instant : vu au tour suivant
+                    f.Destination = nouveau;
+                    Ecrire(f);
+                    r.Destination = nouveau;
+                    JournalDemarrage.Noter("Moteur audio : casque revenu sous un autre identifiant (autre port ?), repris.");
+                }
+                else if (action == RetourCasque.Action.Abandonner)
+                {
+                    var f = LireExact();
+                    if (f == null) return true;
+                    f.Actif = false;
+                    Ecrire(f);
+                    JournalDemarrage.Noter("Moteur audio : une autre sortie a été choisie pendant l'absence du casque, « Pas boostés » coupé.");
+                    return false;
+                }
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("moteur audio (casque absent)", ex); }
+            return true;
+        }
+
+        /// <summary>Au retour du casque : si une autre sortie que le câble est devenue la sortie par défaut (Windows la donne
+        /// parfois au casque revenu), le câble la reprend.</summary>
+        private static void RemettreCableSiBesoin(string source)
+        {
+            try
+            {
+                var sorties = AudioWindows.Lister();
+                var cables = Cables(sorties);
+                if (cables.Count == 0) return;
+                if (!RetourCasque.RemettreCable(AudioWindows.ParDefaut(), cables.Select(c => c.Sortie).ToList())) return;
+                var cable = cables.FirstOrDefault(c => c.Entree == source) ?? cables[0];
+                string err = AudioWindows.DefinirParDefaut(cable.Sortie);
+                if (err != "") JournalDemarrage.Noter("Moteur audio : câble pas remis par défaut au retour du casque : " + err);
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("moteur audio (retour du casque)", ex); }
         }
 
         /// <summary>Ouvre la capture du câble (mode partagé, à l'évènement) et la lecture sur le casque, au même format
