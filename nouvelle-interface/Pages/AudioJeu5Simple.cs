@@ -343,7 +343,7 @@ namespace NettoyagePC.Nouveau
             AutomationProperties.SetName(bouton, Langue.T("Pas boostés"));
             ToolTip.SetTip(bouton, Langue.T(cable ? "Allume ou coupe « Pas boostés » : Velox remonte les pas et calme les explosions." : "Installe d'abord VB-Cable (guide ci-dessous)."));
             bouton.Demande += voulu => BasculerPas(voulu);
-            string etat = !cable ? Langue.T("À INSTALLER") : pasOccupe ? Langue.T("BRANCHEMENT…") : m.Actif ? (et.Erreur != "" ? Langue.T("ERREUR") : Langue.T("ACTIF")) : Langue.T("COUPÉ");
+            string etat = !cable ? Langue.T("À INSTALLER") : pasOccupe ? Langue.T("BRANCHEMENT…") : m.Actif ? (et.AttenteCasque ? Langue.T("CASQUE ABSENT") : et.Erreur != "" ? Langue.T("ERREUR") : Langue.T("ACTIF")) : Langue.T("COUPÉ");
             var couleurEtat = !cable || (m.Actif && et.Erreur != "") ? Studio.Ambre : m.Actif ? Studio.Vert : Studio.Faible;
             var gaucheH = new StackPanel { Spacing = 8, Margin = new Thickness(0, 0, 26, 0), VerticalAlignment = VerticalAlignment.Center, Children =
             {
