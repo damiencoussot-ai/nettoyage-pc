@@ -5,6 +5,9 @@
 // Pendant le mode jeu, il note aussi les mesures de la session (rapport de session à la fin).
 // 5.25 : avec « Pas boostés » allumé, il montre aussi son état et sa force, et un voyant gauche / centre / droite qui
 // s'allume quand un pas est remonté (désactivable : certains tournois interdisent ce genre de radar).
+// 5.26 : l'overlay se déplace à la souris. Ctrl+Alt+M (ou « Overlay : déplacer à la souris ») le rend saisissable le
+// temps de le glisser où tu veux, sur n'importe quel écran ; clic droit, Ctrl+Alt+M ou 20 s sans y toucher pour finir.
+// La position est retenue (accrochée au coin de l'écran le plus proche, pour qu'il ne déborde pas en grandissant).
 using System;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -52,6 +55,15 @@ namespace NettoyagePC.Nouveau
         private static bool voyantVoulu = true, voyantPossible;
         private static readonly IBrush VoyantEteint = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), VoyantAllume = new SolidColorBrush(Color.FromRgb(34, 230, 255));
         private static Border cadreOverlay;
+        // déplacement à la souris (5.26)
+        private static bool deplacement, glisse;
+        private static PixelPoint glisseDepart, fenetreDepart;
+        private static TextBlock tDeplacer;
+        private static DispatcherTimer finDeplacement;
+        private static readonly Color Cyan = Color.FromRgb(34, 230, 255);
+        /// <summary>Position libre retenue : coin d'accroche (comme OverlayCoin) et point de l'overlay posé sur ce coin, en pixels de l'écran.</summary>
+        private static bool libre, libreLu;
+        private static int libreX, libreY;
         private static int chaud;                                   // relevés chauds d'affilée
         private static DateTime derniereAlerte = DateTime.MinValue;
         private static double seuilCpu;                             // 0 = pas encore déterminé
@@ -149,10 +161,18 @@ namespace NettoyagePC.Nouveau
                     filRaccourci = GetCurrentThreadId();
                     pret.Set();
                     if (!RegisterHotKey(IntPtr.Zero, 0x5601, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'O')) { JournalDemarrage.Noter("Overlay : raccourci Ctrl+Alt+O déjà pris par un autre logiciel."); raccourci = false; return; }
+                    // Ctrl+Alt+M : déplacer l'overlay à la souris (facultatif : s'il est pris, le menu de Velox le fait aussi)
+                    bool deplacer = RegisterHotKey(IntPtr.Zero, 0x5602, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'M');
+                    if (!deplacer) JournalDemarrage.Noter("Overlay : raccourci Ctrl+Alt+M déjà pris par un autre logiciel.");
                     MSG m;
                     while (GetMessageW(out m, IntPtr.Zero, 0, 0) > 0)
-                        if (m.message == WM_HOTKEY) Dispatcher.UIThread.Post(() => Basculer(principale, true));
+                        if (m.message == WM_HOTKEY)
+                        {
+                            if (m.wParam.ToInt64() == 0x5602) Dispatcher.UIThread.Post(() => Deplacer(principale, true));
+                            else Dispatcher.UIThread.Post(() => Basculer(principale, true));
+                        }
                     UnregisterHotKey(IntPtr.Zero, 0x5601);
+                    if (deplacer) UnregisterHotKey(IntPtr.Zero, 0x5602);
                 }
                 catch (Exception ex) { JournalDemarrage.Erreur("raccourci de l'overlay", ex); }
                 finally { filRaccourci = 0; pret.Set(); }
@@ -182,6 +202,8 @@ namespace NettoyagePC.Nouveau
             zoneFps = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, IsVisible = Fps.DirectActif, Children = { Nom("FPS"), tFps, new Border { Width = 14 } } };
             chaud = 0;
             var ligne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+            tDeplacer = new TextBlock { Text = "✥ " + Langue.T("GLISSE-MOI · clic droit : fini"), FontFamily = Habillage.Console, FontSize = 11, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Cyan), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0), IsVisible = false };
+            ligne.Children.Add(tDeplacer);
             ligne.Children.Add(new TextBlock { Text = "V//", FontFamily = Habillage.Affichage, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.FromRgb(34, 230, 255)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
             ligne.Children.Add(zoneFps);
             ligne.Children.Add(Nom("CPU")); ligne.Children.Add(tCpu);
@@ -194,6 +216,7 @@ namespace NettoyagePC.Nouveau
             ligne.Children.Add(tHeure);
             var cadre = new Border { Child = ligne, Padding = new Thickness(12, 6), Background = new SolidColorBrush(Color.FromArgb(185, 8, 3, 20)), BorderBrush = new SolidColorBrush(Color.FromArgb(170, 255, 43, 214)), BorderThickness = new Thickness(1) };
             cadreOverlay = cadre;   // gardé pour le passer en rouge en cas de surchauffe
+            SuivreSouris(cadre);
             var w = new Window
             {
                 SizeToContent = SizeToContent.WidthAndHeight, SystemDecorations = SystemDecorations.None, Topmost = true, CanResize = false, ShowInTaskbar = false, ShowActivated = false,
@@ -210,14 +233,14 @@ namespace NettoyagePC.Nouveau
                     if (h != null)
                     {
                         long ex = GetWindowLongPtr(h.Handle, GWL_EXSTYLE).ToInt64();
-                        SetWindowLongPtr(h.Handle, GWL_EXSTYLE, new IntPtr(ex | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
+                        SetWindowLongPtr(h.Handle, GWL_EXSTYLE, new IntPtr((deplacement ? ex : ex | WS_EX_TRANSPARENT) | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
                     }
                 }
                 catch (Exception ex) { JournalDemarrage.Erreur("overlay en jeu", ex); }
             };
             minuteur = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             minuteur.Tick += (s, e) => Mesurer(f);
-            w.Closed += (s, e) => { fenetre = null; if (minuteur != null) minuteur.Stop(); if (minuteurVoyant != null) minuteurVoyant.Stop(); };
+            w.Closed += (s, e) => { fenetre = null; deplacement = glisse = false; if (finDeplacement != null) finDeplacement.Stop(); if (minuteur != null) minuteur.Stop(); if (minuteurVoyant != null) minuteurVoyant.Stop(); };
             if (!fermetureSuivie) { fermetureSuivie = true; f.Closed += (s, e) => { if (fenetre != null) fenetre.Close(); }; }
             fenetre = w;
             w.Show();
@@ -234,8 +257,20 @@ namespace NettoyagePC.Nouveau
         private static void Placer(Window w)
         {
             if (coin < 0) { try { coin = Math.Max(0, Math.Min(3, Parametres.Lire().OverlayCoin)); } catch { coin = 0; } }
+            if (!libreLu) { libreLu = true; try { var r = Parametres.Lire(); libre = r.OverlayLibre; libreX = r.OverlayX; libreY = r.OverlayY; } catch { libre = false; } }
             var ecran = w.Screens.Primary;
             if (ecran == null) return;
+            if (glisse) return;   // en train d'être glissé : la souris décide
+            if (libre)
+            {
+                // position choisie à la souris : le coin d'accroche reste en place quand l'overlay change de taille,
+                // et l'overlay revient dans un écran branché s'il en sortait (écran débranché, résolution changée)
+                var ecrans = w.Screens.All.Select(e => e.Bounds).ToArray();
+                double echelle = w.RenderScaling > 0 ? w.RenderScaling : ecran.Scaling;   // celle de l'écran où il est
+                var lib = PositionLibre(coin, libreX, libreY, (int)Math.Ceiling(w.Bounds.Width * echelle), (int)Math.Ceiling(w.Bounds.Height * echelle), ecrans, ecran.Bounds);
+                w.Position = lib;
+                return;
+            }
             var z = ecran.WorkingArea;
             int marge = (int)(12 * ecran.Scaling);
             int l = (int)Math.Ceiling(w.Bounds.Width * ecran.Scaling), h = (int)Math.Ceiling(w.Bounds.Height * ecran.Scaling);
@@ -250,9 +285,167 @@ namespace NettoyagePC.Nouveau
             if (coin < 0) { try { coin = Math.Max(0, Math.Min(3, Parametres.Lire().OverlayCoin)); } catch { coin = 0; } }
             coin = (coin + 1) % 4;
             int c = coin;
-            f.EnregistrerReglage(r => r.OverlayCoin = c);
+            if (deplacement) FinirDeplacement(false);
+            libre = false; libreLu = true;   // retour aux quatre coins
+            f.EnregistrerReglage(r => { r.OverlayCoin = c; r.OverlayLibre = false; });
             if (fenetre != null) { try { Placer(fenetre); } catch { } }
             f.Statut(Langue.F("Overlay placé {0}.", Langue.T(NomsCoins[c])) + (fenetre == null ? " " + Langue.T("Affiche-le avec Ctrl+Alt+O (profil Gamer).") : ""));
+        }
+
+        // ------------------------------------------------------------ déplacement à la souris (5.26)
+
+        /// <summary>Ctrl+Alt+M ou le menu : l'overlay devient saisissable le temps de le glisser (et s'affiche s'il était caché).
+        /// Une seconde fois : fini, la position est retenue.</summary>
+        public static void Deplacer(FenetrePrincipale f, bool parRaccourci)
+        {
+            if (f == null) return;
+            if (deplacement) { FinirDeplacement(true); return; }
+            if (fenetre == null) Basculer(f, true);
+            if (fenetre == null) return;
+            deplacement = true;
+            if (tDeplacer != null) tDeplacer.IsVisible = true;
+            if (cadreOverlay != null) { cadreOverlay.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.SizeAll); cadreOverlay.BorderThickness = new Thickness(2); cadreOverlay.BorderBrush = new SolidColorBrush(Cyan); }
+            Traversable(fenetre, false);
+            RelancerFin();
+            Dispatcher.UIThread.Post(() => { try { if (fenetre != null) Placer(fenetre); } catch { } }, DispatcherPriority.Background);
+            if (!parRaccourci || !f.IsVisible) f.Statut(Langue.T("Glisse l'overlay où tu veux avec la souris (même sur un autre écran). Clic droit dessus ou Ctrl+Alt+M quand c'est bon."));
+            Task.Run(() => JournalJeu.Noter("overlaydeplace"));
+        }
+
+        /// <summary>Fin du déplacement : les clics repassent à travers l'overlay, et la position est retenue.</summary>
+        private static void FinirDeplacement(bool retenir)
+        {
+            if (!deplacement) return;
+            deplacement = false; glisse = false;
+            if (finDeplacement != null) finDeplacement.Stop();
+            if (tDeplacer != null) tDeplacer.IsVisible = false;
+            if (cadreOverlay != null) { cadreOverlay.Cursor = null; cadreOverlay.BorderThickness = new Thickness(1); cadreOverlay.BorderBrush = new SolidColorBrush(chaud > 0 ? Rouge : Rose); }
+            var w = fenetre;
+            if (w == null) return;
+            Traversable(w, true);
+            if (retenir) RetenirPosition(w);
+            Dispatcher.UIThread.Post(() => { try { if (fenetre != null) Placer(fenetre); } catch { } }, DispatcherPriority.Background);
+        }
+
+        /// <summary>Rangé tout seul après 20 secondes sans y toucher : un overlay oublié en mode déplacement ne doit pas
+        /// garder les clics du jeu.</summary>
+        private static void RelancerFin()
+        {
+            if (finDeplacement == null)
+            {
+                finDeplacement = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+                finDeplacement.Tick += (s, e) => { if (!glisse) FinirDeplacement(true); };
+            }
+            finDeplacement.Stop(); finDeplacement.Start();
+        }
+
+        /// <summary>Clics qui passent à travers (en jeu) ou attrapés (pendant le déplacement).</summary>
+        private static void Traversable(Window w, bool oui)
+        {
+            try
+            {
+                if (!OperatingSystem.IsWindows()) return;
+                var h = w.TryGetPlatformHandle();
+                if (h == null) return;
+                long ex = GetWindowLongPtr(h.Handle, GWL_EXSTYLE).ToInt64();
+                ex = oui ? ex | WS_EX_TRANSPARENT : ex & ~WS_EX_TRANSPARENT;
+                SetWindowLongPtr(h.Handle, GWL_EXSTYLE, new IntPtr(ex | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("overlay (déplacement)", ex); }
+        }
+
+        /// <summary>Glisser au bouton gauche (la fenêtre suit la souris, en pixels de l'écran), clic droit pour finir.</summary>
+        private static void SuivreSouris(Control c)
+        {
+            c.PointerPressed += (s, e) =>
+            {
+                if (!deplacement || fenetre == null) return;
+                var pt = e.GetCurrentPoint(c);
+                if (pt.Properties.IsRightButtonPressed) { e.Handled = true; FinirDeplacement(true); return; }
+                if (!pt.Properties.IsLeftButtonPressed) return;
+                e.Handled = true;
+                glisse = true;
+                glisseDepart = Souris(c, e);
+                fenetreDepart = fenetre.Position;
+                e.Pointer.Capture(c);
+                RelancerFin();
+            };
+            c.PointerMoved += (s, e) =>
+            {
+                if (!glisse || fenetre == null) return;
+                var ici = Souris(c, e);
+                fenetre.Position = new PixelPoint(fenetreDepart.X + ici.X - glisseDepart.X, fenetreDepart.Y + ici.Y - glisseDepart.Y);
+                RelancerFin();
+            };
+            c.PointerReleased += (s, e) =>
+            {
+                if (!glisse) return;
+                glisse = false;
+                e.Pointer.Capture(null);
+                if (fenetre != null) RetenirPosition(fenetre);
+                RelancerFin();
+            };
+            c.PointerCaptureLost += (s, e) => { if (glisse) { glisse = false; if (fenetre != null) RetenirPosition(fenetre); } };
+        }
+
+        [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
+        [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT p);
+
+        /// <summary>Souris en pixels de l'écran : lue chez Windows (sans dépendre de la position de la fenêtre qui bouge).</summary>
+        private static PixelPoint Souris(Control c, Avalonia.Input.PointerEventArgs e)
+        {
+            try { POINT p; if (OperatingSystem.IsWindows() && GetCursorPos(out p)) return new PixelPoint(p.X, p.Y); } catch { }
+            return c.PointToScreen(e.GetPosition(c));
+        }
+
+        /// <summary>Retient la position actuelle, accrochée au coin le plus proche de l'écran où se trouve l'overlay.</summary>
+        private static void RetenirPosition(Window w)
+        {
+            try
+            {
+                var ecran = w.Screens.ScreenFromWindow(w) ?? w.Screens.Primary;
+                if (ecran == null) return;
+                double echelle = w.RenderScaling > 0 ? w.RenderScaling : ecran.Scaling;
+                int l = (int)Math.Ceiling(w.Bounds.Width * echelle), h = (int)Math.Ceiling(w.Bounds.Height * echelle);
+                int c, ax, ay;
+                Ancrer(w.Position.X, w.Position.Y, l, h, ecran.Bounds, out c, out ax, out ay);
+                coin = c; libre = true; libreLu = true; libreX = ax; libreY = ay;
+                if (principale != null) principale.EnregistrerReglage(r => { r.OverlayLibre = true; r.OverlayCoin = c; r.OverlayX = ax; r.OverlayY = ay; });
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("overlay (position retenue)", ex); }
+        }
+
+        /// <summary>Coin de l'écran le plus proche de l'overlay (0 haut gauche, 1 haut droite, 2 bas droite, 3 bas gauche) et
+        /// point de l'overlay qui y est accroché : son bord gauche ou droit, haut ou bas.</summary>
+        internal static void Ancrer(int x, int y, int l, int h, PixelRect ecran, out int c, out int ax, out int ay)
+        {
+            bool droite = x + l / 2 > ecran.X + ecran.Width / 2, bas = y + h / 2 > ecran.Y + ecran.Height / 2;
+            c = bas ? (droite ? 2 : 3) : (droite ? 1 : 0);
+            ax = droite ? x + l : x;
+            ay = bas ? y + h : y;
+        }
+
+        /// <summary>Position de l'overlay (taille l × h) accroché par son coin c au point (ax, ay). Il reste entier dans
+        /// l'écran qui contient ce point, ou à défaut dans l'écran branché le plus proche (deuxième écran débranché, point
+        /// glissé hors de l'écran).</summary>
+        internal static PixelPoint PositionLibre(int c, int ax, int ay, int l, int h, PixelRect[] ecrans, PixelRect principal)
+        {
+            bool droite = c == 1 || c == 2, bas = c >= 2;
+            int x = droite ? ax - l : ax, y = bas ? ay - h : ay;
+            // le point d'accroche, un pixel à l'intérieur de l'overlay (bord droit / bas exclu, comme Windows)
+            long px = droite ? ax - 1 : ax, py = bas ? ay - 1 : ay;
+            PixelRect z = principal;
+            long meilleur = long.MaxValue;
+            foreach (var e in (ecrans != null && ecrans.Length > 0 ? ecrans : new[] { principal }))
+            {
+                long dx = px < e.X ? e.X - px : px >= e.Right ? px - e.Right + 1 : 0;
+                long dy = py < e.Y ? e.Y - py : py >= e.Bottom ? py - e.Bottom + 1 : 0;
+                long d = dx * dx + dy * dy;
+                if (d < meilleur) { meilleur = d; z = e; }
+            }
+            x = Math.Max(z.X, Math.Min(z.Right - l, x));
+            y = Math.Max(z.Y, Math.Min(z.Bottom - h, y));
+            return new PixelPoint(x, y);
         }
 
         private static void Mesurer(FenetrePrincipale f)
@@ -284,7 +477,7 @@ namespace NettoyagePC.Nouveau
                 // surchauffe : cadre rouge tout de suite, alerte (message + son) après 5 secondes d'affilée, au plus toutes les 10 minutes
                 bool tropChaud = (m != null && m.Temperature >= (seuilCpu > 0 ? seuilCpu : 92)) || g >= SeuilGpu;
                 chaud = tropChaud ? chaud + 1 : 0;
-                if (cadreOverlay != null) cadreOverlay.BorderBrush = new SolidColorBrush(tropChaud ? Rouge : Rose);
+                if (cadreOverlay != null && !deplacement) cadreOverlay.BorderBrush = new SolidColorBrush(tropChaud ? Rouge : Rose);
                 if (chaud == 5 && (DateTime.Now - derniereAlerte).TotalMinutes >= 10)
                 {
                     derniereAlerte = DateTime.Now;

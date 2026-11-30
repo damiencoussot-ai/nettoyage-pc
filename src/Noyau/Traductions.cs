@@ -4109,6 +4109,11 @@ namespace NettoyagePC
             "Boost auto : non", "Auto boost: off", "Boost auto: no",
             "Premium : le BOOST se lance tout seul quelques secondes après l'ouverture d'un jeu et s'arrête quand tu le fermes, même Velox fermé (par le gardien).", "Premium: BOOST starts by itself a few seconds after a game opens and stops when you close it, even with Velox closed (through the guardian).", "Premium: el BOOST se inicia solo unos segundos después de abrir un juego y se detiene cuando lo cierras, incluso con Velox cerrado (mediante el guardián).",
             "Gardien : ", "Guardian: ", "Guardián: ",
+            "Processeur, carte graphique et mémoire par-dessus tes jeux. Ctrl+Alt+O pour l'afficher ou le cacher, même en jeu. Ctrl+Alt+M pour le glisser où tu veux à la souris. Clic droit : changer de coin de l'écran.", "Processor, graphics card and memory on top of your games. Ctrl+Alt+O to show or hide it, even in game. Ctrl+Alt+M to drag it anywhere with the mouse. Right-click: change screen corner.", "Procesador, tarjeta gráfica y memoria sobre tus juegos. Ctrl+Alt+O para mostrarlo u ocultarlo, incluso en el juego. Ctrl+Alt+M para arrastrarlo donde quieras con el ratón. Clic derecho: cambiar de esquina de la pantalla.",
+            "GLISSE-MOI · clic droit : fini", "DRAG ME · right-click: done", "ARRÁSTRAME · clic derecho: listo",
+            "Glisse l'overlay où tu veux avec la souris (même sur un autre écran). Clic droit dessus ou Ctrl+Alt+M quand c'est bon.", "Drag the overlay anywhere with the mouse (even onto another screen). Right-click it or press Ctrl+Alt+M when you're done.", "Arrastra el overlay donde quieras con el ratón (incluso a otra pantalla). Clic derecho encima o Ctrl+Alt+M cuando esté listo.",
+            "Overlay : déplacer à la souris", "Overlay: move with the mouse", "Overlay: mover con el ratón",
+            "Glisse-le où tu veux, même sur un autre écran (Ctrl+Alt+M en jeu)", "Drag it anywhere, even onto another screen (Ctrl+Alt+M in game)", "Arrástralo donde quieras, incluso a otra pantalla (Ctrl+Alt+M en el juego)",
         };
         private static readonly string[] Prefixes =
         {
