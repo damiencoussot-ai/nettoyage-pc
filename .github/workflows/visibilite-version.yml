@@ -1,0 +1,45 @@
+# Retirer une version du public, ou la remettre.
+# Lancement à la main seulement (onglet Actions > « Visibilité d'une version » > Run workflow) :
+# - « retirer » : la version repasse en brouillon. Elle disparaît de la page des versions, de la mise à jour
+#   intégrée de Velox (qui ignore les brouillons) et du bouton Télécharger du site (releases/latest) ;
+#   l'installateur reste téléchargeable par l'éditeur depuis la page des versions, connecté à GitHub.
+#   La version publique précédente redevient « la dernière ».
+# - « remettre » : la version est republiée telle quelle (mêmes fichiers).
+# Rien n'est supprimé : ni la version, ni ses fichiers, ni le tag.
+name: Visibilité d'une version
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la version (ex. v5.25)"
+        required: true
+      action:
+        description: "retirer (brouillon) ou remettre (publique)"
+        required: true
+        type: choice
+        options: [ retirer, remettre ]
+        default: retirer
+
+permissions:
+  contents: write
+
+jobs:
+  visibilite:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Changer la visibilité
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          set -euo pipefail
+          depot="${{ github.repository }}"
+          # un brouillon n'est pas trouvable par son tag : on cherche dans la liste (brouillons compris)
+          id=$(gh api "repos/$depot/releases?per_page=100" --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -1)
+          if [ -z "$id" ]; then echo "::error::Aucune version avec le tag $TAG"; exit 1; fi
+          if [ "$ACTION" = "retirer" ]; then brouillon=true; else brouillon=false; fi
+          gh api -X PATCH "repos/$depot/releases/$id" -F draft=$brouillon --jq '"\(.tag_name) : brouillon = \(.draft)"'
+          echo "Dernière version publique maintenant :"
+          gh api "repos/$depot/releases/latest" --jq '.tag_name' || echo "(aucune)"
