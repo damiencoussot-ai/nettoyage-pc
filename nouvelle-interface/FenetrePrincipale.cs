@@ -224,6 +224,7 @@ namespace NettoyagePC.Nouveau
             l.Add(new EntreeCommande { Titre = Langue.T("Overlay : voyant des pas"), Detail = Langue.T("Pas boostés : gauche, centre ou droite s'allume quand un pas est remonté"), Type = "Action", Faire = () => Overlay5.ReglerVoyant(this, !Overlay5.VoyantActif) });
             l.Add(new EntreeCommande { Titre = Langue.T("Rejoindre le Discord"), Detail = Langue.T("Le serveur officiel de Velox : aide, nouveautés, concours"), Type = "Action", Faire = () => { try { Programmes.Ouvrir(Boutique.UrlDiscord); } catch { } } });
             l.Add(new EntreeCommande { Titre = Langue.T("Partager mon rang sur Discord"), Detail = Langue.T("Copie ton code de joueur pour la commande /score"), Type = "Action", Faire = () => Progression5.PartagerDiscord(this) });
+            l.Add(new EntreeCommande { Titre = Langue.T("Résoudre un problème"), Detail = Langue.T("Aide : Velox vérifie le son, Pas boostés, l'égaliseur et ses fonctions, puis te dit quoi faire"), Type = "Problème", Alias = "aide help ticket support souci bug", Faire = () => Afficher("Assistance", true) });
             l.Add(new EntreeCommande { Titre = Langue.T("Signaler un problème"), Detail = Langue.T("Rapport anonyme, montré avant l'envoi"), Type = "Action", Faire = () => Signaler5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Visite guidée"), Detail = Langue.T("30 secondes pour découvrir l'interface"), Type = "Action", Faire = () => { Afficher("Accueil", false); Visite5.Lancer(this); } });
             l.Add(new EntreeCommande { Titre = Langue.T("Avant / après"), Detail = Langue.T("Tes derniers nettoyages comparés"), Type = "Action", Faire = () => Ouvrir("Avant / après", Gains5.Comparaisons(AvantApres.Liste()), 720) });
@@ -246,7 +247,7 @@ namespace NettoyagePC.Nouveau
             int n = e.Key >= Avalonia.Input.Key.D1 && e.Key <= Avalonia.Input.Key.D9 ? e.Key - Avalonia.Input.Key.D1
                 : e.Key >= Avalonia.Input.Key.NumPad1 && e.Key <= Avalonia.Input.Key.NumPad9 ? e.Key - Avalonia.Input.Key.NumPad1 : -1;
             if (ctrl && n >= 0 && n < Rubriques.Count) { e.Handled = true; Afficher(Rubriques[n].Cle, true); return; }
-            // Ctrl+0 : Réglages (la rubrique Audio a pris la place de Ctrl+7, les suivantes sont décalées)
+            // Ctrl+0 : Réglages (Audio a pris Ctrl+7 et Aide Ctrl+8, les suivantes sont décalées)
             if (ctrl && (e.Key == Avalonia.Input.Key.D0 || e.Key == Avalonia.Input.Key.NumPad0)) { e.Handled = true; Afficher("Reglages", true); return; }
             if (e.Key == Avalonia.Input.Key.F5 && e.KeyModifiers == Avalonia.Input.KeyModifiers.None && PageActive == "Accueil") { e.Handled = true; ActualiserBilan(); }
         }
@@ -544,6 +545,7 @@ namespace NettoyagePC.Nouveau
             Rubriques.Add(new Rubrique { Cle = "Outils", Nom = Langue.T("Outils"), Sous = Langue.T("Matériel, plein potentiel, réseau et aide à distance."), Page = () => PageOutils.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "Premium", Nom = Langue.T("Premium"), Sous = Langue.T("Les outils des pros, débloqués d'un coup."), Page = () => new PagePremium5(this) });
             Rubriques.Add(new Rubrique { Cle = "Audio", Nom = Langue.T("Studio son"), Sous = Langue.T("Studio son : entends chaque pas dans tes jeux."), Page = () => AudioJeu5.Creer(this) });
+            Rubriques.Add(new Rubrique { Cle = "Assistance", Nom = Langue.T("Aide"), Sous = Langue.T("Un souci ? Velox vérifie ton PC et te dit quoi faire."), Page = () => Depannage5.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "MisesAJour", Nom = Langue.T("Mises à jour"), Sous = Langue.T("Version installée et nouveautés."), EnBas = true, Page = () => RubriqueMisesAJour.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "Historique", Nom = Langue.T("Historique"), Sous = Langue.T("Tout ce que Velox a fait, et l'annulation."), EnBas = true, Page = () => new PageHistorique5(this) });
             Rubriques.Add(new Rubrique { Cle = "Reglages", Nom = Langue.T("Réglages"), Sous = Langue.T("Apparence, langue, profil et informations."), EnBas = true, Page = () => PageReglages5.Creer(this) });
@@ -1063,6 +1065,7 @@ namespace NettoyagePC.Nouveau
                 case "Outils": return "Diagnostic";
                 case "Premium": return "Outils pro";
                 case "Audio": return "Studio son";
+                case "Assistance": return "Assistance";
                 default: return "Système";
             }
         }

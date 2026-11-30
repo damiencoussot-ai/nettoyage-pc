@@ -16,6 +16,14 @@ namespace NettoyagePC.Nouveau
         {
             var P = Habillage.P;
             var s = new StackPanel { Spacing = 12 };
+            // avant un rapport : l'Aide règle la plupart des soucis de son en un clic, et propose un ticket Discord sinon
+            var avant = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            avant.Children.Add(new TextBlock { Text = Langue.T("Un souci de son, de Pas boostés ou d'égaliseur ? L'Aide vérifie ton PC en quelques secondes et répare la plupart des cas."), FontFamily = Habillage.Corps, FontSize = 13.5, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+            FenetreInterieure fen = null;
+            var bAide = new BoutonNoyau("Ouvrir l'Aide", true, 0, 34) { TaillePolice = 13.5, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            bAide.Clic += () => { if (fen != null) fen.Fermer(); f.Afficher("Assistance", true); };
+            Grid.SetColumn(bAide, 1); avant.Children.Add(bAide);
+            s.Children.Add(Premium5.Carte(avant, Habillage.Alpha(P.Accent, 90)));
             s.Children.Add(new TextBlock { Text = Langue.T("Le rapport contient la version de Velox, celle de Windows, l'état du son (Studio son) et les dernières erreurs du journal. Ton nom, celui du PC, tes adresses e-mail et tes dossiers personnels sont masqués. Tu le vois en entier avant de l'envoyer."), FontFamily = Habillage.Corps, FontSize = 13.5, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap });
             s.Children.Add(new TextBlock { Text = Langue.T("Que s'est-il passé ? (facultatif)"), FontFamily = Habillage.Corps, FontSize = 13.5, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte) });
             var description = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 70, MaxLength = 1500, Watermark = Langue.T("Par exemple : la fenêtre se ferme quand je clique sur Nettoyage profond.") };
@@ -37,7 +45,6 @@ namespace NettoyagePC.Nouveau
                 }));
             s.Children.Add(apercu);
             var boutons = new WrapPanel { Orientation = Orientation.Horizontal };
-            FenetreInterieure fen = null;
             var envoyer = new BoutonNoyau("Envoyer par e-mail", true, 0, 40) { TaillePolice = 14, Margin = new Thickness(0, 0, 10, 8) };
             envoyer.Clic += async () =>
             {
