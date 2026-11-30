@@ -1,0 +1,6 @@
+etat : code 0 (attendu 0), 1209 ms
+verifier-cle : code 1 (attendu 1), 261 ms
+analyse : code 0 (attendu 0), 2155752 ms
+captures : code 0 (attendu 0), 69895 ms
+demarrage : code 0 (attendu 0), 4881 ms
+demarrage2 : code 0 (attendu 0), 3941 ms

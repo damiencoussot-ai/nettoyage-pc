@@ -1,0 +1,13 @@
+installateur NettoyagePC-Setup-5.24.exe : 41.1 Mo
+version publiée de départ (Velox-Setup-5.24.exe) : installateur code 0, programme 5.24
+entretien automatique (version 4) : code 0, tâche Velox - complet (toutes les 4 semaines)
+version 5 : installateur code 0 en 15 s, programme 5.0-apercu+3f6148c4b07bca501f115c5fb95a659397fb8d4d (47.1 Mo)
+version précédente gardée : 5.24
+Applications installées : Velox 5.24
+entretien automatique (version 5) : Velox - complet (toutes les 4 semaines) -> C:\Program Files\Nettoyage PC\NettoyagePC.exe --moteur --tache complet
+auto-contrôle : code 0
+état du PC (programme installé) : code 0
+gardien sans Premium : s'arrête tout seul (code 0)
+fenêtre du programme installé : code 0 ; fenêtre ouverte : 1498 ms / bilan affiché : 2000 ms (note 59, 11 points)
+mise à jour avec Velox ouvert : installateur code 0 en 37 s, Velox relancé : oui
+désinstallation : code 0, programme retiré, tâches retirées
