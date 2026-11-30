@@ -247,7 +247,7 @@ namespace NettoyagePC.Nouveau
         {
             var P = Habillage.P;
             var s = new StackPanel { Spacing = 12 };
-            s.Children.Add(Premium5.Intro("Sur le serveur Discord de Velox, écris dans le salon d'aide et colle ce rapport (Ctrl+V). Il est anonyme : ton nom, celui du PC, tes e-mails et tes dossiers sont masqués."));
+            s.Children.Add(Premium5.Intro("Sur le serveur Discord de Velox, écris dans le salon #support et colle ce rapport (Ctrl+V). Il est anonyme : ton nom, celui du PC, tes e-mails et tes dossiers sont masqués."));
             s.Children.Add(new TextBlock { Text = Langue.T("Que s'est-il passé ? (facultatif)"), FontFamily = Habillage.Corps, FontSize = 13.5, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte) });
             var description = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 64, MaxLength = 1500, Text = texte ?? "" };
             s.Children.Add(description);
@@ -266,8 +266,8 @@ namespace NettoyagePC.Nouveau
             bDiscord.Clic += async () =>
             {
                 try { if (f.Clipboard != null) await f.Clipboard.SetTextAsync(apercu.Text ?? ""); } catch { }
-                try { Programmes.Ouvrir(Boutique.UrlDiscord); f.Statut("Rapport copié : sur le serveur Discord, écris dans le salon d'aide et colle-le avec Ctrl+V."); }
-                catch { f.Statut(Langue.F("Rapport copié. Ouvre {0} dans ton navigateur, puis colle-le dans le salon d'aide.", Boutique.UrlDiscord), true); }
+                try { Programmes.Ouvrir(Boutique.UrlDiscord); f.Statut("Rapport copié : sur le serveur Discord, écris dans le salon #support et colle-le avec Ctrl+V."); }
+                catch { f.Statut(Langue.F("Rapport copié. Ouvre {0} dans ton navigateur, puis colle-le dans le salon #support.", Boutique.UrlDiscord), true); }
                 if (fen != null) fen.Fermer();
             };
             var bMail = new BoutonNoyau("Envoyer par e-mail plutôt", false, 0, 40) { TaillePolice = 14, Margin = new Thickness(0, 0, 10, 8) };
