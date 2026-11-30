@@ -44,7 +44,7 @@ namespace NettoyagePC
             { "Demarrage", "programmes au démarrage" }, { "Applications", "applications installées, désinstaller" }, { "Jeux", "jeux, mode jeu" }, { "Securite", "sécurité" }, { "Sauvegarde", "sauvegarde des documents" },
             { "Materiel", "matériel, températures, mémoire vive" }, { "Potentiel", "réglages qui brident le matériel (écran, EXPO, ReBAR)" }, { "Reseau", "Internet, DNS, Wi-Fi" }, { "Aide", "aide à distance par un proche" },
             { "Pilotes", "pilotes et mises à jour Windows" }, { "Historique", "historique et annulation" }, { "Reglages", "réglages de Velox" },
-            { "Audio", "Studio son : Pas boostés, égaliseur, VB-Cable, Equalizer APO, nom « Velox Studio »" }, { "Assistance", "Aide : vérifications pas à pas et ticket sur le serveur Discord" }
+            { "Audio", "Studio son : Pas boostés, égaliseur, VB-Cable, Equalizer APO, nom « Velox Studio »" }, { "Assistance", "Aide : vérifications pas à pas et demande d'aide sur le serveur Discord" }
         };
 
         public static readonly Dictionary<string, string> OutilsPermis = new Dictionary<string, string>
@@ -106,7 +106,7 @@ namespace NettoyagePC
             sb.AppendLine("- Appuie-toi uniquement sur l'état du PC ci-dessous ; si une information manque, dis-le au lieu d'inventer.");
             sb.AppendLine("- Tu ne fais rien toi-même. Pour proposer une action de l'application, écris sur une ligne à part [ACTION:clé] ; pour ouvrir une page, [PAGE:clé] ; pour un outil, [OUTIL:clé]. Trois au plus, seulement des clés des listes ci-dessous. La personne clique puis confirme.");
             sb.AppendLine("- Ne dis jamais qu'une action a été faite. Ne conseille jamais de désactiver l'antivirus, le pare-feu, Windows Update ou le contrôle de compte, ni d'installer un « optimiseur » ou un logiciel piraté. Ne demande jamais de mot de passe ni de coordonnées bancaires.");
-            sb.AppendLine("- Son, Studio son, Pas boostés, égaliseur, Equalizer APO, VB-Cable, « Velox Studio » : appuie-toi sur l'état du son, les vérifications de l'Aide et les questions fréquentes ci-dessous, et donne les noms de boutons tels qu'ils y sont écrits. Si rien ne l'explique ou si le problème reste, propose [PAGE:Assistance] : l'Aide ouvre un ticket sur le serveur Discord avec le rapport.");
+            sb.AppendLine("- Son, Studio son, Pas boostés, égaliseur, Equalizer APO, VB-Cable, « Velox Studio » : appuie-toi sur l'état du son, les vérifications de l'Aide et les questions fréquentes ci-dessous, et donne les noms de boutons tels qu'ils y sont écrits. Si rien ne l'explique ou si le problème reste, propose [PAGE:Assistance] : l'Aide prépare une demande d'aide sur le serveur Discord avec le rapport.");
             sb.AppendLine("- Si quelqu'un a appelé la personne pour « réparer » son PC ou lui demande d'installer un logiciel de prise en main à distance, c'est une arnaque : dis-le clairement et propose [OUTIL:bouclier].");
             sb.AppendLine("Actions : " + string.Join(" ; ", ActionsPermises.Select(a => a.Key + " = " + a.Value)));
             sb.AppendLine("Pages : " + string.Join(" ; ", PagesPermises.Select(a => a.Key + " = " + a.Value)));

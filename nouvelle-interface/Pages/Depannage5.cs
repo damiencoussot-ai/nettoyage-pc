@@ -80,7 +80,7 @@ namespace NettoyagePC.Nouveau
             var P = Habillage.P;
             var t = new StackPanel { Spacing = 4 };
             t.Children.Add(new TextBlock { Text = Langue.T("Autre chose"), FontFamily = Habillage.Corps, FontSize = 14, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte) });
-            t.Children.Add(new TextBlock { Text = Langue.T("Ouvre un ticket sur Discord"), FontFamily = Habillage.Corps, FontSize = 12, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap });
+            t.Children.Add(new TextBlock { Text = Langue.T("Demande de l'aide sur Discord"), FontFamily = Habillage.Corps, FontSize = 12, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap });
             return Cliquable(t, false, () => Ticket(F, null, null, saisie.Text));
         }
 
@@ -128,7 +128,7 @@ namespace NettoyagePC.Nouveau
             var questions = Depannage.TrouverQuestions(texte);
             if (trouves.Count == 0 && questions.Count == 0)
             {
-                zoneRecherche.Children.Add(Premium5.Intro("Velox n'a pas reconnu ce problème. Choisis la carte la plus proche ci-dessous, ou ouvre un ticket sur Discord."));
+                zoneRecherche.Children.Add(Premium5.Intro("Velox n'a pas reconnu ce problème. Choisis la carte la plus proche ci-dessous, ou demande de l'aide sur Discord."));
                 return;
             }
             // le plus probable est vérifié tout de suite ; l'autre reste à un clic
@@ -186,9 +186,9 @@ namespace NettoyagePC.Nouveau
             // ---- toujours un problème
             var fin = new StackPanel { Spacing = 10 };
             fin.Children.Add(Premium5.Titre("Toujours un problème ?"));
-            fin.Children.Add(Premium5.Intro("Ouvre un ticket sur le serveur Discord de Velox : le rapport anonyme (avec ces vérifications) est copié, tu n'as qu'à le coller. Un ticket par vrai problème, c'est ce qui permet d'y répondre vite."));
+            fin.Children.Add(Premium5.Intro("Demande de l'aide sur le serveur Discord de Velox : le rapport anonyme (avec ces vérifications) est copié, tu n'as qu'à le coller. Un message avec le rapport, c'est ce qui permet d'y répondre vite."));
             var boutons = new WrapPanel { Orientation = Orientation.Horizontal };
-            var bTicket = new BoutonNoyau("Ouvrir un ticket sur Discord", true, 0, 36) { TaillePolice = 13.5, Margin = new Thickness(0, 0, 10, 6) };
+            var bTicket = new BoutonNoyau("Demander de l'aide sur Discord", true, 0, 36) { TaillePolice = 13.5, Margin = new Thickness(0, 0, 10, 6) };
             bTicket.Clic += () => Ticket(F, symptome, constats, saisie.Text);
             boutons.Children.Add(bTicket);
             if (r.Premium)
@@ -247,7 +247,7 @@ namespace NettoyagePC.Nouveau
         {
             var P = Habillage.P;
             var s = new StackPanel { Spacing = 12 };
-            s.Children.Add(Premium5.Intro("Sur le serveur Discord de Velox, ouvre un ticket dans le salon d'aide, puis colle ce rapport (Ctrl+V). Il est anonyme : ton nom, celui du PC, tes e-mails et tes dossiers sont masqués."));
+            s.Children.Add(Premium5.Intro("Sur le serveur Discord de Velox, écris dans le salon d'aide et colle ce rapport (Ctrl+V). Il est anonyme : ton nom, celui du PC, tes e-mails et tes dossiers sont masqués."));
             s.Children.Add(new TextBlock { Text = Langue.T("Que s'est-il passé ? (facultatif)"), FontFamily = Habillage.Corps, FontSize = 13.5, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte) });
             var description = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 64, MaxLength = 1500, Text = texte ?? "" };
             s.Children.Add(description);
@@ -266,15 +266,15 @@ namespace NettoyagePC.Nouveau
             bDiscord.Clic += async () =>
             {
                 try { if (f.Clipboard != null) await f.Clipboard.SetTextAsync(apercu.Text ?? ""); } catch { }
-                try { Programmes.Ouvrir(Boutique.UrlDiscord); f.Statut("Rapport copié : ouvre un ticket dans le salon d'aide du serveur Discord, puis colle-le avec Ctrl+V."); }
-                catch { f.Statut(Langue.F("Rapport copié. Ouvre {0} dans ton navigateur, puis colle-le dans un ticket.", Boutique.UrlDiscord), true); }
+                try { Programmes.Ouvrir(Boutique.UrlDiscord); f.Statut("Rapport copié : sur le serveur Discord, écris dans le salon d'aide et colle-le avec Ctrl+V."); }
+                catch { f.Statut(Langue.F("Rapport copié. Ouvre {0} dans ton navigateur, puis colle-le dans le salon d'aide.", Boutique.UrlDiscord), true); }
                 if (fen != null) fen.Fermer();
             };
             var bMail = new BoutonNoyau("Envoyer par e-mail plutôt", false, 0, 40) { TaillePolice = 14, Margin = new Thickness(0, 0, 10, 8) };
             bMail.Clic += () => { if (fen != null) fen.Fermer(); Signaler5.Ouvrir(f); };
             boutons.Children.Add(bDiscord); boutons.Children.Add(bMail);
             s.Children.Add(boutons);
-            fen = f.Ouvrir("Ouvrir un ticket", s, 820);
+            fen = f.Ouvrir("Demander de l'aide", s, 820);
         }
     }
 }

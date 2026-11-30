@@ -115,7 +115,7 @@ namespace NettoyagePC
             new QuestionAide { Question = "Comment prendre Premium ?", Mots = new[] { "premium", "abonn", "achat", "acheter", "prix", "cle", "payer" },
                 Reponse = "L'abonnement se prend sur le serveur Discord officiel de Velox (commande /premium) : ta clé arrive en message privé. Colle-la ensuite dans l'onglet Premium de Velox.", Action = ActionPremium, Bouton = "Ouvrir Premium" },
             new QuestionAide { Question = "Velox envoie-t-il mes données ?", Mots = new[] { "donnee", "envoi", "prive", "confidential", "espion", "internet", "rgpd" },
-                Reponse = "Non. Cette aide vérifie ton PC sans rien envoyer. Le rapport d'un ticket est anonyme (ton nom, celui du PC, tes e-mails et tes dossiers sont masqués) et tu le vois en entier avant de le coller. L'assistant IA Premium tourne sur ton PC (Ollama)." },
+                Reponse = "Non. Cette aide vérifie ton PC sans rien envoyer. Le rapport pour Discord est anonyme (ton nom, celui du PC, tes e-mails et tes dossiers sont masqués) et tu le vois en entier avant de le coller. L'assistant IA Premium tourne sur ton PC (Ollama)." },
         };
 
         // ---------------------------------------------------------------- recherche dans ce que la personne écrit
@@ -214,7 +214,7 @@ namespace NettoyagePC
             if (!panne && r.MoteurMarche && !r.MoteurTraite && r.PasJeuxSeulement)
             {
                 if (r.JeuxNonReconnus.Count > 0)
-                    l.Add(C(ConstatAide.Probleme, Langue.F("Ton jeu n'est pas reconnu : {0}", string.Join(", ", r.JeuxNonReconnus.Take(3))), "Pas boostés ne traite le son qu'en jeu, et Velox ne reconnaît pas ce programme. Ouvre un ticket avec ce nom pour qu'il soit ajouté ; en attendant, coupe « Seulement en jeu » dans le Studio son.", ActionTicket, "Ouvrir un ticket"));
+                    l.Add(C(ConstatAide.Probleme, Langue.F("Ton jeu n'est pas reconnu : {0}", string.Join(", ", r.JeuxNonReconnus.Take(3))), "Pas boostés ne traite le son qu'en jeu, et Velox ne reconnaît pas ce programme. Demande son ajout sur Discord (le rapport donne ce nom) ; en attendant, coupe « Seulement en jeu » dans le Studio son.", ActionTicket, "Demander de l'aide"));
                 else if (r.Jeu == "")
                     l.Add(C(ConstatAide.Conseil, "Aucun jeu en cours", "Hors jeu, le son passe tel quel : c'est normal. Lance ta partie, puis refais la vérification."));
             }
@@ -236,12 +236,12 @@ namespace NettoyagePC
             }
             if (r.MoteurErreur != "")
             {
-                l.Add(C(ConstatAide.Probleme, "Le moteur de Pas boostés signale une erreur", Langue.F("{0} Ouvre le Studio son pour le relancer ; si l'erreur revient, ouvre un ticket.", r.MoteurErreur), ActionStudio, "Ouvrir le Studio son"));
+                l.Add(C(ConstatAide.Probleme, "Le moteur de Pas boostés signale une erreur", Langue.F("{0} Ouvre le Studio son pour le relancer ; si l'erreur revient, demande de l'aide sur Discord.", r.MoteurErreur), ActionStudio, "Ouvrir le Studio son"));
                 return true;
             }
             if (!r.MoteurLance)
             {
-                l.Add(C(ConstatAide.Probleme, "Pas boostés est allumé, mais son moteur ne tourne pas", "Ouvre le Studio son : Velox le relance. S'il s'arrête encore, ouvre un ticket.", ActionStudio, "Ouvrir le Studio son"));
+                l.Add(C(ConstatAide.Probleme, "Pas boostés est allumé, mais son moteur ne tourne pas", "Ouvre le Studio son : Velox le relance. S'il s'arrête encore, demande de l'aide sur Discord.", ActionStudio, "Ouvrir le Studio son"));
                 return true;
             }
             return false;
@@ -272,7 +272,7 @@ namespace NettoyagePC
             if (r.ApoAutres.Count > 0)
                 l.Add(C(ConstatAide.Conseil, Langue.F("D'autres traitements tournent dans Equalizer APO : {0}", string.Join(", ", r.ApoAutres)), "Leurs effets s'ajoutent à ceux de Velox et peuvent saturer le son. Coupe ceux dont tu ne te sers plus."));
             if (!AUnProbleme(l))
-                l.Add(C(ConstatAide.Conseil, "Enregistre le problème pour le ticket", "Studio son, Pas boostés : « Enregistrement long avec marqueurs (5 min) » garde le son sans et avec Velox. Joue normalement, appuie sur F9 à chaque « tic ». Les fichiers arrivent sur le Bureau : joins-les au ticket.", ActionStudio, "Ouvrir le Studio son"));
+                l.Add(C(ConstatAide.Conseil, "Enregistre le problème pour ta demande d'aide", "Studio son, Pas boostés : « Enregistrement long avec marqueurs (5 min) » garde le son sans et avec Velox. Joue normalement, appuie sur F9 à chaque « tic ». Les fichiers arrivent sur le Bureau : joins-les à ton message sur Discord.", ActionStudio, "Ouvrir le Studio son"));
         }
 
         private static void Egaliseur(ReleveAide r, List<ConstatAide> l)
@@ -314,7 +314,7 @@ namespace NettoyagePC
             foreach (var f in r.Fonctions)
                 l.Add(C(ConstatAide.Probleme, f[0], f[1], ActionEtat, "Voir l'état des fonctions"));
             if (r.ErreursJournal > 0)
-                l.Add(C(ConstatAide.Conseil, Langue.F("{0} erreur(s) notée(s) ces 7 derniers jours", r.ErreursJournal), "Elles sont jointes au rapport du ticket : c'est ce qui aide le plus à trouver la cause.", ActionTicket, "Ouvrir un ticket"));
+                l.Add(C(ConstatAide.Conseil, Langue.F("{0} erreur(s) notée(s) ces 7 derniers jours", r.ErreursJournal), "Elles sont jointes au rapport pour Discord : c'est ce qui aide le plus à trouver la cause.", ActionTicket, "Demander de l'aide"));
             if (l.Count == 0) l.Add(C(ConstatAide.Bon, "Les fonctions de Velox tournent normalement", "Aucune panne relevée et aucune erreur ces 7 derniers jours."));
         }
 
@@ -325,7 +325,7 @@ namespace NettoyagePC
             else if (r.Premium)
                 l.Add(C(ConstatAide.Bon, "Premium est actif sur ce PC", r.FinPremium.HasValue ? Langue.F("Ta clé est valable jusqu'au {0}.", r.FinPremium.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)) : "Les outils Premium sont débloqués."));
             else
-                l.Add(C(ConstatAide.Probleme, "Premium n'est pas actif sur ce PC", "L'abonnement se prend sur le serveur Discord officiel de Velox (commande /premium) : ta clé arrive en message privé. Colle-la dans l'onglet Premium. Clé refusée alors que tu as payé ? Ouvre un ticket.", ActionPremium, "Ouvrir Premium"));
+                l.Add(C(ConstatAide.Probleme, "Premium n'est pas actif sur ce PC", "L'abonnement se prend sur le serveur Discord officiel de Velox (commande /premium) : ta clé arrive en message privé. Colle-la dans l'onglet Premium. Clé refusée alors que tu as payé ? Demande de l'aide sur Discord.", ActionPremium, "Ouvrir Premium"));
         }
 
         private static string Nom(string n) { return string.IsNullOrEmpty(n) ? Langue.T("inconnue") : n; }
