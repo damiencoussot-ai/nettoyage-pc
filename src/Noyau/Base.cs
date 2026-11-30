@@ -581,6 +581,8 @@ namespace NettoyagePC
         public bool ViderCorbeille;               // 5.11 : le nettoyage vide aussi la Corbeille (désactivé par défaut : rien n'y est supprimé sans ton accord)
         public bool OverlayVoyantPas = true;      // 5.25 : voyant gauche / centre / droite des pas remontés dans l'overlay (désactivable : interdit dans certains tournois)
         public int OverlayCoin;                   // 5.10 : coin de l'overlay en jeu (0 haut gauche, 1 haut droite, 2 bas droite, 3 bas gauche)
+        public bool OverlayLibre;                 // 5.26 : overlay placé à la souris (Ctrl+Alt+M) : OverlayX / OverlayY, accroché au coin OverlayCoin
+        public int OverlayX, OverlayY;            // 5.26 : point de l'overlay posé sur ce coin, en pixels de l'écran (bureau virtuel)
         public bool AvisDemande;                  // 5.9.9 : « Velox te plaît ? » déjà demandé (une seule fois)   // date du dernier résumé de la semaine montré à l'ouverture (aaaa-mm-jj)
         public string Favoris;   // outils favoris de l'accueil (version 5), dans l'ordre ; null = jamais choisis (favoris proposés)
         // Profil : pseudo affiché à l'accueil. Tout reste sur ce PC.
@@ -623,6 +625,9 @@ namespace NettoyagePC
                 p.ViderCorbeille = Json.Bool(d, "ViderCorbeille");
                 p.Autopilote = Json.Bool(d, "Autopilote");
                 p.OverlayCoin = (int)Math.Max(0, Math.Min(3, Json.Long(d, "OverlayCoin")));
+                p.OverlayLibre = Json.Bool(d, "OverlayLibre");
+                p.OverlayX = (int)Math.Max(-100000, Math.Min(100000, Json.Long(d, "OverlayX")));
+                p.OverlayY = (int)Math.Max(-100000, Math.Min(100000, Json.Long(d, "OverlayY")));
                 p.OverlayVoyantPas = Json.Bool(d, "OverlayVoyantPas", true);
                 p.AvisDemande = Json.Bool(d, "AvisDemande");
                 string pu = Json.Texte(d, "PremiereUtilisation"); if (System.Text.RegularExpressions.Regex.IsMatch(pu, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) p.PremiereUtilisation = pu;
@@ -641,7 +646,7 @@ namespace NettoyagePC
                 d["Style"] = Style; d["StyleChoisi"] = StyleChoisi; d["AnnonceHudVue"] = AnnonceHudVue; d["AnnonceArrondiVue"] = AnnonceArrondiVue; d["AnnonceVeloxVue"] = AnnonceVeloxVue; d["Profil"] = ProfilUsage; d["ResumeSemaine"] = ResumeSemaine;
                 d["SonsGamer"] = SonsGamer; d["OverlayJeu"] = OverlayJeu;
                 if (SuccesVus != null) d["SuccesVus"] = SuccesVus;
-                d["ViderCorbeille"] = ViderCorbeille; d["Autopilote"] = Autopilote; d["OverlayCoin"] = OverlayCoin; d["OverlayVoyantPas"] = OverlayVoyantPas; d["AvisDemande"] = AvisDemande; d["PremiereUtilisation"] = PremiereUtilisation ?? "";
+                d["ViderCorbeille"] = ViderCorbeille; d["Autopilote"] = Autopilote; d["OverlayCoin"] = OverlayCoin; d["OverlayLibre"] = OverlayLibre; d["OverlayX"] = OverlayX; d["OverlayY"] = OverlayY; d["OverlayVoyantPas"] = OverlayVoyantPas; d["AvisDemande"] = AvisDemande; d["PremiereUtilisation"] = PremiereUtilisation ?? "";
                 FichierSur.EcrireInterface(Fichier, Json.Ecrire(d));
             }
             catch { }
