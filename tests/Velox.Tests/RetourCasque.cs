@@ -149,5 +149,39 @@ namespace Velox.Tests
             Assert.False(MoteurSon.LireLigneEtat("arret|0|0.0|0|Lecture sur le casque impossible.|0|0.0|0|0|0||0|0|0|0").AttenteCasque);
             Assert.False(MoteurSon.LireLigneEtat("marche|30|6.0|1||2|0.0|0|0|10|cod|0|0|0|0|0").AttenteCasque);
         }
+    
+        // ---- allumage : le son d'un écran mis par défaut par Windows ne remplace pas le casque d'avant
+        const string Ecran = "{0.0.0.00000000}.{66666666-6666-6666-6666-666666666666}";
+        static readonly List<string> Actives = new List<string> { Casque, Cable, HautParleurs, Ecran };
+        static bool EstEcran(string id) { return id == Ecran; }
+
+        [Fact]
+        public void Allumage_garde_le_casque_si_un_ecran_est_par_defaut()
+        {
+            Assert.Equal(Casque, RetourCasque.ChoisirCasque(Ecran, Casque, Actives, Cables, EstEcran));
+        }
+
+        [Fact]
+        public void Allumage_prend_la_sortie_par_defaut_normale()
+        {
+            Assert.Equal(HautParleurs, RetourCasque.ChoisirCasque(HautParleurs, Casque, Actives, Cables, EstEcran));   // vrai choix
+            Assert.Equal(Casque, RetourCasque.ChoisirCasque(Cable, Casque, Actives, Cables, EstEcran));               // câble déjà par défaut
+            Assert.Equal(Casque, RetourCasque.ChoisirCasque(Casque, "", Actives, Cables, EstEcran));
+        }
+
+        [Fact]
+        public void Allumage_accepte_l_ecran_s_il_n_y_a_rien_d_autre()
+        {
+            Assert.Equal(Ecran, RetourCasque.ChoisirCasque(Ecran, "", Actives, Cables, EstEcran));                       // pas de casque d'avant
+            Assert.Equal(Ecran, RetourCasque.ChoisirCasque(Ecran, CasqueAutrePort, Actives, Cables, EstEcran));          // casque d'avant absent
+        }
+
+        [Fact]
+        public void Allumage_refuse_si_aucune_sortie_utilisable()
+        {
+            Assert.Equal("", RetourCasque.ChoisirCasque(Cable, "", Actives, Cables, EstEcran));
+            Assert.Equal("", RetourCasque.ChoisirCasque(Cable, CasqueAutrePort, Actives, Cables, EstEcran));             // casque d'avant absent
+            Assert.Equal(Ecran, RetourCasque.ChoisirCasque(Ecran, Casque, Actives, Cables, id => throw new System.Exception()));   // lecture ratée : pris pour une sortie normale
+        }
     }
 }
