@@ -226,12 +226,15 @@ namespace NettoyagePC
             var r = LireExact();
             if (r == null) return ReglagesIllisibles;
             string defaut = AudioWindows.ParDefaut();
-            string casque = defaut != "" && defaut != cable.Sortie && !cables.Any(x => x.Sortie == defaut) ? defaut : r.Destination;
-            if (casque == "" || !sorties.Any(x => x.Id == casque)) return "Mets d'abord ton casque comme sortie par défaut de Windows, puis allume « Pas boostés ».";
+            // le son d'un écran (HDMI / DisplayPort) mis par défaut par Windows ne remplace pas le casque d'avant s'il est là
+            string casque = RetourCasque.ChoisirCasque(defaut, r.Destination, sorties.Select(x => x.Id).ToList(), cables.Select(x => x.Sortie).ToList(), AudioWindows.EstEcran);
+            if (casque == "") return "Mets d'abord ton casque comme sortie par défaut de Windows, puis allume « Pas boostés ».";
+            if (casque != defaut && defaut != "" && !cables.Any(x => x.Sortie == defaut))
+                JournalDemarrage.Noter("Pas boostés : la sortie par défaut était le son d'un écran (" + AudioJeu.NomSortie(AudioWindows.GuidDe(defaut)) + ") : le casque d'avant est gardé.");
             if (AudioJeu.EstVoicemeeter(AudioJeu.NomSortie(AudioWindows.GuidDe(casque))))
                 return "Ta sortie par défaut est Voicemeeter : « Pas boostés » doit jouer directement sur ton casque. Mets ton casque par défaut, ou garde Voicemeeter sans « Pas boostés ».";
             r.Source = cable.Entree; r.Destination = casque; r.Force = force; r.JeuxSeulement = jeuxSeulement; r.Actif = true;
-            if (defaut != cable.Sortie) r.DefautAvant = defaut;
+            if (defaut != cable.Sortie) r.DefautAvant = casque != defaut && !cables.Any(x => x.Sortie == defaut) ? casque : defaut;
             Ecrire(r);
             string err = Demarrer();
             if (err != "") { r.Actif = false; Ecrire(r); return err; }

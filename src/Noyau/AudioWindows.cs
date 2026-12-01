@@ -75,6 +75,22 @@ namespace NettoyagePC
             return l.OrderByDescending(s => s.ParDefaut).ThenBy(s => s.Nom, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
 
+        /// <summary>
+        /// Vrai si cette sortie est le son d'un écran (HDMI / DisplayPort) : son « facteur de forme »
+        /// (PKEY_AudioEndpoint_FormFactor) vaut DigitalAudioDisplayDevice (9). Faux si illisible.
+        /// </summary>
+        public static bool EstEcran(string id)
+        {
+            string g = GuidDe(id);
+            if (g == "" || !Natif.EstWindows) return false;
+            try
+            {
+                object v = Registre.Lire(@"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render\{" + g + @"}\Properties", "{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},0");
+                return v is int n && n == 9;
+            }
+            catch { return false; }
+        }
+
         private static string Defaut(IMMDeviceEnumerator e, int role)
         {
             IMMDevice d = null;

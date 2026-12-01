@@ -63,6 +63,25 @@ namespace NettoyagePC
             return !string.IsNullOrEmpty(defaut) && (cables == null || !cables.Contains(defaut));
         }
 
+        /// <summary>
+        /// À l'allumage de « Pas boostés » : la sortie qui devient le casque (destination). D'habitude la sortie par défaut
+        /// de Windows. Mais si c'est le son d'un écran (HDMI / DisplayPort, que Windows choisit parfois tout seul quand un
+        /// écran se rallume ou que le casque est rebranché) alors que le casque d'avant est encore là, c'est lui qui est
+        /// gardé : sinon le son part vers l'écran (souvent sans haut-parleurs), puis dans le vide quand l'écran se met en
+        /// veille et change d'identifiant. "" si aucune sortie ne convient.
+        /// </summary>
+        public static string ChoisirCasque(string defaut, string avant, ICollection<string> actives, ICollection<string> cables, Func<string, bool> estEcran)
+        {
+            actives = actives ?? new List<string>();
+            cables = cables ?? new List<string>();
+            Func<string, bool> ecran = id => { try { return estEcran != null && estEcran(id); } catch { return false; } };
+            Func<string, bool> utilisable = id => !string.IsNullOrEmpty(id) && actives.Contains(id) && !cables.Contains(id);
+            bool defautOk = utilisable(defaut), avantOk = utilisable(avant);
+            if (defautOk && ecran(defaut) && avantOk && !ecran(avant)) return avant;
+            if (defautOk) return defaut;
+            return avantOk ? avant : "";
+        }
+
         /// <summary>Suivi d'une absence du casque, tour après tour (un par moteur).</summary>
         internal sealed class Suivi
         {
