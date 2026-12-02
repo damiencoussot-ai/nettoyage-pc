@@ -2000,7 +2000,7 @@ namespace NettoyagePC.Nouveau
                     var bVoyant = Puce(Langue.T("Voyant dans l'overlay"), () => { Overlay5.ReglerVoyant(F, !voyant); signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu()); });
                     ToolTip.SetTip(bVoyant, Langue.T("Dans l'overlay en jeu (Ctrl+Alt+O, profil Gamer) : un voyant gauche, centre ou droite s'allume quand Velox remonte un pas. En stéréo, devant et derrière arrivent tous les deux au centre. Certains tournois interdisent ce genre de radar : coupe-le avant d'y jouer."));
                     Marquer(bVoyant, voyant, Studio.Cyan);
-                    ligne.Children.Add(bVoyant);
+                    if (Overlay5.VoyantDisponible) ligne.Children.Add(bVoyant);
                     zonePas.Children.Add(ligne);
                     // ton arme : tes propres tirs baissés, ceux des ennemis gardés
                     var ligneArme = new WrapPanel();

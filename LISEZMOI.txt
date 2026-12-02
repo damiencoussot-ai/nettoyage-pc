@@ -35,8 +35,7 @@ Nouveautés de la version 5.25
 -----------------------------
 - BOOST automatique (Premium) : le mode jeu démarre tout seul avec le jeu et s'arrête 15 s après sa fermeture.
   Allumé de base avec le profil Gamer.
-- Overlay en jeu : « Pas boostés » et sa force, avec un voyant gauche / centre / droite des pas remontés
-  (désactivable dans le Studio son).
+- Overlay en jeu : « Pas boostés » et sa force, ou « ATTENTE » tant qu'aucun jeu n'est lancé.
 - Casque débranché ou en veille : « Pas boostés » attend le casque et repart tout seul dès qu'il revient.
 - Raccourcis Pas boostés (Premium) : Ctrl+Alt+F6 allume ou coupe, Ctrl+Alt+F7 / F8 changent la force. Velox
   reste en fond près de l'horloge pour qu'ils marchent même fenêtre fermée.

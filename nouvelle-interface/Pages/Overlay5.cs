@@ -313,7 +313,7 @@ namespace NettoyagePC.Nouveau
         /// <summary>« PAS FORT ◀ ● ▶ » : caché tant que « Pas boostés » est coupé.</summary>
         private static Control ZonePas()
         {
-            try { voyantVoulu = Parametres.Lire().OverlayVoyantPas; } catch { voyantVoulu = true; }
+            voyantVoulu = VoyantActif;
             tPas = Valeur(); tPas.Text = "…";
             Func<string, Avalonia.Controls.Shapes.Shape> fleche = d => new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(d), Fill = VoyantEteint, VerticalAlignment = VerticalAlignment.Center };
             voyants = new Avalonia.Controls.Shapes.Shape[]
@@ -372,11 +372,18 @@ namespace NettoyagePC.Nouveau
             for (int k = 0; k < 3; k++) { voyantsAllumes[k] = false; voyants[k].Fill = VoyantEteint; }
         }
 
-        public static bool VoyantActif { get { try { return Parametres.Lire().OverlayVoyantPas; } catch { return true; } } }
+        /// <summary>
+        /// Voyant gauche / centre / droite des pas dans l'overlay. Retiré de la version publique (5.26) à la demande de
+        /// damien, par peur d'accusation de triche : passer à true pour le rendre (bouton, commande et overlay).
+        /// </summary>
+        public const bool VoyantDisponible = false;
+
+        public static bool VoyantActif { get { if (!VoyantDisponible) return false; try { return Parametres.Lire().OverlayVoyantPas; } catch { return true; } } }
 
         /// <summary>Allume ou coupe le voyant des pas de l'overlay (et retient le choix).</summary>
         public static void ReglerVoyant(FenetrePrincipale f, bool actif)
         {
+            if (!VoyantDisponible) return;
             voyantVoulu = actif;
             f.EnregistrerReglage(r => r.OverlayVoyantPas = actif);
             if (zoneVoyant != null) MajPas(etatPas);
