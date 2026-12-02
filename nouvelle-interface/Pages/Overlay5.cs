@@ -68,6 +68,8 @@ namespace NettoyagePC.Nouveau
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         private static readonly Color Rose = Color.FromArgb(170, 255, 43, 214), Rouge = Color.FromRgb(255, 70, 90);
+        // pinceaux gardés : l'overlay ne crée plus de pinceau à chaque mesure (il était redessiné chaque seconde par-dessus le jeu)
+        private static readonly IBrush BordNormal = new SolidColorBrush(Rose), BordChaud = new SolidColorBrush(Rouge), Blanc = new SolidColorBrush(Colors.White);
 
         /// <summary>FPS en direct (Premium) : démarre ou arrête le compteur d'images de l'overlay. Une autorisation de Windows au démarrage.</summary>
         public static void BasculerFps(FenetrePrincipale f, Action<bool> fini)
@@ -284,7 +286,7 @@ namespace NettoyagePC.Nouveau
                 // surchauffe : cadre rouge tout de suite, alerte (message + son) après 5 secondes d'affilée, au plus toutes les 10 minutes
                 bool tropChaud = (m != null && m.Temperature >= (seuilCpu > 0 ? seuilCpu : 92)) || g >= SeuilGpu;
                 chaud = tropChaud ? chaud + 1 : 0;
-                if (cadreOverlay != null) cadreOverlay.BorderBrush = new SolidColorBrush(tropChaud ? Rouge : Rose);
+                if (cadreOverlay != null) { var bord = tropChaud ? BordChaud : BordNormal; if (!ReferenceEquals(cadreOverlay.BorderBrush, bord)) cadreOverlay.BorderBrush = bord; }
                 if (chaud == 5 && (DateTime.Now - derniereAlerte).TotalMinutes >= 10)
                 {
                     derniereAlerte = DateTime.Now;
@@ -296,7 +298,8 @@ namespace NettoyagePC.Nouveau
                 {
                     tCpu.Text = (m.Processeur >= 0 ? Math.Round(m.Processeur) + "%" : "—") + (m.Temperature > 0 ? " " + Math.Round(m.Temperature) + "°" : "");
                     tRam.Text = m.Memoire >= 0 ? Math.Round(m.Memoire) + "%" : "—";
-                    tCpu.Foreground = new SolidColorBrush(m.Temperature >= 85 ? Color.FromRgb(255, 122, 138) : Colors.White);
+                    var cpu = m.Temperature >= 85 ? PasErreur : Blanc;
+                    if (!ReferenceEquals(tCpu.Foreground, cpu)) tCpu.Foreground = cpu;
                 }
                 tGpu.Text = (usage >= 0 ? Math.Round(usage) + "%" : "") + (g > 0 ? (usage >= 0 ? " " : "") + Math.Round(g) + "°" : usage >= 0 ? "" : "—");
                 tGpu.Foreground = new SolidColorBrush(g >= 85 ? Color.FromRgb(255, 122, 138) : Colors.White);
@@ -332,13 +335,18 @@ namespace NettoyagePC.Nouveau
             bool visible = e.Actif, avant = zonePas.IsVisible, voyantAvant = zoneVoyant.IsVisible;
             zonePas.IsVisible = visible;
             tPas.Text = e.Texte;
-            tPas.Foreground = new SolidColorBrush(e.Traite ? Color.FromRgb(34, 230, 255) : e.Erreur ? Color.FromRgb(255, 122, 138) : Color.FromArgb(150, 255, 255, 255));
+            // pinceaux gardés : un nouveau pinceau à chaque relevé (1 fois par seconde) faisait redessiner l'overlay par-dessus le jeu
+            var couleur = e.Traite ? PasTraite : e.Erreur ? PasErreur : PasAttente;
+            if (!ReferenceEquals(tPas.Foreground, couleur)) tPas.Foreground = couleur;
             voyantPossible = visible && e.Traite;
             zoneVoyant.IsVisible = voyantPossible && voyantVoulu;
             if (zoneVoyant.IsVisible && (minuteurVoyant == null || !minuteurVoyant.IsEnabled)) DemarrerVoyant();
             if (!zoneVoyant.IsVisible && minuteurVoyant != null && minuteurVoyant.IsEnabled) { minuteurVoyant.Stop(); EteindreVoyants(); }
             if (avant != visible || voyantAvant != zoneVoyant.IsVisible) Dispatcher.UIThread.Post(() => { try { if (fenetre != null) Placer(fenetre); } catch { } }, DispatcherPriority.Background);
         }
+
+        private static readonly IBrush PasTraite = new SolidColorBrush(Color.FromRgb(34, 230, 255)), PasErreur = new SolidColorBrush(Color.FromRgb(255, 122, 138)),
+            PasAttente = new SolidColorBrush(Color.FromArgb(150, 255, 255, 255));
 
         /// <summary>Voyant relu 20 fois par seconde (mémoire partagée avec le moteur audio : rien sur le disque).</summary>
         private static void DemarrerVoyant()

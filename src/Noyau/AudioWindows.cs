@@ -499,6 +499,11 @@ namespace NettoyagePC
         private static bool arretVoulu;
         private static readonly object verrou = new object();
         private const int PlantagesMax = 3;
+        /// <summary>Code de fin d'un processus fermé par Windows (DBG_TERMINATE_PROCESS : arrêt du PC, fin de session).</summary>
+        internal const int FermeParWindows = 0x40010004;
+
+        /// <summary>Vrai si ce code de fin est un vrai plantage (et non une fermeture par Windows).</summary>
+        internal static bool EstPlantage(int code) { return code != FermeParWindows; }
 
         public static void Demarrer()
         {
@@ -549,11 +554,16 @@ namespace NettoyagePC
                 processus = null;
                 Spectre = null; CreteG = 0; CreteD = 0;
                 if (arretVoulu) return;
-                // arrêt inattendu : noté, puis relancé (au plus quelques fois)
-                plantages++;
                 int code = -1; try { p.WaitForExit(2000); code = p.ExitCode; } catch { }
-                JournalDemarrage.Noter("Audio jeu : le processus d'écoute s'est arrêté (code " + code + ", " + plantages + "/" + PlantagesMax + ").");
-                Erreur = "L'écoute du son s'est arrêtée : reprise…";
+                // fermé par Windows (arrêt du PC, fin de session : code 0x40010004) : ce n'est pas un plantage, rien n'est
+                // compté ni noté (avant, chaque arrêt du PC l'écrivait dans le journal et rapprochait de la coupure du spectre)
+                if (EstPlantage(code))
+                {
+                    // arrêt inattendu : noté, puis relancé (au plus quelques fois)
+                    plantages++;
+                    JournalDemarrage.Noter("Audio jeu : le processus d'écoute s'est arrêté (code " + code + ", " + plantages + "/" + PlantagesMax + ").");
+                    Erreur = "L'écoute du son s'est arrêtée : reprise…";
+                }
             }
             Thread.Sleep(1500);
             lock (verrou) Lancer();

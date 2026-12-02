@@ -43,6 +43,8 @@ namespace NettoyagePC.Nouveau
             bool cable = v.Cables.Count > 0;
             bool pas = m.Actif && et.Marche && et.Erreur == "";
             var studio = SortieStudio(v);
+            // seul le câble (ou Voicemeeter) prend ce nom : jamais le casque, que d'autres logiciels retiennent par son nom
+            if (studio != null && !NomStudio.Renommable(studio.Nom)) studio = null;
             bool nomme = studio != null && PorteNomStudio(studio.Nom);
             bool septUn = pas && et.Canaux >= 8;
             var jeu = AudioJeu.JeuVise(v.Jeu, r);
@@ -76,7 +78,7 @@ namespace NettoyagePC.Nouveau
                 cable ? Langue.T("Allumer Pas boostés") : null, cable ? (Action)(() => BasculerPas(true)) : null));
             zoneGuide.Children.Add(EtapeGuide(6, nomme, true, Langue.T("Donner le nom « Velox Studio »"),
                 Langue.T("Le câble apparaît alors sous ce nom dans Windows, Discord et tes jeux. Windows demande l'autorisation. Relance ton jeu après.")
-                + (ailleurs != null && m.Actif ? " " + Langue.T("En ce moment, « Velox Studio » est une autre sortie (souvent ton casque, nommé quand Pas boostés était coupé) : le bouton donne ce nom au câble et rend à l'autre son nom d'origine.") : ""),
+                + (ailleurs != null ? " " + Langue.T("En ce moment, « Velox Studio » est une autre sortie (souvent ton casque, nommé par une version d'avant) : le bouton donne ce nom au câble et rend à l'autre son nom d'origine.") : ""),
                 studio != null ? Langue.T("Nommer « Velox Studio »") : null, studio != null ? (Action)(() => NommerStudio(studio)) : null));
             zoneGuide.Children.Add(EtapeGuide(7, septUn, false, Langue.T("Windows : le câble en 7.1 (facultatif, pour aller plus loin)"),
                 Langue.F("Panneau de configuration > Son > onglet Lecture > « {0} » (c'est le câble, sous-titré VB-Audio Virtual Cable) > Configurer > 7.1 Surround > Suivant jusqu'à Terminer. Tes tirs arrivent alors sur leur propre voie : « Ton arme » les isole mieux. Dans ce cas, coupe le mode casque du jeu (étape 8) et allume « Son 7.1 virtuel » (mode Expert).", nomCable),

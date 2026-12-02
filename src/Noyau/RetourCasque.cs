@@ -82,6 +82,23 @@ namespace NettoyagePC
             return avantOk ? avant : "";
         }
 
+        /// <summary>
+        /// En coupant « Pas boostés » alors que le câble est la sortie par défaut : la sortie qui la redevient. Le casque
+        /// (destination) s'il est branché ; sinon la sortie d'avant ; sinon une autre vraie sortie (de préférence pas le son
+        /// d'un écran). Avant, Velox remettait le casque même absent (débranché, éteint, en veille) : Windows refusait, le
+        /// câble restait par défaut et le son n'arrivait plus nulle part. "" si aucune sortie ne convient.
+        /// </summary>
+        public static string SortieDeRetour(string destination, string defautAvant, IList<string> actives, ICollection<string> cables, Func<string, bool> estEcran)
+        {
+            actives = actives ?? new List<string>();
+            cables = cables ?? new List<string>();
+            Func<string, bool> ecran = id => { try { return estEcran != null && estEcran(id); } catch { return false; } };
+            Func<string, bool> utilisable = id => !string.IsNullOrEmpty(id) && actives.Contains(id) && !cables.Contains(id);
+            if (utilisable(destination)) return destination;
+            if (utilisable(defautAvant)) return defautAvant;
+            return actives.FirstOrDefault(id => utilisable(id) && !ecran(id)) ?? actives.FirstOrDefault(utilisable) ?? "";
+        }
+
         /// <summary>Suivi d'une absence du casque, tour après tour (un par moteur).</summary>
         internal sealed class Suivi
         {

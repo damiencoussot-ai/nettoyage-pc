@@ -259,10 +259,13 @@ namespace NettoyagePC
             for (int i = 0; i < 30 && EnMarche(); i++) Thread.Sleep(50);
             if (!remettreSortie || !Natif.EstWindows) return "";
             string defaut = AudioWindows.ParDefaut();
-            var cables = Cables();
+            var sorties = AudioWindows.Lister();
+            var cables = Cables(sorties);
             if (!cables.Any(c => c.Sortie == defaut)) return "";
-            string retour = r.Destination != "" ? r.Destination : r.DefautAvant;
-            if (retour == "" || cables.Any(c => c.Sortie == retour)) return "Choisis ton casque comme sortie par défaut de Windows : le câble ne mène plus nulle part.";
+            // casque absent (débranché, éteint) : une sortie branchée est remise, jamais une sortie disparue
+            string retour = RetourCasque.SortieDeRetour(r.Destination, r.DefautAvant, sorties.Select(x => x.Id).ToList(), cables.Select(c => c.Sortie).ToList(), AudioWindows.EstEcran);
+            if (retour == "") return "Choisis ton casque comme sortie par défaut de Windows : le câble ne mène plus nulle part.";
+            if (retour != r.Destination) JournalDemarrage.Noter("Pas boostés coupé : le casque n'est pas branché, « " + AudioJeu.NomSortie(AudioWindows.GuidDe(retour)) + " » redevient la sortie par défaut.");
             return AudioWindows.DefinirParDefaut(retour);
         }
 

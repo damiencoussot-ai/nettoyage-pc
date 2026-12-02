@@ -24,6 +24,8 @@ SetCompressor /SOLID lzma
 !define CLE_DESINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\NettoyagePC"
 Var Precedente
 Var MoteurArrete
+; 1 : Velox a déjà été lancé par la case « Lancer » de la dernière page (pas de second lancement)
+Var DejaLance
 
 Name "${NOM} ${VERSION}"
 OutFile "NettoyagePC-Setup-${VERSION}.exe"
@@ -106,7 +108,9 @@ Function .onInstSuccess
         ExecWait '"$SYSDIR\ie4uinit.exe" -show'
     ${EnableX64FSRedirection}
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)'
-    ${If} ${Silent}
+    ${If} $DejaLance == 1
+        ; déjà lancé par la case « Lancer » : un second lancement ouvrait un deuxième processus pour rien au démarrage
+    ${ElseIf} ${Silent}
         Exec '"$WINDIR\explorer.exe" "$INSTDIR\NettoyagePC.exe"'
     ${ElseIf} $MoteurArrete == 1
         ; « Pas boostés » était allumé (sans son moteur, le son n'arrive plus au casque), ou Velox était ouvert et
@@ -118,6 +122,7 @@ FunctionEnd
 Function LancerAppli
     ; lancé par l'Explorateur : l'application démarre avec les droits normaux, pas ceux de l'installateur
     Exec '"$WINDIR\explorer.exe" "$INSTDIR\NettoyagePC.exe"'
+    StrCpy $DejaLance 1
 FunctionEnd
 
 ; Attend que Velox soit fermé (mise à jour lancée depuis l'application) avant de remplacer le programme

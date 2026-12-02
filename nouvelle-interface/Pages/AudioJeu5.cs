@@ -1713,6 +1713,14 @@ namespace NettoyagePC.Nouveau
             if (sig == signatureNom) return;
             signatureNom = sig;
             zoneNom.Children.Clear();
+            // un vrai appareil (casque…) nommé « Velox Studio » par une version d'avant : Voicemeeter, Discord ou un jeu qui le
+            // retiennent par son nom peuvent l'avoir perdu. Velox propose de lui rendre son nom.
+            var appareil = v.Windows.FirstOrDefault(w => PorteNomStudio(w.Nom) && !NomStudio.Renommable(w.Nom));
+            if (appareil != null)
+            {
+                zoneNom.Children.Add(Studio.T(Langue.F("⚠  Ton appareil « {0} » porte le nom « Velox Studio ». Voicemeeter, Discord et certains jeux retiennent les sorties par leur nom : ils peuvent l'avoir perdu (plus de son). Remets-lui son nom d'origine.", appareil.Nom), 12.5, Studio.Ambre));
+                zoneNom.Children.Add(new WrapPanel { Children = { Studio.Bouton(Langue.T(nomOccupe ? "Un instant…" : "Remettre le nom d'origine"), true, () => NommerStudio(null)) } });
+            }
             var piege = (v.Moteur == null || !v.Moteur.Actif) ? v.Windows.FirstOrDefault(w => PorteNomStudio(w.Nom) && MoteurSon.EstCable(w.Nom)) : null;
             if (piege != null)
             {
@@ -1727,6 +1735,12 @@ namespace NettoyagePC.Nouveau
                 }) } });
             }
             if (s == null) { zoneNom.Children.Add(Studio.T(Langue.T("Aucune sortie audio active trouvée."), 12, Studio.Discret)); return; }
+            if (!NomStudio.Renommable(s.Nom))
+            {
+                // le son va directement au casque (Pas boostés coupé) : son nom n'est jamais changé
+                if (appareil == null) zoneNom.Children.Add(Studio.T(Langue.T("Allume « Pas boostés » : le câble par lequel passe ton son pourra alors s'afficher « Velox Studio » dans Windows, Discord et tes jeux. Velox ne renomme jamais ton casque : d'autres logiciels le perdraient."), 12.5, Studio.Discret));
+                return;
+            }
             if (nomme)
             {
                 zoneNom.Children.Add(Studio.T(Langue.F("✔  Ta sortie s'appelle « {0} » dans Windows, Discord et tes jeux. Dans le jeu, choisis-la comme sortie audio (ou laisse « Par défaut »).", s.Nom), 12.5, Studio.Vert));
