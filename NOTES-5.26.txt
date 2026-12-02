@@ -1,0 +1,18 @@
+Velox 5.26
+
+Pas boostés et sorties audio
+- Quand Windows met le son d'un écran (HDMI / DisplayPort) par défaut, ton casque reste la sortie de « Pas boostés »
+  s'il est branché. Avant, le son partait vers l'écran, puis dans le vide quand l'écran se mettait en veille.
+- Couper « Pas boostés » avec le casque débranché ou éteint remet une sortie branchée (la sortie d'avant, sinon une
+  autre vraie sortie). Avant, le câble restait la sortie par défaut et plus aucun son ne sortait.
+- « Velox Studio » n'est plus donné à ton casque, seulement au câble de « Pas boostés » ou à Voicemeeter. Voicemeeter,
+  Discord et les jeux retiennent les sorties par leur nom : un casque renommé pouvait disparaître de leurs réglages.
+  Si ton casque porte encore ce nom, le Studio son te propose de lui rendre son nom d'origine.
+
+Studio son
+- Le bandeau « en cours de travaux » est retiré.
+
+Divers
+- L'overlay en jeu n'est plus redessiné chaque seconde pour rien.
+- Arrêter le PC n'est plus noté comme un plantage de l'écoute du spectre.
+- À la fin d'une mise à jour, Velox n'est plus lancé deux fois.

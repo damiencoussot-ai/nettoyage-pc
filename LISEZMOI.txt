@@ -24,6 +24,13 @@ l'égaliseur « Audio jeu » et sa ligne dans la configuration d'Equalizer APO.
 Le détail complet de chaque version est sur la page des versions :
 https://github.com/damiencoussot-ai/nettoyage-pc/releases
 
+Nouveautés de la version 5.26
+------------------------------
+- Pas boostés : si l'écran (HDMI / DisplayPort) devient la sortie par défaut, ton casque est gardé, et couper
+  Pas boostés avec le casque débranché remet une sortie branchée : plus de son perdu.
+- « Velox Studio » n'est plus donné à ton casque, seulement au câble ou à Voicemeeter.
+- Le Studio son n'est plus marqué « en travaux », et l'overlay en jeu est plus léger.
+
 Nouveautés de la version 5.25
 -----------------------------
 - BOOST automatique (Premium) : le mode jeu démarre tout seul avec le jeu et s'arrête 15 s après sa fermeture.
