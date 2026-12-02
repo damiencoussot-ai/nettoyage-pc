@@ -64,6 +64,20 @@ namespace NettoyagePC
 
         public static bool EstNomme(string id) { return NomActuel(id) == Nom; }
 
+        /// <summary>Raison du refus quand on demande de nommer « Velox Studio » un vrai appareil (casque, haut-parleurs).</summary>
+        public const string RefusAppareil = "Velox ne donne ce nom qu'à ses sorties virtuelles (le câble de « Pas boostés », Voicemeeter). Un vrai casque renommé peut être perdu par Voicemeeter, Discord ou un jeu, qui retiennent les sorties par leur nom : allume « Pas boostés », c'est alors le câble qui prend ce nom.";
+
+        /// <summary>
+        /// Vrai si cette sortie (« Nom (pilote) ») peut s'appeler « Velox Studio » : le câble de « Pas boostés » (VB-Cable) ou
+        /// une entrée de Voicemeeter, des sorties virtuelles que rien d'autre ne retient par leur nom. Jamais un vrai appareil
+        /// (casque, haut-parleurs, son d'un écran) : Voicemeeter (« WDM: System (GoXLR) »), Discord et des jeux retrouvent leur
+        /// sortie par son nom ; renommée, elle disparaît de leurs réglages et le son part ailleurs ou nulle part.
+        /// </summary>
+        public static bool Renommable(string libelle)
+        {
+            return MoteurSon.EstCable(libelle) || AudioJeu.EstVoicemeeter(libelle);
+        }
+
         /// <summary>
         /// Nomme « Velox Studio » cette sortie (autorisation administrateur). Le nom d'avant est gardé, et la sortie que
         /// Velox avait nommée avant (si c'en est une autre) reprend son nom. "" si c'est fait.
@@ -71,7 +85,9 @@ namespace NettoyagePC
         public static string Appliquer(string id)
         {
             if (!Natif.EstWindows) return "Windows uniquement.";
-            if (!AudioWindows.IdValide(id) || !AudioWindows.Lister().Any(s => s.Id == id)) return "Cette sortie n'est plus branchée ou n'est plus active.";
+            var sortie = AudioWindows.IdValide(id) ? AudioWindows.Lister().FirstOrDefault(s => s.Id == id) : null;
+            if (sortie == null) return "Cette sortie n'est plus branchée ou n'est plus active.";
+            if (!Renommable(sortie.Nom)) return RefusAppareil;
             string avant = NomActuel(id);
             if (avant == Nom) return "";
             if (!NomValide(avant)) return "Le nom actuel de cette sortie est illisible : rien n'a été modifié.";

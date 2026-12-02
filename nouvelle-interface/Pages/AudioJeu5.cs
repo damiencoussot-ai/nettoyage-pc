@@ -799,9 +799,7 @@ namespace NettoyagePC.Nouveau
             r = exemple ? (ExempleReglages ?? new ReglagesAudioJeu()) : simulation ? Reglages.Copie() : Reglages;
             delai.Tick += (s, e) => Appliquer();
             Margin = new Thickness(24, 6, 24, 24);
-            // bandeau « en travaux » en tête de la console (fond sombre, quel que soit le thème) : les testeurs savent que le
-            // Studio son n'est pas fini
-            Children.Add(Studio.Console(new StackPanel { Children = { Travaux(), deverrouille ? (Control)Construire() : Verrou() } }));
+            Children.Add(Studio.Console(new StackPanel { Children = { deverrouille ? (Control)Construire() : Verrou() } }));
             AttachedToVisualTree += (s, e) =>
             {
                 page = this;
@@ -929,32 +927,6 @@ namespace NettoyagePC.Nouveau
                 Grid.SetColumn(droiteEq, 1); g.Children.Add(droiteEq);
             }
             return g;
-        }
-
-        /// <summary>Bandeau « Studio son en travaux » : l'outil reste utilisable, mais on prévient qu'il n'est pas fini et
-        /// qu'il peut mal marcher (Pas boostés surtout), pour que les testeurs ne le jugent pas comme une version finie.</summary>
-        private static Control Travaux()
-        {
-            var icone = new Border
-            {
-                Width = 34, Height = 34, CornerRadius = new CornerRadius(17), Background = Studio.P(Studio.Ambre, 230), VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock { Text = "!", FontFamily = Studio.Titre, FontSize = 20, FontWeight = FontWeight.Bold, Foreground = Studio.P(Studio.Fond1), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
-            };
-            var titre = Langue.T("Studio son : en cours de travaux");
-            var detail = Langue.T("Cet outil n'est pas terminé : il peut mal marcher, surtout « Pas boostés ». Tu peux l'essayer, mais ne le juge pas encore comme une version finie. Un souci ? Dis-le avec « Signaler un problème ».");
-            var textes = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
-            textes.Children.Add(new TextBlock { Text = titre.ToUpper(Langue.Culture), FontFamily = Studio.Titre, FontSize = 15, FontWeight = FontWeight.Bold, LetterSpacing = 1, Foreground = Studio.P(Studio.Ambre), TextWrapping = TextWrapping.Wrap });
-            textes.Children.Add(new TextBlock { Text = detail, FontFamily = Studio.Corps, FontSize = 12.5, Foreground = Studio.P(Studio.Texte), TextWrapping = TextWrapping.Wrap });
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
-            g.Children.Add(icone);
-            Grid.SetColumn(textes, 1); textes.Margin = new Thickness(14, 0, 0, 0); g.Children.Add(textes);
-            var cadre = new Border
-            {
-                Child = g, Padding = new Thickness(18, 12, 20, 12), Margin = new Thickness(0, 0, 0, 14), CornerRadius = new CornerRadius(14),
-                Background = Studio.P(Studio.Ambre, 34), BorderBrush = Studio.P(Studio.Ambre, 200), BorderThickness = new Thickness(1.5),
-            };
-            AutomationProperties.SetName(cadre, titre + ". " + detail);
-            return cadre;
         }
 
         private Control Construire()
@@ -1713,6 +1685,14 @@ namespace NettoyagePC.Nouveau
             if (sig == signatureNom) return;
             signatureNom = sig;
             zoneNom.Children.Clear();
+            // un vrai appareil (casque…) nommé « Velox Studio » par une version d'avant : Voicemeeter, Discord ou un jeu qui le
+            // retiennent par son nom peuvent l'avoir perdu. Velox propose de lui rendre son nom.
+            var appareil = v.Windows.FirstOrDefault(w => PorteNomStudio(w.Nom) && !NomStudio.Renommable(w.Nom));
+            if (appareil != null)
+            {
+                zoneNom.Children.Add(Studio.T(Langue.F("⚠  Ton appareil « {0} » porte le nom « Velox Studio ». Voicemeeter, Discord et certains jeux retiennent les sorties par leur nom : ils peuvent l'avoir perdu (plus de son). Remets-lui son nom d'origine.", appareil.Nom), 12.5, Studio.Ambre));
+                zoneNom.Children.Add(new WrapPanel { Children = { Studio.Bouton(Langue.T(nomOccupe ? "Un instant…" : "Remettre le nom d'origine"), true, () => NommerStudio(null)) } });
+            }
             var piege = (v.Moteur == null || !v.Moteur.Actif) ? v.Windows.FirstOrDefault(w => PorteNomStudio(w.Nom) && MoteurSon.EstCable(w.Nom)) : null;
             if (piege != null)
             {
@@ -1727,6 +1707,12 @@ namespace NettoyagePC.Nouveau
                 }) } });
             }
             if (s == null) { zoneNom.Children.Add(Studio.T(Langue.T("Aucune sortie audio active trouvée."), 12, Studio.Discret)); return; }
+            if (!NomStudio.Renommable(s.Nom))
+            {
+                // le son va directement au casque (Pas boostés coupé) : son nom n'est jamais changé
+                if (appareil == null) zoneNom.Children.Add(Studio.T(Langue.T("Allume « Pas boostés » : le câble par lequel passe ton son pourra alors s'afficher « Velox Studio » dans Windows, Discord et tes jeux. Velox ne renomme jamais ton casque : d'autres logiciels le perdraient."), 12.5, Studio.Discret));
+                return;
+            }
             if (nomme)
             {
                 zoneNom.Children.Add(Studio.T(Langue.F("✔  Ta sortie s'appelle « {0} » dans Windows, Discord et tes jeux. Dans le jeu, choisis-la comme sortie audio (ou laisse « Par défaut »).", s.Nom), 12.5, Studio.Vert));
@@ -2014,7 +2000,7 @@ namespace NettoyagePC.Nouveau
                     var bVoyant = Puce(Langue.T("Voyant dans l'overlay"), () => { Overlay5.ReglerVoyant(F, !voyant); signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu()); });
                     ToolTip.SetTip(bVoyant, Langue.T("Dans l'overlay en jeu (Ctrl+Alt+O, profil Gamer) : un voyant gauche, centre ou droite s'allume quand Velox remonte un pas. En stéréo, devant et derrière arrivent tous les deux au centre. Certains tournois interdisent ce genre de radar : coupe-le avant d'y jouer."));
                     Marquer(bVoyant, voyant, Studio.Cyan);
-                    ligne.Children.Add(bVoyant);
+                    if (Overlay5.VoyantDisponible) ligne.Children.Add(bVoyant);
                     zonePas.Children.Add(ligne);
                     // ton arme : tes propres tirs baissés, ceux des ennemis gardés
                     var ligneArme = new WrapPanel();

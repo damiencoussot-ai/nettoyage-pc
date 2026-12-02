@@ -7,8 +7,11 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.26", "Pas boostés : si l'écran (HDMI / DisplayPort) devient la sortie par défaut, ton casque est gardé, et couper Pas boostés avec le casque débranché remet une sortie branchée : plus de son perdu.",
+                "« Velox Studio » n'est plus donné à ton casque, seulement au câble ou à Voicemeeter : Voicemeeter, Discord et tes jeux ne le perdent plus.",
+                "Studio son : il n'est plus marqué « en travaux », et l'overlay en jeu est plus léger."),
             N("5.25", "BOOST automatique (Premium) : le mode jeu démarre tout seul avec le jeu et s'arrête 15 s après sa fermeture. Allumé de base avec le profil Gamer.",
-                "Overlay en jeu : « Pas boostés » et sa force, avec un voyant gauche / centre / droite des pas remontés (désactivable dans le Studio son).",
+                "Overlay en jeu : « Pas boostés » et sa force (Léger, Fort, Extrême, Ultra), ou « ATTENTE » tant qu'aucun jeu n'est lancé.",
                 "Casque débranché ou en veille : « Pas boostés » attend le casque et repart tout seul dès qu'il revient.",
                 "Raccourcis Pas boostés (Premium) : Ctrl+Alt+F6 allume ou coupe, Ctrl+Alt+F7 / F8 changent la force. Velox reste en fond près de l'horloge pour qu'ils marchent même fenêtre fermée.",
                 "La fenêtre retient sa taille, sa position et la dernière rubrique, et le réglage par jeu retient aussi le style et « Mes pas plus discrets »."),
