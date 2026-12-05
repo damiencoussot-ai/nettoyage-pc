@@ -1,4 +1,4 @@
-// Velox 5 - démarrage. « --captures DOSSIER » : rendu sans écran de la fenêtre, enregistré en PNG
+﻿// Velox 5 - démarrage. « --captures DOSSIER » : rendu sans écran de la fenêtre, enregistré en PNG
 // (aperçus et essais automatiques ; rien n'est lu ni modifié sur le PC).
 using System;
 using System.IO;
@@ -1148,7 +1148,7 @@ namespace NettoyagePC.Nouveau
                     rapport.AppendLine("Extinction prévue : " + (Extinction.Prevue() == null ? "aucune" : "oui"));
                     rapport.AppendLine("Démarrages notés : " + TempsDemarrage.Lire().Count + " ; code de joueur : " + Succes.CodePartage(Succes.Exemple()));
                     // ---- 5.11
-                    double u1 = UsageGpu.Lire(); System.Threading.Thread.Sleep(1700); double u2 = UsageGpu.Lire();
+                    double u1 = UsageGpu.Lire(); System.Threading.Thread.Sleep(UsageGpu.IntervalleMs + 200); double u2 = UsageGpu.Lire();
                     rapport.AppendLine("Utilisation GPU : " + u1 + " puis " + u2 + " (−1 = pas de compteur sur cette machine)");
                     var wifi = Wifi.Lire(); string vw; int nw; var cw = Wifi.Conseils(wifi, out vw, out nw);
                     rapport.AppendLine("Wi-Fi : disponible " + wifi.Disponible + ", connecté " + wifi.Connecte + ", erreur « " + wifi.Erreur + " » ; verdict : " + vw + " (" + cw.Count + " conseil(s))");
@@ -1881,6 +1881,18 @@ namespace NettoyagePC.Nouveau
                 bool studioVu = vus.OfType<Marche5>().Count(x => x.IsEffectivelyVisible) == 1 && vus.OfType<CourbeEq5>().Count() == 5 && vus.OfType<Molette5>().Count() == 4 && vus.OfType<VuMetre5>().Count() >= 3
                     && vus.OfType<TextBlock>().Any(t => t.Text == "COMPARER") && Avalonia.Automation.AutomationProperties.GetName(vus.OfType<Molette5>().First()) == "Force";
                 Capturer(f, dossier, "sombre-audio.png", rapport, ref erreurs);
+                // fenêtre réduite (en jeu) : la page est mise de côté (écoute du spectre et direct arrêtés), puis remise telle quelle
+                {
+                    var avantReduite = f.GetVisualDescendants().OfType<AudioJeu5>().FirstOrDefault();
+                    f.WindowState = WindowState.Minimized;
+                    for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); System.Threading.Thread.Sleep(40); }
+                    bool partie = f.Endormi && !f.GetVisualDescendants().OfType<AudioJeu5>().Any();
+                    f.WindowState = WindowState.Normal;
+                    for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); System.Threading.Thread.Sleep(40); }
+                    bool revenue = !f.Endormi && ReferenceEquals(f.GetVisualDescendants().OfType<AudioJeu5>().FirstOrDefault(), avantReduite);
+                    rapport.AppendLine("Fenêtre réduite : page mise de côté " + partie + ", remise telle quelle " + revenue);
+                    if (!partie || !revenue) { erreurs++; rapport.AppendLine("ERREUR : page pas mise en veille quand la fenêtre est réduite"); }
+                }
                 onglet(3);
                 ongletsVus &= titreVu("SORTIES") && titreVu("TABLE DE MIXAGE") && !titreVu("PAS BOOSTÉS (BÊTA)");
                 studioVu &= f.GetVisualDescendants().OfType<Fader5>().Count() == 6 + AudioJeu5.ExempleVoicemeeter.Entrees.Count + AudioJeu5.ExempleVoicemeeter.Bus.Count;

@@ -525,7 +525,7 @@ namespace NettoyagePC.Nouveau
             // retour dans Velox après Sécurité Windows, une page de pilote… : bilan recalculé si on est à l'accueil
             Activated += (s, e) => { if (BilanPerime && PageActive == "Accueil" && !Simulation) ActualiserBilan(); };
             Deactivated += (s, e) => Horloge.Pause(true);
-            PropertyChanged += (s, e) => { if (e.Property == WindowStateProperty) Horloge.Pause(WindowState == WindowState.Minimized); };
+            PropertyChanged += (s, e) => { if (e.Property == WindowStateProperty) { Horloge.Pause(WindowState == WindowState.Minimized); Endormir(WindowState == WindowState.Minimized || EnFond); } };
             // comme la version 4 : les durées de démarrage et la santé des disques lues par le moteur sont gardées
             // pour l'enquêteur et la santé prédictive
             Moteur.Donnees += (cle, v) =>
@@ -824,6 +824,7 @@ namespace NettoyagePC.Nouveau
             MontrerIcone(true);
             Hide();
             Horloge.Pause(true);
+            Endormir(true);
             if (expliquer)
             {
                 EtatFenetre.Modifier(x => x.FondExplique = true);
@@ -841,6 +842,7 @@ namespace NettoyagePC.Nouveau
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
             Horloge.Pause(false);
+            Endormir(WindowState == WindowState.Minimized);
         }
 
         private void QuitterVraiment()
@@ -1020,7 +1022,7 @@ namespace NettoyagePC.Nouveau
                 PageActive = "Accueil";
                 titre.Text = Langue.T("Accueil"); sousTitre.Text = Langue.T("Tout ce qu'il faut, en trois boutons.");
                 if (iconeEntete != null) { iconeEntete.Cle = "Accueil"; iconeEntete.InvalidateVisual(); }
-                contenu.Content = new ScrollViewer { Content = new PageSimple5(this), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+                PoserPage(new ScrollViewer { Content = new PageSimple5(this), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
                 return;
             }
             var r = Rubriques.FirstOrDefault(x => x.Cle == cle) ?? Rubriques[0];
@@ -1033,8 +1035,32 @@ namespace NettoyagePC.Nouveau
             if (numeroRubrique != null) numeroRubrique.Text = Langue.T("MODULE") + " " + (rang >= 0 ? (rang + 1).ToString("00") : "00") + " // " + Langue.T(Habillage.Gamer && r.Cle == "Accueil" ? "QG GAMER" : Module(r.Cle)).ToUpper(Langue.Culture);
             if (iconeEntete != null) { iconeEntete.Cle = r.Cle; iconeEntete.InvalidateVisual(); }
             if (anime && change && Habillage.Animations && !Habillage.Arrondi) { Decoder(nom); Balayer(); if (balayage != null) balayage.Lancer(); } else titre.Text = nom;
-            contenu.Content = new ScrollViewer { Content = r.Page(), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            PoserPage(new ScrollViewer { Content = r.Page(), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             PlacerIndicateur(anime);
+        }
+
+        // ---- fenêtre cachée ou réduite (en jeu) : la page est mise de côté
+        // Avant, la page restait branchée : à la page Studio son, l'écoute du spectre (un 2e processus qui capte le son)
+        // et l'affichage en direct (10 images par seconde) tournaient pendant toute la partie, fenêtre cachée près de
+        // l'horloge ; à l'accueil, les mesures du PC continuaient toutes les 2 s. Détachée, chaque page arrête d'elle-même
+        // ses minuteries ; elle est remise telle quelle au retour (rien n'est reconstruit).
+        private Control pageEndormie;
+        private bool endormi;
+
+        /// <summary>Vrai tant que la page est mise de côté (fenêtre cachée ou réduite).</summary>
+        internal bool Endormi { get { return endormi; } }
+
+        internal void Endormir(bool oui)
+        {
+            if (oui == endormi || contenu == null) return;
+            endormi = oui;
+            if (oui) { pageEndormie = contenu.Content as Control; contenu.Content = null; }
+            else { var p = pageEndormie; pageEndormie = null; if (p != null) contenu.Content = p; }
+        }
+
+        private void PoserPage(Control page)
+        {
+            if (endormi) pageEndormie = page; else contenu.Content = page;
         }
 
         private void PlacerIndicateur(bool anime)
