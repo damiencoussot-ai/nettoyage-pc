@@ -153,7 +153,13 @@ namespace NettoyagePC
             var e = new EtatMoteur();
             try
             {
-                if (!File.Exists(FichierEtat) || (DateTime.UtcNow - File.GetLastWriteTimeUtc(FichierEtat)).TotalSeconds > 4) { e.Marche = false; return e; }
+                // d'abord la mémoire partagée (écrite deux fois par seconde par le moteur), sinon le fichier (écrit au
+                // plus toutes les 5 s : périmé après 12 s)
+                bool connue;
+                string l = EtatPartage.Lire(out connue);
+                if (l != null) return LireLigneEtat(l);
+                if (connue) { e.Marche = false; return e; }   // moteur qui écrivait en mémoire, silencieux depuis 4 s : arrêté
+                if (!File.Exists(FichierEtat) || (DateTime.UtcNow - File.GetLastWriteTimeUtc(FichierEtat)).TotalMilliseconds > EtatPartage.PerimeFichierMs) { e.Marche = false; return e; }
                 return LireLigneEtat(FichierPartage.Lire(FichierEtat));
             }
             catch { }
@@ -201,8 +207,16 @@ namespace NettoyagePC
         /// moteur arrêté. La page lit maintenant sans gêner le remplacement ; un état manqué est réécrit 0,5 s plus tard.)
         private static void EcrireLigneEtat(string ligne)
         {
-            try { FichierPartage.Remplacer(FichierEtat, ligne); } catch { }
+            // mémoire partagée à chaque fois (rien sur le disque) ; fichier seulement quand l'état change vraiment, et au
+            // plus toutes les 5 s sinon (avant : deux écritures par seconde pendant toute la partie)
+            bool memoire = EtatPartage.Publier(ligne);
+            long t = Environment.TickCount64;
+            if (memoire && !EtatPartage.EcrireFichier(ligneFichier, ligne, t - instantFichier)) return;
+            try { FichierPartage.Remplacer(FichierEtat, ligne); ligneFichier = ligne; instantFichier = t; } catch { }
         }
+
+        private static string ligneFichier;
+        private static long instantFichier;
 
         private static void EcrireEtat(bool marche, int latence, double reduction, bool jeu, string erreur, int canaux = 0, double reductionArme = 0,
             int reecoute = 0, int reecouteSecondes = 0, int memoire = 0, string jeuCle = "")
