@@ -126,5 +126,23 @@ namespace Velox.Tests
             Assert.Equal(8.0 * 1048576, av.Disque, 3);
             Assert.Empty(InstantaneProcessus.Comparer(null, apres, 1000));
         }
+            // ---- Studio son : le relevé léger de la veille garde ce qu'il ne relit pas
+
+        [Fact]
+        public void Releve_leger_garde_cables_et_sorties()
+        {
+            var complet = new NettoyagePC.Nouveau.ReleveAudioJeu();
+            complet.Cables.Add(new CableVirtuel { Nom = "VB-Cable" });
+            complet.Windows.Add(new SortieWindows { Nom = "Casque" });
+            complet.MoteurEtat = new MoteurSon.EtatMoteur { Marche = true, LatenceMs = 40 };
+            var leger = new NettoyagePC.Nouveau.ReleveAudioJeu { Complet = false, Jeu = "cod.exe" };
+            leger.Garder(complet);
+            Assert.Single(leger.Cables); Assert.Single(leger.Windows); Assert.True(leger.MoteurEtat.Marche);
+            Assert.Equal("cod.exe", leger.Jeu); Assert.False(leger.Complet);
+            // un relevé complet ne reprend jamais l'ancien
+            var nouveau = new NettoyagePC.Nouveau.ReleveAudioJeu();
+            nouveau.Garder(complet);
+            Assert.Empty(nouveau.Cables);
+        }
     }
 }

@@ -44,6 +44,14 @@ namespace NettoyagePC.Nouveau
         /// <summary>Faux pour un relevé léger de la veille (page fermée) : la page attend un relevé complet pour s'afficher.</summary>
         public bool Complet = true;
 
+        /// <summary>(relevé léger) reprend du relevé précédent ce que le relevé léger ne relit pas.</summary>
+        public void Garder(ReleveAudioJeu ancien)
+        {
+            if (ancien == null || Complet) return;
+            Windows = ancien.Windows; Cables = ancien.Cables; MoteurEtat = ancien.MoteurEtat; Parties = ancien.Parties;
+            Configurator = ancien.Configurator; HeSuVi = ancien.HeSuVi;
+        }
+
         /// <summary>
         /// Relevé de l'audio. « complet » faux (page fermée, veille toutes les 5 s pendant une partie) : seulement ce que la
         /// veille utilise (jeu, fichier d'Equalizer APO, sortie par défaut, sorties d'APO). Avant, la veille relisait tout
@@ -175,7 +183,12 @@ namespace NettoyagePC.Nouveau
                 if (t.IsFaulted || t.Result == null) return;
                 if (v != version) { if (page != null && !enEcriture) Relever(); return; }   // un changement est arrivé entre-temps : relevé périmé
                 dejaReleve = true;
+                var ancien = releve;
                 releve = t.Result;
+                // relevé léger : ce qu'il n'a pas relu (sorties de Windows, câbles, état du moteur, parties, HeSuVi) reste
+                // celui du dernier relevé complet, pour qu'un affichage qui le lit avant le prochain relevé complet ne voie
+                // jamais « aucun câble » ou « aucune sortie »
+                if (!releve.Complet && ancien != null) releve.Garder(ancien);
                 try { Reagir(); } catch (Exception ex) { JournalDemarrage.Erreur("veille de l'audio jeu", ex); }
                 // relevé léger arrivé alors que la page vient de s'ouvrir : un relevé complet suit avant de l'afficher
                 if (page != null) { if (releve.Complet) page.MettreAJour(); else if (!enEcriture) Relever(); }

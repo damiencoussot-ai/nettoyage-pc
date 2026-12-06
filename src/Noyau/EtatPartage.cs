@@ -99,7 +99,8 @@ namespace NettoyagePC
         public static string Lire(out bool connue)
         {
             connue = false;
-            var v = Vue();
+            MemoryMappedViewAccessor v;
+            lock (verrou) v = Vue();   // overlay et veille lisent depuis deux fils : une seule ouverture
             if (v == null) return null;
             try
             {
