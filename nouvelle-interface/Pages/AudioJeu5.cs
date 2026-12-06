@@ -41,28 +41,45 @@ namespace NettoyagePC.Nouveau
         public MoteurSon.EtatMoteur MoteurEtat = new MoteurSon.EtatMoteur();
         /// <summary>Dernières parties jouées avec « Pas boostés » (de la plus ancienne à la plus récente).</summary>
         public List<PartieJouee> Parties = new List<PartieJouee>();
+        /// <summary>Faux pour un relevé léger de la veille (page fermée) : la page attend un relevé complet pour s'afficher.</summary>
+        public bool Complet = true;
 
-        public static ReleveAudioJeu Lire()
+        /// <summary>(relevé léger) reprend du relevé précédent ce que le relevé léger ne relit pas.</summary>
+        public void Garder(ReleveAudioJeu ancien)
         {
-            var r = new ReleveAudioJeu();
+            if (ancien == null || Complet) return;
+            Windows = ancien.Windows; Cables = ancien.Cables; MoteurEtat = ancien.MoteurEtat; Parties = ancien.Parties;
+            Configurator = ancien.Configurator; HeSuVi = ancien.HeSuVi;
+        }
+
+        /// <summary>
+        /// Relevé de l'audio. « complet » faux (page fermée, veille toutes les 5 s pendant une partie) : seulement ce que la
+        /// veille utilise (jeu, fichier d'Equalizer APO, sortie par défaut, sorties d'APO). Avant, la veille relisait tout
+        /// (sorties et entrées audio de Windows, câbles, Voicemeeter, HeSuVi, parties) toutes les 5 s pendant le jeu.
+        /// </summary>
+        public static ReleveAudioJeu Lire(bool complet = true)
+        {
+            var r = new ReleveAudioJeu { Complet = complet };
             try
             {
                 r.Dossier = AudioJeu.DossierConfig;
                 r.Etat = AudioJeu.Etat();
                 r.Jeu = AudioJeu.JeuDetecte();
-                r.Windows = AudioWindows.Lister();
                 r.Defaut = AudioJeu.SortieParDefaut();
-                r.Cables = MoteurSon.Cables(r.Windows);
                 r.Moteur = MoteurSon.Lire();
-                r.MoteurEtat = MoteurSon.LireEtat();
-                r.Parties = MoteurSon.Parties();
-                // allumé mais moteur arrêté (PC redémarré sans gardien…) : relancé
-                if (r.Moteur.Actif && r.Cables.Count > 0 && !MoteurSon.EnMarche()) MoteurSon.Surveiller();   // relancé, ou coupé (casque remis) s'il ne démarre pas
+                if (complet)
+                {
+                    r.Windows = AudioWindows.Lister();
+                    r.Cables = MoteurSon.Cables(r.Windows);
+                    r.MoteurEtat = MoteurSon.LireEtat();
+                    r.Parties = MoteurSon.Parties();
+                }
+                // allumé mais moteur arrêté (PC redémarré sans gardien…) : relancé, ou coupé (casque remis) s'il ne démarre pas
+                if (r.Moteur.Actif && !MoteurSon.EnMarche() && (!complet || r.Cables.Count > 0)) MoteurSon.Surveiller();
                 if (r.Etat.Present)
                 {
                     r.Sorties = AudioJeu.Sorties();
-                    r.Configurator = AudioJeu.Configurator != null;
-                    r.HeSuVi = NettoyagePC.HeSuVi.Etat();
+                    if (complet) { r.Configurator = AudioJeu.Configurator != null; r.HeSuVi = NettoyagePC.HeSuVi.Etat(); }
                 }
                 var d = r.Sorties.FirstOrDefault(s => s.Guid == r.Defaut);
                 r.NomDefaut = d != null ? d.Libelle : AudioJeu.NomSortie(r.Defaut);
@@ -159,15 +176,22 @@ namespace NettoyagePC.Nouveau
             if (enReleve || Exemple != null) return;
             enReleve = true;
             int v = version;
-            Task.Run(() => ReleveAudioJeu.Lire()).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+            bool complet = page != null;
+            Task.Run(() => ReleveAudioJeu.Lire(complet)).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
                 enReleve = false;
                 if (t.IsFaulted || t.Result == null) return;
                 if (v != version) { if (page != null && !enEcriture) Relever(); return; }   // un changement est arrivé entre-temps : relevé périmé
                 dejaReleve = true;
+                var ancien = releve;
                 releve = t.Result;
+                // relevé léger : ce qu'il n'a pas relu (sorties de Windows, câbles, état du moteur, parties, HeSuVi) reste
+                // celui du dernier relevé complet, pour qu'un affichage qui le lit avant le prochain relevé complet ne voie
+                // jamais « aucun câble » ou « aucune sortie »
+                if (!releve.Complet && ancien != null) releve.Garder(ancien);
                 try { Reagir(); } catch (Exception ex) { JournalDemarrage.Erreur("veille de l'audio jeu", ex); }
-                if (page != null) page.MettreAJour();
+                // relevé léger arrivé alors que la page vient de s'ouvrir : un relevé complet suit avant de l'afficher
+                if (page != null) { if (releve.Complet) page.MettreAJour(); else if (!enEcriture) Relever(); }
             }));
         }
 
@@ -803,7 +827,7 @@ namespace NettoyagePC.Nouveau
             AttachedToVisualTree += (s, e) =>
             {
                 page = this;
-                if (exemple || releve != null) MettreAJour();
+                if (exemple || (releve != null && releve.Complet)) MettreAJour();
                 if (!exemple) Relever();
                 Direct(true);
             };

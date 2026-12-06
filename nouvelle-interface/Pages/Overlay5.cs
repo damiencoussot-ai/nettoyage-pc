@@ -400,8 +400,22 @@ namespace NettoyagePC.Nouveau
         /// <summary>Lu dans les réglages et l'état du moteur (fichiers, hors du fil de l'interface).</summary>
         public static EtatPas Lire()
         {
-            var r = MoteurSon.LireExact();
+            var r = Reglages();
             return Depuis(r, r != null && r.Actif ? MoteurSon.LireEtat() : null);
+        }
+
+        // réglages relus seulement quand le fichier change (avant : ouvert et relu chaque seconde pendant la partie)
+        private static ReglagesMoteurSon reglagesLus;
+        private static DateTime reglagesDate;
+
+        private static ReglagesMoteurSon Reglages()
+        {
+            DateTime d = DateTime.MinValue;
+            try { d = System.IO.File.GetLastWriteTimeUtc(MoteurSon.FichierReglages); } catch { }
+            if (reglagesLus != null && d == reglagesDate && d != DateTime.MinValue) return reglagesLus;
+            var r = MoteurSon.LireExact();
+            if (r != null) { reglagesLus = r; reglagesDate = d; }
+            return r;
         }
 
         internal static EtatPas Depuis(ReglagesMoteurSon r, MoteurSon.EtatMoteur et)

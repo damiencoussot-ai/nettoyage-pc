@@ -28,13 +28,33 @@ namespace NettoyagePC
     {
         private static readonly object verrou = new object();
         private static Dictionary<string, CounterSample> cpuAvant, disqueAvant;
-        private static bool indisponible;
+        private static bool indisponible, natifIndisponible;
+        private static List<InstantaneProcessus.Ligne> natifAvant;
+        private static long natifInstant;
 
         /// <summary>Programmes actifs depuis le relevé précédent (vide au premier appel : il faut deux relevés).</summary>
         public static List<ProgrammeActif> Lire()
         {
             var l = new List<ProgrammeActif>();
-            if (indisponible || !OperatingSystem.IsWindows()) return l;
+            if (!OperatingSystem.IsWindows()) return l;
+            // d'abord un seul appel au noyau (quelques dizaines de µs) ; la lecture des compteurs de Windows (plusieurs
+            // dizaines de ms de processeur, chaque seconde pendant la partie) ne sert plus que de repli
+            if (!natifIndisponible)
+            {
+                var n = InstantaneProcessus.Relever();
+                long t = Environment.TickCount64;
+                if (n != null)
+                {
+                    lock (verrou)
+                    {
+                        var r = InstantaneProcessus.Comparer(natifAvant, n, t - natifInstant);
+                        natifAvant = n; natifInstant = t;
+                        return r;
+                    }
+                }
+                natifIndisponible = true;
+            }
+            if (indisponible) return l;
             lock (verrou)
             {
                 try
