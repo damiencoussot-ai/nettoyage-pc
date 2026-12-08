@@ -196,7 +196,7 @@ namespace Velox.Tests
         public void ChaqueActionEstConnue()
         {
             var connues = new[] { Depannage.ActionStudio, Depannage.ActionPasAllumer, Depannage.ActionApoInstaller, Depannage.ActionApoBrancher, Depannage.ActionCableInstaller,
-                Depannage.ActionNommer, Depannage.ActionSonWindows, Depannage.ActionPremium, Depannage.ActionEtat, Depannage.ActionTicket, Depannage.ActionHistorique, "" };
+                Depannage.ActionNommer, Depannage.ActionSonWindows, Depannage.ActionPremium, Depannage.ActionEtat, Depannage.ActionTicket, Depannage.ActionHistorique, Depannage.ActionTestSortie, "" };
             foreach (var q in Depannage.Questions) Assert.Contains(q.Action, connues);
             // une série d'états abîmés : chaque constat a un titre, et une action connue avec un texte de bouton
             var etats = new List<ReleveAide>();

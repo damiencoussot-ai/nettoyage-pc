@@ -76,7 +76,7 @@ namespace NettoyagePC
         // ---------------------------------------------------------------- actions comprises par l'interface
         public const string ActionStudio = "studio", ActionPasAllumer = "pas-allumer", ActionApoInstaller = "apo-installer", ActionApoBrancher = "apo-brancher",
             ActionCableInstaller = "cable-installer", ActionNommer = "nommer", ActionSonWindows = "son-windows", ActionPremium = "premium",
-            ActionEtat = "etat", ActionTicket = "ticket", ActionHistorique = "historique";
+            ActionEtat = "etat", ActionTicket = "ticket", ActionHistorique = "historique", ActionTestSortie = "test-sortie";
 
         public static readonly List<SymptomeAide> Symptomes = new List<SymptomeAide>
         {
@@ -262,6 +262,7 @@ namespace NettoyagePC
                 l.Add(C(ConstatAide.Bon, "La sortie de Windows est en place", Langue.F(r.PasActif ? "Sortie par défaut : « {0} » (le câble : Velox joue le son sur ton casque)." : "Sortie par défaut : « {0} ».", Nom(r.SortieDefaut))));
                 l.Add(C(ConstatAide.Conseil, "À vérifier toi-même", "Le volume de Windows et le mélangeur de volume (clic droit sur le haut-parleur de la barre des tâches), le bouton muet du casque, et la sortie choisie dans le jeu.", ActionSonWindows, "Ouvrir les réglages Son de Windows"));
             }
+            l.Add(C(ConstatAide.Conseil, "Teste ta sortie", "Le test montre où part le son, si ton casque est détecté, ce qui se passe quand tu le débranches, et joue un bip à gauche puis à droite.", ActionTestSortie, "Tester ma sortie"));
         }
 
         private static void Tic(ReleveAide r, List<ConstatAide> l)

@@ -88,15 +88,41 @@ namespace NettoyagePC
         /// d'un écran). Avant, Velox remettait le casque même absent (débranché, éteint, en veille) : Windows refusait, le
         /// câble restait par défaut et le son n'arrivait plus nulle part. "" si aucune sortie ne convient.
         /// </summary>
-        public static string SortieDeRetour(string destination, string defautAvant, IList<string> actives, ICollection<string> cables, Func<string, bool> estEcran)
+        public static string SortieDeRetour(string destination, string defautAvant, IList<string> actives, ICollection<string> cables, Func<string, bool> estEcran, Func<string, bool> estVirtuelle = null)
+        {
+            var o = Ordre(destination, defautAvant, actives, cables, estEcran, estVirtuelle);
+            return o.Count > 0 ? o[0].Id : "";
+        }
+
+        /// <summary>Une sortie dans l'ordre de priorité de Velox, et pourquoi elle a ce rang.</summary>
+        internal sealed class Rang
+        {
+            public const int Casque = 0, Avant = 1, Autre = 2, Virtuelle = 3, Ecran = 4;
+            public string Id = "";
+            public int Raison;
+        }
+
+        /// <summary>
+        /// Ordre complet dans lequel Velox choisit la sortie à remettre (SortieDeRetour prend la première) : le casque s'il
+        /// est branché, puis la sortie d'avant « Pas boostés », puis les autres vraies sorties (ordre de Windows), puis les
+        /// sorties virtuelles d'un autre logiciel (Voicemeeter : muettes s'il n'est pas lancé), puis le son des écrans
+        /// (souvent sans haut-parleurs). Les câbles VB-Cable n'y sont jamais : ils ne mènent nulle part sans Velox.
+        /// </summary>
+        public static List<Rang> Ordre(string destination, string defautAvant, IList<string> actives, ICollection<string> cables, Func<string, bool> estEcran, Func<string, bool> estVirtuelle = null)
         {
             actives = actives ?? new List<string>();
             cables = cables ?? new List<string>();
             Func<string, bool> ecran = id => { try { return estEcran != null && estEcran(id); } catch { return false; } };
+            Func<string, bool> virtuelle = id => { try { return estVirtuelle != null && estVirtuelle(id); } catch { return false; } };
             Func<string, bool> utilisable = id => !string.IsNullOrEmpty(id) && actives.Contains(id) && !cables.Contains(id);
-            if (utilisable(destination)) return destination;
-            if (utilisable(defautAvant)) return defautAvant;
-            return actives.FirstOrDefault(id => utilisable(id) && !ecran(id)) ?? actives.FirstOrDefault(utilisable) ?? "";
+            var l = new List<Rang>();
+            Action<string, int> ajouter = (id, raison) => { if (utilisable(id) && !l.Any(x => x.Id == id)) l.Add(new Rang { Id = id, Raison = raison }); };
+            ajouter(destination, Rang.Casque);
+            ajouter(defautAvant, Rang.Avant);
+            foreach (var id in actives) if (!ecran(id) && !virtuelle(id)) ajouter(id, Rang.Autre);
+            foreach (var id in actives) if (!ecran(id)) ajouter(id, Rang.Virtuelle);
+            foreach (var id in actives) ajouter(id, Rang.Ecran);
+            return l;
         }
 
         /// <summary>Suivi d'une absence du casque, tour après tour (un par moteur).</summary>

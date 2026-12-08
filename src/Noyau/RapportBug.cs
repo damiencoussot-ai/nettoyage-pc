@@ -93,6 +93,8 @@ namespace NettoyagePC
             // programmes qui ressemblent à un jeu de tir mais que Velox ne reconnaît pas (pour ajouter leur nom)
             var possibles = JeuxPossibles();
             if (possibles.Count > 0) sb.AppendLine("- Jeux possibles non reconnus : " + string.Join(", ", possibles.Take(10)));
+            // chemin du son, casque et ordre des sorties (Aide, « Tester ma sortie ») : ce qui manque le plus pour un bug audio
+            try { sb.Append(TestSortie.Texte(TestSortie.Relever(false))); } catch (Exception ex) { sb.AppendLine("Test de la sortie : illisible (" + ex.Message + ")"); }
         }
 
         /// <summary>Programmes ouverts qui ressemblent à un jeu de tir mais que Velox ne reconnaît pas (pour ajouter leur nom).</summary>

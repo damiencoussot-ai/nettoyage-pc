@@ -116,6 +116,13 @@ namespace NettoyagePC
 
         public static bool EstCable(string libelle) { string s; return EstCable(libelle, out s); }
 
+        /// <summary>Vrai pour une sortie virtuelle d'un autre logiciel (Voicemeeter) : muette s'il n'est pas lancé, donc
+        /// placée après les vraies sorties quand Velox en remet une (RetourCasque.Ordre).</summary>
+        internal static Func<string, bool> EstVirtuelle(IList<SortieWindows> sorties)
+        {
+            return id => { var s = sorties == null ? null : sorties.FirstOrDefault(x => x.Id == id); return s != null && AudioJeu.EstVoicemeeter(s.Nom); };
+        }
+
         /// <summary>« CABLE Input (VB-Audio Virtual Cable) » → « CABLE Input ».</summary>
         private static string NomSeul(string libelle)
         {
@@ -263,7 +270,7 @@ namespace NettoyagePC
             var cables = Cables(sorties);
             if (!cables.Any(c => c.Sortie == defaut)) return "";
             // casque absent (débranché, éteint) : une sortie branchée est remise, jamais une sortie disparue
-            string retour = RetourCasque.SortieDeRetour(r.Destination, r.DefautAvant, sorties.Select(x => x.Id).ToList(), cables.Select(c => c.Sortie).ToList(), AudioWindows.EstEcran);
+            string retour = RetourCasque.SortieDeRetour(r.Destination, r.DefautAvant, sorties.Select(x => x.Id).ToList(), cables.Select(c => c.Sortie).ToList(), AudioWindows.EstEcran, EstVirtuelle(sorties));
             if (retour == "") return "Choisis ton casque comme sortie par défaut de Windows : le câble ne mène plus nulle part.";
             if (retour != r.Destination) JournalDemarrage.Noter("Pas boostés coupé : le casque n'est pas branché, « " + AudioJeu.NomSortie(AudioWindows.GuidDe(retour)) + " » redevient la sortie par défaut.");
             return AudioWindows.DefinirParDefaut(retour);

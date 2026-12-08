@@ -4396,3 +4396,96 @@ Aide : Velox vérifie le son, Pas boostés, l'égaliseur et ses fonctions, puis 
 Un souci ? La rubrique Aide (menu de gauche) vérifie ton installation et t'envoie sur Discord si besoin.	A problem? The Help section (left menu) checks your setup and sends you to Discord if needed.	¿Un problema? La sección Ayuda (menú de la izquierda) revisa tu instalación y te envía a Discord si hace falta.
 Pourquoi je n'entends pas mieux les pas ?	Why don't I hear footsteps any better?	¿Por qué no oigo mejor los pasos?
 Cet outil n'est pas terminé : il peut mal marcher, surtout « Pas boostés ». Tu peux l'essayer, mais ne le juge pas encore comme une version finie. Un souci ? La rubrique Aide (menu de gauche) vérifie ton installation et t'envoie sur Discord si besoin.	This tool isn't finished: it may not work well, especially "Boosted footsteps". You can try it, but don't judge it as a finished version yet. A problem? The Help section (left menu) checks your setup and sends you to Discord if needed.	Esta herramienta no está terminada: puede funcionar mal, sobre todo «Pasos potenciados». Puedes probarla, pero no la juzgues todavía como una versión final. ¿Un problema? La sección Ayuda (menú de la izquierda) revisa tu instalación y te envía a Discord si hace falta.
+Tester ma sortie de son	Test my sound output	Probar mi salida de sonido
+Tester ma sortie	Test my output	Probar mi salida
+Teste ta sortie	Test your output	Prueba tu salida
+En 10 secondes : quelle sortie joue le son, si ton casque est détecté, ce qui se passe quand tu le débranches, et l'ordre dans lequel Velox choisit tes sorties.	In 10 seconds: which output plays the sound, whether your headset is detected, what happens when you unplug it, and the order in which Velox picks your outputs.	En 10 segundos: qué salida reproduce el sonido, si se detectan tus auriculares, qué pasa al desconectarlos y el orden en que Velox elige tus salidas.
+Le test montre où part le son, si ton casque est détecté, ce qui se passe quand tu le débranches, et joue un bip à gauche puis à droite.	The test shows where the sound goes, whether your headset is detected, what happens when you unplug it, and plays a beep on the left then on the right.	La prueba muestra adónde va el sonido, si se detectan tus auriculares, qué pasa al desconectarlos, y reproduce un pitido a la izquierda y luego a la derecha.
+Ta sortie de son	Your sound output	Tu salida de sonido
+Chemin du son en ce moment	Current sound path	Recorrido actual del sonido
+Casque « {0} » : absent, Velox l'attend.	Headset "{0}": missing, Velox is waiting for it.	Auriculares «{0}»: ausentes, Velox los espera.
+Casque ou enceintes détectés : « {0} ».	Headset or speakers detected: "{0}".	Auriculares o altavoces detectados: «{0}».
+Le son n'arrive sur aucun casque ni enceinte.	The sound reaches no headset or speakers.	El sonido no llega a ningunos auriculares ni altavoces.
+Ordre de priorité de tes sorties	Priority order of your outputs	Orden de prioridad de tus salidas
+Quand Velox doit remettre une sortie (en coupant Pas boostés, ou si ton casque manque), il prend la première branchée de cette liste :	When Velox has to restore an output (turning off Boosted footsteps, or if your headset is missing), it takes the first connected one in this list:	Cuando Velox tiene que volver a poner una salida (al apagar Pasos potenciados, o si faltan tus auriculares), toma la primera conectada de esta lista:
+Aucune sortie utilisable n'est branchée.	No usable output is connected.	No hay ninguna salida utilizable conectada.
+Jamais choisies :	Never chosen:	Nunca elegidas:
+Si tu débranches ton casque	If you unplug your headset	Si desconectas tus auriculares
+Essayer pour de vrai ({0} s)	Try it for real ({0} s)	Probarlo de verdad ({0} s)
+Débranche ton casque pendant le décompte puis rebranche-le : Velox note ce qu'il voit.	Unplug your headset during the countdown, then plug it back in: Velox notes what it sees.	Desconecta tus auriculares durante la cuenta atrás y vuelve a conectarlos: Velox anota lo que ve.
+Jouer un son de test	Play a test sound	Reproducir un sonido de prueba
+Un bip à gauche, puis un bip à droite, sur la sortie par défaut de Windows (en passant par Velox si Pas boostés est allumé).	A beep on the left, then a beep on the right, on the Windows default output (through Velox if Boosted footsteps is on).	Un pitido a la izquierda y luego uno a la derecha, en la salida predeterminada de Windows (pasando por Velox si Pasos potenciados está activado).
+Son de test impossible.	Test sound not possible.	Sonido de prueba imposible.
+Son de test joué : un bip à gauche, puis à droite, sur « {0} ». Rien entendu ? Vérifie le volume et le bouton muet du casque.	Test sound played: a beep on the left, then on the right, on "{0}". Heard nothing? Check the volume and the headset's mute button.	Sonido de prueba reproducido: un pitido a la izquierda y luego a la derecha, en «{0}». ¿No oíste nada? Revisa el volumen y el botón de silencio de los auriculares.
+Son de test joué, mais il n'arrive sur aucun casque ni enceinte : regarde les constats ci-dessus.	Test sound played, but it reaches no headset or speakers: see the findings above.	Sonido de prueba reproducido, pero no llega a ningunos auriculares ni altavoces: mira los resultados de arriba.
+Débranche (ou éteins) ton casque maintenant, attends 3 secondes, puis rebranche-le.	Unplug (or turn off) your headset now, wait 3 seconds, then plug it back in.	Desconecta (o apaga) tus auriculares ahora, espera 3 segundos y vuelve a conectarlos.
+Casque débranché : rebranche-le… ({0} s)	Headset unplugged: plug it back in… ({0} s)	Auriculares desconectados: vuelve a conectarlos… ({0} s)
+Casque revenu : Velox regarde la suite… ({0} s)	Headset back: Velox is watching what happens next… ({0} s)	Auriculares de vuelta: Velox observa lo que sigue… ({0} s)
+Débranche ton casque… ({0} s)	Unplug your headset… ({0} s)	Desconecta tus auriculares… ({0} s)
+Le test s'est arrêté sur une erreur.	The test stopped on an error.	La prueba se detuvo por un error.
+Test terminé.	Test finished.	Prueba terminada.
+Enregistrer les journaux (fichier à joindre)	Save the logs (file to attach)	Guardar los registros (archivo para adjuntar)
+Un fichier texte sur le Bureau, anonyme comme le rapport. Glisse-le dans ton message sur Discord.	A text file on the Desktop, anonymous like the report. Drag it into your message on Discord.	Un archivo de texto en el Escritorio, anónimo como el informe. Arrástralo a tu mensaje en Discord.
+Enregistrement des journaux…	Saving the logs…	Guardando los registros…
+Impossible d'enregistrer le fichier des journaux.	Could not save the log file.	No se pudo guardar el archivo de registros.
+Fichier enregistré sur le Bureau : {0}. Glisse-le dans ton message sur Discord (#support).	File saved on the Desktop: {0}. Drag it into your message on Discord (#support).	Archivo guardado en el Escritorio: {0}. Arrástralo a tu mensaje en Discord (#support).
+Sur le serveur Discord de Velox, écris dans le salon #support et colle ce rapport (Ctrl+V). Il est anonyme : ton nom, celui du PC, tes e-mails et tes dossiers sont masqués. Un souci de son ? Joins aussi le fichier des journaux : c'est ce qui permet de comprendre un bug audio.	On the Velox Discord server, write in the #support channel and paste this report (Ctrl+V). It is anonymous: your name, the PC's name, your e-mails and your folders are hidden. A sound problem? Also attach the log file: that's what makes an audio bug understandable.	En el servidor de Discord de Velox, escribe en el canal #support y pega este informe (Ctrl+V). Es anónimo: tu nombre, el del PC, tus correos y tus carpetas están ocultos. ¿Un problema de sonido? Adjunta también el archivo de registros: es lo que permite entender un fallo de audio.
+Attends quelques secondes et refais le test. Si ça dure, coupe puis rallume Pas boostés dans le Studio son.	Wait a few seconds and run the test again. If it lasts, turn Boosted footsteps off and on again in the Sound studio.	Espera unos segundos y repite la prueba. Si dura, apaga y vuelve a encender Pasos potenciados en el Estudio de sonido.
+Aucune autre sortie n'est branchée : plus de son jusqu'au retour du casque.	No other output is connected: no sound until the headset comes back.	No hay otra salida conectada: sin sonido hasta que vuelvan los auriculares.
+Aucune sortie par défaut	No default output	Ninguna salida predeterminada
+Branchées en ce moment : {0}.	Connected right now: {0}.	Conectadas ahora mismo: {0}.
+Certains jeux restent muets tant qu'ils n'ont pas suivi la nouvelle sortie : relance le jeu si besoin.	Some games stay silent until they follow the new output: restart the game if needed.	Algunos juegos se quedan en silencio hasta que siguen la nueva salida: reinicia el juego si hace falta.
+La sortie par défaut est « {0} » : sans Voicemeeter lancé, le son n'arrive nulle part. Lance Voicemeeter, ou choisis ton casque comme sortie par défaut.	The default output is "{0}": without Voicemeeter running, the sound goes nowhere. Start Voicemeeter, or choose your headset as the default output.	La salida predeterminada es «{0}»: sin Voicemeeter abierto, el sonido no llega a ninguna parte. Abre Voicemeeter o elige tus auriculares como salida predeterminada.
+La sortie par défaut est « {0} » au lieu du câble. Dans le Studio son, coupe puis rallume Pas boostés.	The default output is "{0}" instead of the cable. In the Sound studio, turn Boosted footsteps off and on again.	La salida predeterminada es «{0}» en lugar del cable. En el Estudio de sonido, apaga y vuelve a encender Pasos potenciados.
+La sortie par défaut est « {0} ». Choisis ton casque dans les réglages Son de Windows.	The default output is "{0}". Choose your headset in the Windows Sound settings.	La salida predeterminada es «{0}». Elige tus auriculares en la configuración de Sonido de Windows.
+Le casque est revenu et le son repasse par Velox, sans rien rallumer.	The headset is back and the sound goes through Velox again, without turning anything back on.	Los auriculares volvieron y el sonido pasa de nuevo por Velox, sin volver a encender nada.
+Le casque est revenu, mais Pas boostés l'attend encore	The headset is back, but Boosted footsteps is still waiting for it	Los auriculares volvieron, pero Pasos potenciados aún los espera
+Le casque est revenu, mais le son ne passe plus par Velox	The headset is back, but the sound no longer goes through Velox	Los auriculares volvieron, pero el sonido ya no pasa por Velox
+Le son part vers ton écran	The sound is going to your monitor	El sonido va a tu monitor
+Le son repart sur ton casque.	The sound plays on your headset again.	El sonido vuelve a salir por tus auriculares.
+Le son s'arrête : le jeu joue toujours dans le câble, et Velox attend ton casque (« CASQUE ABSENT » dans le Studio son).	The sound stops: the game keeps playing into the cable, and Velox waits for your headset ("NO HEADSET" in the Sound studio).	El sonido se detiene: el juego sigue sonando en el cable y Velox espera tus auriculares («SIN AURICULARES» en el Estudio de sonido).
+Le son sort sur « {0} ».	The sound comes out on "{0}".	El sonido sale por «{0}».
+Pas boostés a repris tout seul	Boosted footsteps resumed on its own	Pasos potenciados se reanudó solo
+Pas boostés est coupé : Velox ne touche à rien, Windows choisit lui-même une autre sortie.	Boosted footsteps is off: Velox changes nothing, Windows picks another output itself.	Pasos potenciados está apagado: Velox no toca nada, Windows elige otra salida por sí mismo.
+Quand Velox doit remettre une sortie, il suit l'ordre ci-dessous : ton casque d'abord, puis ta sortie d'avant, puis les autres.	When Velox has to restore an output, it follows the order below: your headset first, then your previous output, then the others.	Cuando Velox tiene que volver a poner una salida, sigue el orden de abajo: primero tus auriculares, luego tu salida anterior, luego las demás.
+Rebranché, même sur un autre port USB : Pas boostés repart tout seul, avec tes réglages.	Plugged back in, even into another USB port: Boosted footsteps restarts on its own, with your settings.	Vuelto a conectar, incluso en otro puerto USB: Pasos potenciados se reanuda solo, con tus ajustes.
+Relance le test, puis débranche (ou éteins) ton casque pendant le décompte et rebranche-le.	Run the test again, then unplug (or turn off) your headset during the countdown and plug it back in.	Repite la prueba, luego desconecta (o apaga) tus auriculares durante la cuenta atrás y vuelve a conectarlos.
+Si tu choisis une autre sortie dans Windows et la gardes {0} secondes, Velox comprend que tu es passé à autre chose : Pas boostés se coupe.	If you choose another output in Windows and keep it for {0} seconds, Velox understands you've moved on: Boosted footsteps turns off.	Si eliges otra salida en Windows y la mantienes {0} segundos, Velox entiende que cambiaste: Pasos potenciados se apaga.
+Si tu coupes Pas boostés pendant l'absence : aucune autre sortie n'est branchée, Velox te demandera d'en choisir une.	If you turn off Boosted footsteps while it's missing: no other output is connected, Velox will ask you to choose one.	Si apagas Pasos potenciados durante la ausencia: no hay otra salida conectada, Velox te pedirá que elijas una.
+Si tu coupes Pas boostés pendant l'absence : « {0} » devient la sortie de Windows.	If you turn off Boosted footsteps while it's missing: "{0}" becomes the Windows output.	Si apagas Pasos potenciados durante la ausencia: «{0}» pasa a ser la salida de Windows.
+Ta sortie de son est en place	Your sound output is set up	Tu salida de sonido está lista
+Ton casque n'a pas été débranché pendant le test	Your headset was not unplugged during the test	Tus auriculares no se desconectaron durante la prueba
+Ton casque n'est pas revenu	Your headset did not come back	Tus auriculares no volvieron
+Rebranche-le ou rallume-le : Pas boostés repartira tout seul dès qu'il sera là.	Plug it back in or turn it back on: Boosted footsteps will restart on its own as soon as it's there.	Vuelve a conectarlos o enciéndelos: Pasos potenciados se reanudará solo en cuanto estén.
+Rebranche-le ou rallume-le, puis vérifie la sortie par défaut de Windows.	Plug it back in or turn it back on, then check the Windows default output.	Vuelve a conectarlos o enciéndelos y luego revisa la salida predeterminada de Windows.
+Une autre sortie porte le même nom que ton casque : à son retour, Velox ne devine pas laquelle est la bonne, il attend la sienne.	Another output has the same name as your headset: when it comes back, Velox doesn't guess which one is right, it waits for its own.	Otra salida tiene el mismo nombre que tus auriculares: a su regreso, Velox no adivina cuál es la buena, espera la suya.
+Velox ne change pas la sortie de Windows : elle reste sur Voicemeeter.	Velox doesn't change the Windows output: it stays on Voicemeeter.	Velox no cambia la salida de Windows: se queda en Voicemeeter.
+Velox · Pas boostés	Velox · Boosted footsteps	Velox · Pasos potenciados
+Voicemeeter est fermé	Voicemeeter is closed	Voicemeeter está cerrado
+Voicemeeter perd l'appareil débranché : plus de son jusqu'à son retour. S'il ne le reprend pas tout seul, dans Voicemeeter : Menu > Restart Audio Engine.	Voicemeeter loses the unplugged device: no sound until it comes back. If it doesn't pick it up on its own, in Voicemeeter: Menu > Restart Audio Engine.	Voicemeeter pierde el dispositivo desconectado: sin sonido hasta que vuelva. Si no lo recupera solo, en Voicemeeter: Menu > Restart Audio Engine.
+Windows a remis ton casque par défaut	Windows set your headset back as default	Windows volvió a poner tus auriculares como predeterminados
+Windows n'a pas de sortie par défaut : choisis ton casque dans ses réglages Son.	Windows has no default output: choose your headset in its Sound settings.	Windows no tiene salida predeterminada: elige tus auriculares en su configuración de Sonido.
+Windows n'a pas remis ton casque par défaut	Windows did not set your headset back as default	Windows no volvió a poner tus auriculares como predeterminados
+aucun appareil choisi dans Voicemeeter	no device chosen in Voicemeeter	ningún dispositivo elegido en Voicemeeter
+aucune sortie par défaut	no default output	ninguna salida predeterminada
+aucune sortie	no output	ninguna salida
+aucune	none	ninguna
+casque absent	headset missing	auriculares ausentes
+nulle part (Pas boostés coupé)	nowhere (Boosted footsteps off)	ninguna parte (Pasos potenciados apagado)
+nulle part (Voicemeeter fermé)	nowhere (Voicemeeter closed)	ninguna parte (Voicemeeter cerrado)
+son d'un écran : souvent sans haut-parleurs, en dernier	monitor sound: often without speakers, last	sonido de un monitor: a menudo sin altavoces, al final
+sortie virtuelle (Voicemeeter) : muette s'il est fermé	virtual output (Voicemeeter): silent if it's closed	salida virtual (Voicemeeter): muda si está cerrado
+ta sortie actuelle : Pas boostés la prendrait comme casque	your current output: Boosted footsteps would use it as the headset	tu salida actual: Pasos potenciados la usaría como auriculares
+ta sortie d'avant Pas boostés	your output before Boosted footsteps	tu salida de antes de Pasos potenciados
+ton casque : Pas boostés joue dessus	your headset: Boosted footsteps plays on it	tus auriculares: Pasos potenciados suena en ellos
+ton casque : absent en ce moment, Velox l'attend	your headset: missing right now, Velox is waiting for it	tus auriculares: ausentes ahora, Velox los espera
+une autre vraie sortie (ordre de Windows)	another real output (Windows order)	otra salida real (orden de Windows)
+{0} casques ou enceintes branchés	{0} headsets or speakers connected	{0} auriculares o altavoces conectados
+{0} s : Pas boostés a retrouvé le casque.	{0} s: Boosted footsteps found the headset again.	{0} s: Pasos potenciados volvió a encontrar los auriculares.
+{0} s : Pas boostés attend le casque.	{0} s: Boosted footsteps is waiting for the headset.	{0} s: Pasos potenciados espera los auriculares.
+{0} s : sortie par défaut de Windows : « {1} ».	{0} s: Windows default output: "{1}".	{0} s: salida predeterminada de Windows: «{1}».
+{0} s : « {1} » a disparu (débranché ou éteint).	{0} s: "{1}" disappeared (unplugged or turned off).	{0} s: «{1}» desapareció (desconectado o apagado).
+{0} s : « {1} » est apparu (branché).	{0} s: "{1}" appeared (plugged in).	{0} s: «{1}» apareció (conectado).
+« {0} » : jamais pris comme casque de Pas boostés (il doit jouer directement sur ton casque)	"{0}": never used as the Boosted footsteps headset (it must play directly on your headset)	«{0}»: nunca se usa como auriculares de Pasos potenciados (debe sonar directamente en tus auriculares)
+« {0} » : le câble de Velox, jamais remis (sans Pas boostés, il ne mène nulle part)	"{0}": Velox's cable, never restored (without Boosted footsteps, it leads nowhere)	«{0}»: el cable de Velox, nunca se vuelve a poner (sin Pasos potenciados, no lleva a ninguna parte)
+« {0} » est le son d'un écran (HDMI ou DisplayPort), souvent sans haut-parleurs. Choisis ton casque : {1}.	"{0}" is a monitor's sound (HDMI or DisplayPort), often without speakers. Choose your headset: {1}.	«{0}» es el sonido de un monitor (HDMI o DisplayPort), a menudo sin altavoces. Elige tus auriculares: {1}.
