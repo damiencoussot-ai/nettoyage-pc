@@ -1,0 +1,36 @@
+# Remettre le texte d'une version déjà publiée à jour depuis son fichier NOTES-X.txt de main.
+# Lancement à la main seulement (onglet Actions > « Notes d'une version » > Run workflow), avec le tag (ex. v5.26).
+# Seul le texte de la page change : ni les fichiers, ni le tag, ni la visibilité (publique ou brouillon).
+# Attention : la page « Mises à jour » de Velox affiche ce texte ligne par ligne, sans mise en forme. Les lignes qui
+# commencent par « Velox » y sont cachées : c'est là qu'il faut mettre les images (![…](…)).
+name: Notes d'une version
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la version (ex. v5.26)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Remplacer le texte de la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          depot="${{ github.repository }}"
+          fichier="NOTES-${TAG#v}.txt"
+          if [ ! -f "$fichier" ]; then echo "::error::$fichier introuvable sur $GITHUB_REF_NAME"; exit 1; fi
+          # brouillons compris : un brouillon n'est pas trouvable par son tag
+          id=$(gh api "repos/$depot/releases?per_page=100" --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -1)
+          if [ -z "$id" ]; then echo "::error::Aucune version avec le tag $TAG"; exit 1; fi
+          gh api -X PATCH "repos/$depot/releases/$id" -F "body=@$fichier" --jq '"\(.tag_name) : texte mis à jour (\(.body | length) caractères)"'

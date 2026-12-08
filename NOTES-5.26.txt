@@ -1,29 +1,22 @@
 Velox 5.26
 
-Pas boostés et sorties audio
-- Quand Windows met le son d'un écran (HDMI / DisplayPort) par défaut, ton casque reste la sortie de « Pas boostés »
-  s'il est branché. Avant, le son partait vers l'écran, puis dans le vide quand l'écran se mettait en veille.
-- Couper « Pas boostés » avec le casque débranché ou éteint remet une sortie branchée (la sortie d'avant, sinon une
-  autre vraie sortie). Avant, le câble restait la sortie par défaut et plus aucun son ne sortait.
-- « Velox Studio » n'est plus donné à ton casque, seulement au câble de « Pas boostés » ou à Voicemeeter. Voicemeeter,
-  Discord et les jeux retiennent les sorties par leur nom : un casque renommé pouvait disparaître de leurs réglages.
-  Si ton casque porte encore ce nom, le Studio son te propose de lui rendre son nom d'origine.
+Gratuit = pour tout le monde. Premium = avec l'abonnement Velox Premium. Le Studio son, « Pas boostés », le BOOST automatique et les raccourcis Pas boostés sont Premium. Le nettoyage, le mode jeu, le profil Gamer et l'overlay en jeu restent gratuits.
 
-Studio son
-- Le bandeau « en cours de travaux » est retiré.
+Nouveau dans la 5.26
+- [Premium] Pas boostés : quand Windows met le son d'un écran (HDMI / DisplayPort) par défaut, ton casque reste la sortie s'il est branché. Avant, le son partait vers l'écran, puis dans le vide quand l'écran se mettait en veille.
+- [Premium] Pas boostés : le couper avec le casque débranché ou éteint remet une sortie branchée (la sortie d'avant, sinon une autre vraie sortie). Avant, le câble restait la sortie par défaut et plus aucun son ne sortait.
+- [Premium] « Velox Studio » n'est plus donné à ton casque, seulement au câble de « Pas boostés » ou à Voicemeeter : Voicemeeter, Discord et les jeux retiennent les sorties par leur nom, et un casque renommé pouvait disparaître de leurs réglages. Si ton casque porte encore ce nom, le Studio son te propose de lui rendre son nom d'origine.
+- [Premium] Studio son : le bandeau « en cours de travaux » est retiré, et arrêter le PC n'est plus noté comme un plantage de l'écoute du spectre.
+- [Gratuit] L'overlay en jeu n'est plus redessiné chaque seconde pour rien.
+- [Gratuit] À la fin d'une mise à jour, Velox n'est plus lancé deux fois.
 
-Divers
-- L'overlay en jeu n'est plus redessiné chaque seconde pour rien.
-- Arrêter le PC n'est plus noté comme un plantage de l'écoute du spectre.
-- À la fin d'une mise à jour, Velox n'est plus lancé deux fois.
+Venu de la 5.25 (nouveau pour toi si tu avais la 5.24)
+- [Premium] BOOST automatique : le mode jeu démarre tout seul avec le jeu (5 s au plus) et s'arrête 15 s après sa fermeture. Allumé de base avec le profil Gamer, bouton « Boost auto » dans le QG Gamer.
+- [Premium] Casque débranché, éteint ou en veille : « Pas boostés » n'est plus coupé, il attend le casque et repart tout seul dès qu'il revient, avec les mêmes réglages.
+- [Premium] Raccourcis Pas boostés, désactivés de base (option « Raccourcis clavier » du Studio son) : Ctrl+Alt+F6 allume ou coupe, Ctrl+Alt+F7 / F8 changent la force.
+- [Premium] Réglage par jeu complet : chaque jeu retient aussi son style (Puissant ou Net) et « Mes pas plus discrets ».
+- [Gratuit] Overlay en jeu (Ctrl+Alt+O avec le profil Gamer) : il montre aussi l'état de « Pas boostés » pour les abonnés Premium (sa force, « ATTENTE » tant qu'aucun jeu n'est lancé, « ERREUR » si le moteur est bloqué).
+- [Gratuit] Quand des raccourcis sont actifs, Velox reste en fond près de l'horloge pour qu'ils marchent fenêtre fermée. Réglages > « Fermer la fenêtre » permet de toujours quitter.
+- [Gratuit] La fenêtre retient sa taille, sa position et la dernière rubrique ouverte.
 
-Aussi dans cette version (prévu pour la 5.25)
-- BOOST automatique (Premium) : le mode jeu démarre tout seul avec le jeu (5 s au plus) et s'arrête 15 s après sa
-  fermeture. Allumé de base avec le profil Gamer.
-- Overlay en jeu (Ctrl+Alt+O) : « Pas boostés » et sa force, « ATTENTE » tant qu'aucun jeu n'est lancé, « ERREUR » si
-  le moteur est bloqué.
-- Casque débranché, éteint ou en veille : « Pas boostés » attend le casque et repart tout seul dès qu'il revient.
-- Raccourcis Pas boostés (Premium) : Ctrl+Alt+F6 allume ou coupe, Ctrl+Alt+F7 / F8 changent la force. Velox reste en
-  fond près de l'horloge pour qu'ils marchent même fenêtre fermée.
-- La fenêtre retient sa taille, sa position et la dernière rubrique, et le réglage par jeu retient aussi le style et
-  « Mes pas plus discrets ».
+Velox 5.26 en images : ![Studio son : Pas boostés allumé, force Extrême, style Puissant](https://raw.githubusercontent.com/damiencoussot-ai/nettoyage-pc/main/docs/img/notes/5.26-studio-son-pas-boostes.png) ![Accueil avec le profil Gamer : BOOST, mode jeu et Boost auto](https://raw.githubusercontent.com/damiencoussot-ai/nettoyage-pc/main/docs/img/notes/5.26-accueil-gamer.png) ![QG Gamer : Boost auto, Overlay, FPS en direct](https://raw.githubusercontent.com/damiencoussot-ai/nettoyage-pc/main/docs/img/notes/5.26-qg-gamer.png)
