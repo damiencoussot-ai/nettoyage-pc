@@ -168,6 +168,7 @@ namespace NettoyagePC.Nouveau
                 releve = t.Result;
                 try { Reagir(); } catch (Exception ex) { JournalDemarrage.Erreur("veille de l'audio jeu", ex); }
                 if (page != null) page.MettreAJour();
+                if (page != null) page.FaireActionAide();
             }));
         }
 

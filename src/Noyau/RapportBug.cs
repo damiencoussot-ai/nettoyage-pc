@@ -91,6 +91,15 @@ namespace NettoyagePC
             string jeu = null; try { jeu = AudioJeu.JeuDetecte(); } catch { }
             sb.AppendLine("- Jeu reconnu en cours : " + (string.IsNullOrEmpty(jeu) ? "aucun" : jeu));
             // programmes qui ressemblent à un jeu de tir mais que Velox ne reconnaît pas (pour ajouter leur nom)
+            var possibles = JeuxPossibles();
+            if (possibles.Count > 0) sb.AppendLine("- Jeux possibles non reconnus : " + string.Join(", ", possibles.Take(10)));
+            // chemin du son, casque et ordre des sorties (Aide, « Tester ma sortie ») : ce qui manque le plus pour un bug audio
+            try { sb.Append(TestSortie.Texte(TestSortie.Relever(false))); } catch (Exception ex) { sb.AppendLine("Test de la sortie : illisible (" + ex.Message + ")"); }
+        }
+
+        /// <summary>Programmes ouverts qui ressemblent à un jeu de tir mais que Velox ne reconnaît pas (pour ajouter leur nom).</summary>
+        public static List<string> JeuxPossibles()
+        {
             var possibles = new List<string>();
             try
             {
@@ -102,7 +111,7 @@ namespace NettoyagePC
                     }
             }
             catch { }
-            if (possibles.Count > 0) sb.AppendLine("- Jeux possibles non reconnus : " + string.Join(", ", possibles.Take(10)));
+            return possibles;
         }
 
         /// <summary>Lignes « ERREUR » du journal de démarrage (30 derniers jours), les plus récentes à la fin.</summary>
