@@ -4361,6 +4361,12 @@ namespace NettoyagePC
             "SANS VELOX", "WITHOUT VELOX", "SIN VELOX",
             "AVEC PAS BOOSTÉS", "WITH BOOSTED FOOTSTEPS", "CON PASOS POTENCIADOS",
             "Mesuré sur cette scène, au même volume : pas ennemis {0:+0;-0} dB, explosion {1:+0;-0} dB.", "Measured on this scene, at the same volume: enemy footsteps {0:+0;-0} dB, explosion {1:+0;-0} dB.", "Medido en esta escena, al mismo volumen: pasos enemigos {0:+0;-0} dB, explosión {1:+0;-0} dB.",
+            "flèches", "arrows", "flechas",
+            "Tes touches de déplacement :", "Your movement keys:", "Tus teclas de movimiento:",
+            "Flèches", "Arrows", "Flechas",
+            "Touches de base", "Default keys", "Teclas por defecto",
+            "Les touches avec lesquelles tu te déplaces dans le jeu (lettres et chiffres), et les flèches si tu t'en sers. De base : ZQSD, WASD et flèches. La manette compte toujours.", "The keys you move with in the game (letters and digits), and the arrows if you use them. Default: ZQSD, WASD and arrows. The controller always counts.", "Las teclas con las que te mueves en el juego (letras y números), y las flechas si las usas. Por defecto: ZQSD, WASD y flechas. El mando siempre cuenta.",
+            "Tape au moins une lettre ou un chiffre, ou choisis les flèches.", "Type at least one letter or digit, or choose the arrows.", "Escribe al menos una letra o un número, o elige las flechas.",
         };
         private static readonly string[] Prefixes =
         {

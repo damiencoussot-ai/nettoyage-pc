@@ -42,6 +42,9 @@ namespace NettoyagePC
         public bool RenommerAuRallumage;
         /// <summary>« Mes pas plus discrets » : pendant que tu te déplaces, un son bref au centre (tes pas) est moins remonté.</summary>
         public bool MesPas = true;
+        /// <summary>Touches de déplacement surveillées par « Mes pas plus discrets » (codes de touche Windows), ou null pour
+        /// celles de base (ZQSD, WASD, flèches). Lettres, chiffres et flèches seulement, 16 au plus.</summary>
+        public int[] TouchesPas;
         public Dictionary<string, int[]> ParJeu = new Dictionary<string, int[]>();
         private static readonly Regex CleJeu = new Regex("^[a-z0-9]{1,24}$");
 
@@ -89,6 +92,7 @@ namespace NettoyagePC
                             kv.Value.Length == 4 ? Math.Max(CommeGeneral, Math.Min(1, kv.Value[2])) : CommeGeneral,
                             kv.Value.Length == 4 ? Math.Max(CommeGeneral, Math.Min(1, kv.Value[3])) : CommeGeneral };
             ParJeu = pj;
+            TouchesPas = DeplacementJoueur.Nettoyer(TouchesPas);
             if (!AudioWindows.IdValide(Destination)) Destination = "";
             if (!AudioWindows.IdEntreeValide(Source)) Source = "";
             if (!AudioWindows.IdValide(DefautAvant)) DefautAvant = "";
@@ -101,7 +105,7 @@ namespace NettoyagePC
             {
                 { "Actif", Actif }, { "Force", Force }, { "JeuxSeulement", JeuxSeulement },
                 { "Source", Source }, { "Destination", Destination }, { "DefautAvant", DefautAvant }, { "Arme", Arme }, { "Style", Style },
-                { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)kv.Value.Select(x => (object)x).ToArray()) },
+                { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "TouchesPas", TouchesPas == null ? null : (object)TouchesPas.Select(x => (object)x).ToArray() }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)kv.Value.Select(x => (object)x).ToArray()) },
             });
         }
 
@@ -124,6 +128,12 @@ namespace NettoyagePC
                 if (d.TryGetValue("ParJeuActif", out o) && o is bool pa) r.ParJeuActif = pa;
                 if (d.TryGetValue("RenommerAuRallumage", out o) && o is bool ra) r.RenommerAuRallumage = ra;
                 if (d.TryGetValue("MesPas", out o) && o is bool mp) r.MesPas = mp;
+                if (d.TryGetValue("TouchesPas", out o) && o is System.Collections.IEnumerable tp && !(o is string))
+                {
+                    var l = new List<int>();
+                    foreach (var x in tp) { try { l.Add((int)Math.Round(Convert.ToDouble(x, CultureInfo.InvariantCulture))); } catch { } }
+                    r.TouchesPas = l.ToArray();
+                }
                 if (d.TryGetValue("ParJeu", out o) && o is Dictionary<string, object> pj)
                     foreach (var kv in pj)
                     {

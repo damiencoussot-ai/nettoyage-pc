@@ -591,6 +591,7 @@ namespace NettoyagePC
                     if (relais != null)
                     {
                         relais.MelangeCible = !r.JeuxSeulement || jeu ? 1 : 0;
+                        DeplacementJoueur.Definir(r.TouchesPas);   // touches choisies par le joueur (sans effet si inchangées)
                         relais.JoueurBouge = mesPasEnCours && DeplacementJoueur.Bouge;
                     }
                     comp = relais != null ? relais.Actuel : null;

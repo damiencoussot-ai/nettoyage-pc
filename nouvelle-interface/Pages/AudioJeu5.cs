@@ -2003,6 +2003,41 @@ namespace NettoyagePC.Nouveau
                     Marquer(bVoyant, voyant, Studio.Cyan);
                     if (Overlay5.VoyantDisponible) ligne.Children.Add(bVoyant);
                     zonePas.Children.Add(ligne);
+                    // touches de déplacement surveillées par « Mes pas plus discrets » (ESDF, flèches seules…)
+                    if (mesPasVu)
+                    {
+                        var ligneTouches = new WrapPanel();
+                        var tt = Studio.T(Langue.T("Tes touches de déplacement :"), 12.5, Studio.Texte);
+                        tt.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center; tt.Margin = new Thickness(0, 0, 8, 8);
+                        ligneTouches.Children.Add(tt);
+                        var actuelles = DeplacementJoueur.Nettoyer(m.TouchesPas) ?? DeplacementJoueur.TouchesDeBase;
+                        var lettres = new System.Text.StringBuilder();
+                        foreach (int vk in actuelles) if (vk < 0x25 || vk > 0x28) lettres.Append((char)vk);
+                        bool flechesVues = Array.IndexOf(actuelles, 0x26) >= 0;
+                        var saisie = new TextBox
+                        {
+                            Text = lettres.ToString(), Width = 120, MaxLength = 16, FontFamily = Studio.Chiffres, FontSize = 12, Margin = new Thickness(0, 0, 8, 8), Watermark = "ZQSD", Padding = new Thickness(10, 5),
+                            Background = Studio.P(Studio.Fond1, 200), Foreground = Studio.P(Studio.Texte), BorderBrush = Studio.P(Studio.Bord), CornerRadius = new CornerRadius(10),
+                        };
+                        AutomationProperties.SetName(saisie, Langue.T("Tes touches de déplacement :"));
+                        ligneTouches.Children.Add(saisie);
+                        bool fl = flechesVues;
+                        Border bFl = null;
+                        bFl = Puce(Langue.T("Flèches"), () => { fl = !fl; Marquer(bFl, fl, Studio.Cyan); });
+                        Marquer(bFl, fl, Studio.Cyan);
+                        ligneTouches.Children.Add(bFl);
+                        var bOk = Puce(Langue.T("Enregistrer"), () => ReglerTouchesPas(DeplacementJoueur.DepuisTexte(saisie.Text, fl), false));
+                        Marquer(bOk, false);
+                        ligneTouches.Children.Add(bOk);
+                        if (m.TouchesPas != null)
+                        {
+                            var bBase = Puce(Langue.T("Touches de base"), () => ReglerTouchesPas(null, true));
+                            Marquer(bBase, false);
+                            ligneTouches.Children.Add(bBase);
+                        }
+                        ToolTip.SetTip(ligneTouches, Langue.T("Les touches avec lesquelles tu te déplaces dans le jeu (lettres et chiffres), et les flèches si tu t'en sers. De base : ZQSD, WASD et flèches. La manette compte toujours."));
+                        zonePas.Children.Add(ligneTouches);
+                    }
                     // ton arme : tes propres tirs baissés, ceux des ennemis gardés
                     var ligneArme = new WrapPanel();
                     ligneArme.Children.Add(Studio.T(Langue.T("Ton arme :"), 12.5, Studio.Texte));
@@ -2379,6 +2414,23 @@ namespace NettoyagePC.Nouveau
                 MoteurSon.Ecrire(m);   // le moteur relit ses réglages dans les 100 ms
                 if (Releve != null) Releve.Moteur = m;
                 Confirmer(F, Langue.T("Mes pas plus discrets"), Langue.T(actif ? "activé" : "coupé"), actif);
+                signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
+            }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
+        }
+
+        private void ReglerTouchesPas(int[] touches, bool deBase)
+        {
+            if (exemple) return;
+            if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
+            if (touches == null && !deBase) { F.Statut(Langue.T("Tape au moins une lettre ou un chiffre, ou choisis les flèches."), true); return; }
+            try
+            {
+                var m = MoteurSon.LirePourModifier();
+                m.TouchesPas = touches;
+                MoteurSon.Ecrire(m);   // le moteur relit ses réglages dans les 100 ms
+                if (Releve != null) Releve.Moteur = m;
+                Confirmer(F, Langue.T("Tes touches de déplacement :"), DeplacementJoueur.Decrire(touches), true);
                 signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
             }
             catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
