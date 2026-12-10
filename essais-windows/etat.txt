@@ -1,0 +1,13 @@
+{
+    "application": "Velox",
+    "version": "5.26",
+    "date": "2026-12-10 17:34",
+    "premium": false,
+    "disqueLibreGo": 27.8,
+    "disqueTotalGo": 150,
+    "disqueLibrePct": 19,
+    "ramPct": 21,
+    "allumeDepuisJours": 0,
+    "antivirusTempsReel": false,
+    "priseEnMainADistance": []
+}

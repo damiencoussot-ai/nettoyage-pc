@@ -1,0 +1,2 @@
+fenêtre ouverte : 1689 ms
+bilan affiché : 1898 ms (note 52, 11 points)
