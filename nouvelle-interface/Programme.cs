@@ -1465,6 +1465,17 @@ namespace NettoyagePC.Nouveau
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-majapplis.png", rapport, ref erreurs);
                 f.ViderCalques(); MajApplis5.Exemple = null;
+                // Velox Sync : classement d'exemple (rien n'est demandé au service)
+                VeloxSync5.Exemple = new System.Collections.Generic.List<PresetPartage>
+                {
+                    new PresetPartage { Code = VeloxSync.Coder(new ReglagePartage { Force = 130, Arme = 1, Style = 0, MesPas = true }), Nom = "Réglage de Damien", Jeu = "cod", Imports = 248 },
+                    new PresetPartage { Code = VeloxSync.Coder(new ReglagePartage { Force = 100, Arme = 2, Style = 1, MesPas = true }), Nom = "Warzone Rebirth", Jeu = "cod", Imports = 131 },
+                    new PresetPartage { Code = VeloxSync.Coder(new ReglagePartage { Force = 65, Arme = 1, Style = 0, MesPas = false }), Nom = "Calme et net", Jeu = "cod", Imports = 47 },
+                };
+                VeloxSync5.Ouvrir(f, "cod");
+                for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
+                Capturer(f, dossier, "sombre-velox-sync.png", rapport, ref erreurs);
+                f.ViderCalques(); VeloxSync5.Exemple = null;
                 Profils5.Ouvrir(f);
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-profils.png", rapport, ref erreurs);

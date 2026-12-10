@@ -2104,6 +2104,10 @@ namespace NettoyagePC.Nouveau
                     bReecoute = Studio.Bouton(Langue.T("Réécouter sans / avec Velox"), true, BasculerReecoute,
                         Langue.T("Rejoue les 10 dernières secondes du jeu : d'abord sans Velox, puis avec, au même volume. Le meilleur moyen d'entendre ce que Velox change."));
                     ligneRe.Children.Add(bReecoute);
+                    var bSync = Puce(Langue.T("Partager / importer un réglage"), () => VeloxSync5.Ouvrir(F, MoteurSon.LireEtat().JeuCle));
+                    Marquer(bSync, false);
+                    ToolTip.SetTip(bSync, Langue.T("Velox Sync : ton réglage en code VLX-… à coller sur Discord, les codes des autres joueurs, et le classement des réglages les plus importés pour chaque jeu."));
+                    ligneRe.Children.Add(bSync);
                     var bExport = Puce(Langue.T("Enregistrer pour analyse"), ExporterSon);
                     Marquer(bExport, false);
                     ToolTip.SetTip(bExport, Langue.T("Enregistre les 10 dernières secondes du jeu, sans et avec Velox, en deux fichiers sur ton Bureau. Envoie-les pour un réglage fait sur ton vrai son."));
