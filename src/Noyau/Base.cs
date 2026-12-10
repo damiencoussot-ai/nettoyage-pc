@@ -580,6 +580,9 @@ namespace NettoyagePC
         public bool Autopilote;                   // 5.13 : l'Autopilote du mode jeu essaie des réglages pendant les parties (désactivé par défaut)
         public bool ViderCorbeille;               // 5.11 : le nettoyage vide aussi la Corbeille (désactivé par défaut : rien n'y est supprimé sans ton accord)
         public bool OverlayVoyantPas = true;      // 5.25 : voyant gauche / centre / droite des pas remontés dans l'overlay (désactivable : interdit dans certains tournois)
+        public bool OverlayPing = true;           // 5.27 : ping (temps de réponse) vers la région de jeu dans l'overlay
+        public bool OverlayCacheStream = false;   // 5.27 : mode streamer, l'overlay Velox n'apparaît pas dans la capture d'écran (OBS, Discord)
+        public string OverlayRegionPing = "";     // 5.27 : région du ping de l'overlay ("" : la plus rapide mesurée, sinon Paris)
         public int OverlayCoin;                   // 5.10 : coin de l'overlay en jeu (0 haut gauche, 1 haut droite, 2 bas droite, 3 bas gauche)
         public bool AvisDemande;                  // 5.9.9 : « Velox te plaît ? » déjà demandé (une seule fois)   // date du dernier résumé de la semaine montré à l'ouverture (aaaa-mm-jj)
         public string Favoris;   // outils favoris de l'accueil (version 5), dans l'ordre ; null = jamais choisis (favoris proposés)
@@ -624,6 +627,9 @@ namespace NettoyagePC
                 p.Autopilote = Json.Bool(d, "Autopilote");
                 p.OverlayCoin = (int)Math.Max(0, Math.Min(3, Json.Long(d, "OverlayCoin")));
                 p.OverlayVoyantPas = Json.Bool(d, "OverlayVoyantPas", true);
+                p.OverlayPing = Json.Bool(d, "OverlayPing", true);
+                p.OverlayRegionPing = Json.Texte(d, "OverlayRegionPing");
+                p.OverlayCacheStream = Json.Bool(d, "OverlayCacheStream", false);
                 p.AvisDemande = Json.Bool(d, "AvisDemande");
                 string pu = Json.Texte(d, "PremiereUtilisation"); if (System.Text.RegularExpressions.Regex.IsMatch(pu, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) p.PremiereUtilisation = pu;
             }
@@ -641,7 +647,7 @@ namespace NettoyagePC
                 d["Style"] = Style; d["StyleChoisi"] = StyleChoisi; d["AnnonceHudVue"] = AnnonceHudVue; d["AnnonceArrondiVue"] = AnnonceArrondiVue; d["AnnonceVeloxVue"] = AnnonceVeloxVue; d["Profil"] = ProfilUsage; d["ResumeSemaine"] = ResumeSemaine;
                 d["SonsGamer"] = SonsGamer; d["OverlayJeu"] = OverlayJeu;
                 if (SuccesVus != null) d["SuccesVus"] = SuccesVus;
-                d["ViderCorbeille"] = ViderCorbeille; d["Autopilote"] = Autopilote; d["OverlayCoin"] = OverlayCoin; d["OverlayVoyantPas"] = OverlayVoyantPas; d["AvisDemande"] = AvisDemande; d["PremiereUtilisation"] = PremiereUtilisation ?? "";
+                d["ViderCorbeille"] = ViderCorbeille; d["Autopilote"] = Autopilote; d["OverlayCoin"] = OverlayCoin; d["OverlayVoyantPas"] = OverlayVoyantPas; d["OverlayPing"] = OverlayPing; d["OverlayRegionPing"] = OverlayRegionPing ?? ""; d["OverlayCacheStream"] = OverlayCacheStream; d["AvisDemande"] = AvisDemande; d["PremiereUtilisation"] = PremiereUtilisation ?? "";
                 FichierSur.EcrireInterface(Fichier, Json.Ecrire(d));
             }
             catch { }

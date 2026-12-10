@@ -25,7 +25,7 @@ namespace NettoyagePC.Nouveau
             Construire();
             surChange = () => Dispatcher.UIThread.Post(Construire);
             AttachedToVisualTree += (s, e) => Licence.Change += surChange;
-            DetachedFromVisualTree += (s, e) => Licence.Change -= surChange;
+            DetachedFromVisualTree += (s, e) => { Licence.Change -= surChange; ArreterDemo(); };
         }
 
         private void Construire()
@@ -33,6 +33,7 @@ namespace NettoyagePC.Nouveau
             var P = Habillage.P;
             Children.Clear();
             Children.Add(Bandeau());
+            Children.Add(EntendsLaDifference());
             Children.Add(Garanties());
             var outils = new List<CarteAction>
             {
@@ -54,6 +55,8 @@ namespace NettoyagePC.Nouveau
                 Outil("Surveillance du réseau", "Alerte quand un appareil inconnu se connecte à ta box, et liste des applications connectées à Internet en ce moment.", "Surveiller", null, () => ReseauPremium5.Ouvrir(F)),
                 Outil("Moniteur en direct", "Processeur, mémoire vive, disque et température sur les 60 dernières secondes, en courbes : tu vois tout de suite ce qui fait chauffer ou ramer ton PC.", "Ouvrir", null, () => Moniteur5.Ouvrir(F)),
                 Outil("Widget de bureau", "Une petite fenêtre toujours visible en bas de l'écran : l'indice du PC, le processeur, la mémoire, la température, et un bouton « Nettoyer ».", Widget5.Ouvert ? "Fermer le widget" : "Afficher", null, () => { Widget5.Basculer(F); F.Afficher("Premium", false); }),
+                Outil("Velox Sync", "Partage ton réglage de Pas boostés en un code à coller sur Discord, applique celui d'un pro, et découvre le classement des réglages les plus importés pour chaque jeu.", "Ouvrir", null, () => VeloxSync5.Ouvrir(F)),
+                Outil("Mode streamer", "Tu entends les pas avec Pas boostés, tes viewers entendent le son du jeu normal. Velox vérifie ce que capte OBS et peut cacher l'overlay au stream.", "Ouvrir", null, () => ModeStreamer5.Ouvrir(F)),
                 Outil("Audio jeu", "Le Studio son : entends les pas et les recharges dans Call of Duty / Warzone. Profils d'égaliseur, spectre en direct, Auto Warzone, raccourcis en plein jeu, sortie audio et Voicemeeter.", "Ouvrir le studio", null, () => AudioJeu5.Ouvrir(F)),
                 Outil("Santé de la batterie", "Pour les portables : usure de la batterie, nombre de cycles, autonomie réelle comparée à celle d'origine, et conseils pour la faire durer.", "Vérifier", null, () => Batterie5.Ouvrir(F)),
             };
@@ -87,6 +90,81 @@ namespace NettoyagePC.Nouveau
             }
             faq.Children.Add(liens);
             Children.Add(faq);
+        }
+
+        // ---------------------------------------------------------------- « Entends la différence » (Pas boostés)
+        // La scène de DemoPas passe par le vrai traitement de Pas boostés, avec le réglage enregistré (ou celui de base) :
+        // jouée sans Velox, puis avec, au même volume. Sans VB-Cable, sans Premium : c'est fait pour donner envie.
+        private System.Threading.CancellationTokenSource lectureDemo;
+        private DispatcherTimer minuteurDemo;
+        private BoutonNoyau bDemo;
+        private TextBlock tDemoPhase;
+
+        private Control EntendsLaDifference()
+        {
+            var P = Habillage.P;
+            var s = new StackPanel { Spacing = 6 };
+            s.Children.Add(new TextBlock { Text = Langue.T("Entends la différence : Pas boostés"), FontFamily = Habillage.Affichage, FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte) });
+            s.Children.Add(new TextBlock { Text = Langue.T("Une scène de jeu de 9 secondes : des pas ennemis sur un fond de vent, ta rafale, une explosion. Écoute-la sans Velox, puis avec, au même volume. Mets ton casque."), FontFamily = Habillage.Corps, FontSize = 13, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap, MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left });
+            var ligne = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+            bDemo = new BoutonNoyau(lectureDemo != null ? "■  Arrêter" : "▶  Écouter sans puis avec Velox", true, 0, 38) { TaillePolice = 13.5, Margin = new Thickness(0, 0, 12, 0) };
+            bDemo.Clic += BasculerDemo;
+            ligne.Children.Add(bDemo);
+            tDemoPhase = new TextBlock { Text = "", FontFamily = Habillage.Console, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(P.Accent), VerticalAlignment = VerticalAlignment.Center };
+            ligne.Children.Add(tDemoPhase);
+            s.Children.Add(ligne);
+            var m = MoteurSon.Lire();
+            var r = DemoPas.Preparer(m.Force, m.Arme, m.Style);
+            s.Children.Add(new TextBlock
+            {
+                Text = Langue.F("Mesuré sur cette scène, au même volume : pas ennemis {0:+0;-0} dB, explosion {1:+0;-0} dB.", Math.Round(r.GainPas), Math.Round(r.GainExplosion)),
+                FontFamily = Habillage.Corps, FontSize = 12, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap,
+            });
+            return new Border
+            {
+                Child = s, Padding = new Thickness(22, 16), CornerRadius = Habillage.Rayon(4),
+                Background = Habillage.Pinceau(P.Carte), BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1),
+            };
+        }
+
+        private void BasculerDemo()
+        {
+            if (lectureDemo != null) { ArreterDemo(); return; }
+            if (!OperatingSystem.IsWindows()) { F.Statut(Langue.T("Windows uniquement."), true); return; }
+            var m = MoteurSon.Lire();
+            var r = DemoPas.Preparer(m.Force, m.Arme, m.Style);
+            var son = DemoPas.Enchainer(r);
+            // Pas boostés allumé : le son par défaut passe déjà par Velox ; la démo va directement au casque
+            string sortie = MoteurSon.SortieCasque();
+            var cts = new System.Threading.CancellationTokenSource(); lectureDemo = cts;
+            long debut = 0;
+            bDemo.Changer("■  Arrêter");
+            minuteurDemo = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+            minuteurDemo.Tick += (o, e) =>
+            {
+                if (tDemoPhase == null) return;
+                long d = System.Threading.Interlocked.Read(ref debut);
+                if (d == 0) { tDemoPhase.Text = ""; return; }
+                double t = (Environment.TickCount64 - d) / 1000.0;
+                tDemoPhase.Text = t < DemoPas.Duree ? Langue.T("SANS VELOX") : t < DemoPas.DebutAvec ? "…" : Langue.T("AVEC PAS BOOSTÉS");
+                tDemoPhase.Foreground = Habillage.Pinceau(t < DemoPas.Duree ? Habillage.P.Discret : Habillage.P.Accent);
+            };
+            minuteurDemo.Start();
+            System.Threading.Tasks.Task.Run(() => MoteurSon.JouerSur(sortie, son, 2, DemoPas.Fe, cts.Token, x => System.Threading.Interlocked.Exchange(ref debut, x))).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+            {
+                string err = t.IsFaulted ? (t.Exception.InnerException ?? t.Exception).Message : t.Result;
+                if (!string.IsNullOrEmpty(err) && !cts.IsCancellationRequested) F.Statut(Langue.T(err), true);
+                if (lectureDemo == cts) ArreterDemo();
+            }));
+        }
+
+        private void ArreterDemo()
+        {
+            var c = lectureDemo; lectureDemo = null;
+            if (c != null) { try { c.Cancel(); } catch { } }
+            if (minuteurDemo != null) { minuteurDemo.Stop(); minuteurDemo = null; }
+            if (tDemoPhase != null) tDemoPhase.Text = "";
+            if (bDemo != null) bDemo.Changer("▶  Écouter sans puis avec Velox");
         }
 
         private static TextBlock Titre(string t)
@@ -266,6 +344,8 @@ namespace NettoyagePC.Nouveau
         private readonly TextBox zone = new TextBox { AcceptsReturn = false, TextWrapping = TextWrapping.Wrap, Height = 58, Watermark = "NPC-… ou la clé reçue par e-mail" };
         private readonly TextBlock resultat;
         private readonly BoutonNoyau bActiver, bAcheter;
+        private BoutonNoyau bCarte;
+        private DispatcherTimer attenteAchat;
         private readonly CheckBox conditions;
         private FenetreInterieure fenetre;
 
@@ -274,6 +354,7 @@ namespace NettoyagePC.Nouveau
             var a = new Achat5(f);
             a.fenetre = f.Ouvrir("Velox Premium", a, 700);
             if (cle) Dispatcher.UIThread.Post(() => a.zone.Focus());
+            if (Licence.AchatEnAttente && !(Licence.Premium && !Licence.EnEssai)) a.SuivreAchat();   // paiement lancé puis fenêtre fermée : la clé est encore demandée
         }
 
         /// <summary>Essai gratuit de 7 jours (avec question).</summary>
@@ -324,7 +405,15 @@ namespace NettoyagePC.Nouveau
             bAcheter = new BoutonNoyau(Langue.F("S'abonner ({0} TTC / mois)", Boutique.Prix), true, 0, 42) { TaillePolice = 14.5, IsEnabled = false, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
             conditions.IsCheckedChanged += (s, e) => bAcheter.IsEnabled = conditions.IsChecked == true;
             bAcheter.Clic += Acheter;
-            Children.Add(bAcheter);
+            if (Boutique.AchatAutomatique)
+            {
+                // 5.27 : paiement direct par carte (lien Stripe de l'éditeur) ; la clé arrive toute seule dans Velox. Discord reste possible.
+                bCarte = new BoutonNoyau("Payer par carte (Stripe)", false, 0, 42) { TaillePolice = 14, IsEnabled = false, Margin = new Thickness(12, 4, 0, 0) };
+                conditions.IsCheckedChanged += (s, e) => bCarte.IsEnabled = conditions.IsChecked == true;
+                bCarte.Clic += PayerParCarte;
+                Children.Add(new WrapPanel { Orientation = Orientation.Horizontal, Children = { bAcheter, bCarte } });
+            }
+            else Children.Add(bAcheter);
             Children.Add(new TextBlock
             {
                 Text = Langue.T("L'abonnement se prend sur le serveur Discord officiel de Velox : paiement sécurisé par Stripe, et ta clé arrive en message privé. Sans engagement ; premier mois remboursé si tu changes d'avis dans les 14 jours."),
@@ -350,6 +439,42 @@ namespace NettoyagePC.Nouveau
             try { Programmes.Ouvrir(Boutique.UrlDiscord); } catch { }
             Message(Langue.T("Le serveur Discord de Velox s'ouvre : dans le salon #acheter-premium, tape /premium puis clique sur « S'abonner ». Ta clé arrive en message privé : colle-la ci-dessous."), Habillage.P.Accent);
             zone.Focus();
+        }
+
+        /// <summary>Ouvre la page de paiement Stripe (avec la référence de ce PC), puis demande la clé toutes les 5 s pendant 15 min.</summary>
+        private void PayerParCarte()
+        {
+            if (conditions.IsChecked != true) return;
+            string url = Licence.AdresseAchat();
+            if (url == "") return;
+            try { Programmes.Ouvrir(url); } catch { }
+            Message(Langue.T("La page de paiement s'ouvre dans ton navigateur. Une fois le paiement fait, Premium s'active tout seul ici (garde cette fenêtre ouverte)."), Habillage.P.Accent);
+            SuivreAchat();
+        }
+
+        private void SuivreAchat()
+        {
+            if (attenteAchat != null) attenteAchat.Stop();
+            var debut = DateTime.UtcNow; bool enCours = false;
+            attenteAchat = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+            attenteAchat.Tick += (s, e) =>
+            {
+                if (enCours) return;
+                if (DateTime.UtcNow - debut > TimeSpan.FromMinutes(15) || !IsVisible || Licence.Premium && !Licence.EnEssai) { attenteAchat.Stop(); return; }
+                enCours = true;
+                Task.Run(() => { string c; try { return Licence.RecupererAchat(out c); } catch (Exception ex) { return ex.Message; } }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+                {
+                    enCours = false;
+                    if (t.Result == "paid")
+                    {
+                        attenteAchat.Stop();
+                        if (fenetre != null) fenetre.Fermer();
+                        F.Demander("Premium activé ✔", Langue.T("Merci ! Tous les outils Premium sont débloqués sur ce PC."), "Super", null, x => { });
+                    }
+                    else if (t.Result == "disabled") { attenteAchat.Stop(); Message(Langue.T("Ce paiement a été annulé ou remboursé."), Habillage.P.Rouge); }
+                }));
+            };
+            attenteAchat.Start();
         }
 
         private void Activer()

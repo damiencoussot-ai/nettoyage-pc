@@ -27,6 +27,24 @@ namespace NettoyagePC.Nouveau
         [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
         [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
         [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
+        [DllImport("user32.dll")] private static extern bool SetWindowDisplayAffinity(IntPtr h, uint affinite);
+        private const uint WDA_NONE = 0, WDA_EXCLUDEFROMCAPTURE = 0x11;   // Windows 10 2004 et plus récents
+
+        /// <summary>
+        /// (mode streamer) Cache l'overlay à la capture d'écran : il reste visible pour le joueur, mais OBS, Discord ou
+        /// l'outil Capture ne le voient pas. Sans effet sur un Windows trop ancien (renvoie false).
+        /// </summary>
+        public static bool CacherAuStream(bool cacher)
+        {
+            try
+            {
+                var w = fenetre;
+                var h = w != null ? w.TryGetPlatformHandle() : null;
+                if (h == null) return true;
+                return SetWindowDisplayAffinity(h.Handle, cacher ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+            }
+            catch { return false; }
+        }
         [StructLayout(LayoutKind.Sequential)] private struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public int x, y; }
         private const int GWL_EXSTYLE = -20;
         private const long WS_EX_TRANSPARENT = 0x20, WS_EX_LAYERED = 0x80000, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x8000000;
@@ -41,7 +59,10 @@ namespace NettoyagePC.Nouveau
         private static bool raccourci;
         /// <summary>Ctrl+Alt+O est écouté (profil Gamer) : Velox doit rester ouvert, au besoin en fond.</summary>
         public static bool RaccourciActif { get { return raccourci && filActif != null && filActif.IsAlive; } }
-        private static TextBlock tCpu, tGpu, tRam, tHeure, tFps;
+        private static TextBlock tCpu, tGpu, tRam, tHeure, tFps, tPing;
+        private static StackPanel zonePing;
+        private static int tourPing; private static bool pingEnCours;
+        private static readonly IBrush PingBon = new SolidColorBrush(Color.FromRgb(120, 255, 170)), PingMoyen = new SolidColorBrush(Color.FromRgb(255, 200, 90));
         private static StackPanel zoneFps;
         // « Pas boostés » : état et force, voyant gauche / centre / droite
         private static StackPanel zonePas, zoneVoyant;
@@ -192,6 +213,11 @@ namespace NettoyagePC.Nouveau
             ligne.Children.Add(new Border { Width = 14 });
             ligne.Children.Add(Nom("RAM")); ligne.Children.Add(tRam);
             ligne.Children.Add(new Border { Width = 14 });
+            // ping vers la région de jeu (toutes les 5 s, une connexion ouverte puis refermée : rien d'autre n'est envoyé)
+            tPing = Valeur(); tPing.Text = "…"; tourPing = 0;
+            bool pingVoulu = true; try { pingVoulu = Parametres.Lire().OverlayPing; } catch { }
+            zonePing = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, IsVisible = pingVoulu, Children = { Nom("PING"), tPing, new Border { Width = 14 } } };
+            ligne.Children.Add(zonePing);
             ligne.Children.Add(ZonePas());
             ligne.Children.Add(tHeure);
             var cadre = new Border { Child = ligne, Padding = new Thickness(12, 6), Background = new SolidColorBrush(Color.FromArgb(185, 8, 3, 20)), BorderBrush = new SolidColorBrush(Color.FromArgb(170, 255, 43, 214)), BorderThickness = new Thickness(1) };
@@ -213,6 +239,8 @@ namespace NettoyagePC.Nouveau
                     {
                         long ex = GetWindowLongPtr(h.Handle, GWL_EXSTYLE).ToInt64();
                         SetWindowLongPtr(h.Handle, GWL_EXSTYLE, new IntPtr(ex | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
+                        bool cacher = false; try { cacher = Parametres.Lire().OverlayCacheStream; } catch { }
+                        if (cacher) SetWindowDisplayAffinity(h.Handle, WDA_EXCLUDEFROMCAPTURE);
                     }
                 }
                 catch (Exception ex) { JournalDemarrage.Erreur("overlay en jeu", ex); }
@@ -305,7 +333,33 @@ namespace NettoyagePC.Nouveau
                 tGpu.Foreground = new SolidColorBrush(g >= 85 ? Color.FromRgb(255, 122, 138) : Colors.White);
                 tHeure.Text = DateTime.Now.ToString("HH:mm");
                 MajPas(etatPas);
+                MesurerPing();
             }));
+        }
+
+        /// <summary>Ping de l'overlay : une mesure toutes les 5 secondes, jamais deux à la fois.</summary>
+        private static void MesurerPing()
+        {
+            if (zonePing == null || !zonePing.IsVisible || pingEnCours || (tourPing++ % 5) != 0) return;
+            pingEnCours = true;
+            string region = "";
+            try { region = Parametres.Lire().OverlayRegionPing; } catch { }
+            string hote = Reseau.HoteRegion(Reseau.RegionOverlay(region));
+            Task.Run(() => { try { return Reseau.PingTcp(hote, "", 2); } catch { return null; } }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+            {
+                pingEnCours = false;
+                if (fenetre == null || tPing == null) return;
+                int niveau; tPing.Text = Reseau.TexteOverlay(t.Result, out niveau);
+                var c = niveau == 0 ? PingBon : niveau == 1 ? PingMoyen : PasErreur;
+                if (!ReferenceEquals(tPing.Foreground, c)) tPing.Foreground = c;
+            }));
+        }
+
+        /// <summary>Affiche ou cache le ping dans l'overlay (et le retient).</summary>
+        public static void ReglerPing(FenetrePrincipale f, bool actif)
+        {
+            f.EnregistrerReglage(r => r.OverlayPing = actif);
+            if (zonePing != null) { zonePing.IsVisible = actif; tourPing = 0; if (fenetre != null) Dispatcher.UIThread.Post(() => { try { if (fenetre != null) Placer(fenetre); } catch { } }, DispatcherPriority.Background); }
         }
 
         private static volatile EtatPas etatPas = new EtatPas();
@@ -378,7 +432,7 @@ namespace NettoyagePC.Nouveau
         /// </summary>
         public const bool VoyantDisponible = false;
 
-        public static bool VoyantActif { get { if (!VoyantDisponible) return false; try { return Parametres.Lire().OverlayVoyantPas; } catch { return true; } } }
+        public static bool VoyantActif { get { if (!VoyantDisponible) return false; try { return Parametres.Lire().OverlayVoyantPas && !MoteurSon.Lire().Tournoi; } catch { return true; } } }
 
         /// <summary>Allume ou coupe le voyant des pas de l'overlay (et retient le choix).</summary>
         public static void ReglerVoyant(FenetrePrincipale f, bool actif)

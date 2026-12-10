@@ -1465,6 +1465,42 @@ namespace NettoyagePC.Nouveau
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-majapplis.png", rapport, ref erreurs);
                 f.ViderCalques(); MajApplis5.Exemple = null;
+                // diagnostic jeu sur 100 : PC d'exemple (rien n'est lu)
+                DiagnosticJeu5.Exemple = new DonneesDiagJeu
+                {
+                    Ping = new ResultatPing { Moyenne = 31, Min = 24, Gigue = 3 }, RegionPing = "Paris", TemperatureGpu = 47,
+                    Wifi = new EtatWifi { Disponible = true, Connecte = true, Signal = 41 },
+                    Son = new System.Collections.Generic.List<ConstatAide> { new ConstatAide { Niveau = ConstatAide.Bon, Titre = "Le son sort sur ton casque", Detail = "Arctis Nova 7" } },
+                    Bilan = new DonneesBilan { DisqueLibre = 30e9, DisqueTotal = 500e9, RamTotal = 32e9, RamLibre = 18e9, Tache = true, MpPresent = true, MpTempsReel = true, MpAge = 1, PointConnu = true, PointDate = DateTime.Now.AddDays(-3),
+                        Demarre = DateTime.Now.AddHours(-5), DernierJournal = DateTime.Now.AddDays(-2), NomGpu = "NVIDIA GeForce RTX 4070", DatePiloteGpu = DateTime.Now.AddMonths(-7), RamPrevue = 6000, RamReelle = 4800 },
+                };
+                DiagnosticJeu5.Ouvrir(f);
+                for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(80); }
+                Capturer(f, dossier, "sombre-diagnostic-jeu.png", rapport, ref erreurs);
+                f.ViderCalques(); DiagnosticJeu5.Exemple = null;
+                // mode streamer : OBS d'exemple qui capte le casque (rien n'est lu)
+                ModeStreamer5.Exemple = new DonneesStreamer
+                {
+                    ObsInstalle = true, PasActif = true, Collection = "Warzone", Casque = "11111111-1111-1111-1111-111111111111", NomCable = "CABLE Input (VB-Audio Virtual Cable)",
+                    Cables = new System.Collections.Generic.List<string> { "22222222-2222-2222-2222-222222222222" },
+                    Noms = new System.Collections.Generic.Dictionary<string, string> { { "11111111-1111-1111-1111-111111111111", "Casque (Arctis Nova 7)" }, { "22222222-2222-2222-2222-222222222222", "CABLE Input (VB-Audio Virtual Cable)" } },
+                    Captures = new System.Collections.Generic.List<CaptureObs> { new CaptureObs { Source = "Audio du bureau", Appareil = "{0.0.0.00000000}.{11111111-1111-1111-1111-111111111111}" }, new CaptureObs { Source = "Son Discord", Appareil = "default" } },
+                };
+                ModeStreamer5.Ouvrir(f);
+                for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(80); }
+                Capturer(f, dossier, "sombre-mode-streamer.png", rapport, ref erreurs);
+                f.ViderCalques(); ModeStreamer5.Exemple = null;
+                // Velox Sync : classement d'exemple (rien n'est demandé au service)
+                VeloxSync5.Exemple = new System.Collections.Generic.List<PresetPartage>
+                {
+                    new PresetPartage { Code = VeloxSync.Coder(new ReglagePartage { Force = 130, Arme = 1, Style = 0, MesPas = true }), Nom = "Réglage de Damien", Jeu = "cod", Imports = 248 },
+                    new PresetPartage { Code = VeloxSync.Coder(new ReglagePartage { Force = 100, Arme = 2, Style = 1, MesPas = true }), Nom = "Warzone Rebirth", Jeu = "cod", Imports = 131 },
+                    new PresetPartage { Code = VeloxSync.Coder(new ReglagePartage { Force = 65, Arme = 1, Style = 0, MesPas = false }), Nom = "Calme et net", Jeu = "cod", Imports = 47 },
+                };
+                VeloxSync5.Ouvrir(f, "cod");
+                for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
+                Capturer(f, dossier, "sombre-velox-sync.png", rapport, ref erreurs);
+                f.ViderCalques(); VeloxSync5.Exemple = null;
                 Profils5.Ouvrir(f);
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-profils.png", rapport, ref erreurs);

@@ -51,6 +51,9 @@ namespace NettoyagePC.Nouveau
             Grid.SetColumn(bMesurer, 1); haut.Children.Add(bMesurer);
             Children.Add(haut);
             Children.Add(Premium5.Carte(lignes, Habillage.Alpha(P.Accent, 70)));
+            bool pingOverlay = true; try { pingOverlay = Parametres.Lire().OverlayPing; } catch { }
+            var casePing = OutilsPremium2.Case("Ping dans l'overlay en jeu (vers la région la plus rapide)", pingOverlay, v => Overlay5.ReglerPing(F, v));
+            Children.Add(casePing);
             Children.Add(Premium5.Intro("Mesure faite en ouvrant une connexion vers les centres de données d'Amazon Web Services de chaque région (rien d'autre n'est envoyé). Le ping réel dans un jeu dépend aussi de ses propres serveurs : sers-toi de ce tableau pour comparer les régions entre elles. En Wi-Fi, un câble réseau donne presque toujours un ping plus bas et plus stable."));
             if (Exemple != null) { foreach (var r in Exemple) resultats[r.Cible] = r; }
             Afficher(null);
@@ -128,6 +131,9 @@ namespace NettoyagePC.Nouveau
             if (bons.Count == 0) { bilan.Text = Langue.T("Aucune région n'a répondu : vérifie ta connexion Internet (ou ton pare-feu), puis réessaie."); return; }
             var m = bons[0];
             bilan.Text = Langue.F("Région la plus rapide : {0}, {1} ms.", Langue.T(m.Nom), Math.Round(m.Min)) + " " + Langue.T(Reseau.VerdictJeu(m.Min, m.Gigue, m.Perte)) + ".";
+            // l'overlay en jeu suit cette région
+            var reg = Reseau.RegionsJeu.FirstOrDefault(x => Reseau.HoteRegion(x[2]) == m.Cible);
+            if (reg != null && Exemple == null) { string code = reg[2]; F.EnregistrerReglage(p => p.OverlayRegionPing = code); }
             if (Exemple == null) Task.Run(() => JournalJeu.Noter("ping"));
         }
     }

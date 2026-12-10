@@ -21,6 +21,10 @@
 //   GET  /v1/achats/<référence>     l'application récupère la clé de l'achat qu'elle a lancé
 //   POST /v1/licenses/activate|validate|deactivate   vérifications de l'application
 //   GET/POST /admin                 page de l'éditeur : chercher une clé par e-mail, désactiver, libérer les PC
+//   GET  /v1/presets?jeu=cod        Velox Sync : les 20 réglages de Pas boostés les plus importés pour ce jeu
+//   POST /v1/presets                Velox Sync : publier un réglage {code "VLX-…", jeu, nom} (10 par jour et par connexion)
+//   POST /v1/presets/import         Velox Sync : une voix pour ce réglage {code, jeu} (une par connexion et par mois)
+//   DELETE /v1/presets?jeu=&code=   Velox Sync : retirer un réglage (en-tête Authorization: Bearer ADMIN_TOKEN)
 //   POST /discord                   commandes Discord (/premium, /ma-cle, /telecharger, /essai, /score, /avis, /cle-offerte)
 //
 // Discord (facultatif) : vendre Premium sur le serveur Discord et y donner les clés.
@@ -59,6 +63,7 @@ export default {
       if (chemin === '/merci' && requete.method === 'GET') return await merci(url, env);
       if (chemin.startsWith('/v1/achats/') && requete.method === 'GET') return await achat(decodeURIComponent(chemin.slice(11)), env);
       if (chemin.startsWith('/v1/licenses/') && requete.method === 'POST') return await licences(chemin.slice(13), requete, env);
+      if (chemin === '/v1/presets' || chemin === '/v1/presets/import') return await presets(chemin, url, requete, env);
       if (chemin === '/admin') return await admin(requete, env);
       if (chemin === '/discord' && requete.method === 'POST') return await discord(requete, env, ctx);
       if (chemin === '/') return new Response('Service de licences de Velox.\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
@@ -74,6 +79,84 @@ export default {
     ctx.waitUntil(expirerClesOffertes(env).then((n) => console.log('clés offertes expirées', n)).catch((e) => console.log('expiration', e)));
   },
 };
+
+// ------------------------------------------------------------ Velox Sync (réglages partagés, classement par jeu)
+// Rien de personnel n'est gardé : le code (force, arme, style, mes pas), le jeu, le nom choisi et le nombre d'imports.
+// Les limites par connexion utilisent une empreinte de l'adresse IP (jamais l'adresse elle-même), effacée seule.
+const ALPHABET_VLX = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const FORME_VLX = /^VLX(-[0-9A-HJKMNP-TV-Z]{4}){3}$/;
+const CLE_JEU = /^[a-z0-9]{1,24}$/;
+
+async function codeValable(code) {
+  if (!FORME_VLX.test(code)) return false;
+  let v = 0n;
+  for (const c of code.slice(4).replace(/-/g, '')) v = (v << 5n) | BigInt(ALPHABET_VLX.indexOf(c));
+  if ((v & 0xFn) !== 0n) return false;
+  v >>= 4n;
+  const o = new Uint8Array(7);
+  for (let i = 6; i >= 0; i--) { o[i] = Number(v & 0xFFn); v >>= 8n; }
+  if (o[0] !== 1 || o[1] > 130 || o[2] > 2 || o[3] > 1 || o[4] > 1) return false;
+  const b64 = btoa(String.fromCharCode(...o.slice(0, 5)));
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc('velox-sync:' + b64)));
+  return o[5] === h[0] && o[6] === h[1];
+}
+
+function nomPreset(nom) {
+  const s = String(nom || '').trim().replace(/[^\p{L}\p{N} \-_'.!#&()]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 32).trim();
+  return s.length >= 3 ? s : '';
+}
+
+async function empreinteIp(requete) {
+  const ip = requete.headers.get('CF-Connecting-IP') || 'inconnue';
+  return hex(await crypto.subtle.digest('SHA-256', enc('velox-sync-ip:' + ip))).slice(0, 24);
+}
+
+async function presets(chemin, url, requete, env) {
+  if (chemin === '/v1/presets' && requete.method === 'GET') {
+    const jeu = url.searchParams.get('jeu') || '';
+    if (!CLE_JEU.test(jeu)) return json({ error: 'jeu' }, 400);
+    const l = await env.LICENCES.list({ prefix: 'preset:' + jeu + ':', limit: 1000 });
+    const tries = l.keys.filter((k) => k.metadata && k.metadata.nom)
+      .map((k) => ({ code: k.name.slice(('preset:' + jeu + ':').length), nom: k.metadata.nom, imports: k.metadata.n || 0 }))
+      .sort((a, b) => b.imports - a.imports).slice(0, 20);
+    return new Response(JSON.stringify({ jeu, presets: tries }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' } });
+  }
+  if (chemin === '/v1/presets' && requete.method === 'DELETE') {
+    const auth = requete.headers.get('Authorization') || '';
+    if (!env.ADMIN_TOKEN || !egal(auth, 'Bearer ' + env.ADMIN_TOKEN)) return json({ error: 'forbidden' }, 403);
+    const jeu = url.searchParams.get('jeu') || '', code = url.searchParams.get('code') || '';
+    if (!CLE_JEU.test(jeu) || !FORME_VLX.test(code)) return json({ error: 'bad request' }, 400);
+    await env.LICENCES.delete('preset:' + jeu + ':' + code);
+    return json({ ok: true });
+  }
+  if (requete.method !== 'POST') return json({ error: 'not found' }, 404);
+  let d;
+  try { d = JSON.parse(await requete.text()); } catch (e) { return json({ error: 'json' }, 400); }
+  const code = String(d && d.code || ''), jeu = String(d && d.jeu || '');
+  if (!CLE_JEU.test(jeu) || !(await codeValable(code))) return json({ error: 'bad request' }, 400);
+  const cle = 'preset:' + jeu + ':' + code;
+  const ip = await empreinteIp(requete);
+  if (chemin === '/v1/presets') {
+    const nom = nomPreset(d.nom);
+    if (!nom) return json({ error: 'nom' }, 400);
+    if (await env.LICENCES.get(cle)) return json({ error: 'exists' }, 409);
+    const jour = new Date().toISOString().slice(0, 10), cleLimite = 'rlp:' + ip + ':' + jour;
+    const deja = parseInt(await env.LICENCES.get(cleLimite) || '0', 10);
+    if (deja >= 10) return json({ error: 'too many' }, 429);
+    await env.LICENCES.put(cleLimite, String(deja + 1), { expirationTtl: 2 * 86400 });
+    await env.LICENCES.put(cle, JSON.stringify({ code, jeu, nom, cree: new Date().toISOString() }), { metadata: { nom, n: 0 } });
+    return json({ ok: true }, 201);
+  }
+  // import : une voix par connexion, par réglage et par mois
+  const existant = await env.LICENCES.getWithMetadata(cle);
+  if (!existant || !existant.value) return json({ ok: false }, 404);
+  const cleVoix = 'imp:' + ip + ':' + jeu + ':' + code;
+  if (await env.LICENCES.get(cleVoix)) return json({ ok: true, compte: false });
+  await env.LICENCES.put(cleVoix, '1', { expirationTtl: 30 * 86400 });
+  const meta = existant.metadata || {};
+  await env.LICENCES.put(cle, existant.value, { metadata: { nom: meta.nom || '', n: (meta.n || 0) + 1 } });
+  return json({ ok: true, compte: true });
+}
 
 // ------------------------------------------------------------ outils
 const enc = (t) => new TextEncoder().encode(t);

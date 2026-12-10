@@ -385,6 +385,12 @@ namespace NettoyagePC.Nouveau
         {
             if (f.Simulation) { f.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
             if (pasOccupeRaccourci) return;
+            if (MoteurSon.Lire().Tournoi)
+            {
+                Bip(new[] { 330, 330 });
+                BulleAudio.Montrer(Langue.T("MODE TOURNOI"), Langue.T("réglage verrouillé"), true);
+                return;
+            }
             if (quoi == 2)
             {
                 bool allumer = !MoteurSon.Lire().Actif;
@@ -2003,6 +2009,48 @@ namespace NettoyagePC.Nouveau
                     Marquer(bVoyant, voyant, Studio.Cyan);
                     if (Overlay5.VoyantDisponible) ligne.Children.Add(bVoyant);
                     zonePas.Children.Add(ligne);
+                    // mode tournoi : réglage verrouillé, raccourcis bloqués, voyant de l'overlay caché
+                    var ligneTournoi = new WrapPanel();
+                    var bTournoi = Puce(Langue.T(m.Tournoi ? "Mode tournoi : réglage verrouillé" : "Mode tournoi"), () => ReglerTournoi(!m.Tournoi));
+                    ToolTip.SetTip(bTournoi, Langue.T("Pour un match important : plus rien ne change ton réglage de Pas boostés (ni les raccourcis Ctrl+Alt+F6 / F7 / F8, ni un clic par mégarde) jusqu'à ce que tu coupes ce mode. Le voyant des pas de l'overlay est caché. Velox ne s'installe jamais tout seul : aucune mise à jour ne change rien en pleine partie."));
+                    Marquer(bTournoi, m.Tournoi, Studio.Ambre);
+                    ligneTournoi.Children.Add(bTournoi);
+                    zonePas.Children.Add(ligneTournoi);
+                    // touches de déplacement surveillées par « Mes pas plus discrets » (ESDF, flèches seules…)
+                    if (mesPasVu)
+                    {
+                        var ligneTouches = new WrapPanel();
+                        var tt = Studio.T(Langue.T("Tes touches de déplacement :"), 12.5, Studio.Texte);
+                        tt.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center; tt.Margin = new Thickness(0, 0, 8, 8);
+                        ligneTouches.Children.Add(tt);
+                        var actuelles = DeplacementJoueur.Nettoyer(m.TouchesPas) ?? DeplacementJoueur.TouchesDeBase;
+                        var lettres = new System.Text.StringBuilder();
+                        foreach (int vk in actuelles) if (vk < 0x25 || vk > 0x28) lettres.Append((char)vk);
+                        bool flechesVues = Array.IndexOf(actuelles, 0x26) >= 0;
+                        var saisie = new TextBox
+                        {
+                            Text = lettres.ToString(), Width = 120, MaxLength = 16, FontFamily = Studio.Chiffres, FontSize = 12, Margin = new Thickness(0, 0, 8, 8), Watermark = "ZQSD", Padding = new Thickness(10, 5),
+                            Background = Studio.P(Studio.Fond1, 200), Foreground = Studio.P(Studio.Texte), BorderBrush = Studio.P(Studio.Bord), CornerRadius = new CornerRadius(10),
+                        };
+                        AutomationProperties.SetName(saisie, Langue.T("Tes touches de déplacement :"));
+                        ligneTouches.Children.Add(saisie);
+                        bool fl = flechesVues;
+                        Border bFl = null;
+                        bFl = Puce(Langue.T("Flèches"), () => { fl = !fl; Marquer(bFl, fl, Studio.Cyan); });
+                        Marquer(bFl, fl, Studio.Cyan);
+                        ligneTouches.Children.Add(bFl);
+                        var bOk = Puce(Langue.T("Enregistrer"), () => ReglerTouchesPas(DeplacementJoueur.DepuisTexte(saisie.Text, fl), false));
+                        Marquer(bOk, false);
+                        ligneTouches.Children.Add(bOk);
+                        if (m.TouchesPas != null)
+                        {
+                            var bBase = Puce(Langue.T("Touches de base"), () => ReglerTouchesPas(null, true));
+                            Marquer(bBase, false);
+                            ligneTouches.Children.Add(bBase);
+                        }
+                        ToolTip.SetTip(ligneTouches, Langue.T("Les touches avec lesquelles tu te déplaces dans le jeu (lettres et chiffres), et les flèches si tu t'en sers. De base : ZQSD, WASD et flèches. La manette compte toujours."));
+                        zonePas.Children.Add(ligneTouches);
+                    }
                     // ton arme : tes propres tirs baissés, ceux des ennemis gardés
                     var ligneArme = new WrapPanel();
                     ligneArme.Children.Add(Studio.T(Langue.T("Ton arme :"), 12.5, Studio.Texte));
@@ -2056,6 +2104,10 @@ namespace NettoyagePC.Nouveau
                     bReecoute = Studio.Bouton(Langue.T("Réécouter sans / avec Velox"), true, BasculerReecoute,
                         Langue.T("Rejoue les 10 dernières secondes du jeu : d'abord sans Velox, puis avec, au même volume. Le meilleur moyen d'entendre ce que Velox change."));
                     ligneRe.Children.Add(bReecoute);
+                    var bSync = Puce(Langue.T("Partager / importer un réglage"), () => VeloxSync5.Ouvrir(F, MoteurSon.LireEtat().JeuCle));
+                    Marquer(bSync, false);
+                    ToolTip.SetTip(bSync, Langue.T("Velox Sync : ton réglage en code VLX-… à coller sur Discord, les codes des autres joueurs, et le classement des réglages les plus importés pour chaque jeu."));
+                    ligneRe.Children.Add(bSync);
                     var bExport = Puce(Langue.T("Enregistrer pour analyse"), ExporterSon);
                     Marquer(bExport, false);
                     ToolTip.SetTip(bExport, Langue.T("Enregistre les 10 dernières secondes du jeu, sans et avec Velox, en deux fichiers sur ton Bureau. Envoie-les pour un réglage fait sur ton vrai son."));
@@ -2379,6 +2431,40 @@ namespace NettoyagePC.Nouveau
                 MoteurSon.Ecrire(m);   // le moteur relit ses réglages dans les 100 ms
                 if (Releve != null) Releve.Moteur = m;
                 Confirmer(F, Langue.T("Mes pas plus discrets"), Langue.T(actif ? "activé" : "coupé"), actif);
+                signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
+            }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
+        }
+
+        private void ReglerTournoi(bool actif)
+        {
+            if (exemple) return;
+            if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
+            try
+            {
+                var m = MoteurSon.LirePourModifier();
+                m.Tournoi = actif;
+                MoteurSon.Ecrire(m);
+                if (Releve != null) Releve.Moteur = m;
+                Confirmer(F, Langue.T("Mode tournoi"), Langue.T(actif ? "réglage verrouillé" : "coupé"), actif);
+                signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
+                signatureSimple = null; MajSimple(Releve ?? new ReleveAudioJeu());
+            }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
+        }
+
+        private void ReglerTouchesPas(int[] touches, bool deBase)
+        {
+            if (exemple) return;
+            if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
+            if (touches == null && !deBase) { F.Statut(Langue.T("Tape au moins une lettre ou un chiffre, ou choisis les flèches."), true); return; }
+            try
+            {
+                var m = MoteurSon.LirePourModifier();
+                m.TouchesPas = touches;
+                MoteurSon.Ecrire(m);   // le moteur relit ses réglages dans les 100 ms
+                if (Releve != null) Releve.Moteur = m;
+                Confirmer(F, Langue.T("Tes touches de déplacement :"), DeplacementJoueur.Decrire(touches), true);
                 signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
             }
             catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
