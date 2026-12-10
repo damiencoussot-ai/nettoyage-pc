@@ -378,7 +378,7 @@ namespace NettoyagePC.Nouveau
         /// </summary>
         public const bool VoyantDisponible = false;
 
-        public static bool VoyantActif { get { if (!VoyantDisponible) return false; try { return Parametres.Lire().OverlayVoyantPas; } catch { return true; } } }
+        public static bool VoyantActif { get { if (!VoyantDisponible) return false; try { return Parametres.Lire().OverlayVoyantPas && !MoteurSon.Lire().Tournoi; } catch { return true; } } }
 
         /// <summary>Allume ou coupe le voyant des pas de l'overlay (et retient le choix).</summary>
         public static void ReglerVoyant(FenetrePrincipale f, bool actif)

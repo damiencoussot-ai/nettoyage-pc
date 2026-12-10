@@ -45,6 +45,9 @@ namespace NettoyagePC
         /// <summary>Touches de déplacement surveillées par « Mes pas plus discrets » (codes de touche Windows), ou null pour
         /// celles de base (ZQSD, WASD, flèches). Lettres, chiffres et flèches seulement, 16 au plus.</summary>
         public int[] TouchesPas;
+        /// <summary>« Mode tournoi » : le réglage du son est verrouillé (ni raccourci, ni bouton ne le change) jusqu'à ce que le
+        /// joueur coupe ce mode. Le voyant des pas de l'overlay est caché.</summary>
+        public bool Tournoi;
         public Dictionary<string, int[]> ParJeu = new Dictionary<string, int[]>();
         private static readonly Regex CleJeu = new Regex("^[a-z0-9]{1,24}$");
 
@@ -105,7 +108,7 @@ namespace NettoyagePC
             {
                 { "Actif", Actif }, { "Force", Force }, { "JeuxSeulement", JeuxSeulement },
                 { "Source", Source }, { "Destination", Destination }, { "DefautAvant", DefautAvant }, { "Arme", Arme }, { "Style", Style },
-                { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "TouchesPas", TouchesPas == null ? null : (object)TouchesPas.Select(x => (object)x).ToArray() }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)kv.Value.Select(x => (object)x).ToArray()) },
+                { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "Tournoi", Tournoi }, { "TouchesPas", TouchesPas == null ? null : (object)TouchesPas.Select(x => (object)x).ToArray() }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)kv.Value.Select(x => (object)x).ToArray()) },
             });
         }
 
@@ -128,6 +131,7 @@ namespace NettoyagePC
                 if (d.TryGetValue("ParJeuActif", out o) && o is bool pa) r.ParJeuActif = pa;
                 if (d.TryGetValue("RenommerAuRallumage", out o) && o is bool ra) r.RenommerAuRallumage = ra;
                 if (d.TryGetValue("MesPas", out o) && o is bool mp) r.MesPas = mp;
+                if (d.TryGetValue("Tournoi", out o) && o is bool tn) r.Tournoi = tn;
                 if (d.TryGetValue("TouchesPas", out o) && o is System.Collections.IEnumerable tp && !(o is string))
                 {
                     var l = new List<int>();
@@ -148,6 +152,16 @@ namespace NettoyagePC
         }
 
         public ReglagesMoteurSon Copie() { return Lire(Json()); }
+
+        /// <summary>Ce que le mode tournoi verrouille : tout ce qui change le son. Pas les sorties (Velox suit seul un casque
+        /// débranché), ni allumer / couper (Velox doit toujours pouvoir rendre le son au casque ; le raccourci Ctrl+Alt+F6,
+        /// lui, est bloqué), ni le mode tournoi lui-même.</summary>
+        public string SignatureSon()
+        {
+            var c = Copie();
+            c.Actif = false; c.Source = ""; c.Destination = ""; c.DefautAvant = ""; c.RenommerAuRallumage = false; c.Tournoi = false;
+            return c.Json();
+        }
     }
 
     /// <summary>
@@ -955,8 +969,14 @@ namespace NettoyagePC
 
         public const string ReglagesIllisibles = "Les réglages de « Pas boostés » sont retenus par un autre programme en ce moment : rien n'a été modifié, réessaie dans un instant.";
 
+        public const string TournoiVerrouille = "Mode tournoi : le réglage de « Pas boostés » est verrouillé. Coupe le mode tournoi pour le changer.";
+
         public static void Ecrire(ReglagesMoteurSon r)
         {
+            // mode tournoi : rien ne change le son tant qu'il reste allumé (le couper, lui, est toujours possible)
+            var avant = LireExact();
+            if (avant != null && avant.Tournoi && r.Tournoi && avant.SignatureSon() != r.Copie().SignatureSon())
+                throw new InvalidOperationException(TournoiVerrouille);
             FichierPartage.Remplacer(FichierReglages, r.Borner().Json());
         }
 

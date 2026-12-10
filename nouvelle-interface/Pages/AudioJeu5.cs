@@ -385,6 +385,12 @@ namespace NettoyagePC.Nouveau
         {
             if (f.Simulation) { f.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
             if (pasOccupeRaccourci) return;
+            if (MoteurSon.Lire().Tournoi)
+            {
+                Bip(new[] { 330, 330 });
+                BulleAudio.Montrer(Langue.T("MODE TOURNOI"), Langue.T("réglage verrouillé"), true);
+                return;
+            }
             if (quoi == 2)
             {
                 bool allumer = !MoteurSon.Lire().Actif;
@@ -2003,6 +2009,13 @@ namespace NettoyagePC.Nouveau
                     Marquer(bVoyant, voyant, Studio.Cyan);
                     if (Overlay5.VoyantDisponible) ligne.Children.Add(bVoyant);
                     zonePas.Children.Add(ligne);
+                    // mode tournoi : réglage verrouillé, raccourcis bloqués, voyant de l'overlay caché
+                    var ligneTournoi = new WrapPanel();
+                    var bTournoi = Puce(Langue.T(m.Tournoi ? "Mode tournoi : réglage verrouillé" : "Mode tournoi"), () => ReglerTournoi(!m.Tournoi));
+                    ToolTip.SetTip(bTournoi, Langue.T("Pour un match important : plus rien ne change ton réglage de Pas boostés (ni les raccourcis Ctrl+Alt+F6 / F7 / F8, ni un clic par mégarde) jusqu'à ce que tu coupes ce mode. Le voyant des pas de l'overlay est caché. Velox ne s'installe jamais tout seul : aucune mise à jour ne change rien en pleine partie."));
+                    Marquer(bTournoi, m.Tournoi, Studio.Ambre);
+                    ligneTournoi.Children.Add(bTournoi);
+                    zonePas.Children.Add(ligneTournoi);
                     // touches de déplacement surveillées par « Mes pas plus discrets » (ESDF, flèches seules…)
                     if (mesPasVu)
                     {
@@ -2415,6 +2428,23 @@ namespace NettoyagePC.Nouveau
                 if (Releve != null) Releve.Moteur = m;
                 Confirmer(F, Langue.T("Mes pas plus discrets"), Langue.T(actif ? "activé" : "coupé"), actif);
                 signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
+            }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
+        }
+
+        private void ReglerTournoi(bool actif)
+        {
+            if (exemple) return;
+            if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
+            try
+            {
+                var m = MoteurSon.LirePourModifier();
+                m.Tournoi = actif;
+                MoteurSon.Ecrire(m);
+                if (Releve != null) Releve.Moteur = m;
+                Confirmer(F, Langue.T("Mode tournoi"), Langue.T(actif ? "réglage verrouillé" : "coupé"), actif);
+                signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
+                signatureSimple = null; MajSimple(Releve ?? new ReleveAudioJeu());
             }
             catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
         }

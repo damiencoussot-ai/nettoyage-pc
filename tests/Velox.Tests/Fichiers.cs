@@ -60,6 +60,31 @@ namespace Velox.Tests
 
         // ------------------------------------------------------------ réglages de « Pas boostés »
 
+        /// <summary>Mode tournoi : plus rien ne change le son (force, style, arme, mes pas, réglages par jeu) tant qu'il est
+        /// allumé ; couper Pas boostés, suivre le casque et couper le mode tournoi restent possibles.</summary>
+        [Fact]
+        public void Mode_tournoi_verrouille_le_reglage()
+        {
+            var r = new ReglagesMoteurSon { Actif = true, Force = 130, Style = 0, Tournoi = true, Destination = "{0.0.0.00000000}.{b}" };
+            MoteurSon.Ecrire(r);
+            var m = MoteurSon.LirePourModifier(); m.Force = 65;
+            var ex = Assert.Throws<InvalidOperationException>(() => MoteurSon.Ecrire(m));
+            Assert.Equal(MoteurSon.TournoiVerrouille, ex.Message);
+            m = MoteurSon.LirePourModifier(); m.ParJeu["cod"] = new[] { 35, 0, -1, -1 };
+            Assert.Throws<InvalidOperationException>(() => MoteurSon.Ecrire(m));
+            m = MoteurSon.LirePourModifier(); m.TouchesPas = new[] { (int)'E' };
+            Assert.Throws<InvalidOperationException>(() => MoteurSon.Ecrire(m));
+            Assert.Equal(130, MoteurSon.Lire().Force);
+            // casque repris sur un autre port, Pas boostés coupé : permis
+            m = MoteurSon.LirePourModifier(); m.Destination = "{0.0.0.00000000}.{c}"; m.Actif = false; MoteurSon.Ecrire(m);
+            Assert.False(MoteurSon.Lire().Actif);
+            // le mode tournoi coupé dans la même écriture que le changement : permis (c'est le joueur qui l'a voulu)
+            m = MoteurSon.LirePourModifier(); m.Tournoi = false; MoteurSon.Ecrire(m);
+            m = MoteurSon.LirePourModifier(); m.Force = 65; MoteurSon.Ecrire(m);
+            Assert.Equal(65, MoteurSon.Lire().Force);
+            Assert.False(MoteurSon.Lire().Tournoi);
+        }
+
         [Fact]
         public void Pas_boostes_fichier_retenu_un_instant_relu_sans_perte()
         {

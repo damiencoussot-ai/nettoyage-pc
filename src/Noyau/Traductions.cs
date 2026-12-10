@@ -4367,6 +4367,12 @@ namespace NettoyagePC
             "Touches de base", "Default keys", "Teclas por defecto",
             "Les touches avec lesquelles tu te déplaces dans le jeu (lettres et chiffres), et les flèches si tu t'en sers. De base : ZQSD, WASD et flèches. La manette compte toujours.", "The keys you move with in the game (letters and digits), and the arrows if you use them. Default: ZQSD, WASD and arrows. The controller always counts.", "Las teclas con las que te mueves en el juego (letras y números), y las flechas si las usas. Por defecto: ZQSD, WASD y flechas. El mando siempre cuenta.",
             "Tape au moins une lettre ou un chiffre, ou choisis les flèches.", "Type at least one letter or digit, or choose the arrows.", "Escribe al menos una letra o un número, o elige las flechas.",
+            "MODE TOURNOI", "TOURNAMENT MODE", "MODO TORNEO",
+            "réglage verrouillé", "settings locked", "ajuste bloqueado",
+            "Mode tournoi : réglage verrouillé", "Tournament mode: settings locked", "Modo torneo: ajuste bloqueado",
+            "Mode tournoi", "Tournament mode", "Modo torneo",
+            "Pour un match important : plus rien ne change ton réglage de Pas boostés (ni les raccourcis Ctrl+Alt+F6 / F7 / F8, ni un clic par mégarde) jusqu'à ce que tu coupes ce mode. Le voyant des pas de l'overlay est caché. Velox ne s'installe jamais tout seul : aucune mise à jour ne change rien en pleine partie.", "For an important match: nothing changes your Boosted footsteps settings any more (neither the Ctrl+Alt+F6 / F7 / F8 shortcuts nor a stray click) until you turn this mode off. The footstep indicator in the overlay is hidden. Velox never installs itself: no update changes anything mid-game.", "Para una partida importante: ya nada cambia tu ajuste de Pasos potenciados (ni los atajos Ctrl+Alt+F6 / F7 / F8, ni un clic por error) hasta que desactives este modo. El indicador de pasos del overlay se oculta. Velox nunca se instala solo: ninguna actualización cambia nada en plena partida.",
+            "Mode tournoi : le réglage de « Pas boostés » est verrouillé. Coupe le mode tournoi pour le changer.", "Tournament mode: the Boosted footsteps settings are locked. Turn tournament mode off to change them.", "Modo torneo: el ajuste de «Pasos potenciados» está bloqueado. Desactiva el modo torneo para cambiarlo.",
         };
         private static readonly string[] Prefixes =
         {
