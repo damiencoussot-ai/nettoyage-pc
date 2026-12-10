@@ -4459,6 +4459,9 @@ namespace NettoyagePC
             "« {0} » capte « {1} ».", "\"{0}\" captures \"{1}\".", "«{0}» capta «{1}».",
             "un appareil débranché", "an unplugged device", "un dispositivo desconectado",
             "OBS est ouvert : si tu viens de changer son audio et que rien ne bouge ici, ferme OBS (il enregistre en quittant) puis clique sur « Revérifier ».", "OBS is open: if you just changed its audio and nothing changes here, close OBS (it saves on exit) then click \"Check again\".", "OBS está abierto: si acabas de cambiar su audio y aquí no cambia nada, cierra OBS (guarda al salir) y pulsa «Volver a comprobar».",
+            "Payer par carte (Stripe)", "Pay by card (Stripe)", "Pagar con tarjeta (Stripe)",
+            "La page de paiement s'ouvre dans ton navigateur. Une fois le paiement fait, Premium s'active tout seul ici (garde cette fenêtre ouverte).", "The payment page opens in your browser. Once paid, Premium turns on by itself here (keep this window open).", "La página de pago se abre en tu navegador. Una vez pagado, Premium se activa solo aquí (deja esta ventana abierta).",
+            "Ce paiement a été annulé ou remboursé.", "This payment was cancelled or refunded.", "Este pago se canceló o se reembolsó.",
         };
         private static readonly string[] Prefixes =
         {

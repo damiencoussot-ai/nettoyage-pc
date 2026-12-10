@@ -344,6 +344,8 @@ namespace NettoyagePC.Nouveau
         private readonly TextBox zone = new TextBox { AcceptsReturn = false, TextWrapping = TextWrapping.Wrap, Height = 58, Watermark = "NPC-… ou la clé reçue par e-mail" };
         private readonly TextBlock resultat;
         private readonly BoutonNoyau bActiver, bAcheter;
+        private BoutonNoyau bCarte;
+        private DispatcherTimer attenteAchat;
         private readonly CheckBox conditions;
         private FenetreInterieure fenetre;
 
@@ -352,6 +354,7 @@ namespace NettoyagePC.Nouveau
             var a = new Achat5(f);
             a.fenetre = f.Ouvrir("Velox Premium", a, 700);
             if (cle) Dispatcher.UIThread.Post(() => a.zone.Focus());
+            if (Licence.AchatEnAttente && !(Licence.Premium && !Licence.EnEssai)) a.SuivreAchat();   // paiement lancé puis fenêtre fermée : la clé est encore demandée
         }
 
         /// <summary>Essai gratuit de 7 jours (avec question).</summary>
@@ -402,7 +405,15 @@ namespace NettoyagePC.Nouveau
             bAcheter = new BoutonNoyau(Langue.F("S'abonner ({0} TTC / mois)", Boutique.Prix), true, 0, 42) { TaillePolice = 14.5, IsEnabled = false, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
             conditions.IsCheckedChanged += (s, e) => bAcheter.IsEnabled = conditions.IsChecked == true;
             bAcheter.Clic += Acheter;
-            Children.Add(bAcheter);
+            if (Boutique.AchatAutomatique)
+            {
+                // 5.27 : paiement direct par carte (lien Stripe de l'éditeur) ; la clé arrive toute seule dans Velox. Discord reste possible.
+                bCarte = new BoutonNoyau("Payer par carte (Stripe)", false, 0, 42) { TaillePolice = 14, IsEnabled = false, Margin = new Thickness(12, 4, 0, 0) };
+                conditions.IsCheckedChanged += (s, e) => bCarte.IsEnabled = conditions.IsChecked == true;
+                bCarte.Clic += PayerParCarte;
+                Children.Add(new WrapPanel { Orientation = Orientation.Horizontal, Children = { bAcheter, bCarte } });
+            }
+            else Children.Add(bAcheter);
             Children.Add(new TextBlock
             {
                 Text = Langue.T("L'abonnement se prend sur le serveur Discord officiel de Velox : paiement sécurisé par Stripe, et ta clé arrive en message privé. Sans engagement ; premier mois remboursé si tu changes d'avis dans les 14 jours."),
@@ -428,6 +439,42 @@ namespace NettoyagePC.Nouveau
             try { Programmes.Ouvrir(Boutique.UrlDiscord); } catch { }
             Message(Langue.T("Le serveur Discord de Velox s'ouvre : dans le salon #acheter-premium, tape /premium puis clique sur « S'abonner ». Ta clé arrive en message privé : colle-la ci-dessous."), Habillage.P.Accent);
             zone.Focus();
+        }
+
+        /// <summary>Ouvre la page de paiement Stripe (avec la référence de ce PC), puis demande la clé toutes les 5 s pendant 15 min.</summary>
+        private void PayerParCarte()
+        {
+            if (conditions.IsChecked != true) return;
+            string url = Licence.AdresseAchat();
+            if (url == "") return;
+            try { Programmes.Ouvrir(url); } catch { }
+            Message(Langue.T("La page de paiement s'ouvre dans ton navigateur. Une fois le paiement fait, Premium s'active tout seul ici (garde cette fenêtre ouverte)."), Habillage.P.Accent);
+            SuivreAchat();
+        }
+
+        private void SuivreAchat()
+        {
+            if (attenteAchat != null) attenteAchat.Stop();
+            var debut = DateTime.UtcNow; bool enCours = false;
+            attenteAchat = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+            attenteAchat.Tick += (s, e) =>
+            {
+                if (enCours) return;
+                if (DateTime.UtcNow - debut > TimeSpan.FromMinutes(15) || !IsVisible || Licence.Premium && !Licence.EnEssai) { attenteAchat.Stop(); return; }
+                enCours = true;
+                Task.Run(() => { string c; try { return Licence.RecupererAchat(out c); } catch (Exception ex) { return ex.Message; } }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+                {
+                    enCours = false;
+                    if (t.Result == "paid")
+                    {
+                        attenteAchat.Stop();
+                        if (fenetre != null) fenetre.Fermer();
+                        F.Demander("Premium activé ✔", Langue.T("Merci ! Tous les outils Premium sont débloqués sur ce PC."), "Super", null, x => { });
+                    }
+                    else if (t.Result == "disabled") { attenteAchat.Stop(); Message(Langue.T("Ce paiement a été annulé ou remboursé."), Habillage.P.Rouge); }
+                }));
+            };
+            attenteAchat.Start();
         }
 
         private void Activer()
