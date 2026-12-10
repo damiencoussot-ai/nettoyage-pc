@@ -233,6 +233,30 @@ namespace NettoyagePC
             return fait;
         }
 
+        /// <summary>(essais) remplace la détection du jeu et l'attente.</summary>
+        internal static Func<bool> JeuEssai; internal static Action<TimeSpan> AttendreEssai;
+
+        /// <summary>Un jeu tourne : mode jeu automatique en cours, ou un jeu reconnu a une fenêtre ouverte.</summary>
+        internal static bool JeuOuvert()
+        {
+            if (JeuEssai != null) return JeuEssai();
+            try { if (ModeJeuAuto.Actif) return true; } catch { }
+            try { return !string.IsNullOrEmpty(ModeJeuAuto.JeuEnCours()); } catch { return false; }
+        }
+
+        /// <summary>Attend qu'aucun jeu ne tourne. Faux si un jeu tourne encore au bout de « auPlus ».</summary>
+        internal static bool AttendreFinDuJeu(TimeSpan auPlus, TimeSpan pas)
+        {
+            var attendu = TimeSpan.Zero;
+            while (JeuOuvert())
+            {
+                if (attendu >= auPlus) return false;
+                if (AttendreEssai != null) AttendreEssai(pas); else System.Threading.Thread.Sleep(pas);
+                attendu += pas;
+            }
+            return true;
+        }
+
         private void Planification()
         {
             if (!Admin) { Ecrire("Opération impossible : il faut l'autorisation administrateur."); return; }
