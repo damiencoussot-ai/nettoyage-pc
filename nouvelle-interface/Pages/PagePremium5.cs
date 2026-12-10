@@ -25,7 +25,7 @@ namespace NettoyagePC.Nouveau
             Construire();
             surChange = () => Dispatcher.UIThread.Post(Construire);
             AttachedToVisualTree += (s, e) => Licence.Change += surChange;
-            DetachedFromVisualTree += (s, e) => Licence.Change -= surChange;
+            DetachedFromVisualTree += (s, e) => { Licence.Change -= surChange; ArreterDemo(); };
         }
 
         private void Construire()
@@ -33,6 +33,7 @@ namespace NettoyagePC.Nouveau
             var P = Habillage.P;
             Children.Clear();
             Children.Add(Bandeau());
+            Children.Add(EntendsLaDifference());
             Children.Add(Garanties());
             var outils = new List<CarteAction>
             {
@@ -87,6 +88,81 @@ namespace NettoyagePC.Nouveau
             }
             faq.Children.Add(liens);
             Children.Add(faq);
+        }
+
+        // ---------------------------------------------------------------- « Entends la différence » (Pas boostés)
+        // La scène de DemoPas passe par le vrai traitement de Pas boostés, avec le réglage enregistré (ou celui de base) :
+        // jouée sans Velox, puis avec, au même volume. Sans VB-Cable, sans Premium : c'est fait pour donner envie.
+        private System.Threading.CancellationTokenSource lectureDemo;
+        private DispatcherTimer minuteurDemo;
+        private BoutonNoyau bDemo;
+        private TextBlock tDemoPhase;
+
+        private Control EntendsLaDifference()
+        {
+            var P = Habillage.P;
+            var s = new StackPanel { Spacing = 6 };
+            s.Children.Add(new TextBlock { Text = Langue.T("Entends la différence : Pas boostés"), FontFamily = Habillage.Affichage, FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte) });
+            s.Children.Add(new TextBlock { Text = Langue.T("Une scène de jeu de 9 secondes : des pas ennemis sur un fond de vent, ta rafale, une explosion. Écoute-la sans Velox, puis avec, au même volume. Mets ton casque."), FontFamily = Habillage.Corps, FontSize = 13, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap, MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left });
+            var ligne = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+            bDemo = new BoutonNoyau(lectureDemo != null ? "■  Arrêter" : "▶  Écouter sans puis avec Velox", true, 0, 38) { TaillePolice = 13.5, Margin = new Thickness(0, 0, 12, 0) };
+            bDemo.Clic += BasculerDemo;
+            ligne.Children.Add(bDemo);
+            tDemoPhase = new TextBlock { Text = "", FontFamily = Habillage.Console, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(P.Accent), VerticalAlignment = VerticalAlignment.Center };
+            ligne.Children.Add(tDemoPhase);
+            s.Children.Add(ligne);
+            var m = MoteurSon.Lire();
+            var r = DemoPas.Preparer(m.Force, m.Arme, m.Style);
+            s.Children.Add(new TextBlock
+            {
+                Text = Langue.F("Mesuré sur cette scène, au même volume : pas ennemis {0:+0;-0} dB, explosion {1:+0;-0} dB.", Math.Round(r.GainPas), Math.Round(r.GainExplosion)),
+                FontFamily = Habillage.Corps, FontSize = 12, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap,
+            });
+            return new Border
+            {
+                Child = s, Padding = new Thickness(22, 16), CornerRadius = Habillage.Rayon(4),
+                Background = Habillage.Pinceau(P.Carte), BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1),
+            };
+        }
+
+        private void BasculerDemo()
+        {
+            if (lectureDemo != null) { ArreterDemo(); return; }
+            if (!OperatingSystem.IsWindows()) { F.Statut(Langue.T("Windows uniquement."), true); return; }
+            var m = MoteurSon.Lire();
+            var r = DemoPas.Preparer(m.Force, m.Arme, m.Style);
+            var son = DemoPas.Enchainer(r);
+            // Pas boostés allumé : le son par défaut passe déjà par Velox ; la démo va directement au casque
+            string sortie = MoteurSon.SortieCasque();
+            var cts = new System.Threading.CancellationTokenSource(); lectureDemo = cts;
+            long debut = 0;
+            bDemo.Changer("■  Arrêter");
+            minuteurDemo = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+            minuteurDemo.Tick += (o, e) =>
+            {
+                if (tDemoPhase == null) return;
+                long d = System.Threading.Interlocked.Read(ref debut);
+                if (d == 0) { tDemoPhase.Text = ""; return; }
+                double t = (Environment.TickCount64 - d) / 1000.0;
+                tDemoPhase.Text = t < DemoPas.Duree ? Langue.T("SANS VELOX") : t < DemoPas.DebutAvec ? "…" : Langue.T("AVEC PAS BOOSTÉS");
+                tDemoPhase.Foreground = Habillage.Pinceau(t < DemoPas.Duree ? Habillage.P.Discret : Habillage.P.Accent);
+            };
+            minuteurDemo.Start();
+            System.Threading.Tasks.Task.Run(() => MoteurSon.JouerSur(sortie, son, 2, DemoPas.Fe, cts.Token, x => System.Threading.Interlocked.Exchange(ref debut, x))).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+            {
+                string err = t.IsFaulted ? (t.Exception.InnerException ?? t.Exception).Message : t.Result;
+                if (!string.IsNullOrEmpty(err) && !cts.IsCancellationRequested) F.Statut(Langue.T(err), true);
+                if (lectureDemo == cts) ArreterDemo();
+            }));
+        }
+
+        private void ArreterDemo()
+        {
+            var c = lectureDemo; lectureDemo = null;
+            if (c != null) { try { c.Cancel(); } catch { } }
+            if (minuteurDemo != null) { minuteurDemo.Stop(); minuteurDemo = null; }
+            if (tDemoPhase != null) tDemoPhase.Text = "";
+            if (bDemo != null) bDemo.Changer("▶  Écouter sans puis avec Velox");
         }
 
         private static TextBlock Titre(string t)

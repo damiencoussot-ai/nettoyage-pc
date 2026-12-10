@@ -4489,3 +4489,10 @@ une autre vraie sortie (ordre de Windows)	another real output (Windows order)	ot
 « {0} » : jamais pris comme casque de Pas boostés (il doit jouer directement sur ton casque)	"{0}": never used as the Boosted footsteps headset (it must play directly on your headset)	«{0}»: nunca se usa como auriculares de Pasos potenciados (debe sonar directamente en tus auriculares)
 « {0} » : le câble de Velox, jamais remis (sans Pas boostés, il ne mène nulle part)	"{0}": Velox's cable, never restored (without Boosted footsteps, it leads nowhere)	«{0}»: el cable de Velox, nunca se vuelve a poner (sin Pasos potenciados, no lleva a ninguna parte)
 « {0} » est le son d'un écran (HDMI ou DisplayPort), souvent sans haut-parleurs. Choisis ton casque : {1}.	"{0}" is a monitor's sound (HDMI or DisplayPort), often without speakers. Choose your headset: {1}.	«{0}» es el sonido de un monitor (HDMI o DisplayPort), a menudo sin altavoces. Elige tus auriculares: {1}.
+Entends la différence : Pas boostés	Hear the difference: Boosted footsteps	Escucha la diferencia: Pasos potenciados
+Une scène de jeu de 9 secondes : des pas ennemis sur un fond de vent, ta rafale, une explosion. Écoute-la sans Velox, puis avec, au même volume. Mets ton casque.	A 9-second game scene: enemy footsteps over wind, your burst of fire, an explosion. Listen to it without Velox, then with it, at the same volume. Put your headset on.	Una escena de juego de 9 segundos: pasos enemigos sobre el viento, tu ráfaga, una explosión. Escúchala sin Velox y luego con él, al mismo volumen. Ponte los auriculares.
+■  Arrêter	■  Stop	■  Detener
+▶  Écouter sans puis avec Velox	▶  Listen without, then with Velox	▶  Escuchar sin y luego con Velox
+SANS VELOX	WITHOUT VELOX	SIN VELOX
+AVEC PAS BOOSTÉS	WITH BOOSTED FOOTSTEPS	CON PASOS POTENCIADOS
+Mesuré sur cette scène, au même volume : pas ennemis {0:+0;-0} dB, explosion {1:+0;-0} dB.	Measured on this scene, at the same volume: enemy footsteps {0:+0;-0} dB, explosion {1:+0;-0} dB.	Medido en esta escena, al mismo volumen: pasos enemigos {0:+0;-0} dB, explosión {1:+0;-0} dB.
