@@ -1465,6 +1465,19 @@ namespace NettoyagePC.Nouveau
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-majapplis.png", rapport, ref erreurs);
                 f.ViderCalques(); MajApplis5.Exemple = null;
+                // diagnostic jeu sur 100 : PC d'exemple (rien n'est lu)
+                DiagnosticJeu5.Exemple = new DonneesDiagJeu
+                {
+                    Ping = new ResultatPing { Moyenne = 31, Min = 24, Gigue = 3 }, RegionPing = "Paris", TemperatureGpu = 47,
+                    Wifi = new EtatWifi { Disponible = true, Connecte = true, Signal = 41 },
+                    Son = new System.Collections.Generic.List<ConstatAide> { new ConstatAide { Niveau = ConstatAide.Bon, Titre = "Le son sort sur ton casque", Detail = "Arctis Nova 7" } },
+                    Bilan = new DonneesBilan { DisqueLibre = 30e9, DisqueTotal = 500e9, RamTotal = 32e9, RamLibre = 18e9, Tache = true, MpPresent = true, MpTempsReel = true, MpAge = 1, PointConnu = true, PointDate = DateTime.Now.AddDays(-3),
+                        Demarre = DateTime.Now.AddHours(-5), DernierJournal = DateTime.Now.AddDays(-2), NomGpu = "NVIDIA GeForce RTX 4070", DatePiloteGpu = DateTime.Now.AddMonths(-7), RamPrevue = 6000, RamReelle = 4800 },
+                };
+                DiagnosticJeu5.Ouvrir(f);
+                for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(80); }
+                Capturer(f, dossier, "sombre-diagnostic-jeu.png", rapport, ref erreurs);
+                f.ViderCalques(); DiagnosticJeu5.Exemple = null;
                 // Velox Sync : classement d'exemple (rien n'est demandé au service)
                 VeloxSync5.Exemple = new System.Collections.Generic.List<PresetPartage>
                 {

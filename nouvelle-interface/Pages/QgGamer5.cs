@@ -138,6 +138,10 @@ namespace NettoyagePC.Nouveau
             var fps = new BoutonNoyau("Preuve en FPS", false, 0, 40) { TaillePolice = 13, Capitales = true, HorizontalAlignment = HorizontalAlignment.Stretch };
             fps.Clic += () => F.OuvrirOutil("fps");
             c.Children.Add(fps);
+            var diag = new BoutonNoyau("Diagnostic sur 100", false, 0, 40) { TaillePolice = 13, Capitales = true, HorizontalAlignment = HorizontalAlignment.Stretch };
+            ToolTip.SetTip(diag, Langue.T("Windows, disque, pilotes, réseau, son et chaleur : une note sur 100 pour jouer, et un bouton pour chaque correction."));
+            diag.Clic += () => DiagnosticJeu5.Ouvrir(F);
+            c.Children.Add(diag);
             var jeux = new BoutonNoyau("Réglages des jeux", false, 0, 40) { TaillePolice = 13, Capitales = true, HorizontalAlignment = HorizontalAlignment.Stretch };
             jeux.Clic += () => F.OuvrirOutil("reglagesjeux");
             c.Children.Add(jeux);

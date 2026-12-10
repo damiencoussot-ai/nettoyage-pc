@@ -4560,3 +4560,30 @@ Notifications en sourdine	Notifications muted	Notificaciones silenciadas
 notifications en sourdine	notifications muted	notificaciones silenciadas
 Les notifications de Windows sont coupées pendant la partie et reviennent à la fin. Les fenêtres de Discord, elles, ne dépendent pas de Windows : coupe-les dans Discord (Paramètres > Notifications).	Windows notifications are turned off during the game and come back at the end. Discord's own pop-ups don't depend on Windows: turn them off in Discord (Settings > Notifications).	Las notificaciones de Windows se desactivan durante la partida y vuelven al final. Las ventanas de Discord no dependen de Windows: desactívalas en Discord (Ajustes > Notificaciones).
 Ping dans l'overlay en jeu (vers la région la plus rapide)	Ping in the in-game overlay (to the fastest region)	Ping en el overlay del juego (hacia la región más rápida)
+Système	System	Sistema
+Réseau	Network	Red
+Son	Sound	Sonido
+Carte graphique	Graphics card	Tarjeta gráfica
+Diagnostic jeu sur 100	Gaming check-up out of 100	Diagnóstico de juego sobre 100
+Diagnostic sur 100	Check-up out of 100	Diagnóstico sobre 100
+Velox vérifie tout ce qui compte pour jouer : Windows, disque, sécurité, pilote graphique, mémoire vive, réseau, son et chaleur de la carte graphique. Chaque point à corriger a son bouton. Rien n'est modifié pendant le diagnostic (environ 15 secondes).	Velox checks everything that matters for gaming: Windows, disk, security, graphics driver, memory, network, sound and graphics card heat. Each point to fix has its button. Nothing is changed during the check-up (about 15 seconds).	Velox comprueba todo lo que importa para jugar: Windows, disco, seguridad, controlador gráfico, memoria, red, sonido y temperatura de la tarjeta gráfica. Cada punto a corregir tiene su botón. No se cambia nada durante el diagnóstico (unos 15 segundos).
+Refaire le diagnostic	Run the check-up again	Repetir el diagnóstico
+Diagnostic en cours…	Check-up in progress…	Diagnóstico en curso…
+PC prêt pour jouer	PC ready for gaming	PC listo para jugar
+Quelques points à corriger	A few points to fix	Algunos puntos a corregir
+Ton PC freine tes parties	Your PC is holding your games back	Tu PC frena tus partidas
+Windows, disque, pilotes, réseau, son et chaleur : une note sur 100 pour jouer, et un bouton pour chaque correction.	Windows, disk, drivers, network, sound and heat: a score out of 100 for gaming, and a button for each fix.	Windows, disco, controladores, red, sonido y temperatura: una nota sobre 100 para jugar, y un botón para cada corrección.
+Ouvrir Réseau	Open Network	Abrir Red
+Mesurer les régions	Measure the regions	Medir las regiones
+Analyser le Wi-Fi	Analyze the Wi-Fi	Analizar el Wi-Fi
+Voir	View	Ver
+Aucun serveur de jeu n'a répondu : vérifie ta connexion Internet ou ton pare-feu.	No game server answered: check your Internet connection or your firewall.	Ningún servidor de juego respondió: comprueba tu conexión a Internet o tu cortafuegos.
+En Wi-Fi 2,4 GHz alors que ta box propose le 5 GHz, plus rapide et moins encombré.	On 2.4 GHz Wi-Fi while your router offers 5 GHz, faster and less crowded.	En Wi-Fi de 2,4 GHz cuando tu router ofrece 5 GHz, más rápido y menos saturado.
+^Connexion instable : (\d+) % des essais perdus vers (.+)\. Branche un câble réseau ou rapproche-toi de la box\.$	Unstable connection: $1 % of attempts lost to $2. Plug in a network cable or move closer to the router.	Conexión inestable: $1 % de los intentos perdidos hacia $2. Conecta un cable de red o acércate al router.
+^Ping de (\d+) ms vers (.+), mais irrégulier \(±(\d+) ms\) : des à-coups en jeu sont possibles\.$	Ping of $1 ms to $2, but irregular (±$3 ms): stutters in game are possible.	Ping de $1 ms hacia $2, pero irregular (±$3 ms): puede haber tirones en el juego.
+^Ping de (\d+) ms vers ([^:]+) : (.+)\.$	Ping of $1 ms to $2: $3.	Ping de $1 ms hacia $2: $3.
+^En Wi-Fi avec un signal faible \((\d+) %\) : un câble réseau donne un ping plus bas et plus stable\.$	On Wi-Fi with a weak signal ($1 %): a network cable gives a lower and steadier ping.	En Wi-Fi con señal débil ($1 %): un cable de red da un ping más bajo y estable.
+^Wi-Fi correct \((\d+) %\)\. Un câble réseau reste le meilleur choix pour jouer\.$	Wi-Fi OK ($1 %). A network cable is still the best choice for gaming.	Wi-Fi correcto ($1 %). Un cable de red sigue siendo la mejor opción para jugar.
+^Carte graphique à (\d+) °C sans jeu lancé : dépoussière le PC et vérifie que ses ventilateurs tournent\.$	Graphics card at $1 °C with no game running: dust the PC and check its fans are spinning.	Tarjeta gráfica a $1 °C sin juego abierto: quita el polvo del PC y comprueba que sus ventiladores giran.
+^Carte graphique à (\d+) °C sans jeu lancé : un peu chaude au repos\.$	Graphics card at $1 °C with no game running: a bit hot at idle.	Tarjeta gráfica a $1 °C sin juego abierto: algo caliente en reposo.
+^Carte graphique à (\d+) °C au repos\.$	Graphics card at $1 °C at idle.	Tarjeta gráfica a $1 °C en reposo.
