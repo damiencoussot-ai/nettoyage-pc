@@ -27,6 +27,24 @@ namespace NettoyagePC.Nouveau
         [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
         [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
         [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
+        [DllImport("user32.dll")] private static extern bool SetWindowDisplayAffinity(IntPtr h, uint affinite);
+        private const uint WDA_NONE = 0, WDA_EXCLUDEFROMCAPTURE = 0x11;   // Windows 10 2004 et plus récents
+
+        /// <summary>
+        /// (mode streamer) Cache l'overlay à la capture d'écran : il reste visible pour le joueur, mais OBS, Discord ou
+        /// l'outil Capture ne le voient pas. Sans effet sur un Windows trop ancien (renvoie false).
+        /// </summary>
+        public static bool CacherAuStream(bool cacher)
+        {
+            try
+            {
+                var w = fenetre;
+                var h = w != null ? w.TryGetPlatformHandle() : null;
+                if (h == null) return true;
+                return SetWindowDisplayAffinity(h.Handle, cacher ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+            }
+            catch { return false; }
+        }
         [StructLayout(LayoutKind.Sequential)] private struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public int x, y; }
         private const int GWL_EXSTYLE = -20;
         private const long WS_EX_TRANSPARENT = 0x20, WS_EX_LAYERED = 0x80000, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x8000000;
@@ -221,6 +239,8 @@ namespace NettoyagePC.Nouveau
                     {
                         long ex = GetWindowLongPtr(h.Handle, GWL_EXSTYLE).ToInt64();
                         SetWindowLongPtr(h.Handle, GWL_EXSTYLE, new IntPtr(ex | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
+                        bool cacher = false; try { cacher = Parametres.Lire().OverlayCacheStream; } catch { }
+                        if (cacher) SetWindowDisplayAffinity(h.Handle, WDA_EXCLUDEFROMCAPTURE);
                     }
                 }
                 catch (Exception ex) { JournalDemarrage.Erreur("overlay en jeu", ex); }

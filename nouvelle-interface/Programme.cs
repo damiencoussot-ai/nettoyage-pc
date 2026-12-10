@@ -1478,6 +1478,18 @@ namespace NettoyagePC.Nouveau
                 for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(80); }
                 Capturer(f, dossier, "sombre-diagnostic-jeu.png", rapport, ref erreurs);
                 f.ViderCalques(); DiagnosticJeu5.Exemple = null;
+                // mode streamer : OBS d'exemple qui capte le casque (rien n'est lu)
+                ModeStreamer5.Exemple = new DonneesStreamer
+                {
+                    ObsInstalle = true, PasActif = true, Collection = "Warzone", Casque = "11111111-1111-1111-1111-111111111111", NomCable = "CABLE Input (VB-Audio Virtual Cable)",
+                    Cables = new System.Collections.Generic.List<string> { "22222222-2222-2222-2222-222222222222" },
+                    Noms = new System.Collections.Generic.Dictionary<string, string> { { "11111111-1111-1111-1111-111111111111", "Casque (Arctis Nova 7)" }, { "22222222-2222-2222-2222-222222222222", "CABLE Input (VB-Audio Virtual Cable)" } },
+                    Captures = new System.Collections.Generic.List<CaptureObs> { new CaptureObs { Source = "Audio du bureau", Appareil = "{0.0.0.00000000}.{11111111-1111-1111-1111-111111111111}" }, new CaptureObs { Source = "Son Discord", Appareil = "default" } },
+                };
+                ModeStreamer5.Ouvrir(f);
+                for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(80); }
+                Capturer(f, dossier, "sombre-mode-streamer.png", rapport, ref erreurs);
+                f.ViderCalques(); ModeStreamer5.Exemple = null;
                 // Velox Sync : classement d'exemple (rien n'est demandé au service)
                 VeloxSync5.Exemple = new System.Collections.Generic.List<PresetPartage>
                 {
