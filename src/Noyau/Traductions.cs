@@ -4417,6 +4417,10 @@ namespace NettoyagePC
             "Les pas se sont perdus dans le fond dès le début.", "The footsteps were lost in the background from the start.", "Los pasos se perdieron en el fondo desde el principio.",
             "Force conseillée pour toi : {0}.", "Recommended strength for you: {0}.", "Fuerza aconsejada para ti: {0}.",
             "Appliquer « {0} »", "Apply \"{0}\"", "Aplicar «{0}»",
+            "notifications de Windows en sourdine", "Windows notifications muted", "notificaciones de Windows silenciadas",
+            "Notifications en sourdine", "Notifications muted", "Notificaciones silenciadas",
+            "notifications en sourdine", "notifications muted", "notificaciones silenciadas",
+            "Les notifications de Windows sont coupées pendant la partie et reviennent à la fin. Les fenêtres de Discord, elles, ne dépendent pas de Windows : coupe-les dans Discord (Paramètres > Notifications).", "Windows notifications are turned off during the game and come back at the end. Discord's own pop-ups don't depend on Windows: turn them off in Discord (Settings > Notifications).", "Las notificaciones de Windows se desactivan durante la partida y vuelven al final. Las ventanas de Discord no dependen de Windows: desactívalas en Discord (Ajustes > Notificaciones).",
         };
         private static readonly string[] Prefixes =
         {
