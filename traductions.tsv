@@ -4545,3 +4545,13 @@ Velox Sync : ton réglage en code VLX-… à coller sur Discord, les codes des a
 Velox Sync	Velox Sync	Velox Sync
 Partage ton réglage de Pas boostés en un code à coller sur Discord, applique celui d'un pro, et découvre le classement des réglages les plus importés pour chaque jeu.	Share your Boosted footsteps settings as a code to paste on Discord, apply a pro's, and discover the ranking of the most imported settings for each game.	Comparte tu ajuste de Pasos potenciados como un código para pegar en Discord, aplica el de un pro y descubre la clasificación de los ajustes más importados de cada juego.
 Ouvrir	Open	Abrir
+Calibration de Pas boostés : un pas joue à gauche ou à droite sur un fond de vent, de plus en plus faible. Dis de quel côté tu l'entends. Velox trouve le pas le plus faible que tu situes encore et te conseille la force qui te va. Garde le volume du casque que tu as en jeu.	Boosted footsteps calibration: a footstep plays on the left or right over wind, quieter and quieter. Say which side you hear it on. Velox finds the faintest footstep you can still place and recommends the strength that suits you. Keep the headset volume you use in game.	Calibración de Pasos potenciados: un paso suena a la izquierda o a la derecha sobre el viento, cada vez más bajo. Di de qué lado lo oyes. Velox encuentra el paso más débil que aún sitúas y te aconseja la fuerza adecuada. Mantén el volumen de auriculares que usas en el juego.
+Lancer la calibration	Start the calibration	Iniciar la calibración
+◀ Gauche	◀ Left	◀ Izquierda
+Rien entendu	Heard nothing	No oí nada
+Droite ▶	Right ▶	Derecha ▶
+Pas {0} : de quel côté ?	Footstep {0}: which side?	Paso {0}: ¿de qué lado?
+Tu situes encore un pas à {0} dB.	You can still place a footstep at {0} dB.	Aún sitúas un paso a {0} dB.
+Les pas se sont perdus dans le fond dès le début.	The footsteps were lost in the background from the start.	Los pasos se perdieron en el fondo desde el principio.
+Force conseillée pour toi : {0}.	Recommended strength for you: {0}.	Fuerza aconsejada para ti: {0}.
+Appliquer « {0} »	Apply "{0}"	Aplicar «{0}»

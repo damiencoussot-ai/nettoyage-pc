@@ -60,8 +60,59 @@ namespace NettoyagePC.Nouveau
             pile.Children.Add(new WrapPanel { Children = { lancerAud, bEntends } });
             pile.Children.Add(tAud);
             pile.Children.Add(zoneAudResultat);
+            // ---- calibration de Pas boostés à l'oreille
+            pile.Children.Add(Studio.T(Langue.T("Calibration de Pas boostés : un pas joue à gauche ou à droite sur un fond de vent, de plus en plus faible. Dis de quel côté tu l'entends. Velox trouve le pas le plus faible que tu situes encore et te conseille la force qui te va. Garde le volume du casque que tu as en jeu."), 12.5, Studio.Discret));
+            var lancerCal = Studio.Bouton(Langue.T("Lancer la calibration"), false, LancerCal);
+            grilleCal = new WrapPanel { IsVisible = false };
+            grilleCal.Children.Add(Puce(Langue.T("◀ Gauche"), () => RepondreCal(-1)));
+            grilleCal.Children.Add(Puce(Langue.T("Rien entendu"), () => RepondreCal(0)));
+            grilleCal.Children.Add(Puce(Langue.T("Droite ▶"), () => RepondreCal(1)));
+            grilleCal.Children.Add(Puce(Langue.T("↻ Rejouer"), () => { if (sonCal != null) JouerTest(sonCal, 2, null, null); }));
+            tCal = Studio.T("", 12.5, Studio.Texte);
+            zoneCal = new WrapPanel();
+            pile.Children.Add(new WrapPanel { Children = { lancerCal } });
+            pile.Children.Add(grilleCal);
+            pile.Children.Add(tCal);
+            pile.Children.Add(zoneCal);
             AfficherCompensation();
             return pile;
+        }
+
+        // ------------------------------------------------------------------ calibration à l'oreille
+        private CalibrationOreille cal; private float[] sonCal; private WrapPanel grilleCal, zoneCal; private TextBlock tCal;
+
+        private void LancerCal()
+        {
+            if (exemple) return;
+            if (!OperatingSystem.IsWindows()) { F.Statut(Langue.T("Windows uniquement."), true); return; }
+            ArreterAud(true); etapeDir = -1; grilleDir.IsVisible = false;
+            cal = new CalibrationOreille(hasardTest.Next());
+            zoneCal.Children.Clear(); grilleCal.IsVisible = true;
+            JouerCal();
+        }
+
+        private void JouerCal()
+        {
+            if (cal == null) return;
+            tCal.Text = Langue.F("Pas {0} : de quel côté ?", cal.Essais + 1);
+            sonCal = cal.Son(hasardTest.Next());
+            JouerTest(sonCal, 2, null, null);
+        }
+
+        private void RepondreCal(int cote)
+        {
+            if (cal == null) return;
+            ArreterTest();
+            cal.Repondre(cote);
+            if (!cal.Fini) { JouerCal(); return; }
+            grilleCal.IsVisible = false;
+            int force = CalibrationOreille.ForceConseillee(cal.Seuil);
+            string nom = MoteurSon.Niveaux.First(n => n.Item2 == force).Item1;
+            tCal.Text = (cal.Seuil.HasValue ? Langue.F("Tu situes encore un pas à {0} dB.", cal.Seuil.Value.ToString("0", Langue.Culture)) : Langue.T("Les pas se sont perdus dans le fond dès le début."))
+                + " " + Langue.F("Force conseillée pour toi : {0}.", Langue.T(nom));
+            zoneCal.Children.Clear();
+            zoneCal.Children.Add(Studio.Bouton(Langue.F("Appliquer « {0} »", Langue.T(nom)), true, () => ReglerPas(force, null)));
+            cal = null;
         }
 
         // ------------------------------------------------------------------ lecture
