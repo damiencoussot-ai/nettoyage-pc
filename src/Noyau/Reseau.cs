@@ -240,6 +240,22 @@ namespace NettoyagePC
 
         public static string HoteRegion(string region) { return "dynamodb." + region + ".amazonaws.com"; }
 
+        /// <summary>Région du ping de l'overlay : celle choisie (une région connue), sinon Paris.</summary>
+        public static string RegionOverlay(string choisie)
+        {
+            return RegionsJeu.Any(r => r[2] == choisie) ? choisie : "eu-west-3";
+        }
+
+        /// <summary>Ping de l'overlay : texte (« 23 ms », « PERTE 20 % », « — ») et niveau (0 bon, 1 moyen, 2 mauvais).</summary>
+        public static string TexteOverlay(ResultatPing r, out int niveau)
+        {
+            niveau = 2;
+            if (r == null || r.Moyenne < 0) return "—";
+            if (r.Perte >= 20) return "PERTE " + r.Perte + " %";
+            niveau = r.Min <= 60 && r.Perte == 0 ? 0 : r.Min <= 100 ? 1 : 2;
+            return Math.Round(r.Min).ToString(System.Globalization.CultureInfo.InvariantCulture) + " ms";
+        }
+
         /// <summary>
         /// Latence vers un serveur, mesurée par le temps d'ouverture d'une connexion (TCP 443) : un aller-retour réseau,
         /// comme un ping, mais qui passe aussi quand le serveur ne répond pas aux pings classiques. Rien n'est envoyé

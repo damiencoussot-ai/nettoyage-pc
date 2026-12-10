@@ -4421,6 +4421,7 @@ namespace NettoyagePC
             "Notifications en sourdine", "Notifications muted", "Notificaciones silenciadas",
             "notifications en sourdine", "notifications muted", "notificaciones silenciadas",
             "Les notifications de Windows sont coupées pendant la partie et reviennent à la fin. Les fenêtres de Discord, elles, ne dépendent pas de Windows : coupe-les dans Discord (Paramètres > Notifications).", "Windows notifications are turned off during the game and come back at the end. Discord's own pop-ups don't depend on Windows: turn them off in Discord (Settings > Notifications).", "Las notificaciones de Windows se desactivan durante la partida y vuelven al final. Las ventanas de Discord no dependen de Windows: desactívalas en Discord (Ajustes > Notificaciones).",
+            "Ping dans l'overlay en jeu (vers la région la plus rapide)", "Ping in the in-game overlay (to the fastest region)", "Ping en el overlay del juego (hacia la región más rápida)",
         };
         private static readonly string[] Prefixes =
         {
