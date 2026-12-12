@@ -302,6 +302,14 @@ namespace NettoyagePC
                 if (!Natif.EstWindows) return;
                 var r = Lire();
                 if (!r.Actif) return;
+                // Premium arrêté (fin de l'essai, abonnement arrêté, clé retirée) : « Pas boostés » en fait partie. Il était
+                // relancé quand même à chaque ouverture de Velox, et la page verrouillée n'offrait aucun moyen de le couper
+                if (CouperSansPremium(Licence.Premium, Licence.Illisible, r))
+                {
+                    string err = Couper(true);
+                    JournalDemarrage.Noter("Premium n'est plus actif : « Pas boostés » coupé" + (err == "" ? ", casque remis par défaut." : " (" + err + ")."));
+                    return;
+                }
                 if (Cables().Count == 0) { Couper(true); return; }
                 if (!EnMarche() && Demarrer() != "")
                 {
@@ -321,6 +329,13 @@ namespace NettoyagePC
         }
 
         private static DateTime erreurDepuis = DateTime.MinValue;
+
+        /// <summary>« Pas boostés » doit être coupé : il est allumé et Premium n'est plus actif. Jamais quand la licence
+        /// n'a pas pu être lue (fichier retenu un instant) : ce ne serait pas une vraie fin de Premium.</summary>
+        internal static bool CouperSansPremium(bool premium, bool licenceIllisible, ReglagesMoteurSon r)
+        {
+            return !premium && !licenceIllisible && r != null && r.Actif;
+        }
 
         /// <summary>(désinstallation) moteur arrêté, sortie par défaut remise.</summary>
         public static void Retirer()
@@ -931,7 +946,7 @@ namespace NettoyagePC
             canaux = Marshal.ReadInt16(format, 2); fe = Marshal.ReadInt32(format, 4); bits = Marshal.ReadInt16(format, 14);
             flottant = tag == 3;
             if (tag == 0xFFFE && Marshal.ReadInt16(format, 16) >= 22) { var g = new byte[16]; Marshal.Copy(format + 24, g, 0, 16); flottant = new Guid(g) == FormatFlottant; }
-            if (canaux < 1 || canaux > 16 || fe < 8000 || (flottant ? bits != 32 : bits != 16)) return "Format du câble non pris en charge (règle-le en 16 bits ou plus, 48 kHz).";
+            if (canaux < 1 || canaux > 16 || fe < 8000 || (flottant ? bits != 32 : bits != 16)) return "Format du câble non pris en charge (règle-le sur « 16 bits, 48000 Hz » dans les propriétés de CABLE Output).";
             // capture : tampon de 20 ms, réveil à chaque paquet
             if (cap.Client.Initialize(0, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, 200000, 0, format, IntPtr.Zero) != 0) return "Windows refuse la capture du câble.";
             if (cap.Client.SetEventHandle(evenement.SafeWaitHandle.DangerousGetHandle()) != 0) return "Windows refuse la capture du câble.";

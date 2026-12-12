@@ -38,7 +38,13 @@ namespace NettoyagePC.Nouveau
             if (!nouveau) return 0;
             try
             {
-                if (!GardienCoeur.DoitTourner()) return 0;
+                if (!GardienCoeur.DoitTourner())
+                {
+                    // lancé à l'ouverture de la session après la fin de Premium : « Pas boostés » (Premium) est coupé et le
+                    // casque remis, sinon le son resterait dans le câble sans moteur jusqu'à la prochaine ouverture de Velox
+                    if (!Licence.Premium) { try { MoteurSon.Surveiller(); } catch (Exception ex) { JournalDemarrage.Erreur("moteur audio (fin de Premium)", ex); } }
+                    return 0;
+                }
                 JournalDemarrage.Noter("Gardien démarré (version 5).");
                 new GardienNatif().Boucle();
                 JournalDemarrage.Noter("Gardien arrêté (version 5).");

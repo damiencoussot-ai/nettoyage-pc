@@ -81,7 +81,7 @@ namespace NettoyagePC
                 {
                     double t = i / (double)Frequence;
                     double env = Math.Min(1, t / 0.012) * Math.Exp(-t / 1.1);
-                    if (env < 0.0005) break;
+                    if (t > 0.05 && env < 0.0005) break;   // (pas à t = 0 : l'enveloppe y vaut 0, l'explosion n'était jamais jouée)
                     phase += 2 * Math.PI * (34 + 22 * Math.Exp(-t / 0.4)) / Frequence;
                     double v = env * (0.55 * lp.Passer(bruit()) * 4 + 0.35 * Math.Sin(phase) + 0.12 * lp2.Passer(bruit()) * 2 * Math.Exp(-t / 0.25));
                     g[debut + i] += (float)v; d[debut + i] += (float)v;
