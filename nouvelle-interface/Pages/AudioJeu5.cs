@@ -57,7 +57,8 @@ namespace NettoyagePC.Nouveau
                 r.MoteurEtat = MoteurSon.LireEtat();
                 r.Parties = MoteurSon.Parties();
                 // allumé mais moteur arrêté (PC redémarré sans gardien…) : relancé
-                if (r.Moteur.Actif && r.Cables.Count > 0 && !MoteurSon.EnMarche()) MoteurSon.Surveiller();   // relancé, ou coupé (casque remis) s'il ne démarre pas
+                // relancé, ou coupé (casque remis) s'il ne démarre pas ou si Premium n'est plus actif
+                if (r.Moteur.Actif && r.Cables.Count > 0 && (!MoteurSon.EnMarche() || !Licence.Premium)) { MoteurSon.Surveiller(); r.Moteur = MoteurSon.Lire(); }
                 if (r.Etat.Present)
                 {
                     r.Sorties = AudioJeu.Sorties();

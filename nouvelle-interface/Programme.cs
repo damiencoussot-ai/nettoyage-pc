@@ -146,12 +146,20 @@ namespace NettoyagePC.Nouveau
             try { Licence.Charger(); } catch (Exception ex) { JournalDemarrage.Erreur("licence (version 5)", ex); }
             // après une mise à jour, l'installateur a arrêté le gardien et le moteur « Pas boostés » : ils repartent ici
             // (sans moteur, le son partirait dans le câble virtuel sans arriver au casque)
+            // (sans Premium, Surveiller coupe « Pas boostés » au lieu de le relancer)
             if (!Installation5.Apercu && Natif.EstWindows && Appli.DossierAutotest == null && App.FichierEssaiDemarrage == null)
+            {
                 System.Threading.Tasks.Task.Run(() =>
                 {
                     try { Gardien.DemarrerSiBesoin(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du gardien", ex); }
-                    try { if (MoteurSon.Lire().Actif && !MoteurSon.EnMarche()) MoteurSon.Surveiller(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du moteur audio", ex); }
+                    try { if (MoteurSon.Lire().Actif && (!MoteurSon.EnMarche() || !Licence.Premium)) MoteurSon.Surveiller(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du moteur audio", ex); }
                 });
+                // Premium perdu pendant que Velox est ouvert (clé désactivée vue à la vérification, essai fini) : coupé aussi
+                Licence.Change += () =>
+                {
+                    if (!Licence.Premium) System.Threading.Tasks.Task.Run(() => { try { MoteurSon.Surveiller(); } catch (Exception ex) { JournalDemarrage.Erreur("moteur audio (fin de Premium)", ex); } });
+                };
+            }
             // licence de la boutique revérifiée en arrière-plan (au plus une fois par semaine, ou tout de suite si une clé offerte
             // est arrivée à sa date de fin : elle a peut-être été prolongée) ; l'interface suit grâce à Licence.Change
             if (Appli.DossierAutotest == null) System.Threading.Tasks.Task.Run(() => { try { Licence.VerifierSiBesoin(); } catch { } });
@@ -748,9 +756,14 @@ namespace NettoyagePC.Nouveau
                 // le premier pas (avant l'explosion) s'entend : son énergie dépasse nettement celle du fond juste avant
                 Func<float[], double, double, double> energie = (x, t0, t1) => { double e = 0; for (int i = (int)(t0 * 48000); i < (int)(t1 * 48000); i++) e += x[i] * x[i]; return e / ((t1 - t0) * 48000); };
                 double pas1 = energie(sgA, 0.45, 0.55), fondAvant = energie(sgA, 0.30, 0.40);
-                // le premier pas part à gauche, le dernier à droite
+                // le premier pas part à gauche, le dernier à droite. Le dernier tombe dans la traîne de l'explosion (au centre,
+                // la même des deux côtés) : on compare ce qu'il ajoute au son juste avant lui, de chaque côté
                 double eg1 = energie(sgA, 0.45, 0.6), ed1 = energie(sdA, 0.45, 0.6), eg8 = energie(sgA, 3.95, 4.1), ed8 = energie(sdA, 3.95, 4.1);
-                verifier(enTete && sgA.SequenceEqual(sgB) && creteDemo <= 0.8001f && creteDemo > 0.79f && pas1 > 4 * fondAvant && eg1 > 2 * ed1 && ed8 > 2 * eg8, "avant / après : scène WAV 48 kHz stéréo, identique à chaque fois, sans saturation, pas de gauche à droite");
+                double ajoutG8 = eg8 - energie(sgA, 3.80, 3.95), ajoutD8 = ed8 - energie(sdA, 3.80, 3.95);
+                // l'explosion (1,2 s) est bien jouée : bien plus forte que les pas (elle n'était jamais jouée avant la 5.27)
+                double explosion = energie(sgA, 1.2, 1.5);
+                verifier(enTete && sgA.SequenceEqual(sgB) && creteDemo <= 0.8001f && creteDemo > 0.79f && pas1 > 4 * fondAvant && eg1 > 2 * ed1 && ajoutD8 > 2 * Math.Max(ajoutG8, 1e-9) && explosion > 20 * pas1,
+                    "avant / après : scène WAV 48 kHz stéréo, identique à chaque fois, sans saturation, pas de gauche à droite, explosion jouée");
                 // comparaison au même volume : écart mesuré sur la scène, fichier « volume seul » reconnu et réversible
                 var rcomp = new ReglagesAudioJeu { Actif = true, Gains = (double[])competitif.Clone(), CalibActive = true, CalibFiltres = eqc };
                 double ecartV = DemoAudio.EcartNiveau(rcomp), ecartN = DemoAudio.EcartNiveau(new ReglagesAudioJeu { Actif = true, Gains = new double[6] });

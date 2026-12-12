@@ -123,13 +123,19 @@ namespace NettoyagePC
                 try { protege = ProtectedData.Protect(brut, Entropie, DataProtectionScope.CurrentUser); }
                 catch { protege = brut; }
                 File.WriteAllBytes(Fichier, protege);
+                Illisible = false;
             }
             catch (Exception ex) { JournalDemarrage.Erreur("enregistrement de la licence", ex); }
         }
 
+        /// <summary>Le fichier de licence existe mais n'a pas pu être lu (retenu un instant par l'antivirus...) : « pas
+        /// Premium » n'est alors pas sûr, rien ne doit être coupé pour autant (Pas boostés).</summary>
+        public static bool Illisible { get; private set; }
+
         public static void Charger()
         {
             etat = new Dictionary<string, object>();
+            Illisible = false;
             try
             {
                 if (File.Exists(Fichier))
@@ -141,7 +147,7 @@ namespace NettoyagePC
                     etat = Json.Lire(texte) as Dictionary<string, object> ?? new Dictionary<string, object>();
                 }
             }
-            catch { etat = new Dictionary<string, object>(); }
+            catch { etat = new Dictionary<string, object>(); Illisible = true; }
             Evaluer();
         }
 
@@ -552,7 +558,7 @@ namespace NettoyagePC
                 catch (Exception ex) { erreur = "boutique injoignable (" + ex.Message + ")"; }
             }
             if (erreur != "") return erreur;
-            etat = new Dictionary<string, object>();
+            etat = new Dictionary<string, object>(); Illisible = false;
             try { if (File.Exists(Fichier)) File.Delete(Fichier); } catch { }
             Evaluer(); Signaler();
             return "";
