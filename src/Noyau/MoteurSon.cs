@@ -20,8 +20,8 @@ namespace NettoyagePC
     internal sealed class ReglagesMoteurSon
     {
         public bool Actif;
-        /// <summary>Force de 0 à 100 (Léger 35, Fort 65, Extrême 100).</summary>
-        public int Force = 65;
+        /// <summary>Force de 0 à 130 (Léger 35, Fort 65, Extrême 100, Ultra 130). Base : Ultra (5.26).</summary>
+        public int Force = ForceDeBase;
         /// <summary>Compression seulement quand un jeu reconnu tourne (sinon le son passe tel quel).</summary>
         public bool JeuxSeulement = true;
         /// <summary>Câble capté (entrée Windows) et casque où jouer (sortie Windows) : identifiants complets.</summary>
@@ -31,8 +31,8 @@ namespace NettoyagePC
         /// <summary>« Ton arme » : 0 normale, 1 réduite, 2 très réduite (tes propres tirs baissés, ceux des ennemis gardés).</summary>
         public int Arme = 1;
         /// <summary>Style du traitement : 1 « Puissant » (tout plus fort, pas très en avant : forte compression), 0 « Net »
-        /// (les pas gardent leur relief, le fond monte peu).</summary>
-        public int Style = 1;
+        /// (les pas gardent leur relief, le fond monte peu). Base : Net (5.26).</summary>
+        public int Style = StyleDeBase;
         /// <summary>« Un réglage par jeu » : un réglage fait pendant une partie est retenu pour ce jeu (clé « cod »,
         /// « valorant »…) et repris à chaque fois qu'il tourne. Valeurs : force, arme, style, mes pas (style et mes pas à
         /// −1 : ceux du réglage général ; les fichiers d'avant la 5.25 n'ont que force et arme).</summary>
@@ -44,6 +44,13 @@ namespace NettoyagePC
         public bool MesPas = true;
         public Dictionary<string, int[]> ParJeu = new Dictionary<string, int[]>();
         private static readonly Regex CleJeu = new Regex("^[a-z0-9]{1,24}$");
+
+        /// <summary>Réglage de base d'une nouvelle installation (5.26) : force Ultra, style Net, ton arme Réduite, seulement en
+        /// jeu, « mes pas plus discrets ». C'est le réglage que damien a retenu après ses parties sur Warzone. Avant la 5.26 la
+        /// base était Fort et Puissant : un fichier écrit par ces versions garde ce qu'il contient (voir Lire).</summary>
+        public const int ForceDeBase = 130, StyleDeBase = 0;
+        /// <summary>Base d'avant la 5.26, reprise quand un ancien fichier n'a pas la clé (les réglages déjà en place ne bougent pas).</summary>
+        public const int ForceAvant526 = 65, StyleAvant526 = 1;
 
         /// <summary>Valeur « comme le réglage général » pour le style et « mes pas » d'un réglage par jeu.</summary>
         public const int CommeGeneral = -1;
@@ -112,6 +119,8 @@ namespace NettoyagePC
             {
                 var d = NettoyagePC.Json.Lire(json) as Dictionary<string, object>;
                 if (d == null) return r;
+                // fichier d'une ancienne version : une clé absente reprend l'ancienne base, pas la nouvelle (Ultra + Net)
+                if (d.Count > 0) { r.Force = ForceAvant526; r.Style = StyleAvant526; }
                 object o;
                 if (d.TryGetValue("Actif", out o) && o is bool a) r.Actif = a;
                 if (d.TryGetValue("Force", out o)) r.Force = (int)Math.Round(Convert.ToDouble(o, CultureInfo.InvariantCulture));

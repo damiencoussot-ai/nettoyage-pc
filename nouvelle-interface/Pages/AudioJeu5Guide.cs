@@ -74,7 +74,7 @@ namespace NettoyagePC.Nouveau
                 Langue.T("Il fait passer le son du jeu par Velox. Velox le télécharge depuis le site de VB-Audio et l'installe ; Windows demande l'autorisation, puis s'il faut installer le pilote (clique « Installer »). Redémarre ensuite le PC."),
                 Langue.T("Installer VB-Cable"), () => InstallerCable(v)));
             zoneGuide.Children.Add(EtapeGuide(5, pas, true, Langue.T("Allumer « Pas boostés »"),
-                Langue.T("Force conseillée : Fort (Extrême si tu veux encore plus de pas). Ton arme : Réduite. Velox met le câble en sortie par défaut et joue le son traité sur ton casque."),
+                Langue.T("Réglage conseillé (celui de base) : style Net, force Ultra, ton arme Réduite. Velox met le câble en sortie par défaut et joue le son traité sur ton casque."),
                 cable ? Langue.T("Allumer Pas boostés") : null, cable ? (Action)(() => BasculerPas(true)) : null));
             zoneGuide.Children.Add(EtapeGuide(6, nomme, true, Langue.T("Donner le nom « Velox Studio »"),
                 Langue.T("Le câble apparaît alors sous ce nom dans Windows, Discord et tes jeux. Windows demande l'autorisation. Relance ton jeu après.")
