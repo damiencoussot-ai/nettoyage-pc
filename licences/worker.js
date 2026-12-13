@@ -22,6 +22,13 @@
 //   POST /v1/licenses/activate|validate|deactivate   vérifications de l'application
 //   GET/POST /admin                 page de l'éditeur : chercher une clé par e-mail, désactiver, libérer les PC
 //   POST /discord                   commandes Discord (/premium, /ma-cle, /telecharger, /essai, /score, /avis, /cle-offerte)
+//   POST /v1/ia                     relais IA du Témoin (Velox Premium) : vérifie la clé, puis transmet à l'IA
+//
+// Relais IA du Témoin (facultatif ; sans ce secret, /v1/ia répond « pas encore activée ») :
+//   Secret        MISTRAL_API_KEY          (clé d'API de l'IA : elle ne quitte jamais ce serveur)
+//   Variable      IA_URL                   (facultatif : https://api.mistral.ai/v1/chat/completions par défaut ; toute API compatible OpenAI)
+//   Variable      IA_MODELE                (facultatif : mistral-small-latest par défaut)
+//   Variable      IA_QUOTA                 (facultatif : demandes par jour et par clé, 150 par défaut)
 //
 // Discord (facultatif) : vendre Premium sur le serveur Discord et y donner les clés.
 //   Variable      DISCORD_APP_ID           (« Application ID » de l'application Discord)
@@ -61,6 +68,7 @@ export default {
       if (chemin.startsWith('/v1/licenses/') && requete.method === 'POST') return await licences(chemin.slice(13), requete, env);
       if (chemin === '/admin') return await admin(requete, env);
       if (chemin === '/discord' && requete.method === 'POST') return await discord(requete, env, ctx);
+      if (chemin === '/v1/ia' && requete.method === 'POST') return await relaisIa(requete, env);
       if (chemin === '/') return new Response('Service de licences de Velox.\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       return json({ error: 'not found' }, 404);
     } catch (e) {
@@ -344,6 +352,49 @@ async function licences(action, requete, env) {
   lic.activations = lic.activations.filter((a) => a.id !== id);
   await ecrire(env, lic);
   return json({ deactivated: true, error: null, license_key: infoCle(lic), meta: m });
+}
+
+// ------------------------------------------------------------ relais IA du Témoin (Velox Premium)
+// Le programme envoie la clé, l'identifiant du PC et la conversation ; le relais vérifie que la clé est active et que
+// le PC est bien activé, compte les demandes du jour (cache du Worker : aucune écriture KV, donc gratuit), puis
+// transmet à l'IA avec la clé d'API du serveur. Rien n'est gardé ici : ni les questions, ni les réponses.
+async function relaisIa(requete, env) {
+  if (!env.MISTRAL_API_KEY) return json({ error: "L'IA en ligne de Velox n'est pas encore activée." }, 503);
+  let d;
+  try { d = JSON.parse(await requete.text()); } catch { return json({ error: 'requête illisible' }, 400); }
+  const cle = String(d && d.license_key || '').trim().toUpperCase();
+  const lic = formatCle(cle) ? await lire(env, 'lic:' + cle) : null;
+  if (!lic || (lic.test && env.ACCEPTER_TEST !== 'oui')) return json({ error: 'Clé Velox Premium introuvable.' }, 403);
+  await expirerSiBesoin(env, lic);
+  if (lic.statut !== 'active') return json({ error: "Velox Premium n'est plus actif sur cette clé." }, 403);
+  const instance = String(d.instance_id || '');
+  if (instance && !(lic.activations || []).some((a) => a.id === instance)) return json({ error: "Ce PC n'est plus activé avec cette clé." }, 403);
+  const roles = ['system', 'user', 'assistant'];
+  const messages = (Array.isArray(d.messages) ? d.messages : []).slice(-40)
+    .map((m) => ({ role: roles.includes(m && m.role) ? m.role : 'user', content: String(m && m.content || '') }));
+  const taille = messages.reduce((n, m) => n + m.content.length, 0);   // mesurée avant tout découpage : trop long = refusé
+  if (!messages.length || taille > 24000) return json({ error: 'demande vide ou trop longue' }, 400);
+  // quota du jour, par clé
+  const quota = Number(env.IA_QUOTA || 150);
+  const marque = new Request('https://quota.velox.invalid/ia/' + cle + '/' + new Date().toISOString().slice(0, 10));
+  const cache = caches.default;
+  const deja = await cache.match(marque);
+  const n = deja ? Number(await deja.text()) || 0 : 0;
+  if (n >= quota) return json({ error: "Limite du jour atteinte pour l'IA en ligne : elle revient demain." }, 429);
+  await cache.put(marque, new Response(String(n + 1), { headers: { 'Cache-Control': 'max-age=172800' } }));
+  const rep = await fetch(env.IA_URL || 'https://api.mistral.ai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.MISTRAL_API_KEY },
+    body: JSON.stringify({
+      model: env.IA_MODELE || 'mistral-small-latest', messages,
+      temperature: Math.min(1.2, Math.max(0, Number(d.temperature) || 0.7)),
+      max_tokens: Math.min(700, Math.max(16, Number(d.max_tokens) || 400)),
+    }),
+  });
+  if (!rep.ok) { console.log('ia', rep.status, (await rep.text()).slice(0, 300)); return json({ error: "L'IA en ligne ne répond pas pour l'instant." }, 502); }
+  const r = await rep.json();
+  const texte = r && r.choices && r.choices[0] && r.choices[0].message ? String(r.choices[0].message.content || '') : '';
+  return json({ texte });
 }
 
 // ------------------------------------------------------------ page de l'éditeur

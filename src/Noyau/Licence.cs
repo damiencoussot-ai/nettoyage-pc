@@ -110,6 +110,9 @@ namespace NettoyagePC
 
         private static void Signaler() { var c = Change; if (c != null) try { c(); } catch { } }
 
+        /// <summary>Clé et identifiant de ce PC (relais IA du Témoin, vérifié par le service de licences) ; vides sans clé.</summary>
+        public static void Identifiants(out string cle, out string instance) { cle = Json.Texte(etat, "cle"); instance = Json.Texte(etat, "instance"); }
+
         // ------------------------------------------------------------ Stockage (protégé par Windows pour ce compte)
         private static readonly byte[] Entropie = Encoding.UTF8.GetBytes("NettoyagePC-licence-v1");
 

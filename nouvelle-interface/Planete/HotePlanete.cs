@@ -1,0 +1,504 @@
+// Velox 5 - Planète vivante : le fond d'écran (processus « NettoyagePC --planete », lancé à l'ouverture de session).
+// Une fenêtre Avalonia, dessinée par la carte graphique, est glissée DERRIÈRE les icônes du bureau (comme les fonds
+// d'écran animés) : sous le calque « WorkerW » créé par l'Explorateur (Windows 10, Windows 11), ou sous l'affichage
+// des icônes dans « Progman » (Windows 11 24H2 et plus). La souris est suivie par un crochet bas niveau : un clic sur
+// le bureau à l'endroit de la planète est transmis à la scène (rien n'est bloqué : les icônes restent cliquables).
+// Économe : 30 images par seconde au plus, pause complète quand le bureau est caché (fenêtre plein écran, jeu,
+// présentation), 15 images par seconde sur batterie. Si l'Explorateur redémarre, la planète se raccroche toute seule.
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Rendering.SceneGraph;
+using Avalonia.Skia;
+using Avalonia.Threading;
+using SkiaSharp;
+
+namespace NettoyagePC.Nouveau.Planete
+{
+    // ------------------------------------------------------------------ appels à Windows
+    internal static class Bureau
+    {
+        public delegate bool EnumProc(IntPtr h, IntPtr p);
+        public delegate IntPtr CrochetProc(int code, IntPtr w, IntPtr l);
+        [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+        [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)] public struct MSLLHOOKSTRUCT { public POINT pt; public uint mouseData, flags, time; public IntPtr extra; }
+        [StructLayout(LayoutKind.Sequential)] public struct SYSTEM_POWER_STATUS { public byte ACLineStatus, BatteryFlag, BatteryLifePercent, SystemStatusFlag; public int BatteryLifeTime, BatteryFullLifeTime; }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string classe, string titre);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr apres, string classe, string titre);
+        [DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr w, IntPtr l, uint drapeaux, uint delai, out IntPtr resultat);
+        [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc proc, IntPtr p);
+        [DllImport("user32.dll")] public static extern IntPtr SetParent(IntPtr enfant, IntPtr parent);
+        [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr apres, int x, int y, int cx, int cy, uint drapeaux);
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int index);
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] public static extern IntPtr SetWindowLongPtr(IntPtr h, int index, IntPtr valeur);
+        [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
+        [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder sb, int n);
+        [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr h, ref POINT p);
+        [DllImport("user32.dll")] public static extern int MapWindowPoints(IntPtr de, IntPtr vers, ref POINT p, int n);
+        [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+        [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SystemParametersInfo(uint action, uint param, StringBuilder valeur, uint drapeaux);
+        [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint action, uint param, ref RECT valeur, uint drapeaux);
+        [DllImport("user32.dll")] public static extern IntPtr SetWindowsHookEx(int id, CrochetProc proc, IntPtr module, uint fil);
+        [DllImport("user32.dll")] public static extern bool UnhookWindowsHookEx(IntPtr h);
+        [DllImport("user32.dll")] public static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string nom);
+        [DllImport("kernel32.dll")] public static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS s);
+        [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int etat);
+
+        public const int GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000, WS_EX_APPWINDOW = 0x40000;
+        public const uint SWP_NOACTIVATE = 0x10, SWP_NOZORDER = 0x4, SWP_NOMOVE = 0x2, SWP_NOSIZE = 0x1, SWP_SHOWWINDOW = 0x40;
+        public const int WH_MOUSE_LL = 14, WM_MOUSEMOVE = 0x200, WM_LBUTTONDOWN = 0x201, WM_LBUTTONUP = 0x202;
+
+        public static string Classe(IntPtr h) { var sb = new StringBuilder(64); GetClassName(h, sb, 64); return sb.ToString(); }
+
+        /// <summary>Calque du bureau sous les icônes. nouveau : organisation de Windows 11 24H2 (WorkerW dans Progman).</summary>
+        public sealed class Calque { public IntPtr Parent, Icones, WorkerW; public bool Nouveau; public string Mode; }
+
+        public static Calque Trouver()
+        {
+            IntPtr progman = FindWindow("Progman", null);
+            if (progman == IntPtr.Zero) return null;
+            IntPtr r;
+            // demande à l'Explorateur de créer le calque WorkerW (message non documenté, utilisé par tous les fonds d'écran animés)
+            SendMessageTimeout(progman, 0x052C, new IntPtr(0xD), new IntPtr(1), 0, 1000, out r);
+            SendMessageTimeout(progman, 0x052C, IntPtr.Zero, IntPtr.Zero, 0, 1000, out r);
+            IntPtr icones = IntPtr.Zero, workerw = IntPtr.Zero;
+            EnumWindows((haut, _) =>
+            {
+                IntPtr dv = FindWindowEx(haut, IntPtr.Zero, "SHELLDLL_DefView", null);
+                if (dv != IntPtr.Zero) { icones = dv; workerw = FindWindowEx(IntPtr.Zero, haut, "WorkerW", null); }
+                return true;
+            }, IntPtr.Zero);
+            if (workerw != IntPtr.Zero && GetParent(icones) != progman) return new Calque { Parent = workerw, Icones = icones, WorkerW = workerw, Mode = "WorkerW (Windows 10/11)" };
+            // Windows 11 24H2 : les icônes restent dans Progman, le WorkerW est son enfant
+            IntPtr w2 = FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);
+            IntPtr dv2 = FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null);
+            if (dv2 != IntPtr.Zero) return new Calque { Parent = progman, Icones = dv2, WorkerW = w2, Nouveau = true, Mode = "Progman (Windows 11 24H2)" };
+            if (workerw != IntPtr.Zero) return new Calque { Parent = workerw, Icones = icones, WorkerW = workerw, Mode = "WorkerW" };
+            return null;
+        }
+
+        /// <summary>Accroche la fenêtre derrière les icônes, sur l'écran principal.</summary>
+        public static bool Accrocher(IntPtr fenetre, Calque c, out string detail)
+        {
+            detail = "";
+            if (c == null || fenetre == IntPtr.Zero) { detail = "bureau introuvable"; return false; }
+            long ex = GetWindowLongPtr(fenetre, GWL_EXSTYLE).ToInt64();
+            SetWindowLongPtr(fenetre, GWL_EXSTYLE, new IntPtr((ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) & ~WS_EX_APPWINDOW));
+            SetParent(fenetre, c.Parent);
+            var p = new POINT { X = 0, Y = 0 };   // coin de l'écran principal, dans le repère du calque
+            MapWindowPoints(IntPtr.Zero, c.Parent, ref p, 1);
+            int w = GetSystemMetrics(0), h = GetSystemMetrics(1);
+            if (c.Nouveau)
+            {
+                // juste sous les icônes, et le WorkerW (fond de Windows) sous la planète
+                SetWindowPos(fenetre, c.Icones, p.X, p.Y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                if (c.WorkerW != IntPtr.Zero) SetWindowPos(c.WorkerW, fenetre, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
+            }
+            else SetWindowPos(fenetre, IntPtr.Zero, p.X, p.Y, w, h, SWP_NOACTIVATE | SWP_NOZORDER | SWP_SHOWWINDOW);
+            detail = c.Mode + ", " + w + "×" + h + " à " + p.X + "," + p.Y;
+            return GetParent(fenetre) == c.Parent;
+        }
+
+        /// <summary>Le bureau est-il caché (application plein écran, jeu, présentation, fenêtre qui couvre l'écran) ?</summary>
+        public static bool BureauCache()
+        {
+            try
+            {
+                int etat;
+                if (SHQueryUserNotificationState(out etat) == 0 && (etat == 2 || etat == 3 || etat == 4)) return true;   // occupé, jeu Direct3D plein écran, présentation
+                IntPtr fg = GetForegroundWindow();
+                if (fg == IntPtr.Zero) return false;
+                string cl = Classe(fg);
+                if (cl == "Progman" || cl == "WorkerW" || cl == "Shell_TrayWnd") return false;
+                RECT r, zone = new RECT();
+                if (!GetWindowRect(fg, out r) || !SystemParametersInfo(0x30, 0, ref zone, 0)) return false;   // SPI_GETWORKAREA
+                return IsWindowVisible(fg) && r.Left <= zone.Left && r.Top <= zone.Top && r.Right >= zone.Right && r.Bottom >= zone.Bottom;
+            }
+            catch { return false; }
+        }
+
+        public static bool SurBatterie() { try { SYSTEM_POWER_STATUS s; return GetSystemPowerStatus(out s) && s.ACLineStatus == 0; } catch { return false; } }
+
+        /// <summary>Après le départ de la planète : Windows redessine son propre fond d'écran.</summary>
+        public static void RafraichirFond()
+        {
+            try
+            {
+                var sb = new StringBuilder(520);
+                if (SystemParametersInfo(0x73, 520, sb, 0) && sb.Length > 0) SystemParametersInfo(0x14, 0, sb, 2);   // SPI_GETDESKWALLPAPER puis SPI_SETDESKWALLPAPER (SPIF_SENDCHANGE)
+            }
+            catch { }
+        }
+
+        /// <summary>La souris est-elle sur le bureau (icônes, fond) plutôt que sur une fenêtre ?</summary>
+        public static bool SurLeBureau(POINT p, IntPtr planete)
+        {
+            IntPtr h = WindowFromPoint(p);
+            if (h == planete) return true;
+            string c = Classe(h);
+            return c == "SysListView32" || c == "SHELLDLL_DefView" || c == "WorkerW" || c == "Progman";
+        }
+    }
+
+    // ------------------------------------------------------------------ dessin dans Avalonia (SkiaSharp direct)
+    internal sealed class VuePlanete : Control
+    {
+        public readonly ScenePlanete Scene = new ScenePlanete();
+        private readonly Stopwatch chrono = Stopwatch.StartNew();
+        private double derniere;
+        public int Images;
+
+        public override void Render(DrawingContext context)
+        {
+            context.Custom(new Operation(this, new Rect(Bounds.Size)));
+        }
+
+        private sealed class Operation : ICustomDrawOperation
+        {
+            private readonly VuePlanete vue;
+            public Operation(VuePlanete v, Rect b) { vue = v; Bounds = b; }
+            public Rect Bounds { get; }
+            public bool HitTest(Point p) { return false; }
+            public bool Equals(ICustomDrawOperation autre) { return false; }
+            public void Dispose() { }
+            public void Render(ImmediateDrawingContext context)
+            {
+                var f = context.TryGetFeature<ISkiaSharpApiLeaseFeature>();
+                if (f == null) return;
+                using (var bail = f.Lease())
+                {
+                    var c = bail.SkCanvas;
+                    double t = vue.chrono.Elapsed.TotalSeconds; float dt = (float)Math.Min(.1, t - vue.derniere); vue.derniere = t;
+                    lock (vue.Scene)
+                    {
+                        vue.Scene.Dimensionner((float)Bounds.Width, (float)Bounds.Height);
+                        c.Save();
+                        try { vue.Scene.Image(c, dt); } catch (Exception ex) { JournalDemarrage.Erreur("planète : dessin", ex); }
+                        c.Restore();
+                    }
+                    vue.Images++;
+                }
+            }
+        }
+    }
+
+    internal sealed class FenetrePlanete : Window
+    {
+        public readonly VuePlanete Vue = new VuePlanete();
+        public IntPtr Hwnd;
+        public FenetrePlanete()
+        {
+            Title = "Velox - Planète";
+            SystemDecorations = SystemDecorations.None;
+            ShowInTaskbar = false; CanResize = false; ShowActivated = false;
+            Background = new SolidColorBrush(Color.FromRgb(5, 8, 23));
+            Content = Vue;
+            Position = new PixelPoint(0, 0);
+            var ecran = Screens?.Primary;
+            double s = ecran?.Scaling ?? 1;
+            Width = (ecran?.Bounds.Width ?? 1920) / s; Height = (ecran?.Bounds.Height ?? 1080) / s;
+        }
+    }
+
+    // ------------------------------------------------------------------ le processus « --planete »
+    internal sealed class ActionsBureau : IActionsPlanete
+    {
+        public string FermerProgramme(string nom) { return DonneesPlanete.Fermer(nom); }
+        public void OuvrirVelox(string page, string outil)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo(Chemins.Exe) { UseShellExecute = false };
+                if (page != null) { psi.ArgumentList.Add("--page"); psi.ArgumentList.Add(page); }
+                if (outil != null) { psi.ArgumentList.Add("--ouvrir"); psi.ArgumentList.Add(outil); }
+                Process.Start(psi)?.Dispose();
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("planète : ouverture de Velox", ex); }
+        }
+    }
+
+    internal sealed class AppPlanete : Application
+    {
+        public static string FichierEssai;
+        public override void Initialize() { Styles.Add(new Avalonia.Themes.Fluent.FluentTheme()); }
+        public override void OnFrameworkInitializationCompleted()
+        {
+            if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime bureau)
+            {
+                bureau.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                HotePlanete.Lancer(bureau);
+            }
+            base.OnFrameworkInitializationCompleted();
+        }
+    }
+
+    internal static class HotePlanete
+    {
+        public const string NomMutex = @"Local\NettoyagePC-Planete", NomArret = @"Local\NettoyagePC-Planete-Arret";
+        private static Mutex verrou;
+        private static FenetrePlanete fenetre;
+        private static Bureau.Calque calque;
+        private static readonly DonneesPlanete donnees = new DonneesPlanete();
+        private static IntPtr crochet; private static Bureau.CrochetProc procCrochet;   // gardé : Windows l'appelle tant qu'il existe
+        private static DispatcherTimer image, garde;
+        private static bool enPause, arret, bas;
+        private static string detailAccroche = "non accrochée";
+        private static IClassicDesktopStyleApplicationLifetime vie;
+        private static int fps = 30;
+
+        /// <summary>« NettoyagePC --planete » : fond d'écran vivant jusqu'à la fermeture de session (ou l'arrêt demandé).</summary>
+        public static int Executer(string[] args)
+        {
+            if (!Natif.EstWindows) { Console.WriteLine("La planète en fond d'écran demande Windows."); return 2; }
+            int ie = Array.IndexOf(args, "--essai-planete");
+            if (ie >= 0 && ie + 1 < args.Length) AppPlanete.FichierEssai = Path.GetFullPath(args[ie + 1]);
+            bool nouveau;
+            verrou = new Mutex(true, NomMutex, out nouveau);
+            if (!nouveau) { JournalDemarrage.Noter("Planète : déjà lancée."); return 0; }
+            try { var r = Parametres.Lire(); Langue.Choisir(r.Langue); } catch { }
+            JournalDemarrage.Noter("--- Planète de Velox " + Appli.Version + " : Windows " + Environment.OSVersion.Version);
+            AppBuilder.Configure<AppPlanete>().UsePlatformDetect().LogToTrace().StartWithClassicDesktopLifetime(args);
+            JournalDemarrage.Noter("Planète : fin (" + (arret ? "arrêt demandé" : "fin de session") + ").");
+            return 0;
+        }
+
+        /// <summary>Demande à la planète en cours de s'arrêter (réglages de Velox).</summary>
+        public static void DemanderArret()
+        {
+            try { using (var e = EventWaitHandle.OpenExisting(NomArret)) e.Set(); } catch { }
+        }
+
+        public static bool EnMarche()
+        {
+            try { using (var m = Mutex.OpenExisting(NomMutex)) return true; } catch { return false; }
+        }
+
+        internal static void Lancer(IClassicDesktopStyleApplicationLifetime bureau)
+        {
+            vie = bureau;
+            fps = ReglagesPlanete.Lire().Fps;
+            donnees.Demarrer();
+            Creer();
+            // arrêt demandé depuis Velox
+            var evt = new EventWaitHandle(false, EventResetMode.AutoReset, NomArret);
+            ThreadPool.RegisterWaitForSingleObject(evt, (o, t) => Dispatcher.UIThread.Post(Quitter), null, -1, true);
+            // horloge : données à jour, pause si le bureau est caché, raccrochage si l'Explorateur a redémarré, Témoin
+            int tics = 0;
+            garde = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (s, e) =>
+            {
+                tics++;
+                if (fenetre == null) return;
+                lock (fenetre.Vue.Scene) fenetre.Vue.Scene.Etat = donnees.Etat;
+                bool cache = Bureau.BureauCache();
+                if (cache != enPause) { enPause = cache; if (cache) image.Stop(); else image.Start(); }
+                bool batterie = Bureau.SurBatterie();
+                if (batterie != bas) { bas = batterie; image.Interval = TimeSpan.FromMilliseconds(1000.0 / (bas ? 15 : fps)); }
+                if (calque != null && (!Bureau.IsWindow(calque.Parent) || Bureau.GetParent(fenetre.Hwnd) != calque.Parent)) { JournalDemarrage.Noter("Planète : bureau recréé (Explorateur redémarré ?), raccrochage."); Raccrocher(); }
+                if (tics % 10 == 0)
+                {
+                    System.Threading.Tasks.Task.Run(() =>
+                    {
+                        try { string q = Temoin.MoteurTemoin.Tic(); if (q != null) new ActionsBureau().OuvrirVelox(null, "temoin"); }
+                        catch (Exception ex) { JournalDemarrage.Erreur("Témoin : horloge", ex); }
+                    });
+                }
+            });
+            garde.Start();
+            image = new DispatcherTimer(TimeSpan.FromMilliseconds(1000.0 / fps), DispatcherPriority.Render, (s, e) => fenetre?.Vue.InvalidateVisual());
+            image.Start();
+            InstallerCrochet();
+            if (AppPlanete.FichierEssai != null) Essai();
+        }
+
+        private static void Creer()
+        {
+            fenetre = new FenetrePlanete();
+            fenetre.Vue.Scene.Actions = new ActionsBureau();
+            fenetre.Vue.Scene.Etat = donnees.Etat;
+            fenetre.Opened += (s, e) =>
+            {
+                fenetre.Hwnd = fenetre.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+                fenetre.Vue.Scene.Echelle = (float)(fenetre.RenderScaling);
+                Raccrocher();
+            };
+            fenetre.Closed += (s, e) =>
+            {
+                if (arret) return;
+                // fenêtre détruite avec le bureau (Explorateur redémarré) : nouvelle fenêtre dans 3 secondes
+                fenetre = null;
+                DispatcherTimer.RunOnce(() => { if (!arret) Creer(); }, TimeSpan.FromSeconds(3));
+            };
+            fenetre.Show();
+        }
+
+        private static void Raccrocher()
+        {
+            for (int essai = 0; essai < 3; essai++)
+            {
+                calque = Bureau.Trouver();
+                if (Bureau.Accrocher(fenetre.Hwnd, calque, out detailAccroche)) { JournalDemarrage.Noter("Planète accrochée : " + detailAccroche); return; }
+                Thread.Sleep(400);
+            }
+            JournalDemarrage.Noter("Planète : accrochage impossible (" + detailAccroche + ")");
+        }
+
+        private static void InstallerCrochet()
+        {
+            procCrochet = (code, w, l) =>
+            {
+                try
+                {
+                    if (code >= 0 && fenetre != null && !enPause)
+                    {
+                        int msg = w.ToInt32();
+                        if (msg == Bureau.WM_LBUTTONDOWN || msg == Bureau.WM_LBUTTONUP || msg == Bureau.WM_MOUSEMOVE)
+                        {
+                            var info = Marshal.PtrToStructure<Bureau.MSLLHOOKSTRUCT>(l);
+                            if (msg != Bureau.WM_MOUSEMOVE || bouton)
+                            {
+                                if (msg == Bureau.WM_LBUTTONDOWN && !Bureau.SurLeBureau(info.pt, fenetre.Hwnd)) return Bureau.CallNextHookEx(crochet, code, w, l);
+                                var p = info.pt; Bureau.ScreenToClient(fenetre.Hwnd, ref p);
+                                float s = fenetre.Vue.Scene.Echelle, x = p.X / s, y = p.Y / s;
+                                if (msg == Bureau.WM_LBUTTONDOWN) bouton = true;
+                                if (msg == Bureau.WM_LBUTTONUP) { if (!bouton) return Bureau.CallNextHookEx(crochet, code, w, l); bouton = false; }
+                                Dispatcher.UIThread.Post(() =>
+                                {
+                                    if (fenetre == null) return;
+                                    lock (fenetre.Vue.Scene)
+                                    {
+                                        if (msg == Bureau.WM_LBUTTONDOWN) fenetre.Vue.Scene.Appui(x, y);
+                                        else if (msg == Bureau.WM_MOUSEMOVE) fenetre.Vue.Scene.Deplacer(x, y);
+                                        else fenetre.Vue.Scene.Relacher(x, y);
+                                    }
+                                });
+                            }
+                        }
+                    }
+                }
+                catch { }
+                return Bureau.CallNextHookEx(crochet, code, w, l);
+            };
+            crochet = Bureau.SetWindowsHookEx(Bureau.WH_MOUSE_LL, procCrochet, Bureau.GetModuleHandle(null), 0);
+            if (crochet == IntPtr.Zero) JournalDemarrage.Noter("Planète : souris non suivie (crochet refusé : " + Marshal.GetLastWin32Error() + ")");
+        }
+        private static bool bouton;
+
+        private static void Quitter()
+        {
+            arret = true;
+            try { if (crochet != IntPtr.Zero) Bureau.UnhookWindowsHookEx(crochet); } catch { }
+            image?.Stop(); garde?.Stop(); donnees.Arreter();
+            try { fenetre?.Close(); } catch { }
+            Bureau.RafraichirFond();
+            vie?.Shutdown(0);
+        }
+
+        // ------------------------------------------------------------------ essai sur un vrai Windows (fabrication)
+        private static void Essai()
+        {
+            var debut = DateTime.Now;
+            var cpu0 = Process.GetCurrentProcess().TotalProcessorTime;
+            DispatcherTimer.RunOnce(() =>
+            {
+                var rapport = new StringBuilder();
+                try
+                {
+                    var proc = Process.GetCurrentProcess(); proc.Refresh();
+                    double secondes = (DateTime.Now - debut).TotalSeconds;
+                    double cpu = (proc.TotalProcessorTime - cpu0).TotalSeconds / secondes / Environment.ProcessorCount * 100;
+                    int images = fenetre?.Vue.Images ?? 0;
+                    rapport.AppendLine("accrochage : " + detailAccroche + " ; parent " + (calque != null ? Bureau.Classe(calque.Parent) : "-") + " ; parent réel " + (fenetre != null ? Bureau.Classe(Bureau.GetParent(fenetre.Hwnd)) : "-"));
+                    rapport.AppendLine("images : " + images + " en " + secondes.ToString("0.0") + " s (" + (images / secondes).ToString("0.0") + " par seconde) ; pause : " + enPause + " ; batterie : " + bas);
+                    rapport.AppendLine("processeur utilisé : " + cpu.ToString("0.00") + " % ; mémoire : " + (proc.WorkingSet64 / 1048576) + " Mo ; souris suivie : " + (crochet != IntPtr.Zero));
+                    var e = donnees.Etat;
+                    rapport.AppendLine("mesures : processeur " + e.Cpu + " %, mémoire " + e.Ram + " %, disque " + e.Lecteur + " " + e.Disque + " %, temporaires " + e.TempGo + " Go, " + e.Programmes.Count + " programmes (" + string.Join(", ", e.Programmes.ConvertAll(p => p.Nom)) + "), santé " + e.Sante);
+                    Capturer(Path.Combine(Path.GetDirectoryName(AppPlanete.FichierEssai), "planete-bureau.png"));
+                    // un clic sur la première créature (comme un vrai clic transmis par le crochet) : la bulle doit s'ouvrir
+                    lock (fenetre.Vue.Scene) fenetre.Vue.Scene.BulleExemple();
+                    DispatcherTimer.RunOnce(() =>
+                    {
+                        Capturer(Path.Combine(Path.GetDirectoryName(AppPlanete.FichierEssai), "planete-bureau-bulle.png"));
+                        bool ok = images > 20 && calque != null && Bureau.GetParent(fenetre.Hwnd) == calque.Parent;
+                        rapport.AppendLine(ok ? "RÉSULTAT : OK" : "RÉSULTAT : ÉCHEC");
+                        try { File.WriteAllText(AppPlanete.FichierEssai, rapport.ToString()); } catch { }
+                        arret = true; Bureau.RafraichirFond(); vie?.Shutdown(ok ? 0 : 1);
+                    }, TimeSpan.FromSeconds(1.5));
+                }
+                catch (Exception ex) { rapport.AppendLine("ERREUR : " + ex); try { File.WriteAllText(AppPlanete.FichierEssai, rapport.ToString()); } catch { } vie?.Shutdown(1); }
+            }, TimeSpan.FromSeconds(10));
+        }
+
+        private static void Capturer(string fichier)
+        {
+            try
+            {
+                int w = Bureau.GetSystemMetrics(0), h = Bureau.GetSystemMetrics(1);
+                using (var bmp = new System.Drawing.Bitmap(w, h))
+                using (var g = System.Drawing.Graphics.FromImage(bmp))
+                {
+                    g.CopyFromScreen(0, 0, 0, 0, new System.Drawing.Size(w, h));
+                    bmp.Save(fichier, System.Drawing.Imaging.ImageFormat.Png);
+                }
+            }
+            catch (Exception ex) { try { File.WriteAllText(fichier + ".erreur.txt", ex.ToString()); } catch { } }
+        }
+    }
+
+    // ------------------------------------------------------------------ réglages et démarrage avec Windows
+    internal sealed class ReglagesPlanete
+    {
+        public bool Active; public int Fps = 30;
+        private static string Fichier { get { return Path.Combine(Chemins.Local, "planete-reglages.json"); } }
+        private const string CleRun = @"Software\Microsoft\Windows\CurrentVersion\Run", NomRun = "Velox Planete";
+
+        public static ReglagesPlanete Lire()
+        {
+            var r = new ReglagesPlanete();
+            try
+            {
+                if (Json.LireFichier(Fichier) is System.Collections.Generic.Dictionary<string, object> d) { r.Active = Json.Bool(d, "active"); r.Fps = (int)Math.Max(10, Math.Min(60, Json.Long(d, "fps", 30))); }
+            }
+            catch { }
+            return r;
+        }
+
+        public void Ecrire()
+        {
+            try { Directory.CreateDirectory(Chemins.Local); File.WriteAllText(Fichier, Json.Ecrire(new System.Collections.Generic.Dictionary<string, object> { { "active", Active }, { "fps", Fps } })); } catch { }
+        }
+
+        /// <summary>Allume ou éteint la planète, maintenant et aux prochaines ouvertures de session.</summary>
+        public static void Activer(bool oui)
+        {
+            var r = Lire(); r.Active = oui; r.Ecrire();
+            if (!Natif.EstWindows) return;
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(CleRun))
+                {
+                    if (oui) k.SetValue(NomRun, "\"" + Chemins.Exe + "\" --planete");
+                    else k.DeleteValue(NomRun, false);
+                }
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("planète : démarrage avec Windows", ex); }
+            if (oui) { if (!HotePlanete.EnMarche()) try { Process.Start(new ProcessStartInfo(Chemins.Exe, "--planete") { UseShellExecute = false })?.Dispose(); } catch { } }
+            else HotePlanete.DemanderArret();
+        }
+    }
+}

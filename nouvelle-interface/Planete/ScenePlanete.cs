@@ -1,0 +1,921 @@
+// Velox 5 - Planète vivante : la scène (simulation + dessin SkiaSharp).
+// Le PC devient une petite planète : le stockage est la forêt, la mémoire la météo, le processeur le vent,
+// les programmes des créatures (un gros gourmand devient un monstre), les fichiers inutiles des déchets,
+// le Témoin un gardien à lanterne, les promesses tenues des fleurs. Tout (panneau, bulles) est dessiné ici :
+// la même scène sert au fond d'écran (derrière les icônes), aux captures et aux essais, sans fenêtre de plus.
+// Aucune action n'est faite ici : les demandes (fermer un programme, nettoyer, ouvrir le Témoin) passent par
+// IActionsPlanete, et Velox garde sa règle : rien ne se fait sans l'accord de la personne.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using SkiaSharp;
+
+namespace NettoyagePC.Nouveau.Planete
+{
+    internal sealed class ProgrammePlanete { public string Nom = ""; public double MemoireMo, Cpu; }
+
+    /// <summary>Ce que la scène montre : l'état du PC (mis à jour toutes les deux secondes par DonneesPlanete).</summary>
+    internal sealed class EtatPlanete
+    {
+        public bool Ok;
+        public double Cpu = 22, Ram = 58, Disque = 64, TempGo = 1.6, JoursAllume = 1, ReseauKo = 120;
+        public double RamUtiliseeGo, RamTotaleGo, DisqueLibreGo;
+        public string Lecteur = "C:";
+        public List<ProgrammePlanete> Programmes = new List<ProgrammePlanete>();
+        public double Vitalite = 72;
+        public bool Morte;
+        public DateTime Renaissance = DateTime.MinValue, Nettoyage = DateTime.MinValue;
+        // le Témoin
+        public bool TemoinAttend;
+        public string TemoinRaison;            // "question", "rappel", "alerte"
+        public int Fleurs, Bourgeons, Pierres;
+        public List<string> TextesJardin = new List<string>();   // même ordre que le dessin (fleurs, bourgeons, pierres)
+
+        /// <summary>Santé de 0 à 100 (même formule que Biome).</summary>
+        public int Sante
+        {
+            get
+            {
+                double p = 0;
+                if (Disque > 70) p += (Disque - 70) * 1.5;
+                if (Ram > 60) p += (Ram - 60) * .6;
+                if (Cpu > 50) p += (Cpu - 50) * .4;
+                p += Math.Min(15, TempGo * 3);
+                if (JoursAllume > 3) p += Math.Min(10, (JoursAllume - 3) * 2);
+                p += Math.Min(9, Programmes.Count(x => x.MemoireMo > 3000) * 3);
+                return (int)Math.Round(Math.Max(0, Math.Min(100, 100 - p)));
+            }
+        }
+
+        public static EtatPlanete Exemple()
+        {
+            var e = new EtatPlanete { Ok = true, RamUtiliseeGo = 9.3, RamTotaleGo = 16, DisqueLibreGo = 168, Fleurs = 2, Bourgeons = 1, Pierres = 1 };
+            foreach (var (n, m, c) in new[] { ("chrome", 1450.0, 4.0), ("Discord", 520.0, 1.0), ("explorer", 180.0, .5), ("Spotify", 330.0, 1.2), ("Code", 760.0, 2.0), ("obs64", 410.0, 6.0), ("steam", 260.0, .4), ("NettoyagePC", 120.0, .2) })
+                e.Programmes.Add(new ProgrammePlanete { Nom = n, MemoireMo = m, Cpu = c });
+            e.TextesJardin.AddRange(new[] { "Finir Décode avant mars", "Appeler maman chaque dimanche", "Courir deux fois par semaine", "Arrêter de commencer des projets sans les finir" });
+            return e;
+        }
+    }
+
+    /// <summary>Ce que la planète peut demander (chaque demande reste soumise à l'accord habituel de Velox).</summary>
+    internal interface IActionsPlanete
+    {
+        /// <summary>Ferme un programme (après la double confirmation dans la bulle). Renvoie un message à afficher.</summary>
+        string FermerProgramme(string nom);
+        void OuvrirVelox(string page, string outil);
+    }
+
+    internal sealed class ScenePlanete
+    {
+        private const float TAU = (float)(Math.PI * 2);
+        private static float Clamp(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
+        private static float Lerp(float a, float b, float k) { return a + (b - a) * k; }
+
+        public EtatPlanete Etat = new EtatPlanete();
+        public IActionsPlanete Actions;
+        public bool Demo;                       // captures / démonstration : pas de vraie action
+        public bool PanneauVisible = true;
+        public DateTime Maintenant = DateTime.Now;   // (captures) heure figée
+        public int ImagesDessinees;
+        /// <summary>Facteur d'échelle de l'écran (125 %, 150 %...) : les images en cache sont faites à la vraie résolution.</summary>
+        public float Echelle = 1;
+        private float dtImage = 1 / 30f;
+
+        // dimensions (pixels logiques)
+        private float W = 1920, H = 1080, R = 300, CX = 960, CY = 572;
+        private float rot, spin, T;
+        private readonly Random rng = new Random(7);
+        private float Rnd(float a, float b) { return a + (float)rng.NextDouble() * (b - a); }
+
+        // valeurs affichées (suivent l'état en douceur)
+        private float vCpu = 22, vRam = 58, vDisque = 64, vTemp = 1.6f, vJours = 1, vReseau = 120, vVitalite = 72, vMort;
+        private DateTime dernierNettoyageVu = DateTime.MinValue;
+
+        // géographie fixe (graine déterministe : la planète garde la même forme)
+        private struct Arbre { public float A, H, K, Sway; }
+        private struct Dechet { public float A, S, R; public int C; }
+        private struct Terre { public float A, D, S; public float[] B; }
+        private struct Nuage { public float A, D, S; public float[] P; }
+        private readonly Arbre[] arbres;
+        private readonly Dechet[] dechets;
+        private readonly Terre[] terres;
+        private readonly Nuage[] nuages;
+        private readonly (float A, float K)[] places;
+
+        private sealed class Creature
+        {
+            public string Nom; public float A, Dir, S, Ts, Phase, Morsure, Saut, Hue; public double Mem, Cpu; public bool Monstre, Parti;
+            public float Sx, Sy, Rayon;
+        }
+        private readonly Dictionary<string, Creature> creatures = new Dictionary<string, Creature>();
+        private float gardienA = -1.2f, gardienDir = 1, gardienPause; private float gardienX, gardienY, gardienR;
+        private readonly List<(float X, float Y, int I, int Type)> zonesFleurs = new List<(float, float, int, int)>();
+        private readonly List<(float X, float Y)> zonesDechets = new List<(float, float)>();
+        private readonly List<float[]> pluie = new List<float[]>();          // a, d, v
+        private readonly List<(List<SKPoint> P, float Vie)> eclairs = new List<(List<SKPoint>, float)>();
+        private readonly List<float[]> oiseaux = new List<float[]>();         // a, d, v
+        private readonly List<float[]> jardiniers = new List<float[]>();      // a, dir, vie, phase
+        private readonly List<float[]> effets = new List<float[]>();          // type, x, y, vx, vy, vie
+        private float flash;
+        private SKBitmap ciel; private int cielW, cielH;
+
+        // pinceaux réutilisés (aucune allocation par image pour l'essentiel)
+        private readonly SKPaint plein = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill };
+        private readonly SKPaint trait = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round };
+        private readonly SKPaint texte = new SKPaint { IsAntialias = true, TextAlign = SKTextAlign.Center };
+        private readonly SKTypeface police = SKTypeface.FromFamilyName("Segoe UI", SKFontStyle.Normal) ?? SKTypeface.Default;
+        private readonly SKTypeface policeGras = SKTypeface.FromFamilyName("Segoe UI", SKFontStyle.Bold) ?? SKTypeface.Default;
+
+        public ScenePlanete()
+        {
+            int graine = 20261213;
+            Func<float> s = () => { graine = (int)((graine * 16807L) % 2147483647); return graine / 2147483647f; };
+            arbres = Enumerable.Range(0, 150).Select(_ => new { a = new Arbre { A = s() * TAU, H = .6f + s() * .7f, K = s(), Sway = s() * TAU }, o = s() }).OrderBy(x => x.o).Select(x => x.a).ToArray();
+            dechets = Enumerable.Range(0, 70).Select(_ => new Dechet { A = s() * TAU, S = .6f + s() * .8f, R = s() * TAU, C = (int)(s() * 3) }).ToArray();
+            terres = Enumerable.Range(0, 9).Select(_ => { var t = new Terre { A = s() * TAU, D = .15f + s() * .62f, S = .14f + s() * .22f, B = new float[18] }; for (int i = 0; i < 18; i += 3) { t.B[i] = s() - .5f; t.B[i + 1] = s() - .5f; t.B[i + 2] = .4f + s() * .6f; } return t; }).ToArray();
+            places = Enumerable.Range(0, 120).Select(_ => (s() * TAU, s())).ToArray();
+            nuages = Enumerable.Range(0, 16).Select(_ => new { n = MakeNuage(s), o = s() }).OrderBy(x => x.o).Select(x => x.n).ToArray();
+        }
+        private static Nuage MakeNuage(Func<float> s)
+        {
+            var n = new Nuage { A = s() * TAU, D = 1.13f + s() * .17f, S = .7f + s() * .6f, P = new float[15] };
+            for (int i = 0; i < 15; i += 3) { n.P[i] = s() - .5f; n.P[i + 1] = s() * .4f - .2f; n.P[i + 2] = .35f + s() * .5f; }
+            return n;
+        }
+
+        // ------------------------------------------------------------------ géométrie
+        public void Dimensionner(float w, float h)
+        {
+            if (Math.Abs(w - W) < .5f && Math.Abs(h - H) < .5f && ciel != null) return;
+            W = Math.Max(200, w); H = Math.Max(200, h);
+            R = Math.Min(W, H) * (W > H ? .27f : .3f);
+            CX = W * .5f; CY = H * .53f;
+            ciel?.Dispose(); ciel = null; disque?.Dispose(); disque = null;
+        }
+
+        // ------------------------------------------------------------------ simulation
+        public void Avancer(float dt)
+        {
+            dt = Clamp(dt, 0, .1f);
+            dtImage = Math.Max(dt, 1 / 240f);
+            T += dt;
+            float k = 1 - (float)Math.Exp(-dt * 1.5);
+            var e = Etat;
+            vCpu = Lerp(vCpu, (float)e.Cpu, k); vRam = Lerp(vRam, (float)e.Ram, k); vDisque = Lerp(vDisque, (float)e.Disque, k * .5f);
+            vTemp = Lerp(vTemp, (float)e.TempGo, k * .4f); vJours = Lerp(vJours, (float)e.JoursAllume, k);
+            vReseau = Lerp(vReseau, (float)e.ReseauKo, k); vVitalite = Lerp(vVitalite, (float)e.Vitalite, k);
+            vMort = Lerp(vMort, e.Morte ? 1 : 0, k * .3f);
+            if (!glisse) { rot += dt * (.012f + spin); spin *= (float)Math.Exp(-dt * 1.2); }
+            if (e.Nettoyage > dernierNettoyageVu) { if (dernierNettoyageVu != DateTime.MinValue) Jardiniers(); dernierNettoyageVu = e.Nettoyage; }
+            SynchroniserCreatures();
+            AvancerCreatures(dt);
+            AvancerGardien(dt);
+            if (flash > 0) flash = Math.Max(0, flash - dt * 1.2f);
+        }
+
+        private void SynchroniserCreatures()
+        {
+            var vus = new HashSet<string>();
+            foreach (var p in Etat.Programmes)
+            {
+                vus.Add(p.Nom);
+                if (!creatures.TryGetValue(p.Nom, out var c))
+                {
+                    int h = 0; foreach (char ch in p.Nom) h = unchecked(h * 31 + ch);
+                    c = new Creature { Nom = p.Nom, A = Rnd(0, TAU), Dir = rng.NextDouble() < .5 ? -1 : 1, Phase = Rnd(0, TAU), Hue = Math.Abs(h % 360) };
+                    creatures[p.Nom] = c;
+                }
+                c.Mem = p.MemoireMo; c.Cpu = p.Cpu; c.Parti = false;
+                c.Ts = 6 + (float)(Math.Log(1 + p.MemoireMo / 40, 2) * 3.4);
+                c.Monstre = p.MemoireMo > 2500 || p.Cpu > 35;
+            }
+            foreach (var c in creatures.Values) if (!vus.Contains(c.Nom)) c.Parti = true;
+        }
+
+        private static float EcartAngle(float a, float b) { float d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }
+
+        private void AvancerCreatures(float dt)
+        {
+            var liste = creatures.Values.ToList();
+            var monstres = liste.Where(c => c.Monstre && !c.Parti).ToList();
+            float lent = vMort > .5f ? .05f : 1 - Clamp((vDisque - 85) / 15, 0, 1) * .6f;
+            foreach (var c in liste)
+            {
+                c.S = Lerp(c.S, c.Parti ? 0 : c.Ts, dt * 2);
+                if (c.Parti && c.S < .5f) { creatures.Remove(c.Nom); continue; }
+                float vitesse = (c.Monstre ? .05f : .03f + (float)c.Cpu / 400) * lent;
+                if (rng.NextDouble() < dt * .08) c.Dir *= -1;
+                if (c.Monstre)
+                {
+                    Creature proie = null; float meilleur = 9;
+                    foreach (var o in liste) if (o != c && !o.Monstre) { float d = EcartAngle(o.A, c.A); if (Math.Abs(d) < Math.Abs(meilleur)) { meilleur = d; proie = o; } }
+                    if (proie != null) { c.Dir = meilleur < 0 ? -1 : 1; if (Math.Abs(meilleur) < .05f && proie.Morsure <= 0) { proie.Morsure = 1; proie.Dir = -c.Dir; } }
+                }
+                else foreach (var m in monstres) { float d = EcartAngle(c.A, m.A); if (Math.Abs(d) < .35f) { c.Dir = d < 0 ? -1 : 1; vitesse *= 2.6f; } }
+                c.Morsure = Math.Max(0, c.Morsure - dt * 1.2f);
+                if (c.Saut > 0) c.Saut = Math.Max(0, c.Saut - dt * 1.6f);
+                c.A += c.Dir * vitesse * dt;
+            }
+        }
+
+        private void AvancerGardien(float dt)
+        {
+            if (Etat.TemoinAttend) { float d = EcartAngle(-(float)Math.PI / 2 - rot, gardienA); gardienA += Clamp(d, -.15f * dt, .15f * dt); return; }
+            if (gardienPause > 0) { gardienPause -= dt; return; }
+            gardienA += gardienDir * .018f * dt;
+            if (rng.NextDouble() < dt * .05) { gardienPause = Rnd(2, 6); if (rng.NextDouble() < .5) gardienDir *= -1; }
+        }
+
+        public void Jardiniers()
+        {
+            jardiniers.Clear();
+            for (int i = 0; i < 6; i++) jardiniers.Add(new[] { Rnd(0, TAU), rng.NextDouble() < .5 ? -1f : 1f, 40f, Rnd(0, TAU) });
+        }
+
+        // ------------------------------------------------------------------ couleurs
+        private static SKColor C(int r, int g, int b, float a = 1) { return new SKColor((byte)Clamp(r, 0, 255), (byte)Clamp(g, 0, 255), (byte)Clamp(b, 0, 255), (byte)(Clamp(a, 0, 1) * 255)); }
+        private static (float, float, float) Mix((float, float, float) a, (float, float, float) b, float k) { return (a.Item1 + (b.Item1 - a.Item1) * k, a.Item2 + (b.Item2 - a.Item2) * k, a.Item3 + (b.Item3 - a.Item3) * k); }
+        private (float, float, float) Eteindre((float, float, float) c) { if (vMort <= 0) return c; float m = (c.Item1 + c.Item2 + c.Item3) / 3 * .8f; return Mix(c, (m, m, m), vMort); }
+        private static SKColor Rgb((float, float, float) c, float l = 1, float a = 1) { return C((int)(c.Item1 * l), (int)(c.Item2 * l), (int)(c.Item3 * l), a); }
+        private static readonly (float, float, float) Feuille = (95, 199, 127), Feuille2 = (47, 143, 91), Ronce = (74, 47, 79), Epine = (122, 59, 92), Tronc = (107, 74, 51),
+            Ocean = (29, 79, 143), OceanMalade = (58, 74, 85), Sol = (63, 156, 99), SolMalade = (125, 122, 74), Atmo = (111, 196, 255), AtmoMalade = (255, 154, 90);
+        private static readonly (float, float, float)[] CouleursDechets = { (138, 127, 115), (160, 88, 58), (95, 107, 120) };
+        private float soleilA;
+        private float Lumiere(float a) { float d = (float)Math.Cos(a - soleilA); return .32f + .68f * Clamp(d * .5f + .5f, 0, 1); }
+
+        // ------------------------------------------------------------------ dessin
+        public void Dessiner(SKCanvas c)
+        {
+            ImagesDessinees++;
+            float heure = Maintenant.Hour + Maintenant.Minute / 60f;
+            soleilA = -(float)Math.PI / 2 + (heure - 12) / 24 * TAU + (float)Math.PI * .15f;
+            float malade = Clamp((100 - Etat.Sante) / 80f, 0, 1) * .8f + Clamp((60 - vVitalite) / 60, 0, 1) * .3f;
+            malade = Clamp(malade, 0, 1);
+
+            DessinerCiel(c);
+            DessinerSoleil(c);
+            DessinerOiseaux(c);
+            DessinerNuages(c, true);
+            DessinerPlanete(c, malade);
+            DessinerDechets(c); DessinerJardin(c); DessinerArbres(c);
+            DessinerCreatures(c);
+            DessinerGardien(c);
+            DessinerJardiniers(c);
+            DessinerNuages(c, false);
+            DessinerPluie(c);
+            DessinerBrouillard(c);
+            DessinerEffets(c);
+            if (flash > 0) { plein.Shader = null; plein.Color = C(220, 230, 255, flash); c.DrawRect(0, 0, W, H, plein); }
+            if (PanneauVisible) DessinerPanneau(c); else DessinerPastille(c);
+            if (bulle != null) DessinerBulle(c);
+        }
+
+        /// <summary>Simulation de dt secondes puis dessin (une image).</summary>
+        public void Image(SKCanvas c, float dt) { Avancer(dt); Dessiner(c); }
+
+        private void DessinerCiel(SKCanvas c)
+        {
+            int w = (int)(W * Echelle), h = (int)(H * Echelle);
+            if (ciel == null || cielW != w || cielH != h)
+            {
+                ciel?.Dispose();
+                ciel = new SKBitmap(w, h); cielW = w; cielH = h;
+                using (var cc = new SKCanvas(ciel))
+                using (var p = new SKPaint { IsAntialias = true })
+                {
+                    cc.Scale(Echelle);
+                    p.Shader = SKShader.CreateRadialGradient(new SKPoint(W * .3f, H * .2f), Math.Max(W, H) * .8f, new[] { C(15, 24, 56), C(7, 12, 34), C(3, 5, 15) }, new[] { 0f, .6f, 1f }, SKShaderTileMode.Clamp);
+                    cc.DrawRect(0, 0, W, H, p);
+                    var r = new Random(3);
+                    var tons = new[] { C(90, 60, 160, .16f), C(40, 110, 170, .14f), C(160, 70, 120, .1f) };
+                    foreach (var t in tons)
+                    {
+                        float nx = (float)r.NextDouble() * W, ny = (float)r.NextDouble() * H, nr = 260 + (float)r.NextDouble() * 300;
+                        p.Shader = SKShader.CreateRadialGradient(new SKPoint(nx, ny), nr, new[] { t, SKColors.Transparent }, null, SKShaderTileMode.Clamp);
+                        cc.DrawCircle(nx, ny, nr, p);
+                    }
+                    p.Shader = null;
+                    int n = (int)(W * H / 2600);
+                    for (int i = 0; i < n; i++)
+                    {
+                        p.Color = C(200 + r.Next(55), 210 + r.Next(45), 255, .15f + (float)r.NextDouble() * .75f);
+                        float z = r.NextDouble() < .06 ? 1.6f : .4f + (float)r.NextDouble() * .7f;
+                        cc.DrawRect((float)r.NextDouble() * W, (float)r.NextDouble() * H, z, z, p);
+                    }
+                }
+            }
+            c.DrawBitmap(ciel, new SKRect(0, 0, W, H));
+        }
+
+        private void DessinerSoleil(SKCanvas c)
+        {
+            float x = CX + (float)Math.Cos(soleilA) * R * 2.3f, y = CY + (float)Math.Sin(soleilA) * R * 2.3f;
+            plein.Shader = SKShader.CreateRadialGradient(new SKPoint(x, y), R * .7f, new[] { C(255, 236, 190, .9f), C(255, 214, 140, .55f), C(255, 190, 120, 0) }, new[] { 0f, .08f, 1f }, SKShaderTileMode.Clamp);
+            c.DrawCircle(x, y, R * .7f, plein); plein.Shader = null;
+        }
+
+        private SKBitmap disque; private string cleDisque = "";
+        private void DessinerPlanete(SKCanvas c, float malade)
+        {
+            var atmo = Eteindre(Mix(Atmo, AtmoMalade, malade));
+            float chaleur = Clamp((vCpu - 70) / 30, 0, 1) * (.5f + .5f * (float)Math.Sin(T * 3));
+            plein.Shader = SKShader.CreateTwoPointConicalGradient(new SKPoint(CX, CY), R * .95f, new SKPoint(CX, CY), R * 1.42f,
+                new[] { Rgb(Mix(atmo, (255, 90, 60), chaleur * .6f), 1, .38f), Rgb(atmo, 1, .12f), Rgb(atmo, 1, 0) }, new[] { 0f, .35f, 1f }, SKShaderTileMode.Clamp);
+            c.DrawCircle(CX, CY, R * 1.42f, plein); plein.Shader = null;
+
+            // océans et continents : dessinés une fois, puis simplement tournés (plus léger à chaque image)
+            string cle = Math.Round(malade * 20) + ":" + Math.Round(vMort * 20) + ":" + Math.Round(R) + ":" + Echelle;
+            if (disque == null || cle != cleDisque)
+            {
+                cleDisque = cle; disque?.Dispose();
+                int taille = (int)Math.Ceiling((R * 2 + 4) * Echelle);
+                disque = new SKBitmap(taille, taille);
+                using (var d = new SKCanvas(disque))
+                using (var p = new SKPaint { IsAntialias = true })
+                {
+                    d.Scale(Echelle);
+                    float m = taille / 2f / Echelle;
+                    p.Color = Rgb(Eteindre(Mix(Ocean, OceanMalade, malade))); d.DrawRect(0, 0, m * 2, m * 2, p);
+                    p.Color = Rgb(Eteindre(Mix(Sol, SolMalade, malade)), .9f);
+                    foreach (var t in terres)
+                    {
+                        float x = m + (float)Math.Cos(t.A) * t.D * R, y = m + (float)Math.Sin(t.A) * t.D * R;
+                        for (int i = 0; i < 18; i += 3) d.DrawCircle(x + t.B[i] * t.S * R * 1.3f, y + t.B[i + 1] * t.S * R * 1.3f, t.B[i + 2] * t.S * R * .7f, p);
+                    }
+                }
+            }
+            c.Save();
+            using (var rond = new SKPath()) { rond.AddCircle(CX, CY, R); c.ClipPath(rond, SKClipOperation.Intersect, true); }
+            c.Save(); c.Translate(CX, CY); c.RotateRadians(rot); float dm = disque.Width / 2f / Echelle; c.DrawBitmap(disque, new SKRect(-dm, -dm, dm, dm)); c.Restore();
+            float sx = (float)Math.Cos(soleilA), sy = (float)Math.Sin(soleilA);
+            plein.Shader = SKShader.CreateLinearGradient(new SKPoint(CX + sx * R, CY + sy * R), new SKPoint(CX - sx * R, CY - sy * R),
+                new[] { C(255, 240, 200, .1f), C(0, 0, 0, 0), C(2, 4, 18, .62f) }, new[] { 0f, .45f, 1f }, SKShaderTileMode.Clamp);
+            c.DrawRect(CX - R, CY - R, R * 2, R * 2, plein); plein.Shader = null;
+            c.Restore();
+            trait.Color = Rgb(atmo, 1, .35f); trait.StrokeWidth = 1.5f; c.DrawCircle(CX, CY, R, trait);
+        }
+
+        /// <summary>Place le repère sur la surface : l'axe -y pointe vers l'espace.</summary>
+        private void SurBord(SKCanvas c, float a, float r)
+        {
+            c.Save();
+            c.Translate(CX + (float)Math.Cos(a) * r, CY + (float)Math.Sin(a) * r);
+            c.RotateRadians(a + (float)Math.PI / 2);
+        }
+
+        private void DessinerArbres(SKCanvas c)
+        {
+            float z = R / 260;
+            int visibles = (int)Math.Round(arbres.Length * Clamp(vDisque / 100, .12f, 1));
+            float etouffe = Clamp((vDisque - 82) / 18, 0, 1), vent = .03f + vCpu / 100 * .22f;
+            for (int i = 0; i < visibles; i++)
+            {
+                var t = arbres[i]; float a = t.A + rot, L = Lumiere(a);
+                float balance = (float)Math.Sin(T * (1 + vCpu / 40) + t.Sway) * vent;
+                SurBord(c, a, R - 1); c.RotateRadians(balance);
+                float h = 18 * t.H * z * (1 + etouffe * .25f);
+                if (vMort > .5f)
+                {
+                    trait.Color = Rgb((90, 88, 95), L); trait.StrokeWidth = 2 * z;
+                    c.DrawLine(0, 0, 0, -h, trait); c.DrawLine(0, -h * .6f, 4 * z, -h * .85f, trait); c.DrawLine(0, -h * .45f, -4 * z, -h * .7f, trait);
+                    c.Restore(); continue;
+                }
+                plein.Color = Rgb(Eteindre(Tronc), L); c.DrawRect(-1.2f * z, -h * .55f, 2.4f * z, h * .55f, plein);
+                var f = Eteindre(Mix(t.K > .5f ? Feuille : Feuille2, Ronce, etouffe * (.6f + t.K * .4f)));
+                plein.Color = Rgb(f, L);
+                c.DrawCircle(0, -h * .7f, 6.5f * z * t.H, plein); c.DrawCircle(-3.5f * z, -h * .55f, 4.5f * z * t.H, plein); c.DrawCircle(3.5f * z, -h * .55f, 4.5f * z * t.H, plein);
+                if (etouffe > 0 && t.K < etouffe + .2f)
+                {
+                    trait.Color = Rgb(Epine, L, .9f); trait.StrokeWidth = 1.1f * z;
+                    using (var p = new SKPath())
+                    {
+                        for (int s = 0; s < 4; s++) { float yy = -h * (.2f + s * .2f); p.MoveTo(-7 * z, yy); p.QuadTo(0, yy - 5 * z, 7 * z, yy + z); }
+                        c.DrawPath(p, trait);
+                    }
+                }
+                c.Restore();
+            }
+        }
+
+        private void DessinerDechets(SKCanvas c)
+        {
+            float z = R / 260; int n = (int)Math.Round(Clamp(vTemp * 14, 0, dechets.Length));
+            zonesDechets.Clear();
+            for (int i = 0; i < n; i++)
+            {
+                var d = dechets[i]; float a = d.A + rot, L = Lumiere(a);
+                zonesDechets.Add((CX + (float)Math.Cos(a) * (R + 4 * z), CY + (float)Math.Sin(a) * (R + 4 * z)));
+                SurBord(c, a, R + 1); c.RotateRadians(d.R * .4f - .2f);
+                plein.Color = Rgb(CouleursDechets[d.C], L); c.DrawRect(-3 * z * d.S, -5 * z * d.S, 6 * z * d.S, 5 * z * d.S, plein);
+                plein.Color = C(255, 255, 255, .12f * L); c.DrawRect(-3 * z * d.S, -5 * z * d.S, 6 * z * d.S, 1.2f * z, plein);
+                c.Restore();
+            }
+        }
+
+        private void DessinerJardin(SKCanvas c)
+        {
+            float z = R / 260; int idx = 0;
+            zonesFleurs.Clear();
+            void Poser(int n, int type)
+            {
+                for (int i = 0; i < n && idx < places.Length; i++, idx++)
+                {
+                    var pl = places[idx]; float a = pl.A + rot, L = Lumiere(a);
+                    zonesFleurs.Add((CX + (float)Math.Cos(a) * (R + 8 * z), CY + (float)Math.Sin(a) * (R + 8 * z), idx, type));
+                    SurBord(c, a, R);
+                    if (type == 2) { plein.Color = Rgb((120, 120, 132), L); c.DrawOval(0, -2.5f * z, 5 * z, 3.5f * z, plein); c.Restore(); continue; }
+                    float h = (type == 1 ? 6 : 10) * z;
+                    trait.Color = Rgb((80, 160, 90), L); trait.StrokeWidth = 1.2f * z; c.DrawLine(0, 0, 0, -h, trait);
+                    var col = new[] { (255f, 205f, 110f), (255f, 140f, 170f), (170f, 160f, 255f), (255f, 255f, 255f) }[(int)(pl.K * 4) % 4];
+                    float eclat = .75f + .25f * (float)Math.Sin(T * 2 + pl.K * 9);
+                    plein.Color = Rgb(col, L * eclat);
+                    if (type == 1) { c.DrawCircle(0, -h, 2 * z, plein); c.Restore(); continue; }
+                    for (int p = 0; p < 5; p++) { float pa = p / 5f * TAU + T * .2f; c.DrawCircle((float)Math.Cos(pa) * 2.6f * z, -h + (float)Math.Sin(pa) * 2.6f * z, 2 * z, plein); }
+                    plein.Color = Rgb((255, 240, 160), L); c.DrawCircle(0, -h, 1.5f * z, plein);
+                    c.Restore();
+                }
+            }
+            Poser(Etat.Fleurs, 0); Poser(Etat.Bourgeons, 1); Poser(Etat.Pierres, 2);
+        }
+
+        private void DessinerCreatures(SKCanvas c)
+        {
+            float z = R / 260;
+            texte.Typeface = police; texte.TextSize = Math.Max(10, 11 * z);
+            foreach (var cr in creatures.Values)
+            {
+                float a = cr.A + rot, L = Lumiere(a), s = cr.S * z, marche = T * (6 + (float)cr.Cpu / 5) + cr.Phase, ecrase = 1 - cr.Morsure * .45f;
+                SurBord(c, a, R);
+                if (cr.Dir < 0) c.Scale(-1, 1);
+                float rebond = Math.Abs((float)Math.Sin(marche)) * s * .12f + (cr.Saut > 0 ? (float)Math.Sin(cr.Saut * Math.PI) * s * 1.2f : 0);
+                c.Translate(0, -rebond);
+                byte alpha = (byte)(vMort > .5f ? 115 : 255);
+                trait.Color = cr.Monstre ? C(60, 10, 20, L) : C(20, 25, 40, L * .9f); trait.StrokeWidth = Math.Max(1, s * .14f);
+                for (int k = -1; k <= 1; k += 2) { float sw = (float)Math.Sin(marche + (k > 0 ? 0 : Math.PI)) * s * .25f; c.DrawLine(k * s * .3f, -s * .2f, k * s * .3f + sw, 0, trait); }
+                plein.Color = cr.Monstre ? C((int)(170 * L), (int)(30 * L), (int)(60 * L)).WithAlpha(alpha) : SKColor.FromHsl(cr.Hue, 62, 24 + 40 * L).WithAlpha(alpha);
+                c.DrawOval(0, -s * .62f * ecrase, s * .62f, s * .5f * ecrase, plein);
+                if (cr.Monstre)
+                {
+                    plein.Color = C((int)(90 * L), (int)(10 * L), (int)(30 * L));
+                    using (var p = new SKPath())
+                    {
+                        for (int k = -2; k <= 2; k++) { p.MoveTo(k * s * .2f - s * .08f, -s * 1.02f); p.LineTo(k * s * .2f, -s * 1.38f - Math.Abs((float)Math.Sin(T * 4 + k)) * s * .08f); p.LineTo(k * s * .2f + s * .08f, -s * 1.02f); p.Close(); }
+                        c.DrawPath(p, plein);
+                    }
+                    float ouvert = .5f + .5f * (float)Math.Sin(T * 7);
+                    plein.Color = C(22, 5, 10); c.DrawOval(s * .32f, -s * .45f, s * .2f, s * .07f + s * .1f * ouvert, plein);
+                }
+                float cligne = Math.Sin(T * .9 + cr.Phase * 3) > .985 ? .15f : 1;
+                plein.Color = cr.Monstre ? C(255, 222, 90) : SKColors.White;
+                c.DrawOval(s * .2f, -s * .78f * ecrase, s * .12f, s * .14f * cligne, plein); c.DrawOval(s * .42f, -s * .76f * ecrase, s * .1f, s * .12f * cligne, plein);
+                plein.Color = C(17, 17, 17); c.DrawCircle(s * .24f, -s * .78f * ecrase, s * .05f, plein); c.DrawCircle(s * .45f, -s * .76f * ecrase, s * .045f, plein);
+                c.Restore();
+                cr.Sx = CX + (float)Math.Cos(a) * (R + cr.S * z * .6f); cr.Sy = CY + (float)Math.Sin(a) * (R + cr.S * z * .6f); cr.Rayon = Math.Max(14, cr.S * z * .9f);
+                if (cr.S > 3)
+                {
+                    float lx = CX + (float)Math.Cos(a) * (R + cr.S * z * 1.6f + 12), ly = CY + (float)Math.Sin(a) * (R + cr.S * z * 1.6f + 12);
+                    texte.Color = cr.Monstre ? C(255, 150, 150, .95f) : C(220, 230, 255, .35f + .4f * L);
+                    c.DrawText(cr.Monstre ? cr.Nom + " · " + (cr.Mem / 1024).ToString("0.0") + " Go" : cr.Nom, lx, ly + 4, texte);
+                }
+            }
+        }
+
+        private void DessinerGardien(SKCanvas c)
+        {
+            float z = R / 260, a = gardienA + rot, L = Lumiere(a);
+            bool attend = Etat.TemoinAttend, bouge = !attend && gardienPause <= 0;
+            gardienX = CX + (float)Math.Cos(a) * (R + 20 * z); gardienY = CY + (float)Math.Sin(a) * (R + 20 * z); gardienR = 22 * z;
+            SurBord(c, a, R);
+            if (gardienDir < 0 && !attend) c.Scale(-1, 1);
+            c.Translate(0, bouge ? -Math.Abs((float)Math.Sin(T * 5)) * 1.2f * z : 0);
+            float l = Math.Max(.55f, L);
+            plein.Color = Rgb((40, 46, 80), l);
+            using (var p = new SKPath()) { p.MoveTo(-6 * z, 0); p.QuadTo(-7 * z, -16 * z, 0, -24 * z); p.QuadTo(7 * z, -16 * z, 6 * z, 0); p.Close(); c.DrawPath(p, plein); }
+            plein.Color = Rgb((28, 32, 60), l); c.DrawCircle(0, -22 * z, 5.2f * z, plein);
+            plein.Color = C(255, 233, 168); c.DrawCircle(1.6f * z, -22 * z, z, plein); c.DrawCircle(-1.2f * z, -22 * z, z, plein);
+            trait.Color = Rgb((120, 90, 60), L); trait.StrokeWidth = 1.2f * z; c.DrawLine(7 * z, -2 * z, 9 * z, -30 * z, trait);
+            float lueur = attend ? 1 + .35f * (float)Math.Sin(T * 4) : .7f;
+            plein.Shader = SKShader.CreateRadialGradient(new SKPoint(9 * z, -32 * z), 22 * z * lueur, new[] { C(255, 214, 120, .85f * Clamp(lueur, 0, 1)), C(255, 200, 100, 0) }, null, SKShaderTileMode.Clamp);
+            c.DrawCircle(9 * z, -32 * z, 22 * z * lueur, plein); plein.Shader = null;
+            plein.Color = C(255, 211, 107); c.DrawRect(7 * z, -35 * z, 4 * z, 5 * z, plein);
+            if (attend)
+            {
+                texte.Typeface = policeGras; texte.TextSize = 16 * z; texte.Color = C(255, 240, 200, .95f);
+                c.DrawText(Etat.TemoinRaison == "question" ? "?" : "!", 0, -36 * z - (float)Math.Sin(T * 3) * 2 * z, texte);
+            }
+            c.Restore();
+        }
+
+        private void DessinerJardiniers(SKCanvas c)
+        {
+            float z = R / 260, dt = dtImage;
+            for (int i = jardiniers.Count - 1; i >= 0; i--)
+            {
+                var g = jardiniers[i]; g[2] -= dt; g[0] += g[1] * .06f * dt;
+                if (g[2] <= 0) { jardiniers.RemoveAt(i); continue; }
+                float a = g[0] + rot, L = Lumiere(a), al = Math.Min(1, g[2] / 3);
+                SurBord(c, a, R); if (g[1] < 0) c.Scale(-1, 1);
+                plein.Color = Rgb((110, 210, 130), L, al); c.DrawCircle(0, -9 * z, 3.4f * z, plein); c.DrawRect(-2 * z, -7 * z, 4 * z, 6 * z, plein);
+                trait.Color = Rgb((200, 170, 100), L, al); trait.StrokeWidth = 1.2f * z;
+                float sw = (float)Math.Sin(T * 8 + g[3]) * 3 * z; c.DrawLine(2 * z, -6 * z, 8 * z + sw, 0, trait);
+                c.Restore();
+            }
+        }
+
+        private void DessinerNuages(SKCanvas c, bool derriere)
+        {
+            int n = (int)Math.Round(Clamp((vRam - 25) / 75, 0, 1) * nuages.Length);
+            float sombre = Clamp((vRam - 55) / 40, 0, 1), z = R / 260, vent = .01f + vCpu / 100 * .08f, dt = dtImage;
+            for (int i = 0; i < n; i++)
+            {
+                var nu = nuages[i]; nuages[i].A += vent * dt * (.6f + nu.S * .4f);
+                if ((i % 3 == 0) != derriere) continue;
+                float a = nu.A + rot * .3f, x = CX + (float)Math.Cos(a) * R * nu.D, y = CY + (float)Math.Sin(a) * R * nu.D, L = Lumiere(a);
+                plein.Color = Rgb(Mix((245, 248, 255), (70, 74, 92), sombre), .55f + L * .45f, derriere ? .5f : .88f);
+                for (int p = 0; p < 15; p += 3) c.DrawCircle(x + nu.P[p] * 28 * z * nu.S, y + nu.P[p + 1] * 16 * z * nu.S, nu.P[p + 2] * 13 * z * nu.S, plein);
+                if (!derriere && vRam > 70 && rng.NextDouble() < dt * (vRam - 68) * .9) pluie.Add(new[] { a, nu.D - .02f, Rnd(.25f, .4f) });
+                if (!derriere && vRam > 85 && rng.NextDouble() < dt * .045 * (vRam - 84) / 4) Eclair(a, nu.D);
+            }
+        }
+
+        private void Eclair(float a, float d)
+        {
+            var pts = new List<SKPoint>(); float r = R * d;
+            while (r > R) { float aa = a + Rnd(-.03f, .03f); pts.Add(new SKPoint(CX + (float)Math.Cos(aa) * r, CY + (float)Math.Sin(aa) * r)); r -= Rnd(6, 14); }
+            pts.Add(new SKPoint(CX + (float)Math.Cos(a) * R, CY + (float)Math.Sin(a) * R));
+            eclairs.Add((pts, .35f)); flash = .22f;
+        }
+
+        private void DessinerPluie(SKCanvas c)
+        {
+            float dt = dtImage;
+            trait.Color = C(160, 190, 255, .55f); trait.StrokeWidth = 1;
+            for (int i = pluie.Count - 1; i >= 0; i--)
+            {
+                var p = pluie[i]; p[1] -= p[2] * dt;
+                if (p[1] <= 1.005f) { pluie.RemoveAt(i); continue; }
+                float x = CX + (float)Math.Cos(p[0]) * R * p[1], y = CY + (float)Math.Sin(p[0]) * R * p[1];
+                c.DrawLine(x, y, x - (float)Math.Cos(p[0]) * 7, y - (float)Math.Sin(p[0]) * 7, trait);
+            }
+            if (pluie.Count > 900) pluie.RemoveRange(0, pluie.Count - 900);
+            for (int i = eclairs.Count - 1; i >= 0; i--)
+            {
+                var e = eclairs[i]; float vie = e.Vie - dt;
+                if (vie <= 0) { eclairs.RemoveAt(i); continue; }
+                eclairs[i] = (e.P, vie);
+                trait.Color = C(235, 240, 255, vie * 2.6f); trait.StrokeWidth = 2;
+                using (var p = new SKPath()) { p.MoveTo(e.P[0]); for (int k = 1; k < e.P.Count; k++) p.LineTo(e.P[k]); c.DrawPath(p, trait); }
+            }
+        }
+
+        private void DessinerOiseaux(SKCanvas c)
+        {
+            int voulu = (int)Math.Round(Clamp((float)Math.Log(1 + vReseau / 60, 2) * 1.6f, 0, 12));
+            while (oiseaux.Count < voulu) oiseaux.Add(new[] { Rnd(0, TAU), Rnd(1.45f, 1.75f), Rnd(.08f, .18f) * (rng.NextDouble() < .5 ? -1 : 1) });
+            if (oiseaux.Count > voulu) oiseaux.RemoveRange(voulu, oiseaux.Count - voulu);
+            trait.Color = C(200, 225, 255, .75f); trait.StrokeWidth = 1.3f;
+            foreach (var o in oiseaux)
+            {
+                o[0] += o[2] * dtImage;
+                float x = CX + (float)Math.Cos(o[0]) * R * o[1], y = CY + (float)Math.Sin(o[0]) * R * o[1], f = (float)Math.Sin(T * 9 + o[1] * 20) * 3;
+                using (var p = new SKPath()) { p.MoveTo(x - 6, y - f); p.QuadTo(x - 2, y - 3, x, y); p.QuadTo(x + 2, y - 3, x + 6, y - f); c.DrawPath(p, trait); }
+            }
+        }
+
+        private void DessinerBrouillard(SKCanvas c)
+        {
+            float k = Clamp((vJours - 3) / 7, 0, 1) * .22f;
+            if (k <= 0) return;
+            plein.Shader = SKShader.CreateRadialGradient(new SKPoint(CX, CY), R * 1.9f, new[] { C(170, 175, 195, 0), C(170, 175, 195, 0), C(170, 175, 195, k), C(170, 175, 195, 0) }, new[] { 0f, .48f, .54f, 1f }, SKShaderTileMode.Clamp);
+            c.DrawRect(0, 0, W, H, plein); plein.Shader = null;
+        }
+
+        private void DessinerEffets(SKCanvas c)
+        {
+            float dt = dtImage;
+            for (int i = effets.Count - 1; i >= 0; i--)
+            {
+                var f = effets[i]; f[5] -= dt;
+                if (f[5] <= 0) { effets.RemoveAt(i); continue; }
+                if (f[0] == 0)   // étoile filante
+                {
+                    float tx = f[1] - f[3] * .12f, ty = f[2] - f[4] * .12f;
+                    trait.Shader = SKShader.CreateLinearGradient(new SKPoint(f[1], f[2]), new SKPoint(tx, ty), new[] { C(255, 250, 230, f[5]), C(255, 250, 230, 0) }, null, SKShaderTileMode.Clamp);
+                    trait.StrokeWidth = 2.2f; c.DrawLine(f[1], f[2], tx, ty, trait); trait.Shader = null;
+                    f[1] += f[3] * dt; f[2] += f[4] * dt;
+                }
+                else if (f[0] == 1)   // cœur
+                {
+                    f[2] -= 40 * dt; f[1] += (float)Math.Sin(f[5] * 8) * .6f;
+                    plein.Color = C(255, 120, 160, Math.Min(1, f[5]));
+                    using (var p = new SKPath())
+                    {
+                        float x = f[1], y = f[2], s = 7;
+                        p.MoveTo(x, y + s * .9f); p.CubicTo(x - s * 1.4f, y - s * .2f, x - s * .6f, y - s * 1.2f, x, y - s * .35f); p.CubicTo(x + s * .6f, y - s * 1.2f, x + s * 1.4f, y - s * .2f, x, y + s * .9f);
+                        c.DrawPath(p, plein);
+                    }
+                }
+                else   // étincelle
+                {
+                    f[4] += 160 * dt; f[1] += f[3] * dt; f[2] += f[4] * dt;
+                    plein.Color = C(255, 220, 140, f[5]); c.DrawRect(f[1], f[2], 2.5f, 2.5f, plein);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ panneau (dessiné dans la scène)
+        private SKRect rPanneau, rBoutonTemoin, rBoutonNettoyer, rBoutonReduire, rPastille;
+        public static string MotSante(int s) { return s >= 80 ? "En pleine forme" : s >= 60 ? "Ça va" : s >= 40 ? "Fatigué" : s >= 20 ? "Malade" : "En crise"; }
+        private static SKColor CouleurBarre(double v) { return v < 60 ? C(111, 211, 154) : v < 82 ? C(255, 207, 107) : C(255, 122, 107); }
+
+        public string Phrase()
+        {
+            var e = Etat;
+            if (e.Morte) return T_("Ta planète est éteinte. Garde ton PC en forme quelques jours pour la faire renaître.");
+            var gros = e.Programmes.FirstOrDefault(p => p.MemoireMo > 2500 || p.Cpu > 35);
+            if (e.Disque >= 88) return string.Format(T_("La forêt étouffe : le disque {0} est plein à {1} %."), e.Lecteur, Math.Round(e.Disque));
+            if (e.Ram >= 85) return string.Format(T_("Tempête : la mémoire est pleine à {0} %."), Math.Round(e.Ram));
+            if (gros != null) return string.Format(T_("Un monstre rôde : {0} dévore {1} Go."), gros.Nom, (gros.MemoireMo / 1024).ToString("0.0"));
+            if (e.TempGo >= 3) return string.Format(T_("{0} Go de fichiers inutiles traînent. Un nettoyage s'impose."), e.TempGo.ToString("0.0"));
+            if (e.Cpu >= 75) return string.Format(T_("Vent violent : le processeur tourne à {0} %."), Math.Round(e.Cpu));
+            if (e.JoursAllume >= 6) return string.Format(T_("Le brouillard monte : pas de redémarrage depuis {0} jours."), Math.Floor(e.JoursAllume));
+            if ((DateTime.Now - e.Renaissance).TotalDays < 1) return T_("Renaissance ! La vie repart sur ta planète.");
+            return T_("Ciel dégagé. Ta planète va bien.");
+        }
+        private static string T_(string s) { try { return Langue.T(s); } catch { return s; } }
+
+        private void Rond(SKCanvas c, SKRect r, float rayon, SKColor fond, SKColor? bord = null)
+        {
+            plein.Shader = null; plein.Color = fond; c.DrawRoundRect(r, rayon, rayon, plein);
+            if (bord.HasValue) { trait.Color = bord.Value; trait.StrokeWidth = 1; c.DrawRoundRect(r, rayon, rayon, trait); }
+        }
+        private void Ecrire(SKCanvas c, string s, float x, float y, float taille, SKColor couleur, bool gras = false, SKTextAlign aligne = SKTextAlign.Left)
+        {
+            texte.Typeface = gras ? policeGras : police; texte.TextSize = taille; texte.Color = couleur; texte.TextAlign = aligne;
+            c.DrawText(s, x, y, texte);
+            texte.TextAlign = SKTextAlign.Center;
+        }
+        private List<string> Couper(string s, float largeur, float taille, bool gras = false)
+        {
+            texte.Typeface = gras ? policeGras : police; texte.TextSize = taille;
+            var lignes = new List<string>(); string ligne = "";
+            foreach (var mot in (s ?? "").Split(' '))
+            {
+                string essai = ligne.Length == 0 ? mot : ligne + " " + mot;
+                if (texte.MeasureText(essai) > largeur && ligne.Length > 0) { lignes.Add(ligne); ligne = mot; } else ligne = essai;
+            }
+            if (ligne.Length > 0) lignes.Add(ligne);
+            return lignes;
+        }
+
+        private void DessinerPanneau(SKCanvas c)
+        {
+            var e = Etat; int s = e.Sante; var col = CouleurBarre(100 - s);
+            float w = 320, x = W - w - 22, y0 = H - 58;
+            var lignesPhrase = Couper(Phrase(), w - 32, 13.5f);
+            bool temoin = e.TemoinAttend || e.Fleurs + e.Pierres > 0;
+            float h = 16 + 34 + 10 + lignesPhrase.Count * 18 + 8 + 5 * 38 + (temoin ? 26 : 0) + 14 + 40 + 16;
+            rPanneau = new SKRect(x, y0 - h, x + w, y0);
+            Rond(c, rPanneau, 16, C(9, 15, 36, .78f), C(160, 190, 255, .16f));
+            float y = rPanneau.Top + 16;
+            plein.Color = col; c.DrawCircle(x + 22, y + 13, 6, plein);
+            plein.Color = col.WithAlpha(46); c.DrawCircle(x + 22, y + 13, 10, plein);
+            Ecrire(c, e.Morte ? T_("Planète éteinte") : T_(MotSante(s)), x + 38, y + 12, 16, C(234, 242, 255), true);
+            Ecrire(c, T_("Santé de ton PC"), x + 38, y + 29, 12, C(157, 176, 207));
+            Ecrire(c, s.ToString(), x + w - 54, y + 24, 28, col, true, SKTextAlign.Right);
+            rBoutonReduire = new SKRect(x + w - 46, y + 4, x + w - 16, y + 34);
+            plein.Color = C(255, 255, 255, .07f); c.DrawCircle(rBoutonReduire.MidX, rBoutonReduire.MidY, 15, plein);
+            trait.Color = C(234, 242, 255); trait.StrokeWidth = 1.6f; c.DrawLine(rBoutonReduire.MidX - 5, rBoutonReduire.MidY, rBoutonReduire.MidX + 5, rBoutonReduire.MidY, trait);
+            y += 44;
+            foreach (var l in lignesPhrase) { Ecrire(c, l, x + 16, y + 13, 13.5f, C(213, 224, 247)); y += 18; }
+            y += 8;
+            var lignes = new (string, string, double, string)[]
+            {
+                (T_("Stockage"), T_("la forêt"), e.Disque, Math.Round(e.Disque) + " %"),
+                (T_("Mémoire"), T_("la météo"), e.Ram, Math.Round(e.Ram) + " %"),
+                (T_("Processeur"), T_("le vent"), e.Cpu, Math.Round(e.Cpu) + " %"),
+                (T_("Fichiers inutiles"), T_("les déchets"), Math.Min(100, e.TempGo / 5 * 100), e.TempGo.ToString("0.0") + " Go"),
+                (T_("Vitalité"), T_("sur plusieurs jours"), e.Vitalite, Math.Round(e.Vitalite) + " / 100"),
+            };
+            for (int i = 0; i < lignes.Length; i++)
+            {
+                var (nom, sous, v, val) = lignes[i];
+                Ecrire(c, nom, x + 16, y + 13, 12.5f, C(234, 242, 255), true);
+                Ecrire(c, sous, x + 16, y + 27, 11, C(157, 176, 207));
+                var barre = new SKRect(x + 138, y + 10, x + w - 70, y + 16);
+                Rond(c, barre, 3, C(255, 255, 255, .1f));
+                float pct = (float)Clamp((float)v, 0, 100) / 100;
+                if (pct > 0) Rond(c, new SKRect(barre.Left, barre.Top, barre.Left + barre.Width * pct, barre.Bottom), 3, i == 4 ? CouleurBarre(100 - v) : CouleurBarre(v));
+                Ecrire(c, val, x + w - 16, y + 17, 12.5f, C(234, 242, 255), false, SKTextAlign.Right);
+                y += 38;
+            }
+            if (temoin)
+            {
+                string t = e.TemoinAttend ? (e.TemoinRaison == "question" ? T_("Le Témoin t'attend pour la question du soir.") : T_("Le Témoin a quelque chose à te rappeler."))
+                    : string.Format(T_("Ton jardin : {0} fleur(s), {1} pierre(s)."), e.Fleurs, e.Pierres);
+                Ecrire(c, t, x + 16, y + 14, 13, C(255, 207, 107)); y += 26;
+            }
+            y += 6;
+            float bw = (w - 32 - 8) / 2;
+            rBoutonTemoin = new SKRect(x + 16, y, x + 16 + bw, y + 40);
+            rBoutonNettoyer = new SKRect(rBoutonTemoin.Right + 8, y, rBoutonTemoin.Right + 8 + bw, y + 40);
+            bool or = e.TemoinAttend;
+            Rond(c, rBoutonTemoin, 10, or ? C(255, 207, 107) : C(31, 45, 92));
+            Ecrire(c, or ? T_("Répondre au Témoin") : T_("Parler au Témoin"), rBoutonTemoin.MidX, rBoutonTemoin.MidY + 4.5f, 13, or ? C(42, 28, 0) : C(234, 242, 255), true, SKTextAlign.Center);
+            Rond(c, rBoutonNettoyer, 10, C(31, 45, 92));
+            Ecrire(c, T_("Ouvrir Velox"), rBoutonNettoyer.MidX, rBoutonNettoyer.MidY + 4.5f, 13, C(234, 242, 255), true, SKTextAlign.Center);
+        }
+
+        private void DessinerPastille(SKCanvas c)
+        {
+            int s = Etat.Sante; string t = "Velox · " + s + " · " + (Etat.Morte ? T_("éteinte") : T_(MotSante(s)));
+            texte.Typeface = policeGras; texte.TextSize = 14; float lw = texte.MeasureText(t);
+            rPastille = new SKRect(W - 22 - lw - 52, H - 58 - 42, W - 22, H - 58);
+            Rond(c, rPastille, 21, C(9, 15, 36, .78f), C(160, 190, 255, .16f));
+            plein.Color = CouleurBarre(100 - s); c.DrawCircle(rPastille.Left + 22, rPastille.MidY, 6, plein);
+            Ecrire(c, t, rPastille.Left + 38, rPastille.MidY + 5, 14, C(234, 242, 255), true);
+        }
+
+        // ------------------------------------------------------------------ bulles
+        private sealed class Bulle { public float X, Y; public string Titre, Texte; public List<(string Libelle, int Style, Action<Bouton> Faire)> Boutons = new List<(string, int, Action<Bouton>)>(); public SKRect Cadre, Fermer; public List<SKRect> Zones = new List<SKRect>(); public string Cible; public int Arme = -1; public DateTime ArmeLe; }
+        internal sealed class Bouton { public int Index; }
+        private Bulle bulle;
+
+        private void OuvrirBulle(float x, float y, string titre, string texteBulle, string cible = null)
+        {
+            bulle = new Bulle { X = x, Y = y, Titre = titre, Texte = texteBulle, Cible = cible };
+        }
+
+        private void DessinerBulle(SKCanvas c)
+        {
+            var b = bulle; float w = 280;
+            var lignes = Couper(b.Texte, w - 32, 13);
+            float h = 16 + 20 + 6 + lignes.Count * 17 + (b.Boutons.Count > 0 ? 12 + b.Boutons.Count * 46 : 0) + 14;
+            float x = Clamp(b.X + 16, 10, W - w - 10), y = Clamp(b.Y - h - 16, 10, H - h - 10);
+            b.Cadre = new SKRect(x, y, x + w, y + h);
+            Rond(c, b.Cadre, 14, C(10, 16, 38, .94f), C(160, 190, 255, .22f));
+            Ecrire(c, b.Titre, x + 16, y + 30, 16, C(234, 242, 255), true);
+            b.Fermer = new SKRect(x + w - 38, y + 8, x + w - 8, y + 38);
+            trait.Color = C(157, 176, 207); trait.StrokeWidth = 1.6f;
+            c.DrawLine(b.Fermer.MidX - 5, b.Fermer.MidY - 5, b.Fermer.MidX + 5, b.Fermer.MidY + 5, trait); c.DrawLine(b.Fermer.MidX + 5, b.Fermer.MidY - 5, b.Fermer.MidX - 5, b.Fermer.MidY + 5, trait);
+            float yy = y + 48;
+            foreach (var l in lignes) { Ecrire(c, l, x + 16, yy + 12, 13, C(157, 176, 207)); yy += 17; }
+            yy += 12; b.Zones.Clear();
+            for (int i = 0; i < b.Boutons.Count; i++)
+            {
+                var (lib, style, _) = b.Boutons[i];
+                var r = new SKRect(x + 16, yy, x + w - 16, yy + 40); b.Zones.Add(r);
+                Rond(c, r, 10, style == 2 ? C(255, 207, 107) : style == 1 ? C(90, 31, 43) : C(31, 45, 92));
+                string libelle = b.Arme == i ? T_("Sûr ? Clique encore pour confirmer") : lib;
+                Ecrire(c, libelle, r.MidX, r.MidY + 4.5f, 13, style == 2 ? C(42, 28, 0) : C(234, 242, 255), true, SKTextAlign.Center);
+                yy += 46;
+            }
+            if (b.Arme >= 0 && (DateTime.Now - b.ArmeLe).TotalSeconds > 4) b.Arme = -1;
+        }
+
+        // ------------------------------------------------------------------ souris (transmise depuis le bureau)
+        private bool glisse, bouge; private float basX, basY, angleDernier; private DateTime tempsDernier;
+        /// <summary>Survol : vrai si la souris est sur quelque chose de cliquable (pour le curseur).</summary>
+        public string Survol(float x, float y)
+        {
+            if (glisse) return null;
+            var z = Viser(x, y);
+            return z.Type switch
+            {
+                "creature" => z.Creature.Nom + (z.Creature.Monstre ? " · " + T_("monstre") : ""),
+                "gardien" => T_("Le Témoin"),
+                "fleur" => T_("Une promesse"),
+                "dechet" => T_("Fichiers inutiles"),
+                _ => null,
+            };
+        }
+
+        private (string Type, Creature Creature, int Fleur, int TypeFleur) Viser(float x, float y)
+        {
+            bool Dans(float ox, float oy, float r) { return (ox - x) * (ox - x) + (oy - y) * (oy - y) < r * r; }
+            if (Dans(gardienX, gardienY, gardienR + 10)) return ("gardien", null, -1, 0);
+            foreach (var cr in creatures.Values) if (!cr.Parti && cr.Sx != 0 && Dans(cr.Sx, cr.Sy, cr.Rayon + 8)) return ("creature", cr, -1, 0);
+            foreach (var f in zonesFleurs) if (Dans(f.X, f.Y, 12)) return ("fleur", null, f.I, f.Type);
+            foreach (var d in zonesDechets) if (Dans(d.X, d.Y, 12)) return ("dechet", null, -1, 0);
+            float r = (float)Math.Sqrt((x - CX) * (x - CX) + (y - CY) * (y - CY));
+            return (r < R ? "planete" : r < R * 1.35f ? "atmo" : "ciel", null, -1, 0);
+        }
+
+        /// <summary>Vrai si ce point est « à la planète » (zone qui prend la souris) plutôt qu'au bureau.</summary>
+        public bool Capte(float x, float y)
+        {
+            if (bulle != null && bulle.Cadre.Contains(x, y)) return true;
+            if (PanneauVisible ? rPanneau.Contains(x, y) : rPastille.Contains(x, y)) return true;
+            var v = Viser(x, y).Type;
+            return v != "ciel";
+        }
+
+        public void Appui(float x, float y)
+        {
+            basX = x; basY = y; bouge = false;
+            if (bulle != null && bulle.Cadre.Contains(x, y)) return;
+            if (PanneauVisible && rPanneau.Contains(x, y)) return;
+            float r = (float)Math.Sqrt((x - CX) * (x - CX) + (y - CY) * (y - CY));
+            if (r < R * 1.4f) { glisse = true; angleDernier = (float)Math.Atan2(y - CY, x - CX); tempsDernier = DateTime.Now; spin = 0; }
+        }
+
+        public void Deplacer(float x, float y)
+        {
+            if (!glisse) return;
+            if (Math.Abs(x - basX) + Math.Abs(y - basY) > 6) bouge = true;
+            float a = (float)Math.Atan2(y - CY, x - CX), d = EcartAngle(a, angleDernier);
+            rot += d;
+            double ms = Math.Max(1, (DateTime.Now - tempsDernier).TotalMilliseconds);
+            spin = Clamp(d / (float)ms * 1000 * .9f, -2.5f, 2.5f) - .012f;
+            angleDernier = a; tempsDernier = DateTime.Now;
+        }
+
+        public void Relacher(float x, float y)
+        {
+            bool etaitGlisse = glisse && bouge;
+            glisse = false;
+            if (etaitGlisse) return;
+            Clic(x, y);
+        }
+
+        public void Clic(float x, float y)
+        {
+            // bulle ouverte
+            if (bulle != null)
+            {
+                if (bulle.Fermer.Contains(x, y)) { bulle = null; return; }
+                for (int i = 0; i < bulle.Zones.Count; i++) if (bulle.Zones[i].Contains(x, y)) { bulle.Boutons[i].Faire(new Bouton { Index = i }); return; }
+                if (bulle.Cadre.Contains(x, y)) return;
+            }
+            // panneau
+            if (PanneauVisible && rPanneau.Contains(x, y))
+            {
+                if (rBoutonReduire.Contains(x, y)) PanneauVisible = false;
+                else if (rBoutonTemoin.Contains(x, y)) Demander(() => Actions?.OuvrirVelox(null, "temoin"));
+                else if (rBoutonNettoyer.Contains(x, y)) Demander(() => Actions?.OuvrirVelox(null, null));
+                return;
+            }
+            if (!PanneauVisible && rPastille.Contains(x, y)) { PanneauVisible = true; return; }
+            var v = Viser(x, y);
+            switch (v.Type)
+            {
+                case "creature": BulleCreature(v.Creature, x, y); return;
+                case "gardien": BulleGardien(x, y); return;
+                case "fleur": BulleFleur(v.Fleur, v.TypeFleur, x, y); return;
+                case "dechet": BulleDechets(x, y); return;
+            }
+            bulle = null;
+            if (v.Type == "ciel" && (x - CX) * (x - CX) + (y - CY) * (y - CY) < R * R * 4.8f) { float a = (float)Math.PI / 2 + Rnd(.1f, .4f) * (float)Math.PI * (rng.NextDouble() < .5 ? 1 : -1); effets.Add(new[] { 0f, x, y, (float)Math.Cos(a) * -420, (float)Math.Sin(a) * 420, 1.1f }); }
+            else if (v.Type == "atmo" && vRam > 85) Eclair((float)Math.Atan2(y - CY, x - CX), 1.25f);
+            else if (v.Type == "planete") for (int i = 0; i < 14; i++) effets.Add(new[] { 2f, x, y, Rnd(-60, 60), Rnd(-80, 10), Rnd(.5f, 1) });
+        }
+
+        private void Demander(Action a) { if (Demo) return; try { a(); } catch { } }
+
+        private void BulleCreature(Creature cr, float x, float y)
+        {
+            string quoi = cr.Monstre ? T_("Un monstre : il dévore ta mémoire ou ton processeur.") : T_("Une créature tranquille.");
+            string mem = cr.Mem >= 1024 ? (cr.Mem / 1024).ToString("0.0") + " Go" : Math.Round(cr.Mem) + " Mo";
+            OuvrirBulle(x, y, cr.Nom, quoi + " " + string.Format(T_("{0} de mémoire · {1} % de processeur."), mem, cr.Cpu.ToString("0.0")), cr.Nom);
+            bulle.Boutons.Add((T_("Caresser"), 0, _ => { cr.Saut = 1; cr.Dir *= -1; for (int i = 0; i < 3; i++) effets.Add(new[] { 1f, cr.Sx + Rnd(-8, 8), cr.Sy - 10, 0, 0, 1.2f + i * .2f }); }));
+            bulle.Boutons.Add((T_("Fermer ce programme"), 1, btn =>
+            {
+                if (bulle.Arme != btn.Index) { bulle.Arme = btn.Index; bulle.ArmeLe = DateTime.Now; return; }
+                bulle.Arme = -1;
+                string msg = Demo ? T_("Démo : la créature est partie.") : (Actions?.FermerProgramme(cr.Nom) ?? "");
+                bulle.Texte = msg; bulle.Boutons.Clear();
+                if (Demo) { cr.Parti = true; Etat.Programmes.RemoveAll(p => p.Nom == cr.Nom); }
+            }));
+        }
+
+        private void BulleGardien(float x, float y)
+        {
+            var e = Etat;
+            string t = e.TemoinAttend
+                ? (e.TemoinRaison == "question" ? T_("Il t'attend pour la question du soir.") : T_("Il a quelque chose à te rappeler…"))
+                : string.Format(T_("Il veille sur ta planète. Ton jardin : {0} fleur(s), {1} pierre(s)."), e.Fleurs, e.Pierres);
+            OuvrirBulle(x, y, T_("Le Témoin"), t);
+            bulle.Boutons.Add((e.TemoinAttend ? T_("Lui répondre") : T_("Lui parler"), 2, _ => { Demander(() => Actions?.OuvrirVelox(null, "temoin")); bulle = null; }));
+        }
+
+        private void BulleFleur(int index, int type, float x, float y)
+        {
+            string titre = type == 0 ? T_("Promesse tenue") : type == 1 ? T_("Promesse tenue à moitié") : T_("Promesse pas tenue");
+            string t = index >= 0 && index < Etat.TextesJardin.Count ? "« " + Etat.TextesJardin[index] + " »" : T_("Chaque promesse vérifiée par le Témoin laisse une trace ici.");
+            OuvrirBulle(x, y, titre, t);
+        }
+
+        private void BulleDechets(float x, float y)
+        {
+            OuvrirBulle(x, y, T_("Fichiers inutiles"), string.Format(T_("{0} Go de fichiers inutiles traînent sur ta planète. Velox te montre tout avant de nettoyer."), Etat.TempGo.ToString("0.0")));
+            bulle.Boutons.Add((T_("Nettoyer avec Velox"), 2, _ => { if (Demo) { Etat.TempGo = .1; Jardiniers(); bulle.Texte = T_("Démo : les jardiniers ramassent les déchets."); bulle.Boutons.Clear(); return; } Demander(() => Actions?.OuvrirVelox("nettoyer", null)); bulle = null; }));
+        }
+
+        /// <summary>(captures) ouvre une bulle d'exemple sur la première créature.</summary>
+        public void BulleExemple()
+        {
+            var cr = creatures.Values.FirstOrDefault(c => c.Sx > 0);
+            if (cr != null) BulleCreature(cr, cr.Sx, cr.Sy);
+        }
+    }
+}

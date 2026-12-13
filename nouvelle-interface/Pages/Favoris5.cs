@@ -74,6 +74,8 @@ namespace NettoyagePC.Nouveau
             O("confidentialite", "Proteger", "Confidentialité", "Moins de publicité et de pistage.", f => ReglagesWindows5.Confidentialite(f)),
             O("sauvegarde", "Proteger", "Sauvegarde", "Copier tes documents et tes photos.", Page("Proteger", "Sauvegarde")),
 
+            O("planete", "Outils", "Planète vivante", "Ton PC en planète animée, en fond d'écran.", f => Planete5.Ouvrir(f), false, "Fond d'écran vivant"),
+            O("temoin", "Outils", "Le Témoin", "Ta question du soir, tes promesses vérifiées.", f => Temoin5.Ouvrir(f)),
             O("monpc", "Outils", "Mon PC", "Fiche du matériel et conseils d'amélioration.", Page("Outils", "MonPc")),
             O("memoire", "Outils", "Mémoire vive et BIOS", "Vitesse réelle des barrettes, profil EXPO / XMP.", f => Memoire5.Ouvrir(f)),
             O("santedisques", "Outils", "Santé détaillée des disques", "Usure, température et erreurs (SMART).", Act("santedisques")),
