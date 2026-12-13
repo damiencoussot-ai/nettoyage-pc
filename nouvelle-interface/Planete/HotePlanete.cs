@@ -363,7 +363,7 @@ namespace NettoyagePC.Nouveau.Planete
                     double pct = (cpu - cpuAvant).TotalSeconds / Math.Max(1, (t - tAvant).TotalSeconds) / Environment.ProcessorCount * 100;
                     cpuAvant = cpu; tAvant = t; ConsoMesuree = pct;
                     int avant = fps;
-                    if (pct > 3 && fps > 10) fps = fps > 20 ? 20 : fps > 15 ? 15 : 10;
+                    if (pct > 3 && fps > 8) fps = fps > 20 ? 20 : fps > 15 ? 15 : fps > 10 ? 10 : 8;
                     else if (pct < 1.2 && fps < fpsCible) fps = Math.Min(fpsCible, fps + 5);
                     if (fps != avant) { image.Interval = TimeSpan.FromMilliseconds(1000.0 / (bas ? Math.Min(15, fps) : fps)); JournalDemarrage.Noter("Planète : " + pct.ToString("0.0") + " % du processeur, " + fps + " images par seconde."); }
                 }
