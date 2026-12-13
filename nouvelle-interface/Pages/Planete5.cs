@@ -46,7 +46,7 @@ namespace NettoyagePC.Nouveau
 
             var reglages = new WrapPanel { Orientation = Orientation.Horizontal };
             reglages.Children.Add(new TextBlock { Text = Langue.T("Fluidité :"), FontFamily = Habillage.Corps, FontSize = 13.5, Foreground = Habillage.Pinceau(P.Discret), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
-            var fps = new ComboBox { Width = 330 };
+            var fps = new ComboBox { MinWidth = 400 };
             fps.Items.Add(Langue.T("Économe : 30 images par seconde (conseillé)"));
             fps.Items.Add(Langue.T("Très fluide : 60 images par seconde"));
             var r = Exemple ? new ReglagesPlanete() : ReglagesPlanete.Lire();

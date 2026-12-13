@@ -721,7 +721,7 @@ namespace NettoyagePC.Nouveau.Planete
             rBoutonNettoyer = new SKRect(rBoutonTemoin.Right + 8, y, rBoutonTemoin.Right + 8 + bw, y + 40);
             bool or = e.TemoinAttend;
             Rond(c, rBoutonTemoin, 10, or ? C(255, 207, 107) : C(31, 45, 92));
-            Ecrire(c, or ? T_("Répondre au Témoin") : T_("Parler au Témoin"), rBoutonTemoin.MidX, rBoutonTemoin.MidY + 4.5f, 13, or ? C(42, 28, 0) : C(234, 242, 255), true, SKTextAlign.Center);
+            Ecrire(c, or ? T_("Lui répondre") : T_("Le Témoin"), rBoutonTemoin.MidX, rBoutonTemoin.MidY + 4.5f, 13, or ? C(42, 28, 0) : C(234, 242, 255), true, SKTextAlign.Center);
             Rond(c, rBoutonNettoyer, 10, C(31, 45, 92));
             Ecrire(c, T_("Ouvrir Velox"), rBoutonNettoyer.MidX, rBoutonNettoyer.MidY + 4.5f, 13, C(234, 242, 255), true, SKTextAlign.Center);
         }

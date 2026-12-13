@@ -59,6 +59,26 @@ namespace NettoyagePC.Nouveau.Planete
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string nom);
         [DllImport("kernel32.dll")] public static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS s);
         [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int etat);
+        [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint drapeau);
+        [DllImport("user32.dll")] public static extern bool SetLayeredWindowAttributes(IntPtr h, uint cle, byte alpha, uint drapeaux);
+        [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+        public const int GWL_STYLE = -16; public const long WS_CHILD = 0x40000000, WS_POPUP = 0x80000000L, WS_CAPTION = 0xC00000, WS_THICKFRAME = 0x40000;
+        public const int WS_EX_LAYERED = 0x80000;
+        /// <summary>Vrai parent (GetParent renvoie le propriétaire d'une fenêtre popup, pas son parent).</summary>
+        public static IntPtr Parent(IntPtr h) { return GetAncestor(h, 1); }   // GA_PARENT
+
+        /// <summary>Bureau « surélevé » de Windows 11 24H2 et plus : les icônes restent dans Progman.</summary>
+        public static bool BureauSureleve()
+        {
+            try
+            {
+                IntPtr progman = FindWindow("Progman", null); IntPtr r;
+                if (progman == IntPtr.Zero) return false;
+                SendMessageTimeout(progman, 0x052C, new IntPtr(0xD), new IntPtr(1), 0, 1000, out r);
+                return FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero;
+            }
+            catch { return false; }
+        }
 
         public const int GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000, WS_EX_APPWINDOW = 0x40000;
         public const uint SWP_NOACTIVATE = 0x10, SWP_NOZORDER = 0x4, SWP_NOMOVE = 0x2, SWP_NOSIZE = 0x1, SWP_SHOWWINDOW = 0x40;
@@ -86,7 +106,14 @@ namespace NettoyagePC.Nouveau.Planete
             }, IntPtr.Zero);
             if (workerw != IntPtr.Zero && GetParent(icones) != progman) return new Calque { Parent = workerw, Icones = icones, WorkerW = workerw, Mode = "WorkerW (Windows 10/11)" };
             // Windows 11 24H2 : les icônes restent dans Progman, le WorkerW est son enfant
-            IntPtr w2 = FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);
+            // (Progman a parfois de minuscules WorkerW d'aide : on garde le plus grand, celui du fond d'écran)
+            IntPtr w2 = IntPtr.Zero, cand = IntPtr.Zero; long aire = 0;
+            while ((cand = FindWindowEx(progman, cand, "WorkerW", null)) != IntPtr.Zero)
+            {
+                RECT rr; if (!GetWindowRect(cand, out rr)) continue;
+                long a = (long)(rr.Right - rr.Left) * (rr.Bottom - rr.Top);
+                if (a > aire) { aire = a; w2 = cand; }
+            }
             IntPtr dv2 = FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null);
             if (dv2 != IntPtr.Zero) return new Calque { Parent = progman, Icones = dv2, WorkerW = w2, Nouveau = true, Mode = "Progman (Windows 11 24H2)" };
             if (workerw != IntPtr.Zero) return new Calque { Parent = workerw, Icones = icones, WorkerW = workerw, Mode = "WorkerW" };
@@ -99,7 +126,14 @@ namespace NettoyagePC.Nouveau.Planete
             detail = "";
             if (c == null || fenetre == IntPtr.Zero) { detail = "bureau introuvable"; return false; }
             long ex = GetWindowLongPtr(fenetre, GWL_EXSTYLE).ToInt64();
-            SetWindowLongPtr(fenetre, GWL_EXSTYLE, new IntPtr((ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) & ~WS_EX_APPWINDOW));
+            ex = (ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) & ~WS_EX_APPWINDOW;
+            // bureau surélevé (24H2+) : un enfant de Progman n'est affiché que s'il est « en couches » (alpha 255, avant SetParent)
+            if (c.Nouveau) ex |= WS_EX_LAYERED;
+            SetWindowLongPtr(fenetre, GWL_EXSTYLE, new IntPtr(ex));
+            if (c.Nouveau) SetLayeredWindowAttributes(fenetre, 0, 255, 2);   // LWA_ALPHA
+            // enfant, et plus fenêtre indépendante (comme le demande la documentation de SetParent)
+            long st = GetWindowLongPtr(fenetre, GWL_STYLE).ToInt64();
+            SetWindowLongPtr(fenetre, GWL_STYLE, new IntPtr((st | WS_CHILD) & ~(WS_POPUP | WS_CAPTION | WS_THICKFRAME)));
             SetParent(fenetre, c.Parent);
             var p = new POINT { X = 0, Y = 0 };   // coin de l'écran principal, dans le repère du calque
             MapWindowPoints(IntPtr.Zero, c.Parent, ref p, 1);
@@ -108,11 +142,11 @@ namespace NettoyagePC.Nouveau.Planete
             {
                 // juste sous les icônes, et le WorkerW (fond de Windows) sous la planète
                 SetWindowPos(fenetre, c.Icones, p.X, p.Y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
-                if (c.WorkerW != IntPtr.Zero) SetWindowPos(c.WorkerW, fenetre, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
+                if (c.WorkerW != IntPtr.Zero) SetWindowPos(c.WorkerW, new IntPtr(1), 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);   // HWND_BOTTOM
             }
             else SetWindowPos(fenetre, IntPtr.Zero, p.X, p.Y, w, h, SWP_NOACTIVATE | SWP_NOZORDER | SWP_SHOWWINDOW);
             detail = c.Mode + ", " + w + "×" + h + " à " + p.X + "," + p.Y;
-            return GetParent(fenetre) == c.Parent;
+            return Parent(fenetre) == c.Parent;
         }
 
         /// <summary>Le bureau est-il caché (application plein écran, jeu, présentation, fenêtre qui couvre l'écran) ?</summary>
@@ -261,6 +295,7 @@ namespace NettoyagePC.Nouveau.Planete
         private static string detailAccroche = "non accrochée";
         private static IClassicDesktopStyleApplicationLifetime vie;
         private static int fps = 30;
+        private static string Composition = "defaut";
 
         /// <summary>« NettoyagePC --planete » : fond d'écran vivant jusqu'à la fermeture de session (ou l'arrêt demandé).</summary>
         public static int Executer(string[] args)
@@ -273,9 +308,14 @@ namespace NettoyagePC.Nouveau.Planete
             if (!nouveau) { JournalDemarrage.Noter("Planète : déjà lancée."); return 0; }
             try { var r = Parametres.Lire(); Langue.Choisir(r.Langue); } catch { }
             JournalDemarrage.Noter("--- Planète de Velox " + Appli.Version + " : Windows " + Environment.OSVersion.Version);
-            AppBuilder.Configure<AppPlanete>().UsePlatformDetect().LogToTrace().StartWithClassicDesktopLifetime(args);
-            JournalDemarrage.Noter("Planète : fin (" + (arret ? "arrêt demandé" : "fin de session") + ").");
-            return 0;
+            int ic = Array.IndexOf(args, "--composition");
+            string compo = ic >= 0 && ic + 1 < args.Length ? args[ic + 1] : (Bureau.BureauSureleve() ? "classique" : "defaut");
+            var b = AppBuilder.Configure<AppPlanete>().UsePlatformDetect().LogToTrace();
+            if (compo == "classique") b = b.With(new Win32PlatformOptions { CompositionMode = new[] { Win32CompositionMode.RedirectionSurface } });
+            Composition = compo;
+            int code = b.StartWithClassicDesktopLifetime(args);
+            JournalDemarrage.Noter("Planète : fin (" + (arret ? "arrêt demandé" : "fin de session") + ", code " + code + ").");
+            return code;
         }
 
         /// <summary>Demande à la planète en cours de s'arrêter (réglages de Velox).</summary>
@@ -309,7 +349,7 @@ namespace NettoyagePC.Nouveau.Planete
                 if (cache != enPause) { enPause = cache; if (cache) image.Stop(); else image.Start(); }
                 bool batterie = Bureau.SurBatterie();
                 if (batterie != bas) { bas = batterie; image.Interval = TimeSpan.FromMilliseconds(1000.0 / (bas ? 15 : fps)); }
-                if (calque != null && (!Bureau.IsWindow(calque.Parent) || Bureau.GetParent(fenetre.Hwnd) != calque.Parent)) { JournalDemarrage.Noter("Planète : bureau recréé (Explorateur redémarré ?), raccrochage."); Raccrocher(); }
+                if (calque != null && fenetre.Hwnd != IntPtr.Zero && (!Bureau.IsWindow(calque.Parent) || Bureau.Parent(fenetre.Hwnd) != calque.Parent)) { JournalDemarrage.Noter("Planète : bureau recréé (Explorateur redémarré ?), raccrochage."); Raccrocher(); }
                 if (tics % 10 == 0)
                 {
                     System.Threading.Tasks.Task.Run(() =>
@@ -412,6 +452,8 @@ namespace NettoyagePC.Nouveau.Planete
         // ------------------------------------------------------------------ essai sur un vrai Windows (fabrication)
         private static void Essai()
         {
+            // les autres fenêtres sont réduites pour voir le bureau (comme le bouton « Afficher le bureau »)
+            try { var t = Type.GetTypeFromProgID("Shell.Application"); var shell = Activator.CreateInstance(t); t.InvokeMember("MinimizeAll", System.Reflection.BindingFlags.InvokeMethod, null, shell, null); } catch { }
             var debut = DateTime.Now;
             var cpu0 = Process.GetCurrentProcess().TotalProcessorTime;
             DispatcherTimer.RunOnce(() =>
@@ -423,18 +465,27 @@ namespace NettoyagePC.Nouveau.Planete
                     double secondes = (DateTime.Now - debut).TotalSeconds;
                     double cpu = (proc.TotalProcessorTime - cpu0).TotalSeconds / secondes / Environment.ProcessorCount * 100;
                     int images = fenetre?.Vue.Images ?? 0;
-                    rapport.AppendLine("accrochage : " + detailAccroche + " ; parent " + (calque != null ? Bureau.Classe(calque.Parent) : "-") + " ; parent réel " + (fenetre != null ? Bureau.Classe(Bureau.GetParent(fenetre.Hwnd)) : "-"));
+                    rapport.AppendLine("accrochage : " + detailAccroche + " ; parent " + (calque != null ? Bureau.Classe(calque.Parent) : "-") + " ; parent réel " + (fenetre != null ? Bureau.Classe(Bureau.Parent(fenetre.Hwnd)) : "-") + " ; composition " + Composition);
                     rapport.AppendLine("images : " + images + " en " + secondes.ToString("0.0") + " s (" + (images / secondes).ToString("0.0") + " par seconde) ; pause : " + enPause + " ; batterie : " + bas);
                     rapport.AppendLine("processeur utilisé : " + cpu.ToString("0.00") + " % ; mémoire : " + (proc.WorkingSet64 / 1048576) + " Mo ; souris suivie : " + (crochet != IntPtr.Zero));
                     var e = donnees.Etat;
                     rapport.AppendLine("mesures : processeur " + e.Cpu + " %, mémoire " + e.Ram + " %, disque " + e.Lecteur + " " + e.Disque + " %, temporaires " + e.TempGo + " Go, " + e.Programmes.Count + " programmes (" + string.Join(", ", e.Programmes.ConvertAll(p => p.Nom)) + "), santé " + e.Sante);
-                    Capturer(Path.Combine(Path.GetDirectoryName(AppPlanete.FichierEssai), "planete-bureau.png"));
+                    string dossier = Path.GetDirectoryName(AppPlanete.FichierEssai);
+                    var avec = Capturer(Path.Combine(dossier, "planete-bureau.png"));
+                    // preuve d'affichage : la même capture, planète cachée, doit être différente au centre de l'écran
+                    Bureau.ShowWindow(fenetre.Hwnd, 0);
+                    Thread.Sleep(700);
+                    var sans = Capturer(Path.Combine(dossier, "planete-bureau-cachee.png"));
+                    Bureau.ShowWindow(fenetre.Hwnd, 8);   // SW_SHOWNA
+                    double ecart = Ecart(avec, sans);
+                    rapport.AppendLine("affichée sur le bureau : " + (ecart > 8 ? "OUI" : "NON") + " (écart moyen au centre : " + ecart.ToString("0.0") + ")");
+                    avec?.Dispose(); sans?.Dispose();
                     // un clic sur la première créature (comme un vrai clic transmis par le crochet) : la bulle doit s'ouvrir
                     lock (fenetre.Vue.Scene) fenetre.Vue.Scene.BulleExemple();
                     DispatcherTimer.RunOnce(() =>
                     {
-                        Capturer(Path.Combine(Path.GetDirectoryName(AppPlanete.FichierEssai), "planete-bureau-bulle.png"));
-                        bool ok = images > 20 && calque != null && Bureau.GetParent(fenetre.Hwnd) == calque.Parent;
+                        Capturer(Path.Combine(dossier, "planete-bureau-bulle.png"))?.Dispose();
+                        bool ok = images > 20 && calque != null && Bureau.Parent(fenetre.Hwnd) == calque.Parent && ecart > 8;
                         rapport.AppendLine(ok ? "RÉSULTAT : OK" : "RÉSULTAT : ÉCHEC");
                         try { File.WriteAllText(AppPlanete.FichierEssai, rapport.ToString()); } catch { }
                         arret = true; Bureau.RafraichirFond(); vie?.Shutdown(ok ? 0 : 1);
@@ -444,19 +495,32 @@ namespace NettoyagePC.Nouveau.Planete
             }, TimeSpan.FromSeconds(10));
         }
 
-        private static void Capturer(string fichier)
+        private static System.Drawing.Bitmap Capturer(string fichier)
         {
             try
             {
                 int w = Bureau.GetSystemMetrics(0), h = Bureau.GetSystemMetrics(1);
-                using (var bmp = new System.Drawing.Bitmap(w, h))
-                using (var g = System.Drawing.Graphics.FromImage(bmp))
-                {
-                    g.CopyFromScreen(0, 0, 0, 0, new System.Drawing.Size(w, h));
-                    bmp.Save(fichier, System.Drawing.Imaging.ImageFormat.Png);
-                }
+                var bmp = new System.Drawing.Bitmap(w, h);
+                using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(0, 0, 0, 0, new System.Drawing.Size(w, h));
+                bmp.Save(fichier, System.Drawing.Imaging.ImageFormat.Png);
+                return bmp;
             }
-            catch (Exception ex) { try { File.WriteAllText(fichier + ".erreur.txt", ex.ToString()); } catch { } }
+            catch (Exception ex) { try { File.WriteAllText(fichier + ".erreur.txt", ex.ToString()); } catch { } return null; }
+        }
+
+        /// <summary>Écart moyen (0-255) entre deux captures, sur le carré central de l'écran (là où est la planète).</summary>
+        private static double Ecart(System.Drawing.Bitmap a, System.Drawing.Bitmap b)
+        {
+            if (a == null || b == null) return 0;
+            double somme = 0; int n = 0;
+            int x0 = a.Width / 2 - a.Height / 4, y0 = a.Height / 4, cote = a.Height / 2;
+            for (int y = y0; y < y0 + cote; y += 6)
+                for (int x = x0; x < x0 + cote; x += 6)
+                {
+                    var p = a.GetPixel(x, y); var q = b.GetPixel(x, y);
+                    somme += (Math.Abs(p.R - q.R) + Math.Abs(p.G - q.G) + Math.Abs(p.B - q.B)) / 3.0; n++;
+                }
+            return n == 0 ? 0 : somme / n;
         }
     }
 
