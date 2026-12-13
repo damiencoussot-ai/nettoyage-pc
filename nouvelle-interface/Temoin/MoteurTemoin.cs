@@ -48,7 +48,11 @@ namespace NettoyagePC.Nouveau.Temoin
         public static Confrontation ConfrontationEnAttente;
         public static DateTime ProchaineConfrontation;
         public static ReglagesTemoin Reglages = new ReglagesTemoin();
-        private static bool charge; private static DateTime lu;
+        private static bool charge, exemple; private static DateTime lu, luReglages; private static long luTaille = -1;
+        // le carnet est partagé par deux processus (la planète, qui pose la question du soir, et la fenêtre de Velox) :
+        // chaque modification relit le fichier, change, puis réécrit, sous ce verrou commun aux deux
+        private static readonly Mutex carnetPartage = CreerVerrouPartage();
+        private static Mutex CreerVerrouPartage() { try { return new Mutex(false, @"Local\NettoyagePC-Temoin-Carnet"); } catch { return null; } }
         public static event Action Change;
 
         private static string D(DateTime d) { return d == default ? "" : d.ToString("o", CultureInfo.InvariantCulture); }
@@ -59,12 +63,14 @@ namespace NettoyagePC.Nouveau.Temoin
         {
             lock (verrou)
             {
+                if (exemple) return;
                 try
                 {
-                    var t = File.Exists(FichierCarnet) ? File.GetLastWriteTimeUtc(FichierCarnet) : default;
-                    if (charge && !forcer && t == lu) return;
-                    charge = true; lu = t;
-                    var r = Json.LireFichier(FichierReglages) as Dictionary<string, object>;
+                    // réglages relus dès qu'ils changent (l'autre processus les voit tout de suite, pas au prochain carnet)
+                    var fr = new FileInfo(FichierReglages);
+                    DateTime tr = fr.Exists ? fr.LastWriteTimeUtc : default;
+                    var r = !charge || forcer || tr != luReglages ? Json.LireFichier(FichierReglages) as Dictionary<string, object> : null;
+                    luReglages = tr;
                     if (r != null)
                     {
                         Reglages.Actif = Json.Bool(r, "actif", true); Reglages.OuvrirSeul = Json.Bool(r, "ouvrirSeul", true);
@@ -72,7 +78,12 @@ namespace NettoyagePC.Nouveau.Temoin
                         Reglages.SilenceDebut = Heure(Json.Texte(r, "silenceDebut", "23:30"), "23:30"); Reglages.SilenceFin = Heure(Json.Texte(r, "silenceFin", "09:00"), "09:00");
                         Reglages.ParSemaine = Math.Max(0, Math.Min(14, Json.Double(r, "parSemaine", 2))); Reglages.AgeMinJours = (int)Math.Max(1, Math.Min(365, Json.Long(r, "ageMinJours", 21)));
                         Reglages.Cerveau = Json.Texte(r, "cerveau", "auto");
+                        cerveauCache = null;
                     }
+                    var fi = new FileInfo(FichierCarnet);
+                    DateTime t = fi.Exists ? fi.LastWriteTimeUtc : default; long taille = fi.Exists ? fi.Length : -1;
+                    if (charge && !forcer && t == lu && taille == luTaille) return;
+                    charge = true; lu = t; luTaille = taille;
                     var d = Json.LireFichier(FichierCarnet) as Dictionary<string, object>;
                     if (d == null) { if (ProchaineConfrontation == default) PlanifierConfrontation(true); return; }
                     Entrees = Json.Objets(Json.Valeur(d, "entrees")).Select(x => new Entree
@@ -105,8 +116,31 @@ namespace NettoyagePC.Nouveau.Temoin
             return new Dictionary<string, object> { { "id", c.Id }, { "entree", c.EntreeId }, { "engagement", c.EngagementId ?? "" }, { "ligne", c.Ligne }, { "verdict", c.Verdict ?? "" }, { "commentaire", c.Commentaire ?? "" }, { "date", D(c.Date) }, { "repondu", D(c.Repondu) }, { "jours", c.Jours } };
         }
 
-        public static void Sauver()
+        /// <summary>Change le carnet sans rien perdre de ce que l'autre processus vient d'écrire : relecture, changement,
+        /// écriture, d'un seul tenant. Les listes sont recopiées avant d'être changées : un affichage en train de les
+        /// parcourir (autre fil) garde l'ancienne version intacte au lieu de planter.</summary>
+        private static void Modifier(Action changer)
         {
+            bool pris = false;
+            try
+            {
+                try { pris = carnetPartage?.WaitOne(5000) ?? false; } catch (AbandonedMutexException) { pris = true; }
+                lock (verrou)
+                {
+                    Charger();
+                    Entrees = new List<Entree>(Entrees); Confrontations = new List<Confrontation>(Confrontations); Rappels = new List<Rappel>(Rappels);
+                    Alertes = new List<string>(Alertes); Discussion = new List<MessageTemoin>(Discussion); Posees = new Dictionary<string, string>(Posees);
+                    changer();
+                    Ecrire();
+                }
+            }
+            finally { if (pris) try { carnetPartage.ReleaseMutex(); } catch { } }
+            try { Change?.Invoke(); } catch { }
+        }
+
+        private static void Ecrire()
+        {
+            if (exemple) return;
             lock (verrou)
             {
                 try
@@ -126,11 +160,10 @@ namespace NettoyagePC.Nouveau.Temoin
                         { "prochaine", D(ProchaineConfrontation) },
                     };
                     FichierSur.Ecrire(FichierCarnet, Json.Ecrire(d));
-                    lu = File.GetLastWriteTimeUtc(FichierCarnet);
+                    var fi = new FileInfo(FichierCarnet); lu = fi.LastWriteTimeUtc; luTaille = fi.Length;
                 }
                 catch (Exception ex) { JournalDemarrage.Erreur("Témoin : écriture du carnet", ex); }
             }
-            try { Change?.Invoke(); } catch { }
         }
 
         public static void SauverReglages()
@@ -141,14 +174,15 @@ namespace NettoyagePC.Nouveau.Temoin
                 var r = Reglages;
                 FichierSur.Ecrire(FichierReglages, Json.Ecrire(new Dictionary<string, object> { { "actif", r.Actif }, { "ouvrirSeul", r.OuvrirSeul }, { "prenom", r.Prenom ?? "" }, { "heureSoir", r.HeureSoir }, { "silenceDebut", r.SilenceDebut }, { "silenceFin", r.SilenceFin }, { "parSemaine", r.ParSemaine }, { "ageMinJours", r.AgeMinJours }, { "cerveau", r.Cerveau } }));
             }
-            catch { }
+            catch (Exception ex) { JournalDemarrage.Erreur("Témoin : écriture des réglages", ex); }
+            cerveauCache = null;
             try { Change?.Invoke(); } catch { }
         }
 
         /// <summary>(captures) carnet d'exemple en mémoire : rien n'est lu ni écrit.</summary>
         public static void ChargerExemple()
         {
-            charge = true; lu = DateTime.MaxValue;
+            charge = true; exemple = true;
             var e1 = new Entree { Id = "a1", Date = DateTime.Now.AddDays(-74), Question = "Qu'est-ce que tu veux avoir terminé d'ici la fin du mois ?", Texte = "Je vais finir l'appli Décode et la mettre sur le Play Store. Et arrêter de commencer trois projets en même temps." };
             e1.Engagements.Add(new Engagement { Id = "g1", Texte = "Finir Décode et la publier sur le Play Store", VerifierApres = DateTime.Now.AddDays(-44) });
             e1.Engagements.Add(new Engagement { Id = "g2", Texte = "Arrêter de commencer trois projets en même temps", VerifierApres = DateTime.Now.AddDays(-44), Verdict = "broken" });
@@ -306,12 +340,11 @@ namespace NettoyagePC.Nouveau.Temoin
         public static string PoserMaintenant()
         {
             string q = FaireQuestion();
-            lock (verrou) { Charger(); QuestionEnAttente = q; QuestionDate = DateTime.Now; Posees[DateTime.Now.ToString("yyyy-MM-dd")] = q; }
-            Sauver();
+            Modifier(() => { QuestionEnAttente = q; QuestionDate = DateTime.Now; Posees[DateTime.Now.ToString("yyyy-MM-dd")] = q; });
             return q;
         }
 
-        public static void PasCeSoir() { lock (verrou) { QuestionEnAttente = null; } Sauver(); }
+        public static void PasCeSoir() { Modifier(() => QuestionEnAttente = null); }
 
         private static readonly Regex MotifEngagement = new Regex(@"([^.!?\n]*\b(je vais|je veux|je dois|il faut que je|je compte|je me promets|d'ici|dans un an|avant la fin)\b[^.!?\n]*)", RegexOptions.IgnoreCase);
 
@@ -354,8 +387,7 @@ namespace NettoyagePC.Nouveau.Temoin
                     string t = m.Groups[1].Value.Trim();
                     if (t.Length > 8 && t.Length < 200 && e.Engagements.Count < 3) e.Engagements.Add(new Engagement { Id = Id(), Texte = t, VerifierApres = DateTime.Now.AddDays(30) });
                 }
-            lock (verrou) { Entrees.Add(e); QuestionEnAttente = null; }
-            Sauver();
+            Modifier(() => { Entrees.Add(e); QuestionEnAttente = null; });
             return e;
         }
 
@@ -391,7 +423,7 @@ namespace NettoyagePC.Nouveau.Temoin
         {
             Charger();
             var choix = Choisir(forcer);
-            if (choix == null) { if (!forcer) { lock (verrou) ProchaineConfrontation = DateTime.Now.AddHours(6); Sauver(); } return false; }
+            if (choix == null) { if (!forcer) Modifier(() => ProchaineConfrontation = DateTime.Now.AddHours(6)); return false; }
             var (e, g) = choix.Value;
             int jours = Math.Max(1, (int)Math.Round((DateTime.Now - e.Date).TotalDays));
             string quand = jours < 60 ? string.Format(Langue.T("il y a {0} jours"), jours) : string.Format(Langue.T("il y a {0} mois"), (int)Math.Round(jours / 30.0));
@@ -412,19 +444,18 @@ namespace NettoyagePC.Nouveau.Temoin
                 }
                 catch (Exception ex) { JournalDemarrage.Noter("Témoin : confrontation par l'IA impossible (" + ex.Message + ")"); }
             }
-            lock (verrou)
+            Modifier(() =>
             {
                 ConfrontationEnAttente = new Confrontation { Id = Id(), Date = DateTime.Now, EntreeId = e.Id, EngagementId = g?.Id, Ligne = ligne, Jours = jours };
                 PlanifierConfrontation();
-            }
-            Sauver();
+            });
             return true;
         }
 
         public static void Verdict(string verdict, string commentaire)
         {
             if (verdict != "kept" && verdict != "partial" && verdict != "broken") return;
-            lock (verrou)
+            Modifier(() =>
             {
                 var c = ConfrontationEnAttente; if (c == null) return;
                 c.Verdict = verdict; c.Commentaire = Court(commentaire ?? "", 500); c.Repondu = DateTime.Now;
@@ -432,21 +463,19 @@ namespace NettoyagePC.Nouveau.Temoin
                 var g = Entrees.FirstOrDefault(e => e.Id == c.EntreeId)?.Engagements.FirstOrDefault(x => x.Id == c.EngagementId);
                 if (g != null) g.Verdict = verdict;
                 ConfrontationEnAttente = null;
-            }
-            Sauver();
+            });
         }
 
         public static void Supprimer(string id)
         {
-            lock (verrou)
+            Modifier(() =>
             {
                 Entrees.RemoveAll(e => e.Id == id);
                 if (ConfrontationEnAttente != null && ConfrontationEnAttente.EntreeId == id) ConfrontationEnAttente = null;
-            }
-            Sauver();
+            });
         }
 
-        public static void AlerteVue() { lock (verrou) { if (Alertes.Count > 0) Alertes.RemoveAt(0); } Sauver(); }
+        public static void AlerteVue() { Modifier(() => { if (Alertes.Count > 0) Alertes.RemoveAt(0); }); }
 
         // ------------------------------------------------------------------ discussion
         private static readonly Regex BaliseRappel = new Regex(@"\[\[RAPPEL\|([^|\]]+)\|([^\]]+)\]\]"), BaliseEngagement = new Regex(@"\[\[ENGAGEMENT\|([^|\]]+)(?:\|(\d+))?\]\]");
@@ -456,8 +485,8 @@ namespace NettoyagePC.Nouveau.Temoin
             notes = new List<string>();
             message = Court((message ?? "").Trim(), 2000);
             if (message == "") return "";
-            lock (verrou) Discussion.Add(new MessageTemoin { Role = "user", Texte = message, Date = DateTime.Now });
-            string reponse;
+            Modifier(() => Discussion.Add(new MessageTemoin { Role = "user", Texte = message, Date = DateTime.Now }));
+            string reponse; var ajouts = new List<Action>();
             if (Cerveau() == null)
                 reponse = Langue.T("Je n'ai pas encore d'IA pour discuter. Installe Ollama (gratuit, sur ton PC) depuis l'assistant de Velox, ou passe à Velox Premium pour l'IA en ligne. Mes questions du soir, elles, marchent déjà.");
             else
@@ -475,31 +504,34 @@ namespace NettoyagePC.Nouveau.Temoin
                 string actions = "Tu peux agir en ajoutant à la FIN de ta réponse (balises retirées de l'affichage) :\n[[RAPPEL|AAAA-MM-JJ HH:MM|texte]] pour un rappel à cette heure.\n[[ENGAGEMENT|texte|jours]] pour noter un engagement qu'il vient de prendre (vérifié dans « jours »).\nSeulement s'il le demande ou s'engage clairement. Calcule les dates à partir de la date fournie.";
                 var hist = new List<(string, string)> { ("system", Persona() + "\n\n" + actions + "\n\nCONTEXTE\n" + contexte) };
                 lock (verrou) hist.AddRange(Discussion.Skip(Math.Max(0, Discussion.Count - 12)).Select(m => (m.Role, m.Texte)));
-                try { reponse = Actions(Demander(hist, .7, 500), notes); }
+                try { reponse = Actions(Demander(hist, .7, 500), notes, ajouts); }
                 catch (Exception ex) { reponse = Langue.T("Mon cerveau ne répond pas pour l'instant.") + " (" + ex.Message + ")"; }
             }
-            lock (verrou) Discussion.Add(new MessageTemoin { Role = "assistant", Texte = reponse, Date = DateTime.Now });
-            Sauver();
+            Modifier(() => { foreach (var a in ajouts) a(); Discussion.Add(new MessageTemoin { Role = "assistant", Texte = reponse, Date = DateTime.Now }); });
             return reponse;
         }
         private static IEnumerable<string> Securise(Func<IEnumerable<string>> f) { try { return f() ?? new string[0]; } catch { return new string[0]; } }
         private static string Liste(IEnumerable<string> l) { var t = string.Join("\n", l); return t == "" ? "(rien)" : t; }
 
-        private static string Actions(string brut, List<string> notes)
+        /// <summary>Balises de l'IA → rappels et engagements (appliqués par l'appelant, dans la même écriture du carnet).</summary>
+        private static string Actions(string brut, List<string> notes, List<Action> ajouts)
         {
             foreach (Match m in BaliseRappel.Matches(brut))
             {
                 DateTime q;
                 if (DateTime.TryParseExact(m.Groups[1].Value.Trim(), "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out q))
                 {
-                    lock (verrou) Rappels.Add(new Rappel { Id = Id(), Quand = q, Texte = Court(m.Groups[2].Value.Trim(), 300) });
+                    var rappel = new Rappel { Id = Id(), Quand = q, Texte = Court(m.Groups[2].Value.Trim(), 300) };
+                    ajouts.Add(() => Rappels.Add(rappel));
                     notes.Add(string.Format(Langue.T("Rappel programmé le {0} : {1}"), q.ToString("dd/MM 'à' HH:mm"), m.Groups[2].Value.Trim()));
                 }
             }
             foreach (Match m in BaliseEngagement.Matches(brut))
             {
-                string t = Court(m.Groups[1].Value.Trim(), 200); int j = m.Groups[2].Success ? int.Parse(m.Groups[2].Value) : 30;
-                lock (verrou) Entrees.Add(new Entree { Id = Id(), Date = DateTime.Now, Question = Langue.T("Dit pendant une discussion"), Texte = t, Engagements = { new Engagement { Id = Id(), Texte = t, VerifierApres = DateTime.Now.AddDays(Math.Max(1, j)) } } });
+                string t = Court(m.Groups[1].Value.Trim(), 200);
+                int j = m.Groups[2].Success && int.TryParse(m.Groups[2].Value, out int jj) ? Math.Max(1, Math.Min(400, jj)) : 30;   // pas de plantage sur un nombre géant
+                var entree = new Entree { Id = Id(), Date = DateTime.Now, Question = Langue.T("Dit pendant une discussion"), Texte = t, Engagements = { new Engagement { Id = Id(), Texte = t, VerifierApres = DateTime.Now.AddDays(j) } } };
+                ajouts.Add(() => Entrees.Add(entree));
                 notes.Add(string.Format(Langue.T("Engagement noté (vérifié dans {0} jours) : {1}"), j, t));
             }
             return Regex.Replace(brut, @"\[\[(RAPPEL|ENGAGEMENT)\|[^\]]*\]\]", "").Trim();
@@ -521,8 +553,13 @@ namespace NettoyagePC.Nouveau.Temoin
             var soir = TimeSpan.Parse(Reglages.HeureSoir, CultureInfo.InvariantCulture);
             string jour = t.ToString("yyyy-MM-dd");
             if (t.TimeOfDay >= soir && !Posees.ContainsKey(jour) && !Silence(t)) { PoserMaintenant(); ouvrir = "question"; }
-            var dus = Rappels.Where(r => !r.Fait && r.Quand <= t).ToList();
-            if (dus.Count > 0) { lock (verrou) foreach (var r in dus) { r.Fait = true; Alertes.Add(r.Quand.ToString("dd/MM HH:mm") + " · " + r.Texte); } Sauver(); ouvrir = "rappel"; }
+            if (Rappels.Any(r => !r.Fait && r.Quand <= t))
+            {
+                bool vu = false;
+                // calculé APRÈS relecture du carnet : les rappels marqués sont ceux du fichier, pas une ancienne copie
+                Modifier(() => { foreach (var r in Rappels.Where(r => !r.Fait && r.Quand <= t)) { r.Fait = true; Alertes.Add(r.Quand.ToString("dd/MM HH:mm") + " · " + r.Texte); vu = true; } });
+                if (vu) ouvrir = "rappel";
+            }
             if (t >= ProchaineConfrontation && !Silence(t) && ConfrontationEnAttente == null && QuestionEnAttente == null && Confronter(false)) ouvrir = "confrontation";
             return Reglages.OuvrirSeul ? ouvrir : null;
         }

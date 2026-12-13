@@ -27,7 +27,7 @@ namespace NettoyagePC.Nouveau.Planete
         public DateTime Renaissance = DateTime.MinValue, Nettoyage = DateTime.MinValue;
         // le Témoin
         public bool TemoinAttend;
-        public string TemoinRaison;            // "question", "rappel", "alerte"
+        public string TemoinRaison;            // "question", "rappel" ou "confrontation"
         public int Fleurs, Bourgeons, Pierres;
         public List<string> TextesJardin = new List<string>();   // même ordre que le dessin (fleurs, bourgeons, pierres)
 
@@ -60,8 +60,9 @@ namespace NettoyagePC.Nouveau.Planete
     /// <summary>Ce que la planète peut demander (chaque demande reste soumise à l'accord habituel de Velox).</summary>
     internal interface IActionsPlanete
     {
-        /// <summary>Ferme un programme (après la double confirmation dans la bulle). Renvoie un message à afficher.</summary>
-        string FermerProgramme(string nom);
+        /// <summary>Ferme un programme (après la double confirmation dans la bulle), EN ARRIÈRE-PLAN : « fini » reçoit le
+        /// message à afficher (appelé depuis n'importe quel fil).</summary>
+        void FermerProgramme(string nom, Action<string> fini);
         void OuvrirVelox(string page, string outil);
     }
 
@@ -90,6 +91,8 @@ namespace NettoyagePC.Nouveau.Planete
         // valeurs affichées (suivent l'état en douceur)
         private float vCpu = 22, vRam = 58, vDisque = 64, vTemp = 1.6f, vJours = 1, vReseau = 120, vVitalite = 72, vMort;
         private DateTime dernierNettoyageVu = DateTime.MinValue;
+        private List<ProgrammePlanete> programmesVus;
+        private Tuple<string, string> resultatFermeture;
 
         // géographie fixe (graine déterministe : la planète garde la même forme)
         private struct Arbre { public float A, H, K, Sway; }
@@ -148,11 +151,16 @@ namespace NettoyagePC.Nouveau.Planete
         {
             if (Math.Abs(w - W) < .5f && Math.Abs(h - H) < .5f && ciel != null) return;
             W = Math.Max(200, w); H = Math.Max(200, h);
+            Placer();
+            ciel?.Dispose(); ciel = null; disque?.Dispose(); disque = null;
+        }
+
+        /// <summary>Centre de la planète : décalé à gauche sur un petit écran pour laisser la place au panneau.</summary>
+        private void Placer()
+        {
             R = Math.Min(W, H) * (W > H ? .27f : .3f);
             CX = W * .5f; CY = H * .53f;
-            // petit écran : la planète se décale à gauche pour laisser la place au panneau
-            if (PanneauVisible && W < 1500) { CX = Math.Max(R * 1.45f + 90, (W - 342) / 2f); }
-            ciel?.Dispose(); ciel = null; disque?.Dispose(); disque = null;
+            if (PanneauVisible && W < 1500) CX = Math.Max(R * 1.45f + 90, (W - 342) / 2f);
         }
 
         // ------------------------------------------------------------------ simulation
@@ -169,7 +177,10 @@ namespace NettoyagePC.Nouveau.Planete
             vMort = Lerp(vMort, e.Morte ? 1 : 0, k * .3f);
             if (!glisse) { rot += dt * (.012f + spin); spin *= (float)Math.Exp(-dt * 1.2); }
             if (e.Nettoyage > dernierNettoyageVu) { if (dernierNettoyageVu != DateTime.MinValue) Jardiniers(); dernierNettoyageVu = e.Nettoyage; }
-            SynchroniserCreatures();
+            if (!ReferenceEquals(e.Programmes, programmesVus)) { programmesVus = e.Programmes; SynchroniserCreatures(); }
+            // résultat d'une fermeture faite en arrière-plan : affiché dans la bulle encore ouverte sur ce programme
+            var fin = System.Threading.Interlocked.Exchange(ref resultatFermeture, null);
+            if (fin != null && bulle != null && bulle.Cible == fin.Item1) { bulle.Texte = fin.Item2; bulle.Boutons.Clear(); }
             AvancerCreatures(dt);
             AvancerGardien(dt);
             if (flash > 0) flash = Math.Max(0, flash - dt * 1.2f);
@@ -312,8 +323,8 @@ namespace NettoyagePC.Nouveau.Planete
         private void DessinerSoleil(SKCanvas c)
         {
             float x = CX + (float)Math.Cos(soleilA) * R * 2.3f, y = CY + (float)Math.Sin(soleilA) * R * 2.3f;
-            plein.Shader = SKShader.CreateRadialGradient(new SKPoint(x, y), R * .7f, new[] { C(255, 236, 190, .9f), C(255, 214, 140, .55f), C(255, 190, 120, 0) }, new[] { 0f, .08f, 1f }, SKShaderTileMode.Clamp);
-            c.DrawCircle(x, y, R * .7f, plein); plein.Shader = null;
+            using (var sh = SKShader.CreateRadialGradient(new SKPoint(x, y), R * .7f, new[] { C(255, 236, 190, .9f), C(255, 214, 140, .55f), C(255, 190, 120, 0) }, new[] { 0f, .08f, 1f }, SKShaderTileMode.Clamp))
+            { plein.Shader = sh; c.DrawCircle(x, y, R * .7f, plein); plein.Shader = null; }
         }
 
         private SKBitmap disque; private string cleDisque = "";
@@ -321,9 +332,9 @@ namespace NettoyagePC.Nouveau.Planete
         {
             var atmo = Eteindre(Mix(Atmo, AtmoMalade, malade));
             float chaleur = Clamp((vCpu - 70) / 30, 0, 1) * (.5f + .5f * (float)Math.Sin(T * 3));
-            plein.Shader = SKShader.CreateTwoPointConicalGradient(new SKPoint(CX, CY), R * .95f, new SKPoint(CX, CY), R * 1.42f,
-                new[] { Rgb(Mix(atmo, (255, 90, 60), chaleur * .6f), 1, .38f), Rgb(atmo, 1, .12f), Rgb(atmo, 1, 0) }, new[] { 0f, .35f, 1f }, SKShaderTileMode.Clamp);
-            c.DrawCircle(CX, CY, R * 1.42f, plein); plein.Shader = null;
+            using (var sh = SKShader.CreateTwoPointConicalGradient(new SKPoint(CX, CY), R * .95f, new SKPoint(CX, CY), R * 1.42f,
+                new[] { Rgb(Mix(atmo, (255, 90, 60), chaleur * .6f), 1, .38f), Rgb(atmo, 1, .12f), Rgb(atmo, 1, 0) }, new[] { 0f, .35f, 1f }, SKShaderTileMode.Clamp))
+            { plein.Shader = sh; c.DrawCircle(CX, CY, R * 1.42f, plein); plein.Shader = null; }
 
             // océans et continents : dessinés une fois, puis simplement tournés (plus léger à chaque image)
             string cle = Math.Round(malade * 20) + ":" + Math.Round(vMort * 20) + ":" + Math.Round(R) + ":" + Echelle;
@@ -350,9 +361,9 @@ namespace NettoyagePC.Nouveau.Planete
             using (var rond = new SKPath()) { rond.AddCircle(CX, CY, R); c.ClipPath(rond, SKClipOperation.Intersect, true); }
             c.Save(); c.Translate(CX, CY); c.RotateRadians(rot); float dm = disque.Width / 2f / Echelle; c.DrawBitmap(disque, new SKRect(-dm, -dm, dm, dm)); c.Restore();
             float sx = (float)Math.Cos(soleilA), sy = (float)Math.Sin(soleilA);
-            plein.Shader = SKShader.CreateLinearGradient(new SKPoint(CX + sx * R, CY + sy * R), new SKPoint(CX - sx * R, CY - sy * R),
-                new[] { C(255, 240, 200, .1f), C(0, 0, 0, 0), C(2, 4, 18, .62f) }, new[] { 0f, .45f, 1f }, SKShaderTileMode.Clamp);
-            c.DrawRect(CX - R, CY - R, R * 2, R * 2, plein); plein.Shader = null;
+            using (var sh = SKShader.CreateLinearGradient(new SKPoint(CX + sx * R, CY + sy * R), new SKPoint(CX - sx * R, CY - sy * R),
+                new[] { C(255, 240, 200, .1f), C(0, 0, 0, 0), C(2, 4, 18, .62f) }, new[] { 0f, .45f, 1f }, SKShaderTileMode.Clamp))
+            { plein.Shader = sh; c.DrawRect(CX - R, CY - R, R * 2, R * 2, plein); plein.Shader = null; }
             c.Restore();
             trait.Color = Rgb(atmo, 1, .35f); trait.StrokeWidth = 1.5f; c.DrawCircle(CX, CY, R, trait);
         }
@@ -497,8 +508,8 @@ namespace NettoyagePC.Nouveau.Planete
             plein.Color = C(255, 233, 168); c.DrawCircle(1.6f * z, -22 * z, z, plein); c.DrawCircle(-1.2f * z, -22 * z, z, plein);
             trait.Color = Rgb((120, 90, 60), L); trait.StrokeWidth = 1.2f * z; c.DrawLine(7 * z, -2 * z, 9 * z, -30 * z, trait);
             float lueur = attend ? 1 + .35f * (float)Math.Sin(T * 4) : .7f;
-            plein.Shader = SKShader.CreateRadialGradient(new SKPoint(9 * z, -32 * z), 22 * z * lueur, new[] { C(255, 214, 120, .85f * Clamp(lueur, 0, 1)), C(255, 200, 100, 0) }, null, SKShaderTileMode.Clamp);
-            c.DrawCircle(9 * z, -32 * z, 22 * z * lueur, plein); plein.Shader = null;
+            using (var sh = SKShader.CreateRadialGradient(new SKPoint(9 * z, -32 * z), 22 * z * lueur, new[] { C(255, 214, 120, .85f * Clamp(lueur, 0, 1)), C(255, 200, 100, 0) }, null, SKShaderTileMode.Clamp))
+            { plein.Shader = sh; c.DrawCircle(9 * z, -32 * z, 22 * z * lueur, plein); plein.Shader = null; }
             plein.Color = C(255, 211, 107); c.DrawRect(7 * z, -35 * z, 4 * z, 5 * z, plein);
             if (attend)
             {
@@ -530,7 +541,8 @@ namespace NettoyagePC.Nouveau.Planete
             float sombre = Clamp((vRam - 55) / 40, 0, 1), z = R / 260, vent = .01f + vCpu / 100 * .08f, dt = dtImage;
             for (int i = 0; i < n; i++)
             {
-                var nu = nuages[i]; nuages[i].A += vent * dt * (.6f + nu.S * .4f);
+                var nu = nuages[i];
+                if (derriere) nuages[i].A += vent * dt * (.6f + nu.S * .4f);
                 if ((i % 3 == 0) != derriere) continue;
                 float a = nu.A + rot * .3f, x = CX + (float)Math.Cos(a) * R * nu.D, y = CY + (float)Math.Sin(a) * R * nu.D, L = Lumiere(a);
                 plein.Color = Rgb(Mix((245, 248, 255), (70, 74, 92), sombre), .55f + L * .45f, derriere ? .5f : .88f);
@@ -588,8 +600,8 @@ namespace NettoyagePC.Nouveau.Planete
         {
             float k = Clamp((vJours - 3) / 7, 0, 1) * .22f;
             if (k <= 0) return;
-            plein.Shader = SKShader.CreateRadialGradient(new SKPoint(CX, CY), R * 1.9f, new[] { C(170, 175, 195, 0), C(170, 175, 195, 0), C(170, 175, 195, k), C(170, 175, 195, 0) }, new[] { 0f, .48f, .54f, 1f }, SKShaderTileMode.Clamp);
-            c.DrawRect(0, 0, W, H, plein); plein.Shader = null;
+            using (var sh = SKShader.CreateRadialGradient(new SKPoint(CX, CY), R * 1.9f, new[] { C(170, 175, 195, 0), C(170, 175, 195, 0), C(170, 175, 195, k), C(170, 175, 195, 0) }, new[] { 0f, .48f, .54f, 1f }, SKShaderTileMode.Clamp))
+            { plein.Shader = sh; c.DrawRect(0, 0, W, H, plein); plein.Shader = null; }
         }
 
         private void DessinerEffets(SKCanvas c)
@@ -602,8 +614,8 @@ namespace NettoyagePC.Nouveau.Planete
                 if (f[0] == 0)   // étoile filante
                 {
                     float tx = f[1] - f[3] * .12f, ty = f[2] - f[4] * .12f;
-                    trait.Shader = SKShader.CreateLinearGradient(new SKPoint(f[1], f[2]), new SKPoint(tx, ty), new[] { C(255, 250, 230, f[5]), C(255, 250, 230, 0) }, null, SKShaderTileMode.Clamp);
-                    trait.StrokeWidth = 2.2f; c.DrawLine(f[1], f[2], tx, ty, trait); trait.Shader = null;
+                    using (var sh = SKShader.CreateLinearGradient(new SKPoint(f[1], f[2]), new SKPoint(tx, ty), new[] { C(255, 250, 230, f[5]), C(255, 250, 230, 0) }, null, SKShaderTileMode.Clamp))
+                    { trait.Shader = sh; trait.StrokeWidth = 2.2f; c.DrawLine(f[1], f[2], tx, ty, trait); trait.Shader = null; }
                     f[1] += f[3] * dt; f[2] += f[4] * dt;
                 }
                 else if (f[0] == 1)   // cœur
@@ -852,12 +864,12 @@ namespace NettoyagePC.Nouveau.Planete
             // panneau
             if (PanneauVisible && rPanneau.Contains(x, y))
             {
-                if (rBoutonReduire.Contains(x, y)) { PanneauVisible = false; ciel?.Dispose(); ciel = null; Dimensionner(W + 1, H); Dimensionner(W - 1, H); }
+                if (rBoutonReduire.Contains(x, y)) { PanneauVisible = false; Placer(); }
                 else if (rBoutonTemoin.Contains(x, y)) Demander(() => Actions?.OuvrirVelox(null, "temoin"));
                 else if (rBoutonNettoyer.Contains(x, y)) Demander(() => Actions?.OuvrirVelox(null, null));
                 return;
             }
-            if (!PanneauVisible && rPastille.Contains(x, y)) { PanneauVisible = true; Dimensionner(W + 1, H); Dimensionner(W - 1, H); return; }
+            if (!PanneauVisible && rPastille.Contains(x, y)) { PanneauVisible = true; Placer(); return; }
             var v = Viser(x, y);
             switch (v.Type)
             {
@@ -884,9 +896,12 @@ namespace NettoyagePC.Nouveau.Planete
             {
                 if (bulle.Arme != btn.Index) { bulle.Arme = btn.Index; bulle.ArmeLe = DateTime.Now; return; }
                 bulle.Arme = -1;
-                string msg = Demo ? T_("Démo : la créature est partie.") : (Actions?.FermerProgramme(cr.Nom) ?? "");
-                bulle.Texte = msg; bulle.Boutons.Clear();
-                if (Demo) { cr.Parti = true; Etat.Programmes.RemoveAll(p => p.Nom == cr.Nom); }
+                if (Demo) { bulle.Texte = T_("Démo : la créature est partie."); bulle.Boutons.Clear(); cr.Parti = true; Etat.Programmes.RemoveAll(p => p.Nom == cr.Nom); return; }
+                if (Actions == null) return;
+                bulle.Texte = string.Format(T_("Velox demande à {0} de se fermer…"), cr.Nom); bulle.Boutons.Clear();
+                string nom = cr.Nom;
+                try { Actions.FermerProgramme(nom, msg => System.Threading.Interlocked.Exchange(ref resultatFermeture, Tuple.Create(nom, msg))); }
+                catch (Exception ex) { bulle.Texte = ex.Message; }
             }));
         }
 

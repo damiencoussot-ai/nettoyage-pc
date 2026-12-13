@@ -367,21 +367,22 @@ async function relaisIa(requete, env) {
   if (!lic || (lic.test && env.ACCEPTER_TEST !== 'oui')) return json({ error: 'Clé Velox Premium introuvable.' }, 403);
   await expirerSiBesoin(env, lic);
   if (lic.statut !== 'active') return json({ error: "Velox Premium n'est plus actif sur cette clé." }, 403);
+  // le PC doit être un de ceux activés avec la clé (une clé copiée ailleurs ne donne pas l'IA)
   const instance = String(d.instance_id || '');
-  if (instance && !(lic.activations || []).some((a) => a.id === instance)) return json({ error: "Ce PC n'est plus activé avec cette clé." }, 403);
+  if (!instance || !(lic.activations || []).some((a) => a.id === instance)) return json({ error: "Ce PC n'est plus activé avec cette clé." }, 403);
   const roles = ['system', 'user', 'assistant'];
   const messages = (Array.isArray(d.messages) ? d.messages : []).slice(-40)
     .map((m) => ({ role: roles.includes(m && m.role) ? m.role : 'user', content: String(m && m.content || '') }));
   const taille = messages.reduce((n, m) => n + m.content.length, 0);   // mesurée avant tout découpage : trop long = refusé
   if (!messages.length || taille > 24000) return json({ error: 'demande vide ou trop longue' }, 400);
-  // quota du jour, par clé
+  // quota du jour, par clé, gardé dans KV (le cache de Cloudflare ne fonctionne pas sur une adresse *.workers.dev :
+  // un quota mis en cache n'y serait jamais respecté). Compteur approximatif (KV se propage en quelques secondes) :
+  // il protège la facture de l'IA, il n'a pas besoin d'être exact à l'unité.
   const quota = Number(env.IA_QUOTA || 150);
-  const marque = new Request('https://quota.velox.invalid/ia/' + cle + '/' + new Date().toISOString().slice(0, 10));
-  const cache = caches.default;
-  const deja = await cache.match(marque);
-  const n = deja ? Number(await deja.text()) || 0 : 0;
+  const marque = 'ia:' + cle + ':' + new Date().toISOString().slice(0, 10);
+  const n = Number(await env.LICENCES.get(marque)) || 0;
   if (n >= quota) return json({ error: "Limite du jour atteinte pour l'IA en ligne : elle revient demain." }, 429);
-  await cache.put(marque, new Response(String(n + 1), { headers: { 'Cache-Control': 'max-age=172800' } }));
+  await env.LICENCES.put(marque, String(n + 1), { expirationTtl: 172800 });
   const rep = await fetch(env.IA_URL || 'https://api.mistral.ai/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.MISTRAL_API_KEY },

@@ -16,7 +16,7 @@ namespace NettoyagePC.Nouveau
     {
         private readonly FenetrePrincipale F;
         private readonly VuePlanete vue = new VuePlanete { Height = 440 };
-        private readonly DonneesPlanete donnees = new DonneesPlanete(false);
+        private readonly DonneesPlanete donnees = new DonneesPlanete(false) { DelaiComptage = TimeSpan.FromSeconds(2) };
         private readonly DispatcherTimer image = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(1000.0 / 30) };
         private readonly DispatcherTimer mesures = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         private readonly BoutonNoyau bActiver;
@@ -62,14 +62,14 @@ namespace NettoyagePC.Nouveau
 
             vue.Scene.Actions = new ActionsFenetre(f);
             if (Exemple) { vue.Scene.Etat = EtatPlanete.Exemple(); vue.Scene.Demo = true; }
-            else { donnees.Demarrer(); vue.Scene.Etat = donnees.Etat; }
+            else vue.Scene.Etat = donnees.Etat;
             vue.Scene.PanneauVisible = false;
             image.Tick += (s, e) => vue.InvalidateVisual();
             mesures.Tick += (s, e) => { if (!Exemple) lock (vue.Scene) vue.Scene.Etat = donnees.Etat; MajEtat(); };
             vue.PointerPressed += (s, e) => { var p = e.GetPosition(vue); lock (vue.Scene) vue.Scene.Appui((float)p.X, (float)p.Y); };
             vue.PointerMoved += (s, e) => { var p = e.GetPosition(vue); lock (vue.Scene) { vue.Scene.Deplacer((float)p.X, (float)p.Y); vue.Cursor = vue.Scene.Survol((float)p.X, (float)p.Y) != null ? new Cursor(StandardCursorType.Hand) : Cursor.Default; } };
             vue.PointerReleased += (s, e) => { var p = e.GetPosition(vue); lock (vue.Scene) vue.Scene.Relacher((float)p.X, (float)p.Y); };
-            AttachedToVisualTree += (o, e) => { vue.Scene.Echelle = (float)(TopLevel.GetTopLevel(this)?.RenderScaling ?? 1); image.Start(); mesures.Start(); MajEtat(); };
+            AttachedToVisualTree += (o, e) => { vue.Scene.Echelle = (float)(TopLevel.GetTopLevel(this)?.RenderScaling ?? 1); if (!Exemple) donnees.Demarrer(); image.Start(); mesures.Start(); MajEtat(); };
             DetachedFromVisualTree += (o, e) => { image.Stop(); mesures.Stop(); donnees.Arreter(); };
             MajEtat();
         }
@@ -98,7 +98,7 @@ namespace NettoyagePC.Nouveau
         {
             private readonly FenetrePrincipale f;
             public ActionsFenetre(FenetrePrincipale f) { this.f = f; }
-            public string FermerProgramme(string nom) { return DonneesPlanete.Fermer(nom); }
+            public void FermerProgramme(string nom, Action<string> fini) { DonneesPlanete.FermerEnFond(nom, fini); }
             public void OuvrirVelox(string page, string outil)
             {
                 Dispatcher.UIThread.Post(() =>

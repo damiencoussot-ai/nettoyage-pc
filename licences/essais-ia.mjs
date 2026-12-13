@@ -23,10 +23,12 @@ ok(recu && recu.auth === 'Bearer sk-secret' && recu.corps.max_tokens === 700 && 
 r = await ia({ license_key: 'ABCDEF12-3456-7890-ABCD-000000000000', messages: msgs }); ok(r.status === 403, 'clé désactivée refusée');
 r = await ia({ license_key: 'inconnue', messages: msgs }); ok(r.status === 403, 'clé inconnue refusée');
 r = await ia({ license_key: CLE, instance_id: 'autre-pc', messages: msgs }); ok(r.status === 403, 'PC non activé refusé');
-r = await ia({ license_key: CLE, messages: [] }); ok(r.status === 400, 'demande vide refusée');
-r = await ia({ license_key: CLE, messages: [{ role: 'user', content: 'x'.repeat(30000) }] }); ok(r.status === 400, 'demande trop longue refusée');
-await ia({ license_key: CLE, messages: msgs }); await ia({ license_key: CLE, messages: msgs });
-r = await ia({ license_key: CLE, messages: msgs }); ok(r.status === 429, 'quota du jour respecté');
+r = await ia({ license_key: CLE, messages: msgs }); ok(r.status === 403, 'sans identifiant de PC : refusé');
+r = await ia({ license_key: CLE, instance_id: 'pc-1', messages: [] }); ok(r.status === 400, 'demande vide refusée');
+r = await ia({ license_key: CLE, instance_id: 'pc-1', messages: [{ role: 'user', content: 'x'.repeat(30000) }] }); ok(r.status === 400, 'demande trop longue refusée');
+await ia({ license_key: CLE, instance_id: 'pc-1', messages: msgs }); await ia({ license_key: CLE, instance_id: 'pc-1', messages: msgs });
+r = await ia({ license_key: CLE, instance_id: 'pc-1', messages: msgs }); ok(r.status === 429, 'quota du jour respecté (gardé dans KV)');
+ok(await kv.get('ia:' + CLE + ':' + new Date().toISOString().slice(0, 10)) === '3', 'compteur du jour dans KV');
 const mf2 = new Miniflare({ modules: true, scriptPath: path.join(ici, 'worker.js'), kvNamespaces: ['LICENCES'], compatibilityDate: '2025-06-01' });
 r = await mf2.dispatchFetch('https://x/v1/ia', { method: 'POST', body: '{}' }); ok(r.status === 503, 'sans clé d\'API : pas encore activée');
 console.log(`${n - echecs}/${n} essais réussis`);

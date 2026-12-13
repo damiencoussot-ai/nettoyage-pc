@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.NetworkInformation;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -31,8 +32,11 @@ namespace NettoyagePC.Nouveau.Planete
         private DateTime procT = DateTime.MinValue;
         private List<ProgrammePlanete> programmes = new List<ProgrammePlanete>();
         private double vitalite = 75; private bool morte; private DateTime renaissance = DateTime.MinValue, derniereVitalite = DateTime.MinValue, dernierTick;
-        private int n;
+        private int n, enCours;
         private Timer minuteur;
+        private readonly ManualResetEventSlim arret = new ManualResetEventSlim(false);
+        private long cpuInactif = -1, cpuTotal = -1;
+        private readonly Stopwatch procChrono = new Stopwatch();
 
         public EtatPlanete Etat { get { lock (verrou) return dernier; } }
         /// <summary>(essais) temps passé à mesurer et à compter les fichiers temporaires.</summary>
@@ -45,13 +49,40 @@ namespace NettoyagePC.Nouveau.Planete
 
         public void Demarrer()
         {
+            if (minuteur != null) return;   // déjà en marche
             LireSauvegarde();
-            Natif.Processeur();   // première mesure : sert de référence
+            Processeur();   // première mesure : sert de référence
+            arret.Reset();
             new Thread(BoucleTemp) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "Planète : fichiers temporaires" }.Start();
-            minuteur = new Timer(_ => { TempsMesures.Start(); try { Mesurer(); } catch (Exception ex) { JournalDemarrage.Erreur("planète : mesure", ex); } finally { TempsMesures.Stop(); } }, null, 300, 2000);
+            minuteur = new Timer(_ =>
+            {
+                // une mesure lente (PC chargé) ne se superpose jamais à la suivante
+                if (Interlocked.Exchange(ref enCours, 1) == 1) return;
+                lock (TempsMesures) TempsMesures.Start();
+                try { Mesurer(); } catch (Exception ex) { JournalDemarrage.Erreur("planète : mesure", ex); }
+                finally { lock (TempsMesures) TempsMesures.Stop(); Interlocked.Exchange(ref enCours, 0); }
+            }, null, 300, 2000);
         }
 
-        public void Arreter() { minuteur?.Dispose(); minuteur = null; }
+        public void Arreter() { minuteur?.Dispose(); minuteur = null; arret.Set(); }
+
+        // Processeur mesuré ici, avec sa propre référence : l'appel partagé de Velox (Natif.Processeur) donnerait des
+        // valeurs fausses quand une autre page de Velox le lit en même temps.
+        [DllImport("kernel32.dll")] private static extern bool GetSystemTimes(out long inactif, out long noyau, out long utilisateur);
+        private double Processeur()
+        {
+            if (!Natif.EstWindows) return Natif.Processeur();
+            try
+            {
+                if (!GetSystemTimes(out long i, out long k, out long u)) return -1;
+                long total = k + u;   // le temps « noyau » compte déjà le temps inactif
+                double r = -1;
+                if (cpuTotal >= 0 && total > cpuTotal) r = Math.Max(0, Math.Min(100, 100.0 * (1 - (double)(i - cpuInactif) / (total - cpuTotal))));
+                cpuInactif = i; cpuTotal = total;
+                return r;
+            }
+            catch { return -1; }
+        }
 
         private void LireSauvegarde()
         {
@@ -77,7 +108,7 @@ namespace NettoyagePC.Nouveau.Planete
                 var d = new Dictionary<string, object> { { "vitalite", Math.Round(vitalite, 3) }, { "morte", morte }, { "renaissance", renaissance.ToString("o") }, { "dernier", dernierTick.ToString("o") } };
                 string tmp = Fichier + ".tmp";
                 File.WriteAllText(tmp, Json.Ecrire(d));
-                File.Copy(tmp, Fichier, true); File.Delete(tmp);
+                File.Move(tmp, Fichier, true);
             }
             catch { }
         }
@@ -101,7 +132,7 @@ namespace NettoyagePC.Nouveau.Planete
         {
             n++;
             var e = new EtatPlanete { Ok = true };
-            double cpu = Natif.Processeur(); e.Cpu = cpu < 0 ? 0 : Math.Round(cpu, 1);
+            double cpu = Processeur(); e.Cpu = cpu < 0 ? 0 : Math.Round(cpu, 1);
             Natif.Memoire(out ulong total, out ulong dispo);
             if (total > 0) { e.Ram = Math.Round((total - dispo) * 100.0 / total, 1); e.RamTotaleGo = Math.Round(total / 1073741824.0, 1); e.RamUtiliseeGo = Math.Round((total - dispo) / 1073741824.0, 1); }
             try
@@ -117,7 +148,7 @@ namespace NettoyagePC.Nouveau.Planete
             catch { }
             e.JoursAllume = Math.Round(Environment.TickCount64 / 86400000.0, 2);
             e.ReseauKo = Reseau();
-            if ((DateTime.Now - procT).TotalSeconds >= 6) { procT = DateTime.Now; programmes = Programmes(); }
+            if ((DateTime.Now - procT).TotalSeconds >= 6) { procT = DateTime.Now; programmes = Programmes(); }   // nouvelle liste : la scène refait ses créatures
             e.Programmes = programmes;
             lock (verrou)
             {
@@ -154,7 +185,9 @@ namespace NettoyagePC.Nouveau.Planete
         {
             var groupes = new Dictionary<string, ProgrammePlanete>(StringComparer.OrdinalIgnoreCase);
             var vus = new HashSet<int>();
-            double coeurs = Math.Max(1, Environment.ProcessorCount), ecart = 6000;
+            // temps réellement écoulé depuis le dernier relevé (pas un 6 s supposé : un minuteur peut prendre du retard)
+            double coeurs = Math.Max(1, Environment.ProcessorCount), ecart = procChrono.IsRunning ? Math.Max(500, procChrono.Elapsed.TotalMilliseconds) : 6000;
+            procChrono.Restart();
             foreach (var p in Process.GetProcesses())
             {
                 try
@@ -184,14 +217,15 @@ namespace NettoyagePC.Nouveau.Planete
 
         private void BoucleTemp()
         {
-            Thread.Sleep(DelaiComptage);
-            while (minuteur != null || n == 0)
+            if (arret.Wait(DelaiComptage)) return;
+            while (!arret.IsSet)
             {
                 try
                 {
-                    TempsComptage.Start();
+                    lock (TempsComptage) TempsComptage.Start();
                     double go;
-                    try { go = TailleTemp(); } finally { TempsComptage.Stop(); }
+                    try { go = TailleTemp(arret); } finally { lock (TempsComptage) TempsComptage.Stop(); }
+                    if (arret.IsSet) return;
                     lock (verrou)
                     {
                         if (tempPrecedent >= 0) { double baisse = tempPrecedent - go; if (baisse > .2 && baisse > tempPrecedent * .3) nettoyage = DateTime.Now; }
@@ -199,12 +233,13 @@ namespace NettoyagePC.Nouveau.Planete
                     }
                 }
                 catch { }
-                Thread.Sleep((DateTime.Now - nettoyage).TotalMinutes < 10 ? 120000 : 600000);
+                DateTime vu; lock (verrou) vu = nettoyage;
+                if (arret.Wait((DateTime.Now - vu).TotalMinutes < 10 ? 120000 : 600000)) return;
             }
         }
 
         /// <summary>Taille des dossiers temporaires (utilisateur et Windows), en Go. Au plus 25 s et 400 000 fichiers.</summary>
-        public static double TailleTemp()
+        public static double TailleTemp(ManualResetEventSlim arret = null)
         {
             var racines = new List<string> { Path.GetTempPath() };
             if (Natif.EstWindows) racines.Add(Path.Combine(Chemins.Windows, "Temp"));
@@ -212,7 +247,7 @@ namespace NettoyagePC.Nouveau.Planete
             foreach (var r in racines.Distinct())
             {
                 var pile = new Stack<string>(); pile.Push(r);
-                while (pile.Count > 0 && fichiers < 400000 && chrono.Elapsed.TotalSeconds < 25)
+                while (pile.Count > 0 && fichiers < 400000 && chrono.Elapsed.TotalSeconds < 25 && !(arret?.IsSet ?? false))
                 {
                     string d = pile.Pop();
                     try { foreach (var f in new DirectoryInfo(d).EnumerateFiles()) { try { total += f.Length; } catch { } if (++fichiers % 400 == 0) Thread.Sleep(2); } } catch { }
@@ -231,26 +266,48 @@ namespace NettoyagePC.Nouveau.Planete
             "WmiPrvSE", "LsaIso", "MpDefenderCoreService", "NisSrv", "SgrmBroker", "Widgets", "explorer.exe"
         };
 
+        /// <summary>Ferme un programme demandé depuis la planète. Jamais de force sur une fenêtre : le programme reçoit la même
+        /// demande que la croix (il peut proposer d'enregistrer). Seuls ses processus SANS fenêtre (aides, onglets en
+        /// arrière-plan) sont arrêtés, et seulement une fois ses fenêtres fermées. Peut prendre plusieurs secondes : à
+        /// appeler hors du fil de l'interface.</summary>
         public static string Fermer(string nom)
         {
             if (string.IsNullOrWhiteSpace(nom) || Proteges.Contains(nom)) return Langue.T("Ce programme est protégé : Windows ou Velox en a besoin.");
             var liste = Process.GetProcessesByName(nom).Where(p => p.Id != Environment.ProcessId).ToList();
             if (liste.Count == 0) return Langue.T("Programme introuvable : il est peut-être déjà fermé.");
-            int fermes = 0;
-            foreach (var p in liste)
+            int fermes = 0, resistent = 0;
+            try
             {
-                try
+                var fenetres = liste.Where(p => { try { return p.MainWindowHandle != IntPtr.Zero; } catch { return false; } }).ToList();
+                foreach (var p in fenetres) { try { p.CloseMainWindow(); } catch { } }
+                var limite = Stopwatch.StartNew();
+                foreach (var p in fenetres)
                 {
-                    // d'abord poliment (comme la croix de la fenêtre : le programme peut proposer d'enregistrer), puis de force
-                    bool poli = p.MainWindowHandle != IntPtr.Zero && p.CloseMainWindow() && p.WaitForExit(4000);
-                    if (!poli && !p.HasExited) { p.Kill(); p.WaitForExit(3000); }
-                    fermes++;
+                    try { if (p.WaitForExit((int)Math.Max(0, 6000 - limite.ElapsedMilliseconds))) fermes++; else resistent++; }
+                    catch { }
                 }
-                catch { }
-                finally { p.Dispose(); }
+                if (resistent == 0)
+                    foreach (var p in liste.Except(fenetres))
+                    {
+                        try { if (!p.HasExited) { p.Kill(); p.WaitForExit(3000); } fermes++; }
+                        catch { }
+                    }
             }
-            JournalDemarrage.Noter("Planète : " + nom + " fermé à la demande (" + fermes + " processus)");
+            finally { foreach (var p in liste) p.Dispose(); }
+            JournalDemarrage.Noter("Planète : fermeture de " + nom + " demandée (" + fermes + " processus fermés, " + resistent + " fenêtre(s) encore ouverte(s))");
+            if (resistent > 0) return string.Format(Langue.T("{0} n'est pas encore fermé : il te demande peut-être d'enregistrer. Regarde sa fenêtre."), nom);
             return fermes > 0 ? string.Format(Langue.T("{0} est parti ({1} processus fermé(s))."), nom, fermes) : Langue.T("Windows a refusé de fermer ce programme.");
+        }
+
+        /// <summary>Même chose, en arrière-plan : la planète ne se fige jamais pendant la fermeture.</summary>
+        public static void FermerEnFond(string nom, Action<string> fini)
+        {
+            Task.Run(() =>
+            {
+                string m;
+                try { m = Fermer(nom); } catch (Exception ex) { m = ex.Message; JournalDemarrage.Erreur("planète : fermeture", ex); }
+                fini?.Invoke(m);
+            });
         }
     }
 }

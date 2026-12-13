@@ -53,7 +53,11 @@ namespace NettoyagePC.Nouveau.Planete
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SystemParametersInfo(uint action, uint param, StringBuilder valeur, uint drapeaux);
         [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint action, uint param, ref RECT valeur, uint drapeaux);
-        [DllImport("user32.dll")] public static extern IntPtr SetWindowsHookEx(int id, CrochetProc proc, IntPtr module, uint fil);
+        [DllImport("user32.dll", SetLastError = true)] public static extern IntPtr SetWindowsHookEx(int id, CrochetProc proc, IntPtr module, uint fil);
+        [StructLayout(LayoutKind.Sequential)] public struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public POINT pt; }
+        [DllImport("user32.dll")] public static extern int GetMessage(out MSG m, IntPtr h, uint min, uint max);
+        [DllImport("user32.dll")] public static extern bool PostThreadMessage(uint fil, uint msg, IntPtr w, IntPtr l);
+        [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
         [DllImport("user32.dll")] public static extern bool UnhookWindowsHookEx(IntPtr h);
         [DllImport("user32.dll")] public static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string nom);
@@ -246,7 +250,7 @@ namespace NettoyagePC.Nouveau.Planete
             ShowInTaskbar = false; CanResize = false; ShowActivated = false;
             Background = new SolidColorBrush(Color.FromRgb(5, 8, 23));
             Content = Vue;
-            Position = new PixelPoint(0, 0);
+            Position = new PixelPoint(-32000, -32000);   // hors de l'écran tant qu'elle n'est pas derrière les icônes
             var ecran = Screens?.Primary;
             double s = ecran?.Scaling ?? 1;
             Width = (ecran?.Bounds.Width ?? 1920) / s; Height = (ecran?.Bounds.Height ?? 1080) / s;
@@ -256,7 +260,7 @@ namespace NettoyagePC.Nouveau.Planete
     // ------------------------------------------------------------------ le processus « --planete »
     internal sealed class ActionsBureau : IActionsPlanete
     {
-        public string FermerProgramme(string nom) { return DonneesPlanete.Fermer(nom); }
+        public void FermerProgramme(string nom, Action<string> fini) { DonneesPlanete.FermerEnFond(nom, fini); }
         public void OuvrirVelox(string page, string outil)
         {
             try
@@ -293,6 +297,12 @@ namespace NettoyagePC.Nouveau.Planete
         private static Bureau.Calque calque;
         private static readonly DonneesPlanete donnees = new DonneesPlanete();
         private static IntPtr crochet; private static Bureau.CrochetProc procCrochet;   // gardé : Windows l'appelle tant qu'il existe
+        private static uint filCrochet;
+        private static int ticEnCours;
+        private static volatile bool accrochee;
+        private static IntPtr hwndCrochet;   // copie lue par le fil de la souris
+        private static DateTime prochainEssai = DateTime.MinValue; private static double delaiEssai = 2;
+        private static int largeurEcran, hauteurEcran; private static double echelleEcran;
         private static DispatcherTimer image, garde;
         private static bool enPause, arret, bas;
         private static string detailAccroche = "non accrochée";
@@ -356,7 +366,15 @@ namespace NettoyagePC.Nouveau.Planete
                 if (cache != enPause) { enPause = cache; if (cache) image.Stop(); else image.Start(); }
                 bool batterie = Bureau.SurBatterie();
                 if (batterie != bas) { bas = batterie; image.Interval = TimeSpan.FromMilliseconds(1000.0 / (bas ? 15 : fps)); }
-                if (calque != null && fenetre.Hwnd != IntPtr.Zero && (!Bureau.IsWindow(calque.Parent) || Bureau.Parent(fenetre.Hwnd) != calque.Parent)) { JournalDemarrage.Noter("Planète : bureau recréé (Explorateur redémarré ?), raccrochage."); Raccrocher(); }
+                if (fenetre.Hwnd != IntPtr.Zero)
+                {
+                    bool perdue = accrochee && (calque == null || !Bureau.IsWindow(calque.Parent) || Bureau.Parent(fenetre.Hwnd) != calque.Parent);
+                    // résolution ou échelle d'affichage changée (autre écran, réglage de Windows) : la planète suit
+                    bool taille = accrochee && (Bureau.GetSystemMetrics(0) != largeurEcran || Bureau.GetSystemMetrics(1) != hauteurEcran || Math.Abs(fenetre.RenderScaling - echelleEcran) > .001);
+                    if (perdue) JournalDemarrage.Noter("Planète : bureau recréé (Explorateur redémarré ?), raccrochage.");
+                    if (taille) JournalDemarrage.Noter("Planète : résolution ou échelle changée, nouvelle mise en place.");
+                    if (perdue || taille || (!accrochee && DateTime.Now >= prochainEssai)) Raccrocher();
+                }
                 if (tics % 5 == 0 && !enPause)
                 {
                     proc.Refresh(); var cpu = proc.TotalProcessorTime; var t = DateTime.Now;
@@ -367,17 +385,19 @@ namespace NettoyagePC.Nouveau.Planete
                     else if (pct < 1.2 && fps < fpsCible) fps = Math.Min(fpsCible, fps + 5);
                     if (fps != avant) { image.Interval = TimeSpan.FromMilliseconds(1000.0 / (bas ? Math.Min(15, fps) : fps)); JournalDemarrage.Noter("Planète : " + pct.ToString("0.0") + " % du processeur, " + fps + " images par seconde."); }
                 }
-                if (tics % 10 == 0)
+                // (une seule horloge du Témoin à la fois : la question par l'IA peut prendre plus de 20 s)
+                if (tics % 10 == 0 && Interlocked.Exchange(ref ticEnCours, 1) == 0)
                 {
                     System.Threading.Tasks.Task.Run(() =>
                     {
                         try { string q = Temoin.MoteurTemoin.Tic(); if (q != null) new ActionsBureau().OuvrirVelox(null, "temoin"); }
                         catch (Exception ex) { JournalDemarrage.Erreur("Témoin : horloge", ex); }
+                        finally { Interlocked.Exchange(ref ticEnCours, 0); }
                     });
                 }
             });
             garde.Start();
-            image = new DispatcherTimer(TimeSpan.FromMilliseconds(1000.0 / fps), DispatcherPriority.Render, (s, e) => fenetre?.Vue.InvalidateVisual());
+            image = new DispatcherTimer(TimeSpan.FromMilliseconds(1000.0 / fps), DispatcherPriority.Render, (s, e) => { if (accrochee) fenetre?.Vue.InvalidateVisual(); });   // rien n'est dessiné tant qu'elle est cachée
             image.Start();
             InstallerCrochet();
             if (AppPlanete.FichierEssai != null) Essai();
@@ -391,11 +411,12 @@ namespace NettoyagePC.Nouveau.Planete
             fenetre.Opened += (s, e) =>
             {
                 fenetre.Hwnd = fenetre.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
-                fenetre.Vue.Scene.Echelle = (float)(fenetre.RenderScaling);
+                delaiEssai = 2;
                 Raccrocher();
             };
             fenetre.Closed += (s, e) =>
             {
+                accrochee = false; hwndCrochet = IntPtr.Zero;
                 if (arret) return;
                 // fenêtre détruite avec le bureau (Explorateur redémarré) : nouvelle fenêtre dans 3 secondes
                 fenetre = null;
@@ -404,44 +425,61 @@ namespace NettoyagePC.Nouveau.Planete
             fenetre.Show();
         }
 
+        /// <summary>Glisse la fenêtre derrière les icônes. En cas d'échec, elle reste CACHÉE (jamais par-dessus le bureau)
+        /// et un nouvel essai est fait par l'horloge, de plus en plus espacé (2, 4, 8… 60 s) : rien ne bloque l'interface.</summary>
         private static void Raccrocher()
         {
-            for (int essai = 0; essai < 3; essai++)
+            if (fenetre == null || fenetre.Hwnd == IntPtr.Zero) return;
+            bool ok = false;
+            try { calque = Bureau.Trouver(); ok = Bureau.Accrocher(fenetre.Hwnd, calque, out detailAccroche); }
+            catch (Exception ex) { detailAccroche = ex.Message; }
+            accrochee = ok;
+            largeurEcran = Bureau.GetSystemMetrics(0); hauteurEcran = Bureau.GetSystemMetrics(1); echelleEcran = fenetre.RenderScaling;
+            lock (fenetre.Vue.Scene) fenetre.Vue.Scene.Echelle = (float)echelleEcran;
+            if (ok)
             {
-                calque = Bureau.Trouver();
-                if (Bureau.Accrocher(fenetre.Hwnd, calque, out detailAccroche)) { JournalDemarrage.Noter("Planète accrochée : " + detailAccroche); return; }
-                Thread.Sleep(400);
+                hwndCrochet = fenetre.Hwnd; delaiEssai = 2;
+                JournalDemarrage.Noter("Planète accrochée : " + detailAccroche);
+                return;
             }
-            JournalDemarrage.Noter("Planète : accrochage impossible (" + detailAccroche + ")");
+            hwndCrochet = IntPtr.Zero;
+            Bureau.ShowWindow(fenetre.Hwnd, 0);   // SW_HIDE
+            prochainEssai = DateTime.Now.AddSeconds(delaiEssai);
+            JournalDemarrage.Noter("Planète : accrochage impossible (" + detailAccroche + "), nouvel essai dans " + delaiEssai + " s.");
+            delaiEssai = Math.Min(60, delaiEssai * 2);
         }
 
+        /// <summary>Crochet de souris bas niveau sur un fil à part, avec sa propre boucle de messages : Windows l'appelle à
+        /// chaque mouvement de souris de tout le PC, il doit répondre tout de suite même si la planète dessine. Il ne fait
+        /// que lire la position et transmettre à l'interface ; rien n'est jamais bloqué.</summary>
         private static void InstallerCrochet()
         {
             procCrochet = (code, w, l) =>
             {
                 try
                 {
-                    if (code >= 0 && fenetre != null && !enPause)
+                    IntPtr hwnd = hwndCrochet;
+                    if (code >= 0 && hwnd != IntPtr.Zero && !enPause)
                     {
                         int msg = w.ToInt32();
-                        if (msg == Bureau.WM_LBUTTONDOWN || msg == Bureau.WM_LBUTTONUP || msg == Bureau.WM_MOUSEMOVE)
+                        if (msg == Bureau.WM_LBUTTONDOWN || msg == Bureau.WM_LBUTTONUP || (msg == Bureau.WM_MOUSEMOVE && bouton))
                         {
                             var info = Marshal.PtrToStructure<Bureau.MSLLHOOKSTRUCT>(l);
-                            if (msg != Bureau.WM_MOUSEMOVE || bouton)
+                            bool transmettre = true;
+                            if (msg == Bureau.WM_LBUTTONDOWN) { if (Bureau.SurLeBureau(info.pt, hwnd)) bouton = true; else transmettre = false; }
+                            else if (msg == Bureau.WM_LBUTTONUP) { transmettre = bouton; bouton = false; }
+                            if (transmettre)
                             {
-                                if (msg == Bureau.WM_LBUTTONDOWN && !Bureau.SurLeBureau(info.pt, fenetre.Hwnd)) return Bureau.CallNextHookEx(crochet, code, w, l);
-                                var p = info.pt; Bureau.ScreenToClient(fenetre.Hwnd, ref p);
-                                float s = fenetre.Vue.Scene.Echelle, x = p.X / s, y = p.Y / s;
-                                if (msg == Bureau.WM_LBUTTONDOWN) bouton = true;
-                                if (msg == Bureau.WM_LBUTTONUP) { if (!bouton) return Bureau.CallNextHookEx(crochet, code, w, l); bouton = false; }
+                                var p = info.pt; Bureau.ScreenToClient(hwnd, ref p);
                                 Dispatcher.UIThread.Post(() =>
                                 {
-                                    if (fenetre == null) return;
-                                    lock (fenetre.Vue.Scene)
+                                    var f = fenetre; if (f == null) return;
+                                    lock (f.Vue.Scene)
                                     {
-                                        if (msg == Bureau.WM_LBUTTONDOWN) fenetre.Vue.Scene.Appui(x, y);
-                                        else if (msg == Bureau.WM_MOUSEMOVE) fenetre.Vue.Scene.Deplacer(x, y);
-                                        else fenetre.Vue.Scene.Relacher(x, y);
+                                        float s = f.Vue.Scene.Echelle, x = p.X / s, y = p.Y / s;
+                                        if (msg == Bureau.WM_LBUTTONDOWN) f.Vue.Scene.Appui(x, y);
+                                        else if (msg == Bureau.WM_MOUSEMOVE) f.Vue.Scene.Deplacer(x, y);
+                                        else f.Vue.Scene.Relacher(x, y);
                                     }
                                 });
                             }
@@ -451,15 +489,25 @@ namespace NettoyagePC.Nouveau.Planete
                 catch { }
                 return Bureau.CallNextHookEx(crochet, code, w, l);
             };
-            crochet = Bureau.SetWindowsHookEx(Bureau.WH_MOUSE_LL, procCrochet, Bureau.GetModuleHandle(null), 0);
-            if (crochet == IntPtr.Zero) JournalDemarrage.Noter("Planète : souris non suivie (crochet refusé : " + Marshal.GetLastWin32Error() + ")");
+            var pret = new ManualResetEventSlim(false);
+            new Thread(() =>
+            {
+                filCrochet = Bureau.GetCurrentThreadId();
+                crochet = Bureau.SetWindowsHookEx(Bureau.WH_MOUSE_LL, procCrochet, Bureau.GetModuleHandle(null), 0);
+                if (crochet == IntPtr.Zero) JournalDemarrage.Noter("Planète : souris non suivie (crochet refusé : " + Marshal.GetLastWin32Error() + ")");
+                pret.Set();
+                if (crochet == IntPtr.Zero) return;
+                while (Bureau.GetMessage(out var m, IntPtr.Zero, 0, 0) > 0) { }   // WM_QUIT (envoyé par Quitter) : fin
+                Bureau.UnhookWindowsHookEx(crochet); crochet = IntPtr.Zero;
+            }) { IsBackground = true, Name = "Planète : souris" }.Start();
+            pret.Wait(3000);
         }
         private static bool bouton;
 
         private static void Quitter()
         {
             arret = true;
-            try { if (crochet != IntPtr.Zero) Bureau.UnhookWindowsHookEx(crochet); } catch { }
+            try { if (filCrochet != 0) Bureau.PostThreadMessage(filCrochet, 0x12, IntPtr.Zero, IntPtr.Zero); } catch { }   // WM_QUIT : le fil de la souris retire son crochet
             image?.Stop(); garde?.Stop(); donnees.Arreter();
             try { fenetre?.Close(); } catch { }
             Bureau.RafraichirFond();

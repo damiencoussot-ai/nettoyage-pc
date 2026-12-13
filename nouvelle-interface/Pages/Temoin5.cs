@@ -28,6 +28,7 @@ namespace NettoyagePC.Nouveau
         private ScrollViewer defilement;
         private readonly TextBox saisie = new TextBox { AcceptsReturn = false };
         private bool occupe;
+        private string brouillon = "";   // réponse en cours d'écriture : gardée si la page se redessine
 
         /// <summary>(captures) carnet d'exemple, sans lire ni écrire de fichier.</summary>
         public static bool Exemple;
@@ -133,7 +134,8 @@ namespace NettoyagePC.Nouveau
                 var s = new StackPanel { Spacing = 10 };
                 s.Children.Add(Texte(Langue.T("Question du soir"), 12.5, false, P.Discret));
                 s.Children.Add(Texte(q, 22, true));
-                var rep = new TextBox { Watermark = Langue.T("Ta réponse… (sois honnête : personne d'autre ne la lira)"), AcceptsReturn = true, Height = 120, TextWrapping = TextWrapping.Wrap };
+                var rep = new TextBox { Watermark = Langue.T("Ta réponse… (sois honnête : personne d'autre ne la lira)"), AcceptsReturn = true, Height = 120, TextWrapping = TextWrapping.Wrap, Text = brouillon };
+                rep.TextChanged += (o, ev) => brouillon = rep.Text ?? "";
                 s.Children.Add(rep);
                 var ligne = new WrapPanel { Orientation = Orientation.Horizontal };
                 BoutonNoyau garder = null;
@@ -145,7 +147,7 @@ namespace NettoyagePC.Nouveau
                     Task.Run(() =>
                     {
                         Entree e = null; try { e = MoteurTemoin.Repondre(t); } catch (Exception ex) { JournalDemarrage.Erreur("Témoin : réponse", ex); }
-                        Dispatcher.UIThread.Post(() => { occupe = false; RemplirSoir(); if (e != null) MontrerReaction(e); });
+                        Dispatcher.UIThread.Post(() => { occupe = false; if (e != null) brouillon = ""; RemplirSoir(); if (e != null) MontrerReaction(e); });
                     });
                 }, 200);
                 ligne.Children.Add(garder);
@@ -328,7 +330,7 @@ namespace NettoyagePC.Nouveau
                 r.ParSemaine = valeurs[Math.Max(0, frequence.SelectedIndex)]; r.Cerveau = modes[Math.Max(0, cerveau.SelectedIndex)].Item1;
                 MoteurTemoin.SauverReglages();
                 F.Statut(Langue.T("Réglages du Témoin enregistrés."));
-                Task.Run(() => { string n = MoteurTemoin.NomCerveau(); MoteurTemoin.Cerveau(true); Dispatcher.UIThread.Post(() => tCerveau.Text = Langue.T("Cerveau du Témoin : ") + MoteurTemoin.NomCerveau()); });
+                Task.Run(() => { MoteurTemoin.Cerveau(true); string n = MoteurTemoin.NomCerveau(); Dispatcher.UIThread.Post(() => tCerveau.Text = Langue.T("Cerveau du Témoin : ") + n); });
             }, 160));
             zoneReglages.Children.Add(Carte(s));
         }
