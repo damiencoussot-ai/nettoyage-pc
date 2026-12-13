@@ -270,6 +270,9 @@ namespace NettoyagePC.Nouveau.Planete
         /// demande que la croix (il peut proposer d'enregistrer). Seuls ses processus SANS fenêtre (aides, onglets en
         /// arrière-plan) sont arrêtés, et seulement une fois ses fenêtres fermées. Peut prendre plusieurs secondes : à
         /// appeler hors du fil de l'interface.</summary>
+        /// <summary>Programme que la planète ne propose jamais de fermer (Windows ou Velox en ont besoin).</summary>
+        public static bool EstProtege(string nom) { return string.IsNullOrWhiteSpace(nom) || Proteges.Contains(nom); }
+
         public static string Fermer(string nom)
         {
             if (string.IsNullOrWhiteSpace(nom) || Proteges.Contains(nom)) return Langue.T("Ce programme est protégé : Windows ou Velox en a besoin.");

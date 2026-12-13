@@ -892,6 +892,7 @@ namespace NettoyagePC.Nouveau.Planete
             string mem = cr.Mem >= 1024 ? (cr.Mem / 1024).ToString("0.0") + " Go" : Math.Round(cr.Mem) + " Mo";
             OuvrirBulle(x, y, cr.Nom, quoi + " " + string.Format(T_("{0} de mémoire · {1} % de processeur."), mem, cr.Cpu.ToString("0.0")), cr.Nom);
             bulle.Boutons.Add((T_("Caresser"), 0, _ => { cr.Saut = 1; cr.Dir *= -1; for (int i = 0; i < 3; i++) effets.Add(new[] { 1f, cr.Sx + Rnd(-8, 8), cr.Sy - 10, 0, 0, 1.2f + i * .2f }); }));
+            if (DonneesPlanete.EstProtege(cr.Nom)) { bulle.Texte += " " + T_("Windows en a besoin : on le laisse tranquille."); return; }   // pas de bouton inutile
             bulle.Boutons.Add((T_("Fermer ce programme"), 1, btn =>
             {
                 if (bulle.Arme != btn.Index) { bulle.Arme = btn.Index; bulle.ArmeLe = DateTime.Now; return; }
