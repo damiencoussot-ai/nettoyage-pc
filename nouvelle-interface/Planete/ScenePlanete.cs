@@ -408,15 +408,15 @@ namespace NettoyagePC.Nouveau.Planete
             for (int pole = 0; pole < 2; pole++)
             {
                 float centre = pole == 0 ? -(float)Math.PI / 2 : (float)Math.PI / 2, largeur = pole == 0 ? .75f : .5f, force = pole == 0 ? 1 : .6f;
-                for (int i = 0; i < 46; i++)
+                for (int i = 0; i < 90; i++)
                 {
-                    float u = i / 45f, a = centre + (u - .5f) * 2 * largeur;
+                    float u = i / 89f, a = centre + (u - .5f) * 2 * largeur;
                     float onde = .5f + .5f * (float)Math.Sin(T * .9f + u * 9 + pole * 2) * (float)Math.Sin(T * .37f + u * 4.3f);
                     float h1 = R * (1.03f + .02f * onde), h2 = R * (1.1f + .13f * onde);
                     float bord = (float)Math.Sin(u * Math.PI);
-                    float al = aurore * force * bord * (.10f + .14f * onde);
+                    float al = aurore * force * bord * (.2f + .3f * onde);
                     var col = Mix((90, 255, 170), (170, 110, 255), .5f + .5f * (float)Math.Sin(T * .25f + u * 3));
-                    trait.StrokeWidth = R * .035f; trait.Color = Rgb(col, 1, al);
+                    trait.StrokeWidth = R * .045f; trait.Color = Rgb(col, 1, al);
                     float ca = (float)Math.Cos(a), sa = (float)Math.Sin(a);
                     c.DrawLine(CX + ca * h1, CY + sa * h1, CX + ca * h2, CY + sa * h2, trait);
                 }
