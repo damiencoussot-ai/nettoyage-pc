@@ -1,10 +1,13 @@
 # Planète vivante : essai rapide sur un vrai Windows (bureau Windows Server 2025, même bureau « surélevé » que
 # Windows 11 24H2). Compile le programme, l'accroche derrière les icônes avec les deux modes d'affichage d'Avalonia,
 # prouve qu'il est visible (capture planète visible / cachée) et mesure le processeur utilisé.
-# Lancement à la main seulement ; résultats sur la branche « captures-planete ». Rien n'est publié.
+# Se lance à chaque envoi sur une branche « claude/planete-* », ou à la main ; résultats sur la branche
+# « captures-planete ». Rien n'est publié.
 name: Planète (essai Windows)
 
 on:
+  push:
+    branches: [ 'claude/planete-*' ]
   workflow_dispatch:
 
 concurrency:
