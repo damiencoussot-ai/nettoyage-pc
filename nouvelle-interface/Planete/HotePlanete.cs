@@ -197,6 +197,7 @@ namespace NettoyagePC.Nouveau.Planete
         private readonly Stopwatch chrono = Stopwatch.StartNew();
         private double derniere;
         public int Images;
+        public static readonly Stopwatch TempsDessin = new Stopwatch();
 
         public override void Render(DrawingContext context)
         {
@@ -215,6 +216,7 @@ namespace NettoyagePC.Nouveau.Planete
             {
                 var f = context.TryGetFeature<ISkiaSharpApiLeaseFeature>();
                 if (f == null) return;
+                TempsDessin.Start();
                 using (var bail = f.Lease())
                 {
                     var c = bail.SkCanvas;
@@ -228,6 +230,7 @@ namespace NettoyagePC.Nouveau.Planete
                     }
                     vue.Images++;
                 }
+                TempsDessin.Stop();
             }
         }
     }
@@ -483,6 +486,7 @@ namespace NettoyagePC.Nouveau.Planete
                     rapport.AppendLine("images : " + images + " en " + secondes.ToString("0.0") + " s (" + (images / secondes).ToString("0.0") + " par seconde) ; pause : " + enPause + " ; batterie : " + bas);
                     rapport.AppendLine("processeur utilisé : " + cpu.ToString("0.00") + " % en moyenne (démarrage et premier comptage des fichiers compris) ; dernière mesure du régulateur : " + ConsoMesuree.ToString("0.00") + " % ; images par seconde visées : " + fps + " ; mémoire : " + (proc.WorkingSet64 / 1048576) + " Mo ; souris suivie : " + (crochet != IntPtr.Zero));
                     var e = donnees.Etat;
+                    rapport.AppendLine("temps : dessin " + VuePlanete.TempsDessin.Elapsed.TotalMilliseconds.ToString("0") + " ms (" + (VuePlanete.TempsDessin.Elapsed.TotalMilliseconds / Math.Max(1, images)).ToString("0.0") + " ms par image), mesures " + DonneesPlanete.TempsMesures.Elapsed.TotalMilliseconds.ToString("0") + " ms, comptage des temporaires " + DonneesPlanete.TempsComptage.Elapsed.TotalMilliseconds.ToString("0") + " ms");
                     rapport.AppendLine("mesures : processeur " + e.Cpu + " %, mémoire " + e.Ram + " %, disque " + e.Lecteur + " " + e.Disque + " %, temporaires " + e.TempGo + " Go, " + e.Programmes.Count + " programmes (" + string.Join(", ", e.Programmes.ConvertAll(p => p.Nom)) + "), santé " + e.Sante);
                     string dossier = Path.GetDirectoryName(AppPlanete.FichierEssai);
                     var avec = Capturer(Path.Combine(dossier, "planete-bureau.png"));

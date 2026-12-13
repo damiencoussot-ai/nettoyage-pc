@@ -35,6 +35,10 @@ namespace NettoyagePC.Nouveau.Planete
         private Timer minuteur;
 
         public EtatPlanete Etat { get { lock (verrou) return dernier; } }
+        /// <summary>(essais) temps passé à mesurer et à compter les fichiers temporaires.</summary>
+        public static readonly Stopwatch TempsMesures = new Stopwatch(), TempsComptage = new Stopwatch();
+        /// <summary>Délai avant le premier comptage des fichiers temporaires (le démarrage de Windows reste léger).</summary>
+        public TimeSpan DelaiComptage = TimeSpan.FromSeconds(60);
         /// <summary>Faux : lecture seule de la vitalité (page de Velox), c'est le fond d'écran qui la fait évoluer.</summary>
         private readonly bool ecrit;
         public DonneesPlanete(bool ecrit = true) { this.ecrit = ecrit; }
@@ -43,8 +47,8 @@ namespace NettoyagePC.Nouveau.Planete
         {
             LireSauvegarde();
             Natif.Processeur();   // première mesure : sert de référence
-            Task.Run(() => BoucleTemp());
-            minuteur = new Timer(_ => { try { Mesurer(); } catch (Exception ex) { JournalDemarrage.Erreur("planète : mesure", ex); } }, null, 300, 2000);
+            new Thread(BoucleTemp) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "Planète : fichiers temporaires" }.Start();
+            minuteur = new Timer(_ => { TempsMesures.Start(); try { Mesurer(); } catch (Exception ex) { JournalDemarrage.Erreur("planète : mesure", ex); } finally { TempsMesures.Stop(); } }, null, 300, 2000);
         }
 
         public void Arreter() { minuteur?.Dispose(); minuteur = null; }
@@ -180,11 +184,14 @@ namespace NettoyagePC.Nouveau.Planete
 
         private void BoucleTemp()
         {
+            Thread.Sleep(DelaiComptage);
             while (minuteur != null || n == 0)
             {
                 try
                 {
-                    double go = TailleTemp();
+                    TempsComptage.Start();
+                    double go;
+                    try { go = TailleTemp(); } finally { TempsComptage.Stop(); }
                     lock (verrou)
                     {
                         if (tempPrecedent >= 0) { double baisse = tempPrecedent - go; if (baisse > .2 && baisse > tempPrecedent * .3) nettoyage = DateTime.Now; }
@@ -208,7 +215,7 @@ namespace NettoyagePC.Nouveau.Planete
                 while (pile.Count > 0 && fichiers < 400000 && chrono.Elapsed.TotalSeconds < 25)
                 {
                     string d = pile.Pop();
-                    try { foreach (var f in Directory.EnumerateFiles(d)) { try { total += new FileInfo(f).Length; } catch { } fichiers++; } } catch { }
+                    try { foreach (var f in new DirectoryInfo(d).EnumerateFiles()) { try { total += f.Length; } catch { } if (++fichiers % 400 == 0) Thread.Sleep(2); } } catch { }
                     try { foreach (var s in Directory.EnumerateDirectories(d)) { try { if ((File.GetAttributes(s) & FileAttributes.ReparsePoint) == 0) pile.Push(s); } catch { } } } catch { }
                 }
             }
