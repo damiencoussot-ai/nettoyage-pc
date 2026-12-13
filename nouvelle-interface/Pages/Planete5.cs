@@ -56,7 +56,7 @@ namespace NettoyagePC.Nouveau
             Children.Add(reglages);
             Children.Add(new TextBlock
             {
-                Text = Langue.T("La planète se met en pause toute seule quand le bureau est caché (jeu, vidéo plein écran, fenêtre agrandie) et ralentit sur batterie : elle ne prend presque rien à ton PC. Elle ne modifie rien d'elle-même : fermer un programme demande deux clics, et le nettoyage passe par la page Nettoyer, comme d'habitude."),
+                Text = Langue.T("Toujours là : elle se relance toute seule si besoin. Quand le bureau est caché (jeu, vidéo plein écran), elle continue de vivre au ralenti, et sur batterie elle ralentit aussi : elle ne prend presque rien à ton PC. Le ciel suit la vraie heure, et elle réagit quand ta souris passe dessus. Elle ne modifie rien d'elle-même : fermer un programme demande deux clics, et le nettoyage passe par la page Nettoyer, comme d'habitude."),
                 FontFamily = Habillage.Corps, FontSize = 12.5, LineHeight = 19, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap,
             });
 

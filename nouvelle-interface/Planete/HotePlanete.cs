@@ -3,8 +3,9 @@
 // d'écran animés) : sous le calque « WorkerW » créé par l'Explorateur (Windows 10, Windows 11), ou sous l'affichage
 // des icônes dans « Progman » (Windows 11 24H2 et plus). La souris est suivie par un crochet bas niveau : un clic sur
 // le bureau à l'endroit de la planète est transmis à la scène (rien n'est bloqué : les icônes restent cliquables).
-// Économe : 30 images par seconde au plus, pause complète quand le bureau est caché (fenêtre plein écran, jeu,
-// présentation), 15 images par seconde sur batterie. Si l'Explorateur redémarre, la planète se raccroche toute seule.
+// Toujours active : un surveillant sans fenêtre la relance si elle plante. Économe : 30 images par seconde au plus,
+// 4 quand le bureau est caché (fenêtre plein écran, jeu, présentation), 15 sur batterie. Si l'Explorateur redémarre,
+// la planète se raccroche toute seule.
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -317,8 +318,11 @@ namespace NettoyagePC.Nouveau.Planete
             if (!Natif.EstWindows) { Console.WriteLine("La planète en fond d'écran demande Windows."); return 2; }
             int ie = Array.IndexOf(args, "--essai-planete");
             if (ie >= 0 && ie + 1 < args.Length) AppPlanete.FichierEssai = Path.GetFullPath(args[ie + 1]);
+            bool scene = Array.IndexOf(args, "--scene") >= 0;
+            // toujours active : un petit surveillant (sans fenêtre) lance la planète et la relance si elle plante
+            if (!scene && AppPlanete.FichierEssai == null) return Surveiller(args);
             bool nouveau;
-            verrou = new Mutex(true, NomMutex, out nouveau);
+            verrou = new Mutex(true, scene ? NomMutex + "-Scene" : NomMutex, out nouveau);
             if (!nouveau) { JournalDemarrage.Noter("Planète : déjà lancée."); return 0; }
             try { var r = Parametres.Lire(); Langue.Choisir(r.Langue); } catch { }
             JournalDemarrage.Noter("--- Planète de Velox " + Appli.Version + " : Windows " + Environment.OSVersion.Version);
@@ -328,9 +332,63 @@ namespace NettoyagePC.Nouveau.Planete
             var b = AppBuilder.Configure<AppPlanete>().UsePlatformDetect().LogToTrace();
             if (compo == "classique") b = b.With(new Win32PlatformOptions { CompositionMode = new[] { Win32CompositionMode.RedirectionSurface } });
             Composition = compo;
+            AppDomain.CurrentDomain.UnhandledException += (o, e) => { try { JournalDemarrage.Erreur("planète : plantage", e.ExceptionObject as Exception); } catch { } };
             int code = b.StartWithClassicDesktopLifetime(args);
             JournalDemarrage.Noter("Planète : fin (" + (arret ? "arrêt demandé" : "fin de session") + ", code " + code + ").");
             return code;
+        }
+
+        /// <summary>Processus « --planete » : garde le verrou (Velox sait qu'elle tourne), lance la planète (« --scene ») et la
+        /// relance si elle s'arrête sur une erreur : 3 s, puis de plus en plus espacé ; au-delà de 6 plantages en 15 minutes,
+        /// il abandonne (pas de boucle infinie). Sortie normale (fin de session) ou arrêt demandé : il s'arrête aussi.</summary>
+        private static int Surveiller(string[] args)
+        {
+            bool nouveau;
+            verrou = new Mutex(true, NomMutex, out nouveau);
+            if (!nouveau) { JournalDemarrage.Noter("Planète : déjà lancée."); return 0; }
+            // signal manuel : le surveillant ET la planète le voient (un signal automatique n'en réveillerait qu'un)
+            using (var stop = new EventWaitHandle(false, EventResetMode.ManualReset, NomArret))
+            {
+                var plantages = new System.Collections.Generic.List<DateTime>();
+                while (true)
+                {
+                    Process enfant = null;
+                    try
+                    {
+                        var psi = new ProcessStartInfo(Chemins.Exe) { UseShellExecute = false };
+                        psi.ArgumentList.Add("--planete"); psi.ArgumentList.Add("--scene");
+                        int ic = Array.IndexOf(args, "--composition");
+                        if (ic >= 0 && ic + 1 < args.Length) { psi.ArgumentList.Add("--composition"); psi.ArgumentList.Add(args[ic + 1]); }
+                        enfant = Process.Start(psi);
+                    }
+                    catch (Exception ex) { JournalDemarrage.Erreur("planète : lancement", ex); }
+                    if (enfant != null)
+                    {
+                        using (enfant)
+                        using (var fin = new AttenteProcessus(enfant))
+                        {
+                            int qui = WaitHandle.WaitAny(new WaitHandle[] { stop, fin });
+                            if (qui == 0)
+                            {
+                                if (!enfant.WaitForExit(6000)) try { enfant.Kill(); } catch { }
+                                return 0;
+                            }
+                            enfant.WaitForExit();
+                            int code = enfant.ExitCode;
+                            if (code == 0) return 0;   // fin de session ou arrêt normal
+                            JournalDemarrage.Noter("Planète : arrêt inattendu (code " + code + "), relance.");
+                        }
+                    }
+                    var t = DateTime.Now; plantages.Add(t); plantages.RemoveAll(d => (t - d).TotalMinutes > 15);
+                    if (plantages.Count > 6) { JournalDemarrage.Noter("Planète : trop d'arrêts en 15 minutes, elle reste éteinte jusqu'au prochain lancement de Velox."); return 1; }
+                    if (stop.WaitOne(TimeSpan.FromSeconds(3 * plantages.Count))) return 0;
+                }
+            }
+        }
+
+        private sealed class AttenteProcessus : WaitHandle
+        {
+            public AttenteProcessus(Process p) { SafeWaitHandle = new Microsoft.Win32.SafeHandles.SafeWaitHandle(p.Handle, false); }
         }
 
         /// <summary>Demande à la planète en cours de s'arrêter (réglages de Velox).</summary>
@@ -363,9 +421,10 @@ namespace NettoyagePC.Nouveau.Planete
                 if (fenetre == null) return;
                 lock (fenetre.Vue.Scene) fenetre.Vue.Scene.Etat = donnees.Etat;
                 bool cache = Bureau.BureauCache();
-                if (cache != enPause) { enPause = cache; if (cache) image.Stop(); else image.Start(); }
                 bool batterie = Bureau.SurBatterie();
-                if (batterie != bas) { bas = batterie; image.Interval = TimeSpan.FromMilliseconds(1000.0 / (bas ? 15 : fps)); }
+                // jamais en pause : bureau caché (jeu, vidéo plein écran), elle continue de vivre à 4 images par seconde
+                // (personne ne la voit : presque rien pour le PC), puis reprend tout de suite son rythme
+                if (cache != enPause || batterie != bas) { enPause = cache; bas = batterie; RegleRythme(); }
                 if (fenetre.Hwnd != IntPtr.Zero)
                 {
                     bool perdue = accrochee && (calque == null || !Bureau.IsWindow(calque.Parent) || Bureau.Parent(fenetre.Hwnd) != calque.Parent);
@@ -383,7 +442,7 @@ namespace NettoyagePC.Nouveau.Planete
                     int avant = fps;
                     if (pct > 3 && fps > 8) fps = fps > 20 ? 20 : fps > 15 ? 15 : fps > 10 ? 10 : 8;
                     else if (pct < 1.2 && fps < fpsCible) fps = Math.Min(fpsCible, fps + 5);
-                    if (fps != avant) { image.Interval = TimeSpan.FromMilliseconds(1000.0 / (bas ? Math.Min(15, fps) : fps)); JournalDemarrage.Noter("Planète : " + pct.ToString("0.0") + " % du processeur, " + fps + " images par seconde."); }
+                    if (fps != avant) { RegleRythme(); JournalDemarrage.Noter("Planète : " + pct.ToString("0.0") + " % du processeur, " + fps + " images par seconde."); }
                 }
                 // (une seule horloge du Témoin à la fois : la question par l'IA peut prendre plus de 20 s)
                 if (tics % 10 == 0 && Interlocked.Exchange(ref ticEnCours, 1) == 0)
@@ -401,6 +460,12 @@ namespace NettoyagePC.Nouveau.Planete
             image.Start();
             InstallerCrochet();
             if (AppPlanete.FichierEssai != null) Essai();
+        }
+
+        private static void RegleRythme()
+        {
+            double ips = enPause ? 4 : bas ? Math.Min(15, fps) : fps;
+            if (image != null) image.Interval = TimeSpan.FromMilliseconds(1000.0 / ips);
         }
 
         private static void Creer()
@@ -462,7 +527,27 @@ namespace NettoyagePC.Nouveau.Planete
                     if (code >= 0 && hwnd != IntPtr.Zero && !enPause)
                     {
                         int msg = w.ToInt32();
-                        if (msg == Bureau.WM_LBUTTONDOWN || msg == Bureau.WM_LBUTTONUP || (msg == Bureau.WM_MOUSEMOVE && bouton))
+                        if (msg == Bureau.WM_MOUSEMOVE && !bouton)
+                        {
+                            long maintenant = Environment.TickCount64;
+                            if (maintenant - dernierSurvol >= 33)
+                            {
+                                dernierSurvol = maintenant;
+                                var info = Marshal.PtrToStructure<Bureau.MSLLHOOKSTRUCT>(l);
+                                bool dessus = Bureau.SurLeBureau(info.pt, hwnd);
+                                if (dessus || survolait)
+                                {
+                                    survolait = dessus;
+                                    var p = info.pt; Bureau.ScreenToClient(hwnd, ref p);
+                                    Dispatcher.UIThread.Post(() =>
+                                    {
+                                        var f = fenetre; if (f == null) return;
+                                        lock (f.Vue.Scene) { float s = f.Vue.Scene.Echelle; if (dessus) f.Vue.Scene.Survoler(p.X / s, p.Y / s); else f.Vue.Scene.Survoler(float.NaN, float.NaN); }
+                                    }, DispatcherPriority.Background);
+                                }
+                            }
+                        }
+                        else if (msg == Bureau.WM_LBUTTONDOWN || msg == Bureau.WM_LBUTTONUP || (msg == Bureau.WM_MOUSEMOVE && bouton))
                         {
                             var info = Marshal.PtrToStructure<Bureau.MSLLHOOKSTRUCT>(l);
                             bool transmettre = true;
@@ -502,7 +587,7 @@ namespace NettoyagePC.Nouveau.Planete
             }) { IsBackground = true, Name = "Planète : souris" }.Start();
             pret.Wait(3000);
         }
-        private static bool bouton;
+        private static bool bouton, survolait; private static long dernierSurvol;
 
         private static void Quitter()
         {
@@ -593,7 +678,7 @@ namespace NettoyagePC.Nouveau.Planete
     // ------------------------------------------------------------------ réglages et démarrage avec Windows
     internal sealed class ReglagesPlanete
     {
-        public bool Active; public int Fps = 30;
+        public bool Active = true; public int Fps = 30;   // allumée par défaut : la planète est là dès l'installation
         private static string Fichier { get { return Path.Combine(Chemins.Local, "planete-reglages.json"); } }
         private const string CleRun = @"Software\Microsoft\Windows\CurrentVersion\Run", NomRun = "Velox Planete";
 
@@ -602,7 +687,7 @@ namespace NettoyagePC.Nouveau.Planete
             var r = new ReglagesPlanete();
             try
             {
-                if (Json.LireFichier(Fichier) is System.Collections.Generic.Dictionary<string, object> d) { r.Active = Json.Bool(d, "active"); r.Fps = (int)Math.Max(10, Math.Min(60, Json.Long(d, "fps", 30))); }
+                if (Json.LireFichier(Fichier) is System.Collections.Generic.Dictionary<string, object> d) { r.Active = Json.Bool(d, "active", true); r.Fps = (int)Math.Max(10, Math.Min(60, Json.Long(d, "fps", 30))); }
             }
             catch { }
             return r;

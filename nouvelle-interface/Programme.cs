@@ -155,7 +155,8 @@ namespace NettoyagePC.Nouveau
                 {
                     try { Gardien.DemarrerSiBesoin(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du gardien", ex); }
                     // planète arrêtée par l'installateur (mise à jour) : elle revient tout de suite, pas seulement à la prochaine session
-                    try { if (Planete.ReglagesPlanete.Lire().Active && !Planete.HotePlanete.EnMarche()) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Chemins.Exe, "--planete") { UseShellExecute = false })?.Dispose(); } catch (Exception ex) { JournalDemarrage.Erreur("relance de la planète", ex); }
+                    // (allumée par défaut : au premier lancement après l'installation, elle s'installe aussi au démarrage de Windows)
+                    try { if (Planete.ReglagesPlanete.Lire().Active) Planete.ReglagesPlanete.Activer(true); } catch (Exception ex) { JournalDemarrage.Erreur("relance de la planète", ex); }
                     try { if (MoteurSon.Lire().Actif && (!MoteurSon.EnMarche() || !Licence.Premium)) MoteurSon.Surveiller(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du moteur audio", ex); }
                 });
                 // Premium perdu pendant que Velox est ouvert (clé désactivée vue à la vérification, essai fini) : coupé aussi

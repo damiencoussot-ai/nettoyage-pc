@@ -13,13 +13,14 @@ namespace NettoyagePC.Nouveau.Planete
         {
             int erreurs = 0;
             Directory.CreateDirectory(dossier);
-            void Une(string nom, int w, int h, Action<EtatPlanete> regler, Action<ScenePlanete> avant = null, bool panneau = true)
+            void Une(string nom, int w, int h, Action<EtatPlanete> regler, Action<ScenePlanete> avant = null, bool panneau = true, DateTime? heure = null, Action<ScenePlanete> debut = null)
             {
                 try
                 {
                     var e = EtatPlanete.Exemple(); regler?.Invoke(e);
-                    var s = new ScenePlanete { Demo = true, Etat = e, PanneauVisible = panneau, Maintenant = new DateTime(2026, 12, 13, 16, 0, 0) };
+                    var s = new ScenePlanete { Demo = true, Etat = e, PanneauVisible = panneau, HeureFigee = true, Maintenant = heure ?? new DateTime(2026, 12, 13, 16, 0, 0) };
                     s.Dimensionner(w, h);
+                    debut?.Invoke(s);
                     var chrono = System.Diagnostics.Stopwatch.StartNew();
                     using (var surface = SKSurface.Create(new SKImageInfo(w, h)))
                     {
@@ -42,6 +43,10 @@ namespace NettoyagePC.Nouveau.Planete
             Une("planete-3-eteinte", 1920, 1080, e => { e.Vitalite = 5; e.Morte = true; e.Disque = 96; e.Ram = 90; });
             Une("planete-4-bulle", 1920, 1080, null, s => s.BulleExemple());
             Une("planete-5-reduite-1366", 1366, 768, null, null, false);
+            // épurée (ce que l'on voit par défaut sur le bureau), nuit réelle, aurores (PC en pleine forme), souris près de la planète
+            Une("planete-6-nuit-aurore-souris", 1920, 1080, e => { e.Disque = 52; e.Ram = 38; e.Cpu = 6; e.TempGo = .2; e.JoursAllume = .8; e.Vitalite = 92; },
+                s => { s.Survoler(1920 * .5f + 360, 1080 * .53f - 250); s.PluieEtoiles(); for (int i = 0; i < 25; i++) s.Avancer(1 / 30f); }, false, new DateTime(2026, 12, 13, 23, 10, 0), s => s.Survoler(1920 * .5f + 360, 1080 * .53f - 250));
+            Une("planete-7-eclipse-redemarrage", 1920, 1080, null, s => s.EclipseMaintenant(.5f), false, new DateTime(2026, 12, 13, 9, 0, 0));
             return erreurs;
         }
     }

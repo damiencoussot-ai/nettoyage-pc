@@ -75,8 +75,10 @@ namespace NettoyagePC.Nouveau.Planete
         public EtatPlanete Etat = new EtatPlanete();
         public IActionsPlanete Actions;
         public bool Demo;                       // captures / démonstration : pas de vraie action
-        public bool PanneauVisible = true;
-        public DateTime Maintenant = DateTime.Now;   // (captures) heure figée
+        public bool PanneauVisible;             // épuré : juste la planète et une pastille ; le panneau s'ouvre au clic
+        public DateTime Maintenant = DateTime.Now;
+        /// <summary>(captures) l'heure reste celle de « Maintenant » ; sinon le ciel suit la vraie heure.</summary>
+        public bool HeureFigee;
         public int ImagesDessinees;
         /// <summary>Facteur d'échelle de l'écran (125 %, 150 %...) : les images en cache sont faites à la vraie résolution.</summary>
         public float Echelle = 1;
@@ -120,6 +122,10 @@ namespace NettoyagePC.Nouveau.Planete
         private readonly List<float[]> jardiniers = new List<float[]>();      // a, dir, vie, phase
         private readonly List<float[]> effets = new List<float[]>();          // type, x, y, vx, vy, vie
         private float flash;
+        // souris (survol du bureau) : la lumière, les nuages et les créatures réagissent
+        private float sourisX = float.NaN, sourisY = float.NaN, sourisVue, lumiereSouris;
+        // moments spéciaux
+        private float aurore, eclipse = -1; private bool eclipseFaite; private float pluieEtoiles;
         private SKBitmap ciel; private int cielW, cielH;
 
         // pinceaux réutilisés (aucune allocation par image pour l'essentiel)
@@ -176,7 +182,21 @@ namespace NettoyagePC.Nouveau.Planete
             vReseau = Lerp(vReseau, (float)e.ReseauKo, k); vVitalite = Lerp(vVitalite, (float)e.Vitalite, k);
             vMort = Lerp(vMort, e.Morte ? 1 : 0, k * .3f);
             if (!glisse) { rot += dt * (.012f + spin); spin *= (float)Math.Exp(-dt * 1.2); }
-            if (e.Nettoyage > dernierNettoyageVu) { if (dernierNettoyageVu != DateTime.MinValue) Jardiniers(); dernierNettoyageVu = e.Nettoyage; }
+            if (!HeureFigee) Maintenant = DateTime.Now;
+            if (e.Nettoyage > dernierNettoyageVu) { if (dernierNettoyageVu != DateTime.MinValue) { Jardiniers(); PluieEtoiles(); } dernierNettoyageVu = e.Nettoyage; }
+            // moments spéciaux : aurores quand le PC est en pleine forme, éclipse juste après un redémarrage
+            aurore = Lerp(aurore, e.Sante >= 85 && !e.Morte ? 1 : 0, 1 - (float)Math.Exp(-dt * .4));
+            if (!eclipseFaite && e.Ok && e.JoursAllume < .03) { eclipseFaite = true; eclipse = 0; }
+            if (e.Ok && e.JoursAllume >= .03 && eclipse < 0) eclipseFaite = true;
+            if (eclipse >= 0) { eclipse += dt / 14f; if (eclipse > 1) eclipse = -1; }
+            if (pluieEtoiles > 0) { pluieEtoiles -= dt; if (rng.NextDouble() < dt * 9) EtoileFilante(); }
+            // souris : présence lissée (la lumière glisse doucement vers elle)
+            sourisVue = Lerp(sourisVue, float.IsNaN(sourisX) ? 0 : 1, 1 - (float)Math.Exp(-dt * 3));
+            if (!float.IsNaN(sourisX))
+            {
+                foreach (var cr in creatures.Values)
+                    if (!cr.Parti && cr.Saut <= 0 && (cr.Sx - sourisX) * (cr.Sx - sourisX) + (cr.Sy - sourisY) * (cr.Sy - sourisY) < 900 && rng.NextDouble() < dt * 2.5) cr.Saut = 1;
+            }
             if (!ReferenceEquals(e.Programmes, programmesVus)) { programmesVus = e.Programmes; SynchroniserCreatures(); }
             // résultat d'une fermeture faite en arrière-plan : affiché dans la bulle encore ouverte sur ce programme
             var fin = System.Threading.Interlocked.Exchange(ref resultatFermeture, null);
@@ -262,14 +282,26 @@ namespace NettoyagePC.Nouveau.Planete
             ImagesDessinees++;
             float heure = Maintenant.Hour + Maintenant.Minute / 60f;
             soleilA = -(float)Math.PI / 2 + (heure - 12) / 24 * TAU + (float)Math.PI * .15f;
+            jour = (float)Math.Cos((heure - 13.5) / 24 * TAU);   // 1 à midi et demi, -1 en pleine nuit
+            // la lumière se tourne doucement vers la souris quand elle passe près de la planète
+            if (!float.IsNaN(sourisX))
+            {
+                float dx = sourisX - CX, dy = sourisY - CY, d = (float)Math.Sqrt(dx * dx + dy * dy);
+                float vise = Clamp(1 - (d - R) / (R * 1.6f), 0, 1);
+                lumiereSouris = Lerp(lumiereSouris, vise, .08f);
+                if (lumiereSouris > .001f) soleilA += EcartAngle((float)Math.Atan2(dy, dx), soleilA) * .45f * lumiereSouris;
+            }
+            else lumiereSouris = Lerp(lumiereSouris, 0, .05f);
             float malade = Clamp((100 - Etat.Sante) / 80f, 0, 1) * .8f + Clamp((60 - vVitalite) / 60, 0, 1) * .3f;
             malade = Clamp(malade, 0, 1);
 
             DessinerCiel(c);
+            DessinerJourNuit(c);
             DessinerSoleil(c);
             DessinerOiseaux(c);
             DessinerNuages(c, true);
             DessinerPlanete(c, malade);
+            DessinerAurore(c);
             DessinerDechets(c); DessinerJardin(c); DessinerArbres(c);
             DessinerCreatures(c);
             DessinerGardien(c);
@@ -278,9 +310,24 @@ namespace NettoyagePC.Nouveau.Planete
             DessinerPluie(c);
             DessinerBrouillard(c);
             DessinerEffets(c);
+            DessinerReflet(c);
+            DessinerEclipse(c);
             if (flash > 0) { plein.Shader = null; plein.Color = C(220, 230, 255, flash); c.DrawRect(0, 0, W, H, plein); }
             if (PanneauVisible) DessinerPanneau(c); else DessinerPastille(c);
             if (bulle != null) DessinerBulle(c);
+        }
+
+        /// <summary>La souris survole le bureau (NaN : elle est partie sur une fenêtre).</summary>
+        public void Survoler(float x, float y) { sourisX = x; sourisY = y; }
+
+        /// <summary>Après un nettoyage : une pluie d'étoiles filantes pendant quelques secondes.</summary>
+        public void PluieEtoiles() { pluieEtoiles = 4.5f; }
+        /// <summary>(captures) lance l'éclipse du redémarrage tout de suite.</summary>
+        public void EclipseMaintenant(float avancement = 0) { eclipseFaite = true; eclipse = avancement; }
+        private void EtoileFilante()
+        {
+            float x = Rnd(W * .15f, W * 1.05f), y = Rnd(-20, H * .35f), a = (float)Math.PI * Rnd(.68f, .8f), v = Rnd(520, 820);
+            effets.Add(new[] { 0f, x, y, (float)Math.Cos(a) * v, (float)Math.Sin(a) * v, Rnd(.9f, 1.5f) });
         }
 
         /// <summary>Simulation de dt secondes puis dessin (une image).</summary>
@@ -318,6 +365,92 @@ namespace NettoyagePC.Nouveau.Planete
                 }
             }
             c.DrawBitmap(ciel, new SKRect(0, 0, W, H));
+        }
+
+        private float jour;
+        private float[] scintillantes;
+        /// <summary>Vraie heure : ciel bleuté le jour, lueur orangée à l'aube et au crépuscule, étoiles qui scintillent la nuit, lune.</summary>
+        private void DessinerJourNuit(SKCanvas c)
+        {
+            float clair = Clamp(jour * 1.4f, 0, 1), crepuscule = Clamp(1 - Math.Abs(jour) / .3f, 0, 1), nuit = Clamp(-jour * 1.5f, 0, 1);
+            if (clair > 0)
+                using (var sh = SKShader.CreateRadialGradient(new SKPoint(W * .5f, -H * .2f), H * 1.2f, new[] { C(70, 130, 220, .2f * clair), C(40, 90, 180, 0) }, null, SKShaderTileMode.Clamp))
+                { plein.Shader = sh; c.DrawRect(0, 0, W, H, plein); plein.Shader = null; }
+            if (crepuscule > 0)
+                using (var sh = SKShader.CreateLinearGradient(new SKPoint(0, H), new SKPoint(0, H * .45f), new[] { C(255, 130, 70, .22f * crepuscule), C(255, 110, 90, 0) }, null, SKShaderTileMode.Clamp))
+                { plein.Shader = sh; c.DrawRect(0, 0, W, H, plein); plein.Shader = null; }
+            if (nuit > 0)
+            {
+                plein.Color = C(0, 0, 8, .28f * nuit); c.DrawRect(0, 0, W, H, plein);
+                if (scintillantes == null)
+                {
+                    var r = new Random(11); scintillantes = new float[60 * 3];
+                    for (int i = 0; i < scintillantes.Length; i += 3) { scintillantes[i] = (float)r.NextDouble(); scintillantes[i + 1] = (float)r.NextDouble(); scintillantes[i + 2] = (float)r.NextDouble() * 6.3f; }
+                }
+                for (int i = 0; i < scintillantes.Length; i += 3)
+                {
+                    float x = scintillantes[i] * W, y = scintillantes[i + 1] * H, k = .5f + .5f * (float)Math.Sin(T * 1.7f + scintillantes[i + 2] * 3);
+                    if ((x - CX) * (x - CX) + (y - CY) * (y - CY) < R * R * 2.1f) continue;
+                    plein.Color = C(225, 235, 255, nuit * k * .9f); c.DrawCircle(x, y, .8f + k * 1.1f, plein);
+                }
+                // la lune, à l'opposé du soleil
+                float la = soleilA + (float)Math.PI, lx = CX + (float)Math.Cos(la) * R * 1.95f, ly = CY + (float)Math.Sin(la) * R * 1.95f, lr = R * .085f;
+                plein.Color = C(225, 230, 245, .92f * nuit); c.DrawCircle(lx, ly, lr, plein);
+                plein.Color = C(160, 168, 190, .5f * nuit); c.DrawCircle(lx - lr * .3f, ly - lr * .2f, lr * .22f, plein); c.DrawCircle(lx + lr * .35f, ly + lr * .3f, lr * .15f, plein);
+            }
+        }
+
+        /// <summary>Aurores boréales aux pôles quand le PC est en pleine forme (rideaux verts et violets qui ondulent).</summary>
+        private void DessinerAurore(SKCanvas c)
+        {
+            if (aurore < .02f || vMort > .5f) return;
+            trait.Shader = null; trait.StrokeCap = SKStrokeCap.Round; trait.BlendMode = SKBlendMode.Plus;
+            for (int pole = 0; pole < 2; pole++)
+            {
+                float centre = pole == 0 ? -(float)Math.PI / 2 : (float)Math.PI / 2, largeur = pole == 0 ? .75f : .5f, force = pole == 0 ? 1 : .6f;
+                for (int i = 0; i < 46; i++)
+                {
+                    float u = i / 45f, a = centre + (u - .5f) * 2 * largeur;
+                    float onde = .5f + .5f * (float)Math.Sin(T * .9f + u * 9 + pole * 2) * (float)Math.Sin(T * .37f + u * 4.3f);
+                    float h1 = R * (1.03f + .02f * onde), h2 = R * (1.1f + .13f * onde);
+                    float bord = (float)Math.Sin(u * Math.PI);
+                    float al = aurore * force * bord * (.10f + .14f * onde);
+                    var col = Mix((90, 255, 170), (170, 110, 255), .5f + .5f * (float)Math.Sin(T * .25f + u * 3));
+                    trait.StrokeWidth = R * .035f; trait.Color = Rgb(col, 1, al);
+                    float ca = (float)Math.Cos(a), sa = (float)Math.Sin(a);
+                    c.DrawLine(CX + ca * h1, CY + sa * h1, CX + ca * h2, CY + sa * h2, trait);
+                }
+            }
+            trait.BlendMode = SKBlendMode.SrcOver; trait.StrokeCap = SKStrokeCap.Butt;
+        }
+
+        /// <summary>Lueur sur l'atmosphère, du côté de la souris.</summary>
+        private void DessinerReflet(SKCanvas c)
+        {
+            if (sourisVue < .02f || float.IsNaN(sourisX) || lumiereSouris < .02f) return;
+            float a = (float)Math.Atan2(sourisY - CY, sourisX - CX), x = CX + (float)Math.Cos(a) * R * 1.02f, y = CY + (float)Math.Sin(a) * R * 1.02f;
+            float k = sourisVue * lumiereSouris;
+            using (var sh = SKShader.CreateRadialGradient(new SKPoint(x, y), R * .45f, new[] { C(170, 215, 255, .32f * k), C(120, 180, 255, 0) }, null, SKShaderTileMode.Clamp))
+            { plein.Shader = sh; plein.BlendMode = SKBlendMode.Plus; c.DrawCircle(x, y, R * .45f, plein); plein.Shader = null; plein.BlendMode = SKBlendMode.SrcOver; }
+        }
+
+        /// <summary>Juste après un redémarrage : une lune passe devant le soleil, la planète s'assombrit, puis la lumière revient.</summary>
+        private void DessinerEclipse(SKCanvas c)
+        {
+            if (eclipse < 0) return;
+            float t = eclipse, couvert = Clamp(1 - Math.Abs(t - .5f) / .32f, 0, 1);
+            float x = CX + (float)Math.Cos(soleilA) * R * 2.3f, y = CY + (float)Math.Sin(soleilA) * R * 2.3f, rs = R * .16f;
+            plein.Color = C(0, 2, 10, .42f * couvert); c.DrawRect(0, 0, W, H, plein);
+            if (couvert > .6f)
+            {
+                trait.Shader = null; trait.Color = C(255, 240, 210, (couvert - .6f) * 1.6f); trait.StrokeWidth = 3;
+                c.DrawCircle(x, y, rs * 1.05f, trait);
+                using (var sh = SKShader.CreateRadialGradient(new SKPoint(x, y), rs * 3, new[] { C(255, 235, 200, .35f * (couvert - .6f) * 2.5f), C(255, 235, 200, 0) }, new[] { .3f, 1f }, SKShaderTileMode.Clamp))
+                { plein.Shader = sh; c.DrawCircle(x, y, rs * 3, plein); plein.Shader = null; }
+            }
+            float mx = x + (t - .5f) * rs * 7, my = y + (t - .5f) * rs * 1.5f;
+            plein.Color = C(6, 8, 18, Clamp(t * 6, 0, 1) * Clamp((1 - t) * 6, 0, 1)); c.DrawCircle(mx, my, rs, plein);
+            if (t > .08f && t < .22f) Ecrire(c, T_("Redémarrage : la planète se réveille."), CX, CY + R * 1.38f, 15, C(220, 230, 255, .85f * Clamp(1 - Math.Abs(t - .15f) / .07f, 0, 1)), false, SKTextAlign.Center);
         }
 
         private void DessinerSoleil(SKCanvas c)
@@ -545,6 +678,11 @@ namespace NettoyagePC.Nouveau.Planete
                 if (derriere) nuages[i].A += vent * dt * (.6f + nu.S * .4f);
                 if ((i % 3 == 0) != derriere) continue;
                 float a = nu.A + rot * .3f, x = CX + (float)Math.Cos(a) * R * nu.D, y = CY + (float)Math.Sin(a) * R * nu.D, L = Lumiere(a);
+                if (!float.IsNaN(sourisX))
+                {
+                    float dx = x - sourisX, dy = y - sourisY, d2 = dx * dx + dy * dy, portee = 110 * z;
+                    if (d2 < portee * portee) { float d = (float)Math.Sqrt(d2) + .01f, f = (1 - d / portee) * 34 * z * sourisVue; x += dx / d * f; y += dy / d * f; }
+                }
                 plein.Color = Rgb(Mix((245, 248, 255), (70, 74, 92), sombre), .55f + L * .45f, derriere ? .5f : .88f);
                 for (int p = 0; p < 15; p += 3) c.DrawCircle(x + nu.P[p] * 28 * z * nu.S, y + nu.P[p + 1] * 16 * z * nu.S, nu.P[p + 2] * 13 * z * nu.S, plein);
                 if (!derriere && vRam > 70 && rng.NextDouble() < dt * (vRam - 68) * .9) pluie.Add(new[] { a, nu.D - .02f, Rnd(.25f, .4f) });
