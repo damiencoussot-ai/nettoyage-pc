@@ -296,6 +296,7 @@ namespace NettoyagePC.Nouveau.Planete
         private static IClassicDesktopStyleApplicationLifetime vie;
         private static int fps = 30;
         private static string Composition = "defaut";
+        private static double ConsoMesuree = -1;
 
         /// <summary>« NettoyagePC --planete » : fond d'écran vivant jusqu'à la fermeture de session (ou l'arrêt demandé).</summary>
         public static int Executer(string[] args)
@@ -309,7 +310,8 @@ namespace NettoyagePC.Nouveau.Planete
             try { var r = Parametres.Lire(); Langue.Choisir(r.Langue); } catch { }
             JournalDemarrage.Noter("--- Planète de Velox " + Appli.Version + " : Windows " + Environment.OSVersion.Version);
             int ic = Array.IndexOf(args, "--composition");
-            string compo = ic >= 0 && ic + 1 < args.Length ? args[ic + 1] : (Bureau.BureauSureleve() ? "classique" : "defaut");
+            // mode d'affichage d'Avalonia : celui par défaut s'affiche aussi sur le bureau surélevé (vérifié sous 24H2)
+            string compo = ic >= 0 && ic + 1 < args.Length ? args[ic + 1] : "defaut";
             var b = AppBuilder.Configure<AppPlanete>().UsePlatformDetect().LogToTrace();
             if (compo == "classique") b = b.With(new Win32PlatformOptions { CompositionMode = new[] { Win32CompositionMode.RedirectionSurface } });
             Composition = compo;
@@ -340,6 +342,8 @@ namespace NettoyagePC.Nouveau.Planete
             ThreadPool.RegisterWaitForSingleObject(evt, (o, t) => Dispatcher.UIThread.Post(Quitter), null, -1, true);
             // horloge : données à jour, pause si le bureau est caché, raccrochage si l'Explorateur a redémarré, Témoin
             int tics = 0;
+            // régulateur : la planète garde sa consommation sous ~3 % du processeur (moins d'images par seconde au besoin)
+            var proc = Process.GetCurrentProcess(); var cpuAvant = proc.TotalProcessorTime; var tAvant = DateTime.Now; int fpsCible = fps;
             garde = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (s, e) =>
             {
                 tics++;
@@ -350,6 +354,16 @@ namespace NettoyagePC.Nouveau.Planete
                 bool batterie = Bureau.SurBatterie();
                 if (batterie != bas) { bas = batterie; image.Interval = TimeSpan.FromMilliseconds(1000.0 / (bas ? 15 : fps)); }
                 if (calque != null && fenetre.Hwnd != IntPtr.Zero && (!Bureau.IsWindow(calque.Parent) || Bureau.Parent(fenetre.Hwnd) != calque.Parent)) { JournalDemarrage.Noter("Planète : bureau recréé (Explorateur redémarré ?), raccrochage."); Raccrocher(); }
+                if (tics % 5 == 0 && !enPause)
+                {
+                    proc.Refresh(); var cpu = proc.TotalProcessorTime; var t = DateTime.Now;
+                    double pct = (cpu - cpuAvant).TotalSeconds / Math.Max(1, (t - tAvant).TotalSeconds) / Environment.ProcessorCount * 100;
+                    cpuAvant = cpu; tAvant = t; ConsoMesuree = pct;
+                    int avant = fps;
+                    if (pct > 3 && fps > 10) fps = fps > 20 ? 20 : fps > 15 ? 15 : 10;
+                    else if (pct < 1.2 && fps < fpsCible) fps = Math.Min(fpsCible, fps + 5);
+                    if (fps != avant) { image.Interval = TimeSpan.FromMilliseconds(1000.0 / (bas ? Math.Min(15, fps) : fps)); JournalDemarrage.Noter("Planète : " + pct.ToString("0.0") + " % du processeur, " + fps + " images par seconde."); }
+                }
                 if (tics % 10 == 0)
                 {
                     System.Threading.Tasks.Task.Run(() =>
@@ -467,7 +481,7 @@ namespace NettoyagePC.Nouveau.Planete
                     int images = fenetre?.Vue.Images ?? 0;
                     rapport.AppendLine("accrochage : " + detailAccroche + " ; parent " + (calque != null ? Bureau.Classe(calque.Parent) : "-") + " ; parent réel " + (fenetre != null ? Bureau.Classe(Bureau.Parent(fenetre.Hwnd)) : "-") + " ; composition " + Composition);
                     rapport.AppendLine("images : " + images + " en " + secondes.ToString("0.0") + " s (" + (images / secondes).ToString("0.0") + " par seconde) ; pause : " + enPause + " ; batterie : " + bas);
-                    rapport.AppendLine("processeur utilisé : " + cpu.ToString("0.00") + " % ; mémoire : " + (proc.WorkingSet64 / 1048576) + " Mo ; souris suivie : " + (crochet != IntPtr.Zero));
+                    rapport.AppendLine("processeur utilisé : " + cpu.ToString("0.00") + " % en moyenne (démarrage et premier comptage des fichiers compris) ; dernière mesure du régulateur : " + ConsoMesuree.ToString("0.00") + " % ; images par seconde visées : " + fps + " ; mémoire : " + (proc.WorkingSet64 / 1048576) + " Mo ; souris suivie : " + (crochet != IntPtr.Zero));
                     var e = donnees.Etat;
                     rapport.AppendLine("mesures : processeur " + e.Cpu + " %, mémoire " + e.Ram + " %, disque " + e.Lecteur + " " + e.Disque + " %, temporaires " + e.TempGo + " Go, " + e.Programmes.Count + " programmes (" + string.Join(", ", e.Programmes.ConvertAll(p => p.Nom)) + "), santé " + e.Sante);
                     string dossier = Path.GetDirectoryName(AppPlanete.FichierEssai);
@@ -492,7 +506,7 @@ namespace NettoyagePC.Nouveau.Planete
                     }, TimeSpan.FromSeconds(1.5));
                 }
                 catch (Exception ex) { rapport.AppendLine("ERREUR : " + ex); try { File.WriteAllText(AppPlanete.FichierEssai, rapport.ToString()); } catch { } vie?.Shutdown(1); }
-            }, TimeSpan.FromSeconds(10));
+            }, TimeSpan.FromSeconds(25));
         }
 
         private static System.Drawing.Bitmap Capturer(string fichier)

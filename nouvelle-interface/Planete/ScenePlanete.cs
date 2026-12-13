@@ -150,6 +150,8 @@ namespace NettoyagePC.Nouveau.Planete
             W = Math.Max(200, w); H = Math.Max(200, h);
             R = Math.Min(W, H) * (W > H ? .27f : .3f);
             CX = W * .5f; CY = H * .53f;
+            // petit écran : la planète se décale à gauche pour laisser la place au panneau
+            if (PanneauVisible && W < 1500) { CX = Math.Max(R * 1.45f + 90, (W - 342) / 2f); }
             ciel?.Dispose(); ciel = null; disque?.Dispose(); disque = null;
         }
 
@@ -850,12 +852,12 @@ namespace NettoyagePC.Nouveau.Planete
             // panneau
             if (PanneauVisible && rPanneau.Contains(x, y))
             {
-                if (rBoutonReduire.Contains(x, y)) PanneauVisible = false;
+                if (rBoutonReduire.Contains(x, y)) { PanneauVisible = false; ciel?.Dispose(); ciel = null; Dimensionner(W + 1, H); Dimensionner(W - 1, H); }
                 else if (rBoutonTemoin.Contains(x, y)) Demander(() => Actions?.OuvrirVelox(null, "temoin"));
                 else if (rBoutonNettoyer.Contains(x, y)) Demander(() => Actions?.OuvrirVelox(null, null));
                 return;
             }
-            if (!PanneauVisible && rPastille.Contains(x, y)) { PanneauVisible = true; return; }
+            if (!PanneauVisible && rPastille.Contains(x, y)) { PanneauVisible = true; Dimensionner(W + 1, H); Dimensionner(W - 1, H); return; }
             var v = Viser(x, y);
             switch (v.Type)
             {
