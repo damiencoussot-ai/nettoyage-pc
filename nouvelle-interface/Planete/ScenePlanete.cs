@@ -31,8 +31,14 @@ namespace NettoyagePC.Nouveau.Planete
         public int Fleurs, Bourgeons, Pierres;
         public List<string> TextesJardin = new List<string>();   // même ordre que le dessin (fleurs, bourgeons, pierres)
 
-        /// <summary>Santé de 0 à 100 (même formule que Biome).</summary>
-        public int Sante
+        /// <summary>Note « État du PC » de Velox (la même que sur l'accueil), -1 si pas encore calculée.</summary>
+        public int NoteVelox = -1;
+
+        /// <summary>Santé affichée : la note de Velox quand elle est connue (un seul chiffre partout), sinon la charge du moment.</summary>
+        public int Sante { get { return NoteVelox >= 0 ? NoteVelox : SanteDirecte; } }
+
+        /// <summary>Santé tirée de la charge du moment (disque, mémoire, processeur, temporaires…), de 0 à 100.</summary>
+        public int SanteDirecte
         {
             get
             {

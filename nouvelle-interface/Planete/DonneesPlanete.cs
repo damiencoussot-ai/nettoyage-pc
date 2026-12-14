@@ -131,7 +131,7 @@ namespace NettoyagePC.Nouveau.Planete
         private void Mesurer()
         {
             n++;
-            var e = new EtatPlanete { Ok = true };
+            var e = new EtatPlanete { Ok = true, NoteVelox = Note.Lire() };
             double cpu = Processeur(); e.Cpu = cpu < 0 ? 0 : Math.Round(cpu, 1);
             Natif.Memoire(out ulong total, out ulong dispo);
             if (total > 0) { e.Ram = Math.Round((total - dispo) * 100.0 / total, 1); e.RamTotaleGo = Math.Round(total / 1073741824.0, 1); e.RamUtiliseeGo = Math.Round((total - dispo) / 1073741824.0, 1); }
@@ -233,9 +233,43 @@ namespace NettoyagePC.Nouveau.Planete
                     }
                 }
                 catch { }
+                // la note « État du PC » de Velox : recalculée ici si Velox ne l'a pas fait depuis 30 minutes (planète seule)
+                if (ecrit && Note.Age().TotalMinutes > 30)
+                {
+                    try { var d = BilanPc.Collecter(); Note.Ecrire(BilanPc.Score(BilanPc.Points(d).Select(p => p.Etat))); }
+                    catch (Exception ex) { JournalDemarrage.Erreur("planète : note de Velox", ex); }
+                    if (arret.IsSet) return;
+                }
                 DateTime vu; lock (verrou) vu = nettoyage;
                 if (arret.Wait((DateTime.Now - vu).TotalMinutes < 10 ? 120000 : 600000)) return;
             }
+        }
+
+        /// <summary>Note « État du PC » partagée entre Velox (accueil) et la planète : un seul chiffre partout.</summary>
+        public static class Note
+        {
+            private static string Fichier { get { return Path.Combine(Chemins.Local, "note-etat.txt"); } }
+            private static int lue = -1; private static DateTime luLe = DateTime.MinValue, fichierLe = DateTime.MinValue;
+            public static void Ecrire(int note)
+            {
+                try { Directory.CreateDirectory(Chemins.Local); FichierSur.Ecrire(Fichier, Math.Max(0, Math.Min(100, note)).ToString()); } catch { }
+                lue = note; luLe = DateTime.MinValue;
+            }
+            /// <summary>Dernière note (relue au plus toutes les 20 s), -1 si inconnue.</summary>
+            public static int Lire()
+            {
+                if ((DateTime.Now - luLe).TotalSeconds < 20) return lue;
+                luLe = DateTime.Now;
+                try
+                {
+                    var fi = new FileInfo(Fichier);
+                    if (!fi.Exists) return lue = -1;
+                    if (fi.LastWriteTime != fichierLe) { fichierLe = fi.LastWriteTime; lue = int.TryParse(File.ReadAllText(Fichier).Trim(), out int n) ? n : -1; }
+                }
+                catch { }
+                return lue;
+            }
+            public static TimeSpan Age() { try { var fi = new FileInfo(Fichier); return fi.Exists ? DateTime.Now - fi.LastWriteTime : TimeSpan.MaxValue; } catch { return TimeSpan.MaxValue; } }
         }
 
         /// <summary>Taille des dossiers temporaires (utilisateur et Windows), en Go. Au plus 25 s et 400 000 fichiers.</summary>
