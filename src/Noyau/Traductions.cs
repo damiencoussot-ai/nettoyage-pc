@@ -4597,6 +4597,9 @@ namespace NettoyagePC
             "Volcan", "Volcano", "Volcán",
             "Ce thème fait partie de Velox Premium (avec les créatures rares du jour).", "This theme is part of Velox Premium (along with the rare creatures of the day).", "Este tema forma parte de Velox Premium (junto con las criaturas raras del día).",
             "Thème appliqué : ta planète change de couleurs.", "Theme applied: your planet changes colors.", "Tema aplicado: tu planeta cambia de colores.",
+            "Planète vivante : ton PC devient une petite planète en fond d'écran, derrière tes icônes. Elle grandit avec tes bonnes habitudes (rivières, village, lune, anneaux), avec 3 missions par jour et des créatures à apprivoiser.", "Living planet: your PC becomes a little planet on your wallpaper, behind your icons. It grows with your good habits (rivers, village, moon, rings), with 3 missions a day and creatures to tame.", "Planeta vivo: tu PC se convierte en un pequeño planeta en el fondo de pantalla, detrás de tus iconos. Crece con tus buenos hábitos (ríos, pueblo, luna, anillos), con 3 misiones al día y criaturas que domesticar.",
+            "Le Témoin : chaque soir une question, et un jour il te ressort ce que tu as promis. Il note aussi tes rappels.", "The Witness: a question every evening, and one day it brings back what you promised. It also keeps your reminders.", "El Testigo: cada noche una pregunta, y un día te recuerda lo que prometiste. También guarda tus recordatorios.",
+            "Partage ta planète en image, choisis sa vraie météo et, avec Premium, ses thèmes et ses créatures rares.", "Share your planet as an image, choose its real weather and, with Premium, its themes and rare creatures.", "Comparte tu planeta en imagen, elige su tiempo real y, con Premium, sus temas y criaturas raras.",
         };
         private static readonly string[] Prefixes =
         {

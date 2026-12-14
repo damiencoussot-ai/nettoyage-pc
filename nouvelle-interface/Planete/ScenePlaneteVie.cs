@@ -56,10 +56,10 @@ namespace NettoyagePC.Nouveau.Planete
             themeVu = t;
             switch (t)
             {
-                case "desert": Ocean = (58, 150, 175); Sol = (214, 172, 104); Atmo = (255, 205, 145); Feuille = (128, 176, 84); Feuille2 = (96, 140, 62); break;
+                case "desert": Ocean = (58, 150, 175); Sol = (214, 172, 104); Atmo = (150, 214, 255); Feuille = (128, 176, 84); Feuille2 = (96, 140, 62); break;
                 case "glace": Ocean = (36, 92, 152); Sol = (222, 234, 246); Atmo = (176, 224, 255); Feuille = (172, 214, 226); Feuille2 = (120, 172, 194); break;
                 case "ocean": Ocean = (16, 112, 176); Sol = (86, 196, 160); Atmo = (96, 232, 232); Feuille = (90, 214, 170); Feuille2 = (40, 160, 140); break;
-                case "volcan": Ocean = (66, 30, 36); Sol = (76, 64, 66); Atmo = (255, 128, 74); Feuille = (226, 96, 44); Feuille2 = (166, 62, 32); break;
+                case "volcan": Ocean = (66, 30, 36); Sol = (76, 64, 66); Atmo = (205, 140, 255); Feuille = (226, 96, 44); Feuille2 = (166, 62, 32); break;
                 default: Ocean = (29, 79, 143); Sol = (63, 156, 99); Atmo = (111, 196, 255); Feuille = (95, 199, 127); Feuille2 = (47, 143, 91); break;
             }
             disque?.Dispose(); disque = null;
@@ -169,7 +169,7 @@ namespace NettoyagePC.Nouveau.Planete
             var r = new Random(5);
             using (var p = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round })
             {
-                p.Color = Rgb(Mix((110, 190, 255), (120, 130, 140), malade), 1, .85f); p.StrokeWidth = Math.Max(1.2f, R * .011f);
+                p.Color = Rgb(Mix(themeVu == "volcan" ? (255, 128, 40) : (110, 190, 255), (120, 130, 140), malade), 1, .85f);   // lave sur le volcan p.StrokeWidth = Math.Max(1.2f, R * .011f);
                 foreach (var t in terres.Take(5))
                 {
                     float x = m + (float)Math.Cos(t.A) * t.D * R, y = m + (float)Math.Sin(t.A) * t.D * R, a = (float)(r.NextDouble() * TAU), l = t.S * R * .9f;
@@ -195,7 +195,7 @@ namespace NettoyagePC.Nouveau.Planete
         /// <summary>Calottes de neige aux pôles en hiver (fixes : elles ne tournent pas avec la planète).</summary>
         private void DessinerCalottes(SKCanvas c)
         {
-            if (Saison != 0 || vMort > .5f) return;
+            if (Saison != 0 || vMort > .5f || themeVu == "volcan" || themeVu == "desert") return;
             // petites calottes au bord adouci (pas de grand disque blanc)
             foreach (var (y, r) in new[] { (CY - R * 1.1f, R * .3f), (CY + R * 1.13f, R * .24f) })
                 using (var sh = SKShader.CreateRadialGradient(new SKPoint(CX, y), r, new[] { C(240, 246, 255, .8f), C(240, 246, 255, .8f), C(240, 246, 255, 0) }, new[] { 0f, .72f, 1f }, SKShaderTileMode.Clamp))

@@ -7,6 +7,9 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.27", "Planète vivante : ton PC devient une petite planète en fond d'écran, derrière tes icônes. Elle grandit avec tes bonnes habitudes (rivières, village, lune, anneaux), avec 3 missions par jour et des créatures à apprivoiser.",
+                "Le Témoin : chaque soir une question, et un jour il te ressort ce que tu as promis. Il note aussi tes rappels.",
+                "Partage ta planète en image, choisis sa vraie météo et, avec Premium, ses thèmes et ses créatures rares."),
             N("5.26", "Pas boostés : si l'écran (HDMI / DisplayPort) devient la sortie par défaut, ton casque est gardé, et couper Pas boostés avec le casque débranché remet une sortie branchée : plus de son perdu.",
                 "« Velox Studio » n'est plus donné à ton casque, seulement au câble ou à Voicemeeter : Voicemeeter, Discord et tes jeux ne le perdent plus.",
                 "Studio son : il n'est plus marqué « en travaux », et l'overlay en jeu est plus léger."),

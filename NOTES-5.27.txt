@@ -1,0 +1,16 @@
+Velox 5.27
+
+Gratuit = pour tout le monde. Premium = avec l'abonnement Velox Premium. La planète, ses paliers, ses missions, le partage et la vraie météo sont gratuits. Les thèmes de la planète, les créatures rares du jour et l'IA en ligne du Témoin sont Premium.
+
+Nouveau dans la 5.27
+- [Gratuit] Planète vivante : ton PC devient une petite planète en fond d'écran, derrière tes icônes. La forêt, c'est ton disque ; les nuages, ta mémoire ; le vent, ton processeur ; chaque créature, un de tes programmes. Sa note est la même que l'état du PC dans Velox. Elle est allumée dès l'installation, se relance toute seule et se retire en un clic (Velox > Planète).
+- [Gratuit] Elle grandit avec tes bonnes habitudes : une bonne note chaque jour, un nettoyage, un redémarrage, une promesse tenue donnent de l'énergie. Sept paliers à gagner : rivières, prairies fleuries, village, lune, anneaux, planète légendaire. Une mauvaise semaine la fait redescendre.
+- [Gratuit] Trois missions du jour, choisies d'après l'état réel de ton PC (+10 d'énergie chacune), et un bilan de ta semaine chaque dimanche soir.
+- [Gratuit] Créatures à apprivoiser : laisse ta souris sur l'une d'elles pour la caresser. Apprivoisée, elle reçoit un nom, vient vers ta souris et te prévient quand son programme se met à trop manger. Fermer un programme depuis la planète demande deux clics et ne force jamais une fenêtre (pas de travail perdu).
+- [Gratuit] Le ciel suit la vraie heure (jour, nuit, lune), les saisons changent les arbres, et la vraie météo de ta ville (facultatif : seul le nom de la ville part au service gratuit Open-Meteo). Le ciel s'étend sur tous tes écrans.
+- [Gratuit] Infobulles au survol, visite de découverte au premier lancement, clic droit sur la pastille (masquer 1 heure, réglages, partager).
+- [Gratuit] « Partager ma planète » : une belle image de ta planète avec son palier et sa note, enregistrée dans Images\Velox (sans le nom de tes programmes).
+- [Gratuit] Le Témoin : chaque soir une question ; un jour, sans prévenir, il te ressort ce que tu as dit. Promesse tenue : une fleur pousse sur ta planète. Sans IA, il répond déjà à tes promesses, à l'état du PC et note tes rappels (« rappelle-moi demain à 18 h de… »). Ton carnet reste sur ton PC.
+- [Premium] Thèmes de la planète (désert, glace, océan, volcan) et créatures rares du jour, dorées.
+- [Premium] IA en ligne du Témoin pour discuter librement (sinon, une IA gratuite sur ton PC avec Ollama).
+- [Gratuit] Économe : jusqu'à 60 images par seconde, mais elle ralentit toute seule si elle coûte trop, et presque à l'arrêt quand un jeu ou une vidéo cache le bureau.
