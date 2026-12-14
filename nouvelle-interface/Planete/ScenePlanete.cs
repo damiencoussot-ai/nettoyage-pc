@@ -373,7 +373,10 @@ namespace NettoyagePC.Nouveau.Planete
 
         private void DessinerCiel(SKCanvas c)
         {
-            int w = (int)(W * Echelle), h = (int)(H * Echelle);
+            // grand bureau (plusieurs écrans, 4K) : le fond étoilé est gardé à une résolution moindre (il est flou par
+            // nature), ce qui économise jusqu'à 20 Mo de mémoire
+            float k = W * H * Echelle * Echelle > 3500000 ? .6f : 1f;
+            int w = (int)(W * Echelle * k), h = (int)(H * Echelle * k);
             if (ciel == null || cielW != w || cielH != h)
             {
                 ciel?.Dispose();
@@ -381,7 +384,7 @@ namespace NettoyagePC.Nouveau.Planete
                 using (var cc = new SKCanvas(ciel))
                 using (var p = new SKPaint { IsAntialias = true })
                 {
-                    cc.Scale(Echelle);
+                    cc.Scale(Echelle * k);
                     p.Shader = SKShader.CreateRadialGradient(new SKPoint(W * .3f, H * .2f), Math.Max(W, H) * .8f, new[] { C(15, 24, 56), C(7, 12, 34), C(3, 5, 15) }, new[] { 0f, .6f, 1f }, SKShaderTileMode.Clamp);
                     cc.DrawRect(0, 0, W, H, p);
                     var r = new Random(3);
@@ -398,6 +401,7 @@ namespace NettoyagePC.Nouveau.Planete
                     {
                         p.Color = C(200 + r.Next(55), 210 + r.Next(45), 255, .15f + (float)r.NextDouble() * .75f);
                         float z = r.NextDouble() < .06 ? 1.6f : .4f + (float)r.NextDouble() * .7f;
+                        z /= (float)Math.Sqrt(k);   // (fond réduit : les étoiles restent visibles)
                         cc.DrawRect((float)r.NextDouble() * W, (float)r.NextDouble() * H, z, z, p);
                     }
                 }
