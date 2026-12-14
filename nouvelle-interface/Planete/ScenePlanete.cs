@@ -313,9 +313,7 @@ namespace NettoyagePC.Nouveau.Planete
         public void Dessiner(SKCanvas c)
         {
             ImagesDessinees++;
-            float heure = Maintenant.Hour + Maintenant.Minute / 60f;
-            soleilA = -(float)Math.PI / 2 + (heure - 12) / 24 * TAU + (float)Math.PI * .15f;
-            jour = (float)Math.Cos((heure - 13.5) / 24 * TAU);   // 1 à midi et demi, -1 en pleine nuit
+            CalculerJour();
             // la lumière se tourne doucement vers la souris quand elle passe près de la planète
             if (!float.IsNaN(sourisX))
             {
@@ -427,18 +425,52 @@ namespace NettoyagePC.Nouveau.Planete
         }
         private float[] scintillantes;
         /// <summary>Vraie heure : ciel bleuté le jour, lueur orangée à l'aube et au crépuscule, étoiles qui scintillent la nuit, lune.</summary>
+        /// <summary>Lever et coucher du soleil selon la date (durée du jour d'environ 8 h en décembre à 16 h en juin, en
+        /// France ; inversé dans l'hémisphère sud). Le jour, le soleil monte à gauche, passe en haut et se couche à droite ;
+        /// la nuit, il passe sous la planète et la lune est en haut.</summary>
+        private float leverH, coucherH;
+        private void CalculerJour()
+        {
+            float heure = Maintenant.Hour + Maintenant.Minute / 60f + Maintenant.Second / 3600f;
+            double ete = Math.Cos((Maintenant.DayOfYear - 172) / 365.25 * 2 * Math.PI);
+            if (Etat.MeteoOk && Etat.MeteoLatitude < 0) ete = -ete;
+            float duree = (float)(12 + 4 * ete), midi = 13.5f;
+            leverH = midi - duree / 2; coucherH = midi + duree / 2;
+            if (heure >= leverH && heure <= coucherH)
+            {
+                float u = (heure - leverH) / duree;   // 0 au lever, 1 au coucher
+                soleilA = (float)(-Math.PI + Math.PI * u);
+                jour = Math.Min(1, (float)Math.Sin(Math.PI * u) * 2.2f);   // grand jour une heure environ après le lever
+            }
+            else
+            {
+                float nuitDuree = 24 - duree, apres = heure > coucherH ? heure - coucherH : heure + 24 - coucherH, u = apres / nuitDuree;
+                soleilA = (float)(Math.PI * u);
+                jour = -Math.Min(1, Math.Min(apres, nuitDuree - apres) / 1.2f);   // nuit noire 1 h 15 après le coucher
+            }
+        }
+
         private void DessinerJourNuit(SKCanvas c)
         {
-            float clair = Clamp(jour * 1.4f, 0, 1), crepuscule = Clamp(1 - Math.Abs(jour) / .3f, 0, 1), nuit = Clamp(-jour * 1.5f, 0, 1);
+            float clair = Clamp(jour, 0, 1), crepuscule = Clamp(1 - Math.Abs(jour) / .45f, 0, 1), nuit = Clamp(-jour, 0, 1);
+            bool gris = Etat.MeteoOk && Etat.MeteoNuages >= 70;   // ciel couvert dans ta ville
             if (clair > 0)
-                using (var sh = SKShader.CreateRadialGradient(new SKPoint(W * .5f, -H * .2f), H * 1.2f, new[] { C(70, 130, 220, .2f * clair), C(40, 90, 180, 0) }, null, SKShaderTileMode.Clamp))
+            {
+                // le jour : un vrai ciel bleu (gris s'il fait couvert) qui cache les étoiles
+                var haut = gris ? C(96, 112, 136, .9f * clair) : C(46, 118, 214, .9f * clair);
+                var bas = gris ? C(150, 160, 176, .9f * clair) : C(140, 196, 246, .9f * clair);
+                using (var sh = SKShader.CreateLinearGradient(new SKPoint(0, 0), new SKPoint(0, H), new[] { haut, bas }, null, SKShaderTileMode.Clamp))
                 { plein.Shader = sh; c.DrawRect(0, 0, W, H, plein); plein.Shader = null; }
+            }
             if (crepuscule > 0)
-                using (var sh = SKShader.CreateLinearGradient(new SKPoint(0, H), new SKPoint(0, H * .45f), new[] { C(255, 130, 70, .22f * crepuscule), C(255, 110, 90, 0) }, null, SKShaderTileMode.Clamp))
+            {
+                // aube et crépuscule : horizon orange et rose
+                using (var sh = SKShader.CreateLinearGradient(new SKPoint(0, H), new SKPoint(0, H * .25f), new[] { C(255, 140, 70, .55f * crepuscule), C(240, 110, 130, .25f * crepuscule), C(120, 90, 160, 0) }, new[] { 0f, .45f, 1f }, SKShaderTileMode.Clamp))
                 { plein.Shader = sh; c.DrawRect(0, 0, W, H, plein); plein.Shader = null; }
+            }
             if (nuit > 0)
             {
-                plein.Color = C(0, 0, 8, .28f * nuit); c.DrawRect(0, 0, W, H, plein);
+                plein.Color = C(0, 0, 8, .35f * nuit); c.DrawRect(0, 0, W, H, plein);
                 if (scintillantes == null)
                 {
                     var r = new Random(11); scintillantes = new float[60 * 3];
@@ -512,9 +544,14 @@ namespace NettoyagePC.Nouveau.Planete
 
         private void DessinerSoleil(SKCanvas c)
         {
+            // la nuit, le soleil est passé sous la planète : on ne le voit plus
+            float vu = Clamp((jour + .25f) / .5f, 0, 1);
+            if (vu <= 0) return;
             float x = CX + (float)Math.Cos(soleilA) * R * 2.3f, y = CY + (float)Math.Sin(soleilA) * R * 2.3f;
-            using (var sh = SKShader.CreateRadialGradient(new SKPoint(x, y), R * .7f, new[] { C(255, 236, 190, .9f), C(255, 214, 140, .55f), C(255, 190, 120, 0) }, new[] { 0f, .08f, 1f }, SKShaderTileMode.Clamp))
-            { plein.Shader = sh; c.DrawCircle(x, y, R * .7f, plein); plein.Shader = null; }
+            bool rouge = jour < .45f;   // bas sur l'horizon : soleil orangé
+            using (var sh = SKShader.CreateRadialGradient(new SKPoint(x, y), R * .8f, new[] { C(255, 248, 220, vu), rouge ? C(255, 170, 90, .6f * vu) : C(255, 226, 150, .55f * vu), C(255, 190, 120, 0) }, new[] { 0f, .12f, 1f }, SKShaderTileMode.Clamp))
+            { plein.Shader = sh; c.DrawCircle(x, y, R * .8f, plein); plein.Shader = null; }
+            plein.Color = rouge ? C(255, 214, 150, vu) : C(255, 252, 236, vu); c.DrawCircle(x, y, R * .075f, plein);
         }
 
         private SKBitmap disque; private string cleDisque = "";

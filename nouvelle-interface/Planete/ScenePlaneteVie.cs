@@ -142,6 +142,8 @@ namespace NettoyagePC.Nouveau.Planete
             }
         }
 
+        private static string Heure(float h) { int m = (int)Math.Round(h * 60); return (m / 60 % 24) + " h " + (m % 60).ToString("00"); }
+
         private bool Apprivoisee(string nom) { return Etat.Affection.TryGetValue(nom, out int n) && n >= Croissance.CaressesPourApprivoiser; }
         private string Surnom(string nom) { return Etat.Surnoms.TryGetValue(nom, out var s) ? s : null; }
 
@@ -307,7 +309,7 @@ namespace NettoyagePC.Nouveau.Planete
             foreach (var n in zonesNuages) if ((n.X - x) * (n.X - x) + (n.Y - y) * (n.Y - y) < 900) return string.Format(T_("Nuages = mémoire utilisée ({0} %)"), Math.Round(e.Ram));
             if (!float.IsNaN(lune1X) && (lune1X - x) * (lune1X - x) + (lune1Y - y) * (lune1Y - y) < R * R * .02f) return T_("Ta lune · gagnée au palier 5");
             float sxl = CX + (float)Math.Cos(soleilA) * R * 2.3f, syl = CY + (float)Math.Sin(soleilA) * R * 2.3f;
-            if ((sxl - x) * (sxl - x) + (syl - y) * (syl - y) < R * R * .06f) return T_("Le soleil suit l'heure réelle");
+            if (jour > -.25f && (sxl - x) * (sxl - x) + (syl - y) * (syl - y) < R * R * .06f) return string.Format(T_("Le soleil suit l'heure réelle : lever {0}, coucher {1}"), Heure(leverH), Heure(coucherH));
             if (v.Type == "planete") return string.Format(T_("Ta planète · palier {0} : {1} · note {2}/100 · forêt = place sur le disque"), e.Palier, T_(e.NomPalier), e.Sante);
             if (v.Type == "atmo") return T_("Atmosphère : bleue quand ton PC va bien, orange quand il souffre · vent = processeur");
             return null;
