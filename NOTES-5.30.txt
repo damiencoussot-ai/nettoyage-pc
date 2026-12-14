@@ -1,0 +1,7 @@
+Velox 5.30
+
+Nouveau dans la 5.30
+- [Gratuit] Onglet Fond d'écran : la liste des paliers, ceux déjà gagnés et ceux qui arrivent, avec l'énergie qu'il faut (passe la souris dessus pour voir ce que chacun ajoute).
+- [Gratuit] Le Témoin te montre ta journée sur ta planète : missions faites, énergie gagnée, et ce qu'il reste avant le prochain palier.
+- [Gratuit] Doublons : sécurité de plus, la copie gardée ne peut jamais partir à la corbeille, et la fenêtre de vérification dit s'il y a plus de groupes que ceux affichés.
+- [Gratuit] Nettoyage : quand un navigateur est ouvert, ses caches d'applis web hors ligne ne sont plus touchés.

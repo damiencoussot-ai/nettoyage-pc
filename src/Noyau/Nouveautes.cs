@@ -7,6 +7,10 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.30", "Onglet Fond d'écran : la liste des paliers, ceux déjà gagnés et ceux qui arrivent, avec l'énergie qu'il faut (passe la souris dessus pour voir ce que chacun ajoute).",
+                "Le Témoin te montre ta journée sur ta planète : missions faites, énergie gagnée, et ce qu'il reste avant le prochain palier.",
+                "Doublons : sécurité de plus, la copie gardée ne peut jamais partir à la corbeille, et la fenêtre de vérification dit s'il y a plus de groupes que ceux affichés.",
+                "Nettoyage : quand un navigateur est ouvert, ses caches d'applis web hors ligne ne sont plus touchés."),
             N("5.29", "Nouvel onglet « Fond d'écran » dans le menu : place ta planète à gauche, au centre ou à droite, choisis sa taille, son thème, les noms des créatures, le ciel sur tous tes écrans, et un profil pour ton PC (Automatique, Économe, PC modeste).",
                 "Planète plus vivante : les créatures respirent et suivent ta souris des yeux, le ciel a de la profondeur, les menus sont en verre dépoli, et elle fête Noël, le Nouvel an et Halloween (désactivable).",
                 "Missions du jour réparées : elles se mettent à jour dans la journée (une mission devenue impossible est remplacée), un nettoyage de Velox est bien reconnu, et ce que tu fais dans la page de Velox compte aussi. Deux nouvelles missions : faire tourner la planète, regarder une créature.",
