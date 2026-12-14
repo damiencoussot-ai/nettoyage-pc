@@ -160,8 +160,10 @@ namespace NettoyagePC.Nouveau.Planete
         private void DessinerCalottes(SKCanvas c)
         {
             if (Saison != 0 || vMort > .5f) return;
-            plein.Color = C(240, 246, 255, .85f);
-            c.DrawCircle(CX, CY - R * 1.08f, R * .34f, plein); c.DrawCircle(CX, CY + R * 1.12f, R * .26f, plein);
+            // petites calottes au bord adouci (pas de grand disque blanc)
+            foreach (var (y, r) in new[] { (CY - R * 1.1f, R * .3f), (CY + R * 1.13f, R * .24f) })
+                using (var sh = SKShader.CreateRadialGradient(new SKPoint(CX, y), r, new[] { C(240, 246, 255, .8f), C(240, 246, 255, .8f), C(240, 246, 255, 0) }, new[] { 0f, .72f, 1f }, SKShaderTileMode.Clamp))
+                { plein.Shader = sh; c.DrawCircle(CX, y, r, plein); plein.Shader = null; }
         }
 
         /// <summary>Palier 4 : un village sur le bord de la planète ; ses fenêtres s'allument la nuit.</summary>

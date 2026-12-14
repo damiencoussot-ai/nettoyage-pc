@@ -915,7 +915,10 @@ namespace NettoyagePC.Nouveau.Planete
             foreach (var l in lignesPhrase) { Ecrire(c, l, x + 16, y + 13, 13.5f, C(213, 224, 247)); y += 18; }
             y += 8;
             // la planète qui grandit : palier, énergie jusqu'au suivant, missions du jour
-            Ecrire(c, string.Format(T_("Palier {0} · {1}"), e.Palier, T_(e.NomPalier)) + (e.Serie >= 2 ? "  ·  " + string.Format(T_("{0} jours en forme"), e.Serie) : ""), x + 16, y + 13, 13, C(255, 214, 120), true);
+            string titrePalier = string.Format(T_("Palier {0} · {1}"), e.Palier, T_(e.NomPalier));
+            texte.Typeface = policeGras; texte.TextSize = 13;
+            if (e.Serie >= 2) { string avec = titrePalier + "  ·  " + string.Format(T_("{0} jours en forme"), e.Serie); if (texte.MeasureText(avec) < w - 32) titrePalier = avec; }
+            Ecrire(c, titrePalier, x + 16, y + 13, 13, C(255, 214, 120), true);
             var jauge = new SKRect(x + 16, y + 22, x + w - 16, y + 28);
             Rond(c, jauge, 3, C(255, 255, 255, .1f));
             double plage = Math.Max(1, e.SeuilSuivant - e.SeuilPalier);
