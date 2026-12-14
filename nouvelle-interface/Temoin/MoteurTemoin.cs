@@ -566,23 +566,20 @@ namespace NettoyagePC.Nouveau.Temoin
             {
                 var ouverts = Entrees.SelectMany(e => e.Engagements.Where(g => g.Verdict == null).Select(g => "• " + g.Texte + " (" + e.Date.ToString("d MMMM", Langue.Culture) + ")")).Take(8).ToList();
                 if (ouverts.Count == 0) return Langue.T("Rien en cours : tu ne m'as encore rien promis. Réponds à la question du soir, je noterai ce que tu t'engages à faire.");
-                return Langue.T("Ce que tu m'as promis et que je n'ai pas encore vérifié :") + "
-" + string.Join("
+                return Langue.T("Ce que tu m'as promis et que je n'ai pas encore vérifié :") + "\n" + string.Join("
 ", ouverts);
             }
             if (Regex.IsMatch(m, @"comment va|(état|etat|santé|sante).{0,12}(pc|ordi)|mon pc|mon ordi"))
             {
                 var l = Securise(() => EtatPc.Lignes()).Take(6).ToList();
-                return l.Count == 0 ? Langue.T("Je n'arrive pas à lire l'état du PC pour l'instant.") : Langue.T("Voilà ton PC en ce moment :") + "
-" + string.Join("
+                return l.Count == 0 ? Langue.T("Je n'arrive pas à lire l'état du PC pour l'instant.") : Langue.T("Voilà ton PC en ce moment :") + "\n" + string.Join("
 ", l.Select(x => "• " + x));
             }
             if (Regex.IsMatch(m, @"il y a (un|1) mois|le mois dernier"))
             {
                 var vieux = Entrees.Where(e => (DateTime.Now - e.Date).TotalDays >= 20 && (DateTime.Now - e.Date).TotalDays <= 45).Take(3).ToList();
                 if (vieux.Count == 0) return Langue.T("Je n'ai rien de toi d'il y a un mois : le carnet est encore jeune.");
-                return Langue.T("Il y a environ un mois, tu disais :") + "
-" + string.Join("
+                return Langue.T("Il y a environ un mois, tu disais :") + "\n" + string.Join("
 ", vieux.Select(e => "• " + e.Date.ToString("d MMMM", Langue.Culture) + " : « " + Court(e.Texte, 160) + " »"));
             }
             return null;
