@@ -55,6 +55,12 @@ namespace NettoyagePC.Nouveau.Planete
         /// <summary>Faux : lecture seule de la vitalité (page de Velox), c'est le fond d'écran qui la fait évoluer.</summary>
         private readonly bool ecrit;
         public DonneesPlanete(bool ecrit = true) { this.ecrit = ecrit; if (ecrit) Croissance.Ecrivain = true; }
+        /// <summary>Page de Velox quand la planète n'est pas en fond d'écran : c'est elle qui fait avancer les paliers et
+        /// les missions (sinon elles restaient figées tant que la planète était éteinte).</summary>
+        public bool CroissanceEcrite { get { return croissanceEcrite; } set { croissanceEcrite = value; if (!ecrit) Croissance.Ecrivain = value; } }
+        private volatile bool croissanceEcrite;
+        private readonly AutoResetEvent recompter = new AutoResetEvent(false);
+        private DateTime journalVu = DateTime.MinValue, dossierJournauxLe = DateTime.MinValue;
 
         public void Demarrer()
         {
@@ -73,6 +79,27 @@ namespace NettoyagePC.Nouveau.Planete
                 try { Mesurer(); } catch (Exception ex) { JournalDemarrage.Erreur("planète : mesure", ex); }
                 finally { lock (TempsMesures) TempsMesures.Stop(); Interlocked.Exchange(ref enCours, 0); }
             }, null, 300, 2000);
+        }
+
+        /// <summary>Un nettoyage de Velox laisse un journal (Documents\NettoyagePC\journal_*.txt) : un nettoyage réel
+        /// fait aujourd'hui (pas une simple analyse) compte pour la mission « nettoyer », même s'il a libéré peu de place.</summary>
+        private void JournalNettoyage()
+        {
+            try
+            {
+                var dossier = new DirectoryInfo(Chemins.Donnees);
+                if (!dossier.Exists || dossier.LastWriteTime == dossierJournauxLe) return;
+                dossierJournauxLe = dossier.LastWriteTime;
+                var j = dossier.EnumerateFiles("journal_*.txt").OrderByDescending(f => f.LastWriteTime).FirstOrDefault();
+                if (j == null || j.LastWriteTime <= journalVu || j.LastWriteTime.Date != DateTime.Today) return;
+                journalVu = j.LastWriteTime;
+                string tete;
+                using (var r = new StreamReader(j.FullName, true)) tete = r.ReadLine() ?? "";
+                if (tete.Contains("SIMULATION") || tete.Contains("RAPPORT SEUL")) return;   // une analyse : rien n'a été nettoyé
+                lock (verrou) if (j.LastWriteTime > nettoyage) nettoyage = j.LastWriteTime;
+                recompter.Set();
+            }
+            catch { }
         }
 
         public void Arreter() { minuteur?.Dispose(); minuteur = null; arret.Set(); }
@@ -143,7 +170,12 @@ namespace NettoyagePC.Nouveau.Planete
         {
             n++;
             var e = new EtatPlanete { Ok = true, NoteVelox = Note.Lire(), Premium = Licence.Premium };
-            try { e.Theme = ReglagesPlanete.LireCache().Theme; } catch { }
+            try
+            {
+                var rg = ReglagesPlanete.LireCache();
+                e.Theme = rg.Theme; e.Position = rg.Position; e.Taille = rg.Taille; e.Modeste = rg.Profil == "modeste"; e.Fetes = rg.Fetes; e.NomsToujours = rg.NomsToujours;
+            }
+            catch { }
             double cpu = Processeur(); e.Cpu = cpu < 0 ? 0 : Math.Round(cpu, 1);
             Natif.Memoire(out ulong total, out ulong dispo);
             if (total > 0) { e.Ram = Math.Round((total - dispo) * 100.0 / total, 1); e.RamTotaleGo = Math.Round(total / 1073741824.0, 1); e.RamUtiliseeGo = Math.Round((total - dispo) / 1073741824.0, 1); }
@@ -165,15 +197,19 @@ namespace NettoyagePC.Nouveau.Planete
             lock (verrou)
             {
                 if (tempGo >= 0) e.TempGo = Math.Round(tempGo, 2);
-                if (disquePrecedent >= 0 && disquePrecedent - e.Disque > 2) nettoyage = DateTime.Now;
-                disquePrecedent = e.Disque;
+                // de la place libérée d'un coup (au moins 0,5 Go) : un nettoyage vient d'avoir lieu
+                if (disquePrecedent >= 0 && e.DisqueLibreGo - disquePrecedent >= .5) { nettoyage = DateTime.Now; recompter.Set(); }
+                disquePrecedent = e.DisqueLibreGo;
                 e.Nettoyage = nettoyage;
             }
             if ((DateTime.Now - derniereVitalite).TotalSeconds >= 60) { derniereVitalite = DateTime.Now; Vitalite(e.Sante); }
             e.Vitalite = Math.Round(vitalite, 1); e.Morte = morte; e.Renaissance = renaissance;
             try { TemoinPlanete.Remplir(e); } catch { }
+            if (n % 15 == 4) JournalNettoyage();
             // la planète qui grandit : comptée par le fond d'écran (une fois par minute), lue par la page de Velox
-            try { if (ecrit && n % 30 == 2) Croissance.Avancer(e); else Croissance.Remplir(e); } catch (Exception ex) { JournalDemarrage.Erreur("planète : croissance", ex); }
+            bool compte = ecrit || croissanceEcrite;
+            try { if (compte) Croissance.AppliquerEvenements(); } catch { }
+            try { if (compte && n % 30 == 2) Croissance.Avancer(e); else Croissance.Remplir(e); } catch (Exception ex) { JournalDemarrage.Erreur("planète : croissance", ex); }
             try { if (ecrit && n % 30 == 3 && !Discret) Meteo.ActualiserSiBesoin(); Meteo.Remplir(e); } catch { }
             lock (verrou) dernier = e;
         }
@@ -260,7 +296,8 @@ namespace NettoyagePC.Nouveau.Planete
                     if (arret.IsSet) return;
                 }
                 DateTime vu; lock (verrou) vu = nettoyage;
-                if (arret.Wait((DateTime.Now - vu).TotalMinutes < 10 ? 120000 : 600000)) return;
+                // (après un nettoyage : nouveau comptage tout de suite, les déchets disparaissent de la planète)
+                if (WaitHandle.WaitAny(new[] { arret.WaitHandle, recompter }, (DateTime.Now - vu).TotalMinutes < 10 ? 120000 : 600000) == 0) return;
             }
         }
 

@@ -23,26 +23,55 @@ namespace NettoyagePC.Nouveau.Planete
 
     internal static class Croissance
     {
-        public static readonly Palier[] Paliers =
+        /// <summary>20 paliers qui changent la planète, puis des paliers « de légende » sans fin (une étoile d'or de plus
+        /// dans sa couronne à chaque fois). Elle grandit aussi toute seule : chaque heure où le PC va bien lui donne de l'énergie.</summary>
+        public static readonly Palier[] Paliers = CreerPaliers();
+        public const int PaliersNommes = 20;
+        private static Palier[] CreerPaliers()
         {
-            new Palier { Numero = 1, Seuil = 0,    Nom = "Jeune planète",      Apparition = "Une petite planète qui ne demande qu'à grandir." },
-            new Palier { Numero = 2, Seuil = 40,   Nom = "Rivières",           Apparition = "Des rivières coulent sur tes continents." },
-            new Palier { Numero = 3, Seuil = 120,  Nom = "Prairies fleuries",  Apparition = "Des fleurs couvrent tes prairies." },
-            new Palier { Numero = 4, Seuil = 250,  Nom = "Village",            Apparition = "Un village s'est installé : ses fenêtres s'allument la nuit." },
-            new Palier { Numero = 5, Seuil = 450,  Nom = "Lune",               Apparition = "Ta planète a maintenant sa propre lune." },
-            new Palier { Numero = 6, Seuil = 750,  Nom = "Anneaux",            Apparition = "Des anneaux entourent ta planète." },
-            new Palier { Numero = 7, Seuil = 1200, Nom = "Planète légendaire", Apparition = "Halo doré et deuxième lune : ta planète est légendaire." },
-        };
+            var l = new List<Palier>
+            {
+                new Palier { Numero = 1, Seuil = 0,    Nom = "Jeune planète",      Apparition = "Une petite planète qui ne demande qu'à grandir." },
+                new Palier { Numero = 2, Seuil = 40,   Nom = "Rivières",           Apparition = "Des rivières coulent sur tes continents." },
+                new Palier { Numero = 3, Seuil = 120,  Nom = "Prairies fleuries",  Apparition = "Des fleurs couvrent tes prairies." },
+                new Palier { Numero = 4, Seuil = 250,  Nom = "Village",            Apparition = "Un village s'est installé : ses fenêtres s'allument la nuit." },
+                new Palier { Numero = 5, Seuil = 450,  Nom = "Lune",               Apparition = "Ta planète a maintenant sa propre lune." },
+                new Palier { Numero = 6, Seuil = 750,  Nom = "Anneaux",            Apparition = "Des anneaux entourent ta planète." },
+                new Palier { Numero = 7, Seuil = 1200, Nom = "Planète légendaire", Apparition = "Halo doré et deuxième lune : ta planète est légendaire." },
+                new Palier { Numero = 8, Seuil = 1500, Nom = "Comète",             Apparition = "Une comète traverse ton ciel de temps en temps." },
+                new Palier { Numero = 9, Seuil = 1850, Nom = "Cité lumineuse",     Apparition = "Ton village devient une petite ville, toute illuminée la nuit." },
+                new Palier { Numero = 10, Seuil = 2250, Nom = "Forêt ancienne",    Apparition = "Tes arbres ont grandi : une vraie forêt ancienne." },
+                new Palier { Numero = 11, Seuil = 2700, Nom = "Satellite",         Apparition = "Un petit satellite tourne autour de ta planète." },
+                new Palier { Numero = 12, Seuil = 3200, Nom = "Phare",             Apparition = "Un phare veille sur la côte : son faisceau tourne la nuit." },
+                new Palier { Numero = 13, Seuil = 3750, Nom = "Aurores éternelles", Apparition = "Les aurores dansent maintenant chaque nuit." },
+                new Palier { Numero = 14, Seuil = 4350, Nom = "Troisième lune",    Apparition = "Une troisième lune rejoint les deux autres." },
+                new Palier { Numero = 15, Seuil = 5000, Nom = "Nébuleuse",         Apparition = "Une nébuleuse colorée s'allume derrière ta planète." },
+                new Palier { Numero = 16, Seuil = 5700, Nom = "Montgolfières",     Apparition = "Des montgolfières flottent autour de ta planète." },
+                new Palier { Numero = 17, Seuil = 6450, Nom = "Étoile compagne",   Apparition = "Une petite étoile compagne brille au loin." },
+                new Palier { Numero = 18, Seuil = 7250, Nom = "Ceinture d'astéroïdes", Apparition = "Une ceinture d'astéroïdes tourne autour de ta planète." },
+                new Palier { Numero = 19, Seuil = 8100, Nom = "Arc-en-ciel",       Apparition = "Un arc-en-ciel apparaît le jour, au-dessus de ta planète." },
+                new Palier { Numero = 20, Seuil = 9000, Nom = "Planète mythique",  Apparition = "Ta planète scintille d'or et d'arc-en-ciel : elle est mythique." },
+            };
+            // ensuite : des paliers de légende, tous les 1 000 points d'énergie (assez pour des années)
+            for (int n = PaliersNommes + 1; n <= 99; n++)
+                l.Add(new Palier { Numero = n, Seuil = 9000 + (n - PaliersNommes) * 1000, Nom = "Planète de légende", Apparition = "Une nouvelle étoile d'or rejoint la couronne de ta planète." });
+            return l.ToArray();
+        }
         public const int CaressesPourApprivoiser = 5;
         private static readonly string[] Surnoms = { "Pixel", "Biscuit", "Nougat", "Câline", "Bulle", "Praline", "Moustique", "Caramel", "Plume", "Gribouille", "Noisette", "Zigzag", "Mochi", "Pépite", "Tapioca", "Frimousse" };
 
         /// <summary>Vrai dans la planète en fond d'écran : elle seule enregistre. Dans la page de Velox, tout est en lecture.</summary>
-        public static bool Ecrivain;
+        public static bool Ecrivain
+        {
+            get { return ecrivain; }
+            set { lock (verrou) { if (ecrivain != value) { ecrivain = value; cache = null; } } }   // relu au changement
+        }
+        private static bool ecrivain;
 
         private sealed class Progres
         {
             public double Energie; public int Palier = 1, Serie, NoteMatin = -1; public bool Visite;
-            public string Jour = "", JourRedemarrage = "", JourNettoyage = "", JourMissions = "";
+            public string Jour = "", JourRedemarrage = "", JourNettoyage = "", JourMissions = "", HeurePassive = "";
             public DateTime Demarrage = DateTime.MinValue, NettoyageVu = DateTime.MinValue, PalierMonte = DateTime.MinValue;
             public int Tenues = -1, Moities = -1, Ratees = -1;
             public List<string> Gains = new List<string>();   // « aaaa-mm-jj|points|texte », le plus récent en premier
@@ -70,7 +99,7 @@ namespace NettoyagePC.Nouveau.Planete
                     {
                         p.Energie = Json.Double(d, "energie"); p.Palier = Math.Max(1, Math.Min(Paliers.Length, (int)Json.Long(d, "palier", 1))); p.Serie = (int)Json.Long(d, "serie");
                         p.NoteMatin = (int)Json.Long(d, "noteMatin", -1); p.Visite = Json.Bool(d, "visite");
-                        p.Jour = Json.Texte(d, "jour"); p.JourRedemarrage = Json.Texte(d, "jourRedemarrage"); p.JourNettoyage = Json.Texte(d, "jourNettoyage"); p.JourMissions = Json.Texte(d, "jourMissions");
+                        p.Jour = Json.Texte(d, "jour"); p.JourRedemarrage = Json.Texte(d, "jourRedemarrage"); p.JourNettoyage = Json.Texte(d, "jourNettoyage"); p.JourMissions = Json.Texte(d, "jourMissions"); p.HeurePassive = Json.Texte(d, "heurePassive");
                         p.Demarrage = Date(Json.Texte(d, "demarrage")); p.NettoyageVu = Date(Json.Texte(d, "nettoyageVu")); p.PalierMonte = Date(Json.Texte(d, "palierMonte"));
                         p.Tenues = (int)Json.Long(d, "tenues", -1); p.Moities = (int)Json.Long(d, "moities", -1); p.Ratees = (int)Json.Long(d, "ratees", -1);
                         p.Gains = Json.Textes(d, "gains").Where(x => !string.IsNullOrEmpty(x)).Take(8).ToList();
@@ -91,7 +120,7 @@ namespace NettoyagePC.Nouveau.Planete
             var d = new Dictionary<string, object>
             {
                 { "energie", Math.Round(p.Energie, 1) }, { "palier", p.Palier }, { "serie", p.Serie }, { "noteMatin", p.NoteMatin }, { "visite", p.Visite },
-                { "jour", p.Jour }, { "jourRedemarrage", p.JourRedemarrage }, { "jourNettoyage", p.JourNettoyage }, { "jourMissions", p.JourMissions },
+                { "jour", p.Jour }, { "jourRedemarrage", p.JourRedemarrage }, { "jourNettoyage", p.JourNettoyage }, { "jourMissions", p.JourMissions }, { "heurePassive", p.HeurePassive },
                 { "demarrage", p.Demarrage.ToString("o") }, { "nettoyageVu", p.NettoyageVu.ToString("o") }, { "palierMonte", p.PalierMonte.ToString("o") },
                 { "tenues", p.Tenues }, { "moities", p.Moities }, { "ratees", p.Ratees }, { "gains", p.Gains.Cast<object>().ToList() },
                 { "journal", p.Journal.Cast<object>().ToList() }, { "semaineVue", p.SemaineVue },
@@ -117,10 +146,12 @@ namespace NettoyagePC.Nouveau.Planete
             if (p.Journal.Count > 14) p.Journal.RemoveRange(0, p.Journal.Count - 14);
         }
 
-        private static void Gagner(Progres p, double points, string texte)
+        private static void Gagner(Progres p, double points, string texte, bool montrer = true)
         {
             p.Energie = Math.Max(0, p.Energie + points);
             if (points != 0) Noter(p, gain: points);
+            sale = true;
+            if (!montrer) return;
             p.Gains.Insert(0, DateTime.Now.ToString("yyyy-MM-dd") + "|" + (points >= 0 ? "+" : "") + Math.Round(points) + "|" + texte);
             if (p.Gains.Count > 8) p.Gains.RemoveRange(8, p.Gains.Count - 8);
             sale = true;
@@ -134,17 +165,44 @@ namespace NettoyagePC.Nouveau.Planete
             if (p.Missions.All(x => x.Faite)) Gagner(p, 10, "Toutes les missions du jour");
         }
 
-        /// <summary>Choisit les missions du jour d'après l'état réel du PC (au plus 3, toujours faisables aujourd'hui).</summary>
-        private static void ChoisirMissions(Progres p, EtatPlanete e)
+        /// <summary>Les missions faisables maintenant, d'après l'état réel du PC.</summary>
+        private static List<Mission> MissionsPossibles(EtatPlanete e)
         {
             var l = new List<Mission>();
-            if (e.JoursAllume >= 2) l.Add(new Mission { Id = "redemarrer", Texte = "Redémarre ton PC" });
+            if (e.JoursAllume >= 2) l.Add(new Mission { Id = "redemarrer", Texte = "Redémarre ton PC (« Redémarrer », pas « Arrêter »)" });
             if (e.TempGo >= .5) l.Add(new Mission { Id = "nettoyer", Texte = "Fais un nettoyage avec Velox" });
             if (e.Programmes.Any(x => x.MemoireMo > 2500 || x.Cpu > 35)) l.Add(new Mission { Id = "gourmand", Texte = "Ferme un programme qui dévore ta mémoire (depuis la planète)" });
             if (e.Sante < 80 && e.NoteVelox >= 0) l.Add(new Mission { Id = "note", Texte = "Fais monter la note de ton PC (corrige un point dans Velox)" });
             try { if (Temoin.MoteurTemoin.Reglages.Actif) l.Add(new Mission { Id = "temoin", Texte = "Réponds à la question du soir du Témoin" }); } catch { }
-            l.Add(new Mission { Id = "caresse", Texte = "Caresse une créature (laisse ta souris dessus)" });
-            p.Missions = l.Take(3).ToList();
+            // toujours faisables : elles changent d'un jour à l'autre
+            var jeu = new List<Mission>
+            {
+                new Mission { Id = "caresse", Texte = "Caresse une créature (laisse ta souris dessus)" },
+                new Mission { Id = "tourner", Texte = "Fais tourner ta planète (glisse-la avec la souris)" },
+                new Mission { Id = "regarder", Texte = "Clique sur une créature pour voir ce qu'elle consomme" },
+            };
+            int decale = DateTime.Today.DayOfYear % jeu.Count;
+            l.AddRange(jeu.Skip(decale).Concat(jeu.Take(decale)));
+            return l;
+        }
+
+        /// <summary>Choisit les missions du jour (3, toujours faisables aujourd'hui).</summary>
+        private static void ChoisirMissions(Progres p, EtatPlanete e) { p.Missions = MissionsPossibles(e).Take(3).ToList(); }
+
+        /// <summary>Dans la journée : une mission devenue impossible (plus de monstre, plus rien à nettoyer…) est remplacée
+        /// par une autre, au lieu de rester bloquée jusqu'au lendemain.</summary>
+        private static void ActualiserMissions(Progres p, EtatPlanete e)
+        {
+            var possibles = MissionsPossibles(e);
+            for (int i = 0; i < p.Missions.Count; i++)
+            {
+                var m = p.Missions[i];
+                if (m.Faite || possibles.Any(x => x.Id == m.Id)) continue;
+                var autre = possibles.FirstOrDefault(x => !p.Missions.Any(y => y.Id == x.Id));
+                if (autre != null) { p.Missions[i] = autre; sale = true; }
+            }
+            if (p.Missions.Count < 3)
+                foreach (var x in possibles) { if (p.Missions.Count >= 3) break; if (!p.Missions.Any(y => y.Id == x.Id)) { p.Missions.Add(x); sale = true; } }
         }
 
         /// <summary>Planète en fond d'écran, une fois par minute : compte les bonnes (et mauvaises) habitudes.</summary>
@@ -168,6 +226,15 @@ namespace NettoyagePC.Nouveau.Planete
                     p.Jour = jour; p.NoteMatin = note; Noter(p, note: note); sale = true;
                 }
                 if (e.Ok && p.JourMissions != jour) { ChoisirMissions(p, e); p.JourMissions = jour; sale = true; }
+                else if (e.Ok) ActualiserMissions(p, e);
+
+                // 1 bis. elle grandit toute seule : chaque heure où le PC va bien donne un peu d'énergie
+                string heure = DateTime.Now.ToString("yyyy-MM-dd HH");
+                if (e.Ok && p.HeurePassive != heure)
+                {
+                    if (p.HeurePassive != "" && !e.Morte && e.Sante >= 60) Gagner(p, e.Sante >= 85 ? 3 : 2, "Une heure en forme", false);
+                    p.HeurePassive = heure; sale = true;
+                }
 
                 // 2. un redémarrage (au plus un compté par jour)
                 var demarrage = DateTime.Now.AddMilliseconds(-Environment.TickCount64);
@@ -224,6 +291,62 @@ namespace NettoyagePC.Nouveau.Planete
             else if (vise < p.Palier && p.Energie < Paliers[p.Palier - 1].Seuil - 15) { p.Palier = vise; Gagner(p, 0, "Palier perdu"); }
         }
 
+        // ------------------------------------------------------------------ actions venues de la fenêtre de Velox
+        // Seule la planète en fond d'écran écrit le fichier. Une caresse ou une mission faite dans la page de Velox est
+        // notée dans un petit fichier d'événements, que la planète applique dans les secondes qui suivent (avant, elle
+        // était perdue : la mission revenait « à faire » au bout de 20 secondes).
+        private static string FichierEvenements { get { return Path.Combine(Chemins.Local, "planete-evenements.txt"); } }
+        private static void Transmettre(string ligne)
+        {
+            if (Ecrivain) return;
+            try { lock (verrou) { Directory.CreateDirectory(Chemins.Local); File.AppendAllText(FichierEvenements, ligne.Replace("\n", " ") + "\n"); cacheLu = DateTime.Now; } }   // (le cache modifié reste affiché)
+            catch { }
+        }
+
+        /// <summary>Planète en fond d'écran : applique les actions faites dans la fenêtre de Velox.</summary>
+        public static void AppliquerEvenements()
+        {
+            if (!Ecrivain) return;
+            string[] lignes;
+            try
+            {
+                if (!File.Exists(FichierEvenements)) return;
+                string tmp = FichierEvenements + ".lu";
+                File.Move(FichierEvenements, tmp, true);   // pris d'un coup : rien n'est appliqué deux fois
+                lignes = File.ReadAllLines(tmp); File.Delete(tmp);
+            }
+            catch { return; }
+            foreach (var l in lignes.Take(200))
+            {
+                var t = l.Split('|');
+                try
+                {
+                    switch (t[0])
+                    {
+                        case "caresse": if (t.Length > 1) Caresser(t[1]); break;
+                        case "renommer": if (t.Length > 1) Renommer(t[1]); break;
+                        case "ferme": ProgrammeFerme(); break;
+                        case "mission": if (t.Length > 1) Mission(t[1]); break;
+                        case "visite": Visite(t.Length > 1 && t[1] == "1"); break;
+                        case "bilan": BilanVu(); break;
+                    }
+                }
+                catch { }
+            }
+        }
+
+        /// <summary>Une mission « de jeu » faite sur la planète (tourner, regarder).</summary>
+        public static void Mission(string id)
+        {
+            lock (verrou)
+            {
+                var p = Lire();
+                if (!p.Missions.Any(x => x.Id == id && !x.Faite)) return;
+                if (!Ecrivain) { Transmettre("mission|" + id); var m = p.Missions.First(x => x.Id == id); m.Faite = true; return; }
+                Accomplir(p, id); MajPalier(p); if (sale) Ecrire(p);
+            }
+        }
+
         /// <summary>Une caresse sur la créature d'un programme. Renvoie son affection (et lui donne un nom quand elle est apprivoisée).</summary>
         public static int Caresser(string programme)
         {
@@ -231,6 +354,7 @@ namespace NettoyagePC.Nouveau.Planete
             lock (verrou)
             {
                 var p = Lire();
+                Transmettre("caresse|" + programme);
                 p.Affection.TryGetValue(programme, out int n); n = Math.Min(99, n + 1); p.Affection[programme] = n;
                 if (n >= CaressesPourApprivoiser && !p.Noms.ContainsKey(programme))
                 {
@@ -251,6 +375,7 @@ namespace NettoyagePC.Nouveau.Planete
             {
                 var p = Lire();
                 if (!p.Noms.TryGetValue(programme, out var ancien)) return null;
+                Transmettre("renommer|" + programme);
                 int i = (Array.IndexOf(Surnoms, ancien) + 1 + Surnoms.Length) % Surnoms.Length;
                 p.Noms[programme] = Surnoms[i]; sale = true; Ecrire(p);
                 return Surnoms[i];
@@ -258,10 +383,10 @@ namespace NettoyagePC.Nouveau.Planete
         }
 
         /// <summary>Un programme fermé depuis la planète (mission « gourmand »).</summary>
-        public static void ProgrammeFerme() { lock (verrou) { var p = Lire(); Accomplir(p, "gourmand"); MajPalier(p); if (sale) Ecrire(p); } }
+        public static void ProgrammeFerme() { Transmettre("ferme"); lock (verrou) { var p = Lire(); Accomplir(p, "gourmand"); MajPalier(p); if (sale) Ecrire(p); } }
 
         /// <summary>Visite de découverte terminée (ou à revoir).</summary>
-        public static void Visite(bool faite) { lock (verrou) { var p = Lire(); p.Visite = faite; sale = true; Ecrire(p); } }
+        public static void Visite(bool faite) { Transmettre("visite|" + (faite ? "1" : "0")); lock (verrou) { var p = Lire(); p.Visite = faite; sale = true; Ecrire(p); } }
 
         /// <summary>Clé de la semaine à résumer : le dimanche à partir de 18 h, ou le lundi (celle qui vient de finir).</summary>
         private static string CleSemaine()
@@ -273,7 +398,7 @@ namespace NettoyagePC.Nouveau.Planete
         }
 
         /// <summary>Le bilan de la semaine a été montré.</summary>
-        public static void BilanVu() { lock (verrou) { var p = Lire(); p.SemaineVue = CleSemaine() ?? p.SemaineVue; sale = true; Ecrire(p); } }
+        public static void BilanVu() { Transmettre("bilan"); lock (verrou) { var p = Lire(); p.SemaineVue = CleSemaine() ?? p.SemaineVue; sale = true; Ecrire(p); } }
 
         /// <summary>Copie les progrès dans l'état affiché (planète et page de Velox).</summary>
         public static void Remplir(EtatPlanete e)

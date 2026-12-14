@@ -28,6 +28,9 @@ namespace NettoyagePC.Nouveau.Planete
     // ------------------------------------------------------------------ appels à Windows
     internal static class Bureau
     {
+        /// <summary>Le ciel s'étend sur tous les écrans (sinon l'écran principal seulement).</summary>
+        public static bool TousLesEcrans = true;
+
         public delegate bool EnumProc(IntPtr h, IntPtr p);
         public delegate IntPtr CrochetProc(int code, IntPtr w, IntPtr l);
         [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
@@ -142,9 +145,10 @@ namespace NettoyagePC.Nouveau.Planete
             SetWindowLongPtr(fenetre, GWL_STYLE, new IntPtr((st | WS_CHILD) & ~(WS_POPUP | WS_CAPTION | WS_THICKFRAME)));
             SetParent(fenetre, c.Parent);
             // tout le bureau (tous les écrans) : le ciel couvre chaque écran, la planète reste sur l'écran principal
-            var p = new POINT { X = GetSystemMetrics(76), Y = GetSystemMetrics(77) };   // SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN
+            // (réglage « Ciel sur tous mes écrans » éteint : l'écran principal seulement)
+            var p = TousLesEcrans ? new POINT { X = GetSystemMetrics(76), Y = GetSystemMetrics(77) } : new POINT { X = 0, Y = 0 };   // SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN
             MapWindowPoints(IntPtr.Zero, c.Parent, ref p, 1);
-            int w = GetSystemMetrics(78), h = GetSystemMetrics(79);   // SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN
+            int w = TousLesEcrans ? GetSystemMetrics(78) : GetSystemMetrics(0), h = TousLesEcrans ? GetSystemMetrics(79) : GetSystemMetrics(1);   // SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN
             if (w <= 0 || h <= 0) { w = GetSystemMetrics(0); h = GetSystemMetrics(1); }
             if (c.Nouveau)
             {
@@ -414,7 +418,7 @@ namespace NettoyagePC.Nouveau.Planete
         internal static void Lancer(IClassicDesktopStyleApplicationLifetime bureau)
         {
             vie = bureau;
-            fps = ReglagesPlanete.Lire().Fps;
+            var reg = ReglagesPlanete.Lire(); fps = reg.FpsProfil; Bureau.TousLesEcrans = reg.TousEcrans;
             donnees.Demarrer();
             Creer();
             // arrêt demandé depuis Velox
@@ -527,7 +531,7 @@ namespace NettoyagePC.Nouveau.Planete
                 var sc = fenetre.Vue.Scene; float e = (float)echelleEcran; sc.Echelle = e;
                 // l'écran principal dans la fenêtre (qui commence au coin du bureau virtuel)
                 float vx = Bureau.GetSystemMetrics(76), vy = Bureau.GetSystemMetrics(77);
-                sc.Zone = largeurEcran > largeurPrincipal || hauteurEcran > Bureau.GetSystemMetrics(1)
+                sc.Zone = Bureau.TousLesEcrans && (largeurEcran > largeurPrincipal || hauteurEcran > Bureau.GetSystemMetrics(1))
                     ? new SkiaSharp.SKRect(-vx / e, -vy / e, (-vx + largeurPrincipal) / e, (-vy + Bureau.GetSystemMetrics(1)) / e) : SkiaSharp.SKRect.Empty;
                 sc.Replacer();
             }
@@ -751,23 +755,43 @@ namespace NettoyagePC.Nouveau.Planete
         public bool Active = true; public int Fps = 60;   // allumée par défaut ; fluide (le régulateur descend tout seul si besoin)
         public string Ville = ""; public double Latitude, Longitude;   // vraie météo (facultatif)
         public string Theme = "classique";   // désert, glace, océan, volcan : Premium
+        // onglet Fond d'écran
+        public string Position = "centre", Taille = "moyenne";   // gauche / centre / droite ; petite / moyenne / grande
+        public string Profil = "auto";   // auto (jusqu'à 60 i/s), econome (30), modeste (20, sans effets lourds)
+        public bool Fetes = true, TousEcrans = true, NomsToujours;
+        /// <summary>Images par seconde maximum selon le profil.</summary>
+        public int FpsProfil { get { return Profil == "modeste" ? 20 : Profil == "econome" ? 30 : 60; } }
         private static ReglagesPlanete cacheLu; private static DateTime cacheLe = DateTime.MinValue;
-        /// <summary>Lecture rapide (relue toutes les 30 s) pour ce qui tourne à chaque image.</summary>
-        public static ReglagesPlanete LireCache() { if (cacheLu == null || (DateTime.Now - cacheLe).TotalSeconds > 30) { cacheLu = Lire(); cacheLe = DateTime.Now; } return cacheLu; }
+        /// <summary>Lecture rapide (relue toutes les 5 s : un réglage changé dans Velox se voit tout de suite sur le bureau).</summary>
+        public static ReglagesPlanete LireCache()
+        {
+            if (cacheLu == null || (DateTime.Now - cacheLe).TotalSeconds > 5)
+            {
+                var r = Lire(out bool ok);
+                if (ok || cacheLu == null) cacheLu = r;   // fichier illisible un instant : on garde les derniers réglages lus
+                cacheLe = DateTime.Now;
+            }
+            return cacheLu;
+        }
         private static string Fichier { get { return Path.Combine(Chemins.Local, "planete-reglages.json"); } }
         private const string CleRun = @"Software\Microsoft\Windows\CurrentVersion\Run", NomRun = "Velox Planete";
 
-        public static ReglagesPlanete Lire()
+        public static ReglagesPlanete Lire() { return Lire(out _); }
+        private static ReglagesPlanete Lire(out bool ok)
         {
-            var r = new ReglagesPlanete();
+            var r = new ReglagesPlanete(); ok = !File.Exists(Fichier);
             try
             {
                 if (Json.LireFichier(Fichier) is System.Collections.Generic.Dictionary<string, object> d)
                 {
+                    ok = true;
                     r.Active = Json.Bool(d, "active", true);
                     // (réglages d'avant la version 2 : 30 était la valeur par défaut, pas un choix → passage au mode fluide)
                     r.Fps = Json.Long(d, "v") < 2 ? 60 : (int)Math.Max(10, Math.Min(60, Json.Long(d, "fps", 60)));
                     r.Ville = Json.Texte(d, "ville"); r.Latitude = Json.Double(d, "lat"); r.Longitude = Json.Double(d, "lon"); r.Theme = Json.Texte(d, "theme", "classique");
+                    r.Position = Json.Texte(d, "position", "centre"); r.Taille = Json.Texte(d, "taille", "moyenne");
+                    r.Profil = Json.Texte(d, "profil", r.Fps <= 30 ? "econome" : "auto");
+                    r.Fetes = Json.Bool(d, "fetes", true); r.TousEcrans = Json.Bool(d, "tousEcrans", true); r.NomsToujours = Json.Bool(d, "nomsToujours");
                 }
             }
             catch { }
@@ -779,7 +803,11 @@ namespace NettoyagePC.Nouveau.Planete
             try
             {
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(Fichier, Json.Ecrire(new System.Collections.Generic.Dictionary<string, object> { { "v", 2 }, { "active", Active }, { "fps", Fps }, { "ville", Ville ?? "" }, { "lat", Latitude }, { "lon", Longitude }, { "theme", Theme ?? "classique" } }));
+                // écrit à côté puis remplace d'un coup : la planète ne lit jamais un fichier à moitié écrit
+                string provisoire = Fichier + ".tmp";
+                File.WriteAllText(provisoire, Json.Ecrire(new System.Collections.Generic.Dictionary<string, object> { { "v", 2 }, { "active", Active }, { "fps", Fps }, { "ville", Ville ?? "" }, { "lat", Latitude }, { "lon", Longitude }, { "theme", Theme ?? "classique" },
+                    { "position", Position ?? "centre" }, { "taille", Taille ?? "moyenne" }, { "profil", Profil ?? "auto" }, { "fetes", Fetes }, { "tousEcrans", TousEcrans }, { "nomsToujours", NomsToujours } }));
+                File.Move(provisoire, Fichier, true);
                 cacheLu = null;
             }
             catch { }

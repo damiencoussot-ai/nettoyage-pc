@@ -77,6 +77,8 @@ namespace NettoyagePC.Nouveau.Planete
         private void AvancerVie(float dt)
         {
             var e = Etat;
+            if ((e.Position ?? "centre") != positionVue || (e.Taille ?? "moyenne") != tailleVue) Replacer();   // réglage changé dans Velox
+            AvancerFetes(dt);
             string theme = e.Premium ? (e.Theme ?? "classique") : "classique";
             if (theme != themeVu) AppliquerTheme(theme);
             foreach (var cr in creatures.Values) if (!cr.Parti && cr.Sx != 0 && Rare(cr.Nom) && rng.NextDouble() < dt * 1.2) effets.Add(new[] { 2f, cr.Sx + Rnd(-6, 6), cr.Sy - 8, Rnd(-20, 20), Rnd(-40, -10), Rnd(.4f, .8f) });
@@ -126,7 +128,7 @@ namespace NettoyagePC.Nouveau.Planete
             if (visiteEtape > 0 && bulle == null) { visiteEtape = -1; try { Croissance.Visite(true); } catch { } e.VisiteFaite = true; }
 
             // vraie météo
-            if (e.MeteoOk)
+            if (e.MeteoOk && !e.Modeste)
             {
                 int code = e.MeteoCode;
                 bool pluieReelle = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
@@ -134,7 +136,8 @@ namespace NettoyagePC.Nouveau.Planete
                 float force = code >= 63 && code <= 67 || code == 82 || code >= 95 ? 22 : code >= 61 || code == 81 ? 12 : 6;
                 if (pluieReelle && zonesNuages.Count > 0 && rng.NextDouble() < dt * force)
                 {
-                    float a = (float)Math.Atan2(zonesNuages[rng.Next(zonesNuages.Count)].Y - CY, zonesNuages[rng.Next(zonesNuages.Count)].X - CX);
+                    var nuage = zonesNuages[rng.Next(zonesNuages.Count)];   // un même nuage pour x et y
+                    float a = (float)Math.Atan2(nuage.Y - CY, nuage.X - CX);
                     pluie.Add(new[] { a + Rnd(-.08f, .08f), 1.26f, Rnd(.25f, .4f) });
                 }
                 if (neigeReelle && rng.NextDouble() < dt * 10) neige.Add(new[] { Rnd(0, TAU), 1.4f, Rnd(.05f, .09f), Rnd(0, 6) });
@@ -171,7 +174,8 @@ namespace NettoyagePC.Nouveau.Planete
             var r = new Random(5);
             using (var p = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round })
             {
-                p.Color = Rgb(Mix(themeVu == "volcan" ? (255, 128, 40) : (110, 190, 255), (120, 130, 140), malade), 1, .85f);   // lave sur le volcan p.StrokeWidth = Math.Max(1.2f, R * .011f);
+                p.Color = Rgb(Mix(themeVu == "volcan" ? (255, 128, 40) : (110, 190, 255), (120, 130, 140), malade), 1, .85f);   // lave sur le volcan
+                p.StrokeWidth = Math.Max(1.2f, R * .011f);
                 foreach (var t in terres.Take(5))
                 {
                     float x = m + (float)Math.Cos(t.A) * t.D * R, y = m + (float)Math.Sin(t.A) * t.D * R, a = (float)(r.NextDouble() * TAU), l = t.S * R * .9f;
@@ -204,22 +208,245 @@ namespace NettoyagePC.Nouveau.Planete
                 { plein.Shader = sh; c.DrawCircle(CX, y, r, plein); plein.Shader = null; }
         }
 
+        // ------------------------------------------------------------------ fêtes (réglage « Fêtes » de l'onglet Fond d'écran)
+        /// <summary>« noel » (18 au 26 décembre), « nouvelan » (31 décembre au soir et 1er janvier), « halloween » (25 au 31 octobre), sinon null.</summary>
+        private string Fete
+        {
+            get
+            {
+                if (!Etat.Fetes) return null;
+                var m = Maintenant;
+                if (m.Month == 12 && m.Day == 31 && m.Hour >= 20 || m.Month == 1 && m.Day == 1) return "nouvelan";
+                if (m.Month == 12 && m.Day >= 18 && m.Day <= 26) return "noel";
+                if (m.Month == 10 && m.Day >= 25) return "halloween";
+                return null;
+            }
+        }
+        private readonly List<float[]> feux = new List<float[]>();   // x, y, vx, vy, vie, teinte
+
+        private void AvancerFetes(float dt)
+        {
+            string f = Fete;
+            if (f == "nouvelan" && !Etat.Modeste)
+            {
+                // feu d'artifice : plus intense autour de minuit
+                var m = Maintenant; bool minuit = m.Month == 1 && m.Hour == 0 || m.Month == 12 && m.Hour == 23 && m.Minute >= 55;
+                if (rng.NextDouble() < dt * (minuit ? 2.2 : .5))
+                {
+                    float x = Rnd(ZG + ZL * .1f, ZG + ZL * .9f), y = Rnd(ZH + ZT * .08f, ZH + ZT * .4f), teinte = Rnd(0, 360);
+                    if ((x - CX) * (x - CX) + (y - CY) * (y - CY) > R * R * 1.6f)
+                        for (int i = 0; i < 46; i++) { float a = i / 46f * TAU, v = Rnd(60, 150); feux.Add(new[] { x, y, (float)Math.Cos(a) * v, (float)Math.Sin(a) * v, Rnd(1.1f, 1.8f), teinte + Rnd(-20, 20) }); }
+                }
+            }
+            if (f == "noel" && !Etat.MeteoOk && !Etat.Modeste && rng.NextDouble() < dt * 6) neige.Add(new[] { Rnd(0, TAU), 1.4f, Rnd(.05f, .09f), Rnd(0, 6) });
+            for (int i = feux.Count - 1; i >= 0; i--)
+            {
+                var p = feux[i]; p[0] += p[2] * dt; p[1] += p[3] * dt; p[3] += 60 * dt; p[2] *= 1 - dt * .8f; p[4] -= dt;
+                if (p[4] <= 0) feux.RemoveAt(i);
+            }
+            if (feux.Count > 900) feux.RemoveRange(0, feux.Count - 900);
+        }
+
+        private void DessinerFetes(SKCanvas c)
+        {
+            string f = Fete;
+            if (f == null || vMort > .5f) return;
+            float z = R / 260;
+            if (f == "noel")
+            {
+                // guirlande lumineuse sur le haut de la planète
+                trait.Shader = null; trait.Color = C(40, 60, 40, .8f); trait.StrokeWidth = 1.2f;
+                using (var fil = new SKPath())
+                {
+                    for (int i = 0; i <= 40; i++) { float a = -2.6f + i / 40f * 2.1f, r = R * (1.035f + .015f * (float)Math.Sin(i * .8f)); float x = CX + (float)Math.Cos(a) * r, y = CY + (float)Math.Sin(a) * r; if (i == 0) fil.MoveTo(x, y); else fil.LineTo(x, y); }
+                    c.DrawPath(fil, trait);
+                }
+                var couleurs = new[] { C(255, 80, 80), C(255, 210, 90), C(110, 220, 120), C(110, 170, 255) };
+                for (int i = 0; i < 18; i++)
+                {
+                    float a = -2.6f + (i + .5f) / 18f * 2.1f, r = R * 1.045f, x = CX + (float)Math.Cos(a) * r, y = CY + (float)Math.Sin(a) * r;
+                    float k = .55f + .45f * (float)Math.Sin(T * 3 + i * 1.7f);
+                    var col = couleurs[i % 4];
+                    plein.Color = col.WithAlpha((byte)(60 * k)); c.DrawCircle(x, y, 7 * z + 3, plein);
+                    plein.Color = col.WithAlpha((byte)(150 + 105 * k)); c.DrawCircle(x, y, 2.4f * z + 1.2f, plein);
+                }
+            }
+            else if (f == "halloween")
+            {
+                // citrouilles sur le bord, visages allumés la nuit
+                for (int i = 0; i < 5; i++)
+                {
+                    float a = .5f + i * .32f + rot, L = Lumiere(a), r = (8 + i % 2 * 3) * z;
+                    SurBord(c, a, R - 1);
+                    plein.Color = Rgb((235, 120, 30), L); c.DrawOval(0, -r, r * 1.25f, r, plein);
+                    plein.Color = Rgb((60, 110, 40), L); c.DrawRect(-1.2f * z, -r * 2.1f, 2.4f * z, r * .4f, plein);
+                    if (jour < .2f) { plein.Color = C(255, 220, 90, .95f); c.DrawCircle(-r * .4f, -r * 1.1f, r * .15f, plein); c.DrawCircle(r * .4f, -r * 1.1f, r * .15f, plein); c.DrawRect(-r * .45f, -r * .7f, r * .9f, r * .14f, plein); }
+                    c.Restore();
+                }
+            }
+            if (feux.Count > 0)
+                foreach (var p in feux)
+                {
+                    float k = Clamp(p[4] / 1.2f, 0, 1);
+                    plein.Color = SKColor.FromHsl((p[5] % 360 + 360) % 360, 90, 65).WithAlpha((byte)(255 * k));
+                    c.DrawCircle(p[0], p[1], 1.8f, plein);
+                }
+        }
+
         /// <summary>Palier 4 : un village sur le bord de la planète ; ses fenêtres s'allument la nuit.</summary>
         private void DessinerVillage(SKCanvas c)
         {
             if (Etat.Palier < 4 || vMort > .5f) return;
             float z = R / 260;
-            for (int i = 0; i < 6; i++)
+            int maisons = Etat.Palier >= 9 ? 12 : 6;
+            for (int i = 0; i < maisons; i++)
             {
-                float a = 2.1f + i * .055f + rot, L = Lumiere(a), h = (10 + (i * 7 % 5)) * z, w = 9 * z;
+                float a = 2.1f + (i < 6 ? i : i - 13) * .055f + rot, L = Lumiere(a), h = (10 + (i * 7 % 5)) * z, w = 9 * z;
                 SurBord(c, a, R - 1);
                 plein.Color = Rgb(Mix((214, 190, 160), (150, 120, 100), i % 2 * .5f), L); c.DrawRect(-w / 2, -h, w, h, plein);
                 using (var toit = new SKPath()) { toit.MoveTo(-w * .65f, -h); toit.LineTo(0, -h - 6 * z); toit.LineTo(w * .65f, -h); toit.Close(); plein.Color = Rgb((176, 70, 60), L); c.DrawPath(toit, plein); }
                 bool nuit = L < .55f || jour < -.1f;
                 plein.Color = nuit ? C(255, 214, 120, .95f) : Rgb((70, 90, 120), L);
                 c.DrawRect(-w * .25f, -h * .62f, w * .22f, h * .22f, plein);
-                if (nuit) { plein.Color = C(255, 200, 100, .18f); c.DrawCircle(0, -h * .5f, w, plein); }
+                if (nuit) { plein.Color = C(255, 200, 100, Etat.Palier >= 9 ? .26f : .18f); c.DrawCircle(0, -h * .5f, w, plein); }
                 c.Restore();
+            }
+            if (Etat.Palier >= 12)
+            {
+                // le phare : tour blanche et rouge ; la nuit, son faisceau balaie le ciel
+                float a = 1.55f + rot, L = Lumiere(a), h = 22 * z;
+                bool nuit = L < .55f || jour < -.1f;
+                SurBord(c, a, R - 1);
+                if (nuit)
+                {
+                    float b = (float)Math.Sin(T * .9f) * 1.1f;
+                    using (var faisceau = new SKPath())
+                    {
+                        faisceau.MoveTo(0, -h); faisceau.LineTo((float)Math.Sin(b - .09f) * R * .9f, -h - (float)Math.Cos(b - .09f) * R * .9f); faisceau.LineTo((float)Math.Sin(b + .09f) * R * .9f, -h - (float)Math.Cos(b + .09f) * R * .9f); faisceau.Close();
+                        using (var sh = SKShader.CreateRadialGradient(new SKPoint(0, -h), R * .9f, new[] { C(255, 236, 170, .35f), C(255, 236, 170, 0) }, null, SKShaderTileMode.Clamp))
+                        { plein.Shader = sh; c.DrawPath(faisceau, plein); plein.Shader = null; }
+                    }
+                }
+                plein.Color = Rgb((236, 236, 240), L); c.DrawRect(-3 * z, -h, 6 * z, h, plein);
+                plein.Color = Rgb((200, 60, 60), L); c.DrawRect(-3 * z, -h * .66f, 6 * z, h * .16f, plein); c.DrawRect(-3 * z, -h * .3f, 6 * z, h * .16f, plein);
+                plein.Color = nuit ? C(255, 236, 160) : Rgb((90, 100, 120), L); c.DrawRect(-2.2f * z, -h - 4 * z, 4.4f * z, 4 * z, plein);
+                c.Restore();
+            }
+        }
+
+        // ------------------------------------------------------------------ paliers 8 et plus (elle s'améliore toute seule)
+        /// <summary>Comète (8), satellite (11), nébuleuse (15), montgolfières (16), étoile compagne (17), ceinture
+        /// d'astéroïdes (18), arc-en-ciel (19), éclat mythique (20), puis une couronne d'étoiles d'or (21 et plus).
+        /// « devant » : ce qui passe devant la planète.</summary>
+        private void DessinerPaliersPlus(SKCanvas c, bool devant)
+        {
+            int pal = Etat.Palier;
+            if (pal < 8 || vMort > .5f) return;
+            float z = R / 260;
+            if (!devant)
+            {
+                if (pal >= 15 && !Etat.Modeste)
+                {
+                    // nébuleuse : deux nuages de couleur, derrière la planète
+                    float k = .5f + .5f * (float)Math.Sin(T * .15f);
+                    foreach (var (dx, dy, rr, col) in new[] { (-1.6f, -.7f, 1.5f, C(170, 90, 255, .16f + .05f * k)), (1.5f, .5f, 1.3f, C(60, 200, 255, .13f + .05f * (1 - k))) })
+                        using (var sh = SKShader.CreateRadialGradient(new SKPoint(CX + dx * R, CY + dy * R), rr * R, new[] { col, col.WithAlpha(0) }, null, SKShaderTileMode.Clamp))
+                        { plein.Shader = sh; c.DrawCircle(CX + dx * R, CY + dy * R, rr * R, plein); plein.Shader = null; }
+                }
+                if (pal >= 17)
+                {
+                    // étoile compagne, au loin
+                    float x = ZG + ZL * .86f, y = ZH + ZT * .16f, k = .85f + .15f * (float)Math.Sin(T * 2.3f);
+                    using (var sh = SKShader.CreateRadialGradient(new SKPoint(x, y), 26 * z, new[] { C(170, 210, 255, .9f * k), C(120, 170, 255, 0) }, null, SKShaderTileMode.Clamp))
+                    { plein.Shader = sh; c.DrawCircle(x, y, 26 * z, plein); plein.Shader = null; }
+                    plein.Color = C(240, 248, 255); c.DrawCircle(x, y, 3.2f * z, plein);
+                }
+                if (pal >= 19 && jour > .2f)
+                {
+                    // arc-en-ciel au-dessus de la planète, le jour
+                    trait.Shader = null; trait.StrokeCap = SKStrokeCap.Butt; trait.StrokeWidth = R * .035f;
+                    var couleurs = new[] { C(255, 80, 80), C(255, 160, 60), C(255, 230, 90), C(110, 220, 120), C(90, 170, 255), C(150, 110, 255) };
+                    for (int i = 0; i < couleurs.Length; i++)
+                    {
+                        float rr = R * (1.62f - i * .035f);
+                        trait.Color = couleurs[i].WithAlpha((byte)(70 * Math.Min(1, jour)));
+                        c.DrawArc(new SKRect(CX - rr, CY - rr, CX + rr, CY + rr), 200, 140, false, trait);
+                    }
+                }
+                if (pal >= 8)
+                {
+                    // comète : passe toutes les ~40 s, en diagonale, derrière la planète
+                    float u = (T % 40) / 9f;
+                    if (u < 1)
+                    {
+                        float x = ZG + ZL * (1.05f - u * 1.1f), y = ZH + ZT * (.05f + u * .35f);
+                        using (var sh = SKShader.CreateLinearGradient(new SKPoint(x, y), new SKPoint(x + 110 * z, y - 36 * z), new[] { C(220, 240, 255, .8f), C(220, 240, 255, 0) }, null, SKShaderTileMode.Clamp))
+                        { trait.Shader = sh; trait.StrokeWidth = 3 * z; trait.StrokeCap = SKStrokeCap.Round; c.DrawLine(x, y, x + 110 * z, y - 36 * z, trait); trait.Shader = null; }
+                        plein.Color = C(240, 250, 255); c.DrawCircle(x, y, 2.6f * z, plein);
+                    }
+                }
+            }
+            // satellite (11) : petite orbite inclinée, devant ou derrière selon sa position
+            if (pal >= 11)
+            {
+                float o = T * .22f, x = CX + (float)Math.Cos(o) * R * 1.3f, y = CY + (float)Math.Sin(o) * R * .38f - (float)Math.Cos(o) * R * .25f;
+                if ((Math.Sin(o) > 0) == devant)
+                {
+                    plein.Color = C(200, 205, 215); c.DrawRect(x - 3 * z, y - 2 * z, 6 * z, 4 * z, plein);
+                    plein.Color = C(70, 110, 200); c.DrawRect(x - 11 * z, y - 1.5f * z, 7 * z, 3 * z, plein); c.DrawRect(x + 4 * z, y - 1.5f * z, 7 * z, 3 * z, plein);
+                    if ((T * 1.5f) % 1 < .25f) { plein.Color = C(255, 90, 90); c.DrawCircle(x, y - 3 * z, 1.4f * z, plein); }
+                }
+            }
+            // ceinture d'astéroïdes (18)
+            if (pal >= 18)
+            {
+                plein.Color = C(150, 140, 130, .9f);
+                for (int i = 0; i < 70; i++)
+                {
+                    float a = i / 70f * TAU + T * .02f + (i % 3) * .01f, rx = R * (2.05f + (i % 5) * .025f), ry = rx * .16f;
+                    float x = CX + (float)Math.Cos(a) * rx, y = CY + (float)Math.Sin(a) * ry + R * .1f;
+                    if ((Math.Sin(a) > 0) != devant) continue;
+                    c.DrawCircle(x, y, (1 + i % 3 * .7f) * z, plein);
+                }
+            }
+            if (!devant) return;
+            // montgolfières (16)
+            if (pal >= 16)
+                for (int i = 0; i < 3; i++)
+                {
+                    float a = -2.4f + i * 1.9f + (float)Math.Sin(T * .05f + i) * .2f, d = R * (1.32f + .06f * i), x = CX + (float)Math.Cos(a) * d, y = CY + (float)Math.Sin(a) * d + (float)Math.Sin(T * .7f + i * 2) * 4 * z;
+                    var col = new[] { C(240, 90, 90), C(255, 200, 80), C(110, 180, 255) }[i];
+                    plein.Color = col; c.DrawOval(x, y, 7 * z, 8.5f * z, plein);
+                    plein.Color = C(255, 255, 255, .35f); c.DrawOval(x - 2 * z, y - 2 * z, 2 * z, 4 * z, plein);
+                    trait.Shader = null; trait.Color = C(120, 90, 60); trait.StrokeWidth = .8f * z; c.DrawLine(x - 4 * z, y + 6 * z, x - 2 * z, y + 12 * z, trait); c.DrawLine(x + 4 * z, y + 6 * z, x + 2 * z, y + 12 * z, trait);
+                    plein.Color = C(130, 90, 55); c.DrawRect(x - 2.5f * z, y + 11 * z, 5 * z, 3.5f * z, plein);
+                }
+            // planète mythique (20) : des éclats d'or qui scintillent sur l'atmosphère
+            if (pal >= 20)
+                for (int i = 0; i < 14; i++)
+                {
+                    float a = i / 14f * TAU + T * .05f, k = (float)Math.Max(0, Math.Sin(T * 2.1f + i * 1.9f)), d = R * 1.06f;
+                    plein.Color = C(255, 220, 120, .9f * k); c.DrawCircle(CX + (float)Math.Cos(a) * d, CY + (float)Math.Sin(a) * d, (1 + 1.6f * k) * z, plein);
+                }
+            // planète de légende (21 et plus) : une couronne d'étoiles d'or au-dessus d'elle, une de plus à chaque palier
+            if (pal > Croissance.PaliersNommes)
+            {
+                int n = Math.Min(24, pal - Croissance.PaliersNommes);
+                for (int i = 0; i < n; i++)
+                {
+                    float a = -(float)Math.PI / 2 + (i - (n - 1) / 2f) * .13f, d = R * 1.5f, x = CX + (float)Math.Cos(a) * d, y = CY + (float)Math.Sin(a) * d;
+                    float k = .8f + .2f * (float)Math.Sin(T * 2 + i);
+                    Etoile(c, x, y, 5 * z * k, C(255, 214, 110, .95f));
+                }
+            }
+        }
+
+        private void Etoile(SKCanvas c, float x, float y, float r, SKColor col)
+        {
+            using (var p = new SKPath())
+            {
+                for (int i = 0; i < 10; i++) { float a = -(float)Math.PI / 2 + i * (float)Math.PI / 5, rr = i % 2 == 0 ? r : r * .45f; float px = x + (float)Math.Cos(a) * rr, py = y + (float)Math.Sin(a) * rr; if (i == 0) p.MoveTo(px, py); else p.LineTo(px, py); }
+                p.Close(); plein.Color = col; c.DrawPath(p, plein);
             }
         }
 
@@ -254,6 +481,11 @@ namespace NettoyagePC.Nouveau.Planete
             {
                 float o2 = -T * .1f, x2 = CX + (float)Math.Cos(o2) * R * 1.5f, y2 = CY + (float)Math.Sin(o2) * R * .3f + R * .05f;
                 if ((Math.Sin(o2) > 0) == devant) { Lune(c, x2, y2, R * .07f, (255, 200, 150)); lune2X = x2; lune2Y = y2; }
+            }
+            if (palier >= 14)
+            {
+                float o3 = T * .045f + 3.1f, x3 = CX + (float)Math.Cos(o3) * R * 2.25f, y3 = CY + (float)Math.Sin(o3) * R * .55f - R * .15f;
+                if ((Math.Sin(o3) > 0) == devant) Lune(c, x3, y3, R * .055f, (170, 220, 255));
             }
         }
 

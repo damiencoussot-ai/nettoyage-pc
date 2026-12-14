@@ -41,6 +41,8 @@ namespace NettoyagePC.Nouveau.Planete
         public Dictionary<string, string> Surnoms = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public bool VisiteFaite;
         public string Theme = "classique"; public bool Premium;
+        // onglet Fond d'écran
+        public string Position = "centre", Taille = "moyenne"; public bool Modeste, Fetes = true, NomsToujours;
         // bilan de la semaine (montré une fois, le dimanche soir ou le lundi)
         public bool BilanSemaine; public int SemaineGain, SemaineMissions, SemaineNote, SemaineJours;
         // vraie météo (ville choisie dans Velox)
@@ -190,15 +192,20 @@ namespace NettoyagePC.Nouveau.Planete
         }
 
         /// <summary>Après un changement d'écran (zone principale) : nouveau placement et nouvelles images en cache.</summary>
+        private string positionVue = "", tailleVue = "";
         public void Replacer() { Placer(); ciel?.Dispose(); ciel = null; disque?.Dispose(); disque = null; }
 
         /// <summary>Centre de la planète : décalé à gauche sur un petit écran pour laisser la place au panneau.</summary>
         private void Placer()
         {
             float zw = ZL, zh = ZT;
-            R = Math.Min(zw, zh) * (zw > zh ? .27f : .3f);
-            CX = ZG + zw * .5f; CY = ZH + zh * .53f;
-            if (PanneauVisible && zw < 1500) CX = ZG + Math.Max(R * 1.45f + 90, (zw - 342) / 2f);
+            string taille = Etat?.Taille ?? "moyenne", pos = Etat?.Position ?? "centre";
+            float k = taille == "petite" ? .2f : taille == "grande" ? .34f : .27f;
+            R = Math.Min(zw, zh) * (zw > zh ? k : k + .03f);
+            float fx = zw > zh ? (pos == "gauche" ? .3f : pos == "droite" ? .66f : .5f) : .5f;
+            CX = ZG + Math.Max(R * 1.3f, Math.Min(zw - R * 1.3f, zw * fx)); CY = ZH + zh * .53f;
+            positionVue = pos; tailleVue = taille;
+            if (PanneauVisible && zw < 1500) CX = ZG + Math.Max(R * 1.45f + 90, Math.Min(CX - ZG, (zw - 342) / 2f));
         }
 
         // ------------------------------------------------------------------ simulation
@@ -217,7 +224,7 @@ namespace NettoyagePC.Nouveau.Planete
             if (!HeureFigee) Maintenant = DateTime.Now;
             if (e.Nettoyage > dernierNettoyageVu) { if (dernierNettoyageVu != DateTime.MinValue) { Jardiniers(); PluieEtoiles(); } dernierNettoyageVu = e.Nettoyage; }
             // moments spéciaux : aurores quand le PC est en pleine forme, éclipse juste après un redémarrage
-            aurore = Lerp(aurore, e.Sante >= 85 && !e.Morte ? 1 : 0, 1 - (float)Math.Exp(-dt * .4));
+            aurore = Lerp(aurore, (e.Sante >= 85 || e.Palier >= 13 && e.Sante >= 50) && !e.Morte ? 1 : 0, 1 - (float)Math.Exp(-dt * .4));
             if (!eclipseFaite && e.Ok && e.JoursAllume < .03) { eclipseFaite = true; eclipse = 0; }
             if (e.Ok && e.JoursAllume >= .03 && eclipse < 0) eclipseFaite = true;
             if (eclipse >= 0) { eclipse += dt / 14f; if (eclipse > 1) eclipse = -1; }
@@ -332,21 +339,23 @@ namespace NettoyagePC.Nouveau.Planete
             DessinerSoleil(c);
             DessinerOiseaux(c);
             DessinerOrbites(c, false);
+            DessinerPaliersPlus(c, false);
             zonesNuages.Clear();
             DessinerNuages(c, true);
             DessinerPlanete(c, malade);
-            DessinerAurore(c);
-            DessinerDechets(c); DessinerJardin(c); DessinerArbres(c); DessinerVillage(c);
+            if (!Etat.Modeste) DessinerAurore(c);
+            DessinerDechets(c); DessinerJardin(c); DessinerArbres(c); DessinerVillage(c); DessinerFetes(c);
             DessinerCreatures(c);
             DessinerGardien(c);
             DessinerJardiniers(c);
             DessinerNuages(c, false);
             DessinerOrbites(c, true);
+            DessinerPaliersPlus(c, true);
             DessinerPluie(c);
             DessinerNeige(c);
             DessinerBrouillard(c);
             DessinerEffets(c);
-            DessinerReflet(c);
+            if (!Etat.Modeste) DessinerReflet(c);
             DessinerEclipse(c);
             if (flash > 0) { plein.Shader = null; plein.Color = C(220, 230, 255, flash); c.DrawRect(0, 0, W, H, plein); }
             if (Partage) return;
@@ -406,7 +415,13 @@ namespace NettoyagePC.Nouveau.Planete
                     }
                 }
             }
-            c.DrawBitmap(ciel, new SKRect(0, 0, W, H));
+            // profondeur : le ciel glisse un peu à l'opposé de la souris (effet de parallaxe)
+            if (!float.IsNaN(sourisX) && !Etat.Modeste)
+            {
+                float ox = (sourisX / Math.Max(1, W) - .5f) * -14 * sourisVue, oy = (sourisY / Math.Max(1, H) - .5f) * -10 * sourisVue;
+                c.DrawBitmap(ciel, new SKRect(-12 + ox, -9 + oy, W + 12 + ox, H + 9 + oy));
+            }
+            else c.DrawBitmap(ciel, new SKRect(0, 0, W, H));
         }
 
         private float jour;
@@ -490,7 +505,7 @@ namespace NettoyagePC.Nouveau.Planete
                 }
                 // la lune, à l'opposé du soleil
                 float la = soleilA + (float)Math.PI, lx = CX + (float)Math.Cos(la) * R * 1.95f, ly = CY + (float)Math.Sin(la) * R * 1.95f, lr = R * .085f;
-                plein.Color = C(225, 230, 245, .92f * nuit); c.DrawCircle(lx, ly, lr, plein);
+                plein.Color = Fete == "halloween" ? C(255, 150, 60, .95f * nuit) : C(225, 230, 245, .92f * nuit); c.DrawCircle(lx, ly, lr, plein);   // lune orange à Halloween
                 plein.Color = C(160, 168, 190, .5f * nuit); c.DrawCircle(lx - lr * .3f, ly - lr * .2f, lr * .22f, plein); c.DrawCircle(lx + lr * .35f, ly + lr * .3f, lr * .15f, plein);
             }
         }
@@ -621,7 +636,7 @@ namespace NettoyagePC.Nouveau.Planete
                 var t = arbres[i]; float a = t.A + rot, L = Lumiere(a);
                 float balance = (float)Math.Sin(T * (1 + vCpu / 40) + t.Sway) * vent;
                 SurBord(c, a, R - 1); c.RotateRadians(balance);
-                float h = 18 * t.H * z * (1 + etouffe * .25f);
+                float h = 18 * t.H * z * (1 + etouffe * .25f) * (Etat.Palier >= 10 ? 1.25f : 1);
                 if (vMort > .5f)
                 {
                     trait.Color = Rgb((90, 88, 95), L); trait.StrokeWidth = 2 * z;
@@ -631,7 +646,8 @@ namespace NettoyagePC.Nouveau.Planete
                 plein.Color = Rgb(Eteindre(Tronc), L); c.DrawRect(-1.2f * z, -h * .55f, 2.4f * z, h * .55f, plein);
                 var f = Eteindre(Mix(FeuilleSaison(t.K > .5f ? Feuille : Feuille2, t.K), Ronce, etouffe * (.6f + t.K * .4f)));
                 plein.Color = Rgb(f, L);
-                c.DrawCircle(0, -h * .7f, 6.5f * z * t.H, plein); c.DrawCircle(-3.5f * z, -h * .55f, 4.5f * z * t.H, plein); c.DrawCircle(3.5f * z, -h * .55f, 4.5f * z * t.H, plein);
+                float fa = Etat.Palier >= 10 ? 1.2f : 1;   // forêt ancienne : feuillage plus touffu
+                c.DrawCircle(0, -h * .7f, 6.5f * z * t.H * fa, plein); c.DrawCircle(-3.5f * z * fa, -h * .55f, 4.5f * z * t.H * fa, plein); c.DrawCircle(3.5f * z * fa, -h * .55f, 4.5f * z * t.H * fa, plein);
                 if (etouffe > 0 && t.K < etouffe + .2f)
                 {
                     trait.Color = Rgb(Epine, L, .9f); trait.StrokeWidth = 1.1f * z;
@@ -702,7 +718,8 @@ namespace NettoyagePC.Nouveau.Planete
                 trait.Color = cr.Monstre ? C(60, 10, 20, L) : C(20, 25, 40, L * .9f); trait.StrokeWidth = Math.Max(1, s * .14f);
                 for (int k = -1; k <= 1; k += 2) { float sw = (float)Math.Sin(marche + (k > 0 ? 0 : Math.PI)) * s * .25f; c.DrawLine(k * s * .3f, -s * .2f, k * s * .3f + sw, 0, trait); }
                 plein.Color = cr.Monstre ? C((int)(170 * L), (int)(30 * L), (int)(60 * L)).WithAlpha(alpha) : Rare(cr.Nom) ? C((int)(250 * L), (int)(205 * L), (int)(80 * L)).WithAlpha(alpha) : SKColor.FromHsl(cr.Hue, 62, 24 + 40 * L).WithAlpha(alpha);
-                c.DrawOval(0, -s * .62f * ecrase, s * .62f, s * .5f * ecrase, plein);
+                float souffle = 1 + .035f * (float)Math.Sin(T * 1.7f + cr.Phase);   // elles respirent
+                c.DrawOval(0, -s * .62f * ecrase, s * .62f * souffle, s * .5f * ecrase * souffle, plein);
                 if (cr.Monstre)
                 {
                     plein.Color = C((int)(90 * L), (int)(10 * L), (int)(30 * L));
@@ -717,11 +734,18 @@ namespace NettoyagePC.Nouveau.Planete
                 float cligne = Math.Sin(T * .9 + cr.Phase * 3) > .985 ? .15f : 1;
                 plein.Color = cr.Monstre ? C(255, 222, 90) : SKColors.White;
                 c.DrawOval(s * .2f, -s * .78f * ecrase, s * .12f, s * .14f * cligne, plein); c.DrawOval(s * .42f, -s * .76f * ecrase, s * .1f, s * .12f * cligne, plein);
-                plein.Color = C(17, 17, 17); c.DrawCircle(s * .24f, -s * .78f * ecrase, s * .05f, plein); c.DrawCircle(s * .45f, -s * .76f * ecrase, s * .045f, plein);
+                // les pupilles regardent la souris quand elle est proche
+                float px = 0, py = 0;
+                if (!float.IsNaN(sourisX) && cr.Sx != 0)
+                {
+                    float ddx = sourisX - cr.Sx, ddy = sourisY - cr.Sy, dd = (float)Math.Sqrt(ddx * ddx + ddy * ddy);
+                    if (dd < 220 && dd > 1) { float ang = (float)Math.Atan2(ddy, ddx) - a - (float)Math.PI / 2; if (cr.Dir < 0) ang = (float)Math.PI - ang; px = (float)Math.Cos(ang) * s * .035f; py = (float)Math.Sin(ang) * s * .035f; }
+                }
+                plein.Color = C(17, 17, 17); c.DrawCircle(s * .24f + px, -s * .78f * ecrase + py, s * .05f, plein); c.DrawCircle(s * .45f + px, -s * .76f * ecrase + py, s * .045f, plein);
                 c.Restore();
                 cr.Sx = CX + (float)Math.Cos(a) * (R + cr.S * z * .6f); cr.Sy = CY + (float)Math.Sin(a) * (R + cr.S * z * .6f); cr.Rayon = Math.Max(14, cr.S * z * .9f);
                 bool proche = !float.IsNaN(sourisX) && (cr.Sx - sourisX) * (cr.Sx - sourisX) + (cr.Sy - sourisY) * (cr.Sy - sourisY) < 90 * 90;
-                if (cr.S > 3 && !Partage && (cr.Monstre || proche || Demo && !Epure || Apprivoisee(cr.Nom)))
+                if (cr.S > 3 && !Partage && (cr.Monstre || proche || Etat.NomsToujours || Demo && !Epure || Apprivoisee(cr.Nom)))
                 {
                     float ca = (float)Math.Cos(a), lx = CX + ca * (R + cr.S * z * 1.6f + 12), ly = CY + (float)Math.Sin(a) * (R + cr.S * z * 1.6f + 12);
                     string nom = (Surnom(cr.Nom) ?? Joli(cr.Nom)) + (cr.Monstre ? " · " + (cr.Mem / 1024).ToString("0.0") + " Go" : "");
@@ -734,7 +758,9 @@ namespace NettoyagePC.Nouveau.Planete
                     {
                         etiquettes.Add(cadre);
                         texte.Color = cr.Monstre ? C(255, 150, 150, .95f) : C(220, 230, 255, .35f + .4f * L);
+                        texte.TextAlign = SKTextAlign.Left;   // « gauche » est le bord gauche du nom (sinon il mordait sur la créature)
                         c.DrawText(nom, gauche, ly + 4, texte);
+                        texte.TextAlign = SKTextAlign.Center;
                     }
                 }
             }
@@ -917,6 +943,28 @@ namespace NettoyagePC.Nouveau.Planete
         }
         private static string T_(string s) { try { return Langue.T(s); } catch { return s; } }
 
+        /// <summary>Verre dépoli (comme Windows 11) : le ciel flouté derrière, un voile sombre, un liseré clair en haut.</summary>
+        private SKImageFilter flou;
+        private void Verre(SKCanvas c, SKRect r, float rayon)
+        {
+            if (!Etat.Modeste && ciel != null)
+            {
+                c.Save();
+                using (var forme = new SKRoundRect(r, rayon)) c.ClipRoundRect(forme, SKClipOperation.Intersect, true);
+                flou = flou ?? SKImageFilter.CreateBlur(14, 14);
+                using (var p = new SKPaint { ImageFilter = flou, FilterQuality = SKFilterQuality.Low })
+                {
+                    float kx = ciel.Width / Math.Max(1f, W), ky = ciel.Height / Math.Max(1f, H);
+                    c.DrawBitmap(ciel, new SKRect((r.Left - 20) * kx, (r.Top - 20) * ky, (r.Right + 20) * kx, (r.Bottom + 20) * ky), new SKRect(r.Left - 20, r.Top - 20, r.Right + 20, r.Bottom + 20), p);
+                }
+                c.Restore();
+                Rond(c, r, rayon, C(9, 15, 36, .55f), C(190, 215, 255, .22f));
+                trait.Color = C(255, 255, 255, .14f); trait.StrokeWidth = 1;
+                c.DrawLine(r.Left + rayon, r.Top + .5f, r.Right - rayon, r.Top + .5f, trait);
+            }
+            else Rond(c, r, rayon, C(9, 15, 36, .82f), C(160, 190, 255, .16f));
+        }
+
         private void Rond(SKCanvas c, SKRect r, float rayon, SKColor fond, SKColor? bord = null)
         {
             plein.Shader = null; plein.Color = fond; c.DrawRoundRect(r, rayon, rayon, plein);
@@ -925,8 +973,31 @@ namespace NettoyagePC.Nouveau.Planete
         private void Ecrire(SKCanvas c, string s, float x, float y, float taille, SKColor couleur, bool gras = false, SKTextAlign aligne = SKTextAlign.Left)
         {
             texte.Typeface = gras ? policeGras : police; texte.TextSize = taille; texte.Color = couleur; texte.TextAlign = aligne;
-            c.DrawText(s, x, y, texte);
-            texte.TextAlign = SKTextAlign.Center;
+            if (string.IsNullOrEmpty(s) || texte.ContainsGlyphs(s)) { c.DrawText(s ?? "", x, y, texte); texte.TextAlign = SKTextAlign.Center; return; }
+            // un symbole absent de Segoe UI (✔ ★ ▸…) : on l'écrit avec la police de secours de Windows, sinon il sort en carré vide
+            var morceaux = new List<(string, SKTypeface)>(); var principale = texte.Typeface; float total = 0;
+            var e = System.Globalization.StringInfo.GetTextElementEnumerator(s);
+            while (e.MoveNext())
+            {
+                string g = (string)e.Current; texte.Typeface = principale;
+                SKTypeface tf = principale;
+                if (!texte.ContainsGlyphs(g)) tf = Secours(char.ConvertToUtf32(g, 0), gras) ?? principale;
+                if (morceaux.Count > 0 && morceaux[morceaux.Count - 1].Item2 == tf) morceaux[morceaux.Count - 1] = (morceaux[morceaux.Count - 1].Item1 + g, tf);
+                else morceaux.Add((g, tf));
+            }
+            texte.TextAlign = SKTextAlign.Left;
+            foreach (var m in morceaux) { texte.Typeface = m.Item2; total += texte.MeasureText(m.Item1); }
+            float px = aligne == SKTextAlign.Center ? x - total / 2 : aligne == SKTextAlign.Right ? x - total : x;
+            foreach (var m in morceaux) { texte.Typeface = m.Item2; c.DrawText(m.Item1, px, y, texte); px += texte.MeasureText(m.Item1); }
+            texte.Typeface = principale; texte.TextAlign = SKTextAlign.Center;
+        }
+        private readonly Dictionary<int, SKTypeface> secours = new Dictionary<int, SKTypeface>();
+        private SKTypeface Secours(int code, bool gras)
+        {
+            int cle = gras ? -code : code;
+            if (secours.TryGetValue(cle, out var tf)) return tf;
+            try { tf = SKFontManager.Default.MatchCharacter("Segoe UI Symbol", gras ? SKFontStyle.Bold : SKFontStyle.Normal, null, code); } catch { tf = null; }
+            secours[cle] = tf; return tf;
         }
         private List<string> Couper(string s, float largeur, float taille, bool gras = false)
         {
@@ -953,7 +1024,7 @@ namespace NettoyagePC.Nouveau.Planete
             float h = 16 + 34 + 10 + lignesPhrase.Count * 18 + 8 + hCroissance + (meteo != null ? 20 : 0) + 24 + (Details ? 5 * 38 : 0) + (temoin ? 26 : 0) + 14 + 40 + 16;
             if (h > ZT - 80) h = ZT - 80;   // (petit écran)
             rPanneau = new SKRect(x, y0 - h, x + w, y0);
-            Rond(c, rPanneau, 16, C(9, 15, 36, .78f), C(160, 190, 255, .16f));
+            Verre(c, rPanneau, 16);
             float y = rPanneau.Top + 16;
             plein.Color = col; c.DrawCircle(x + 22, y + 13, 6, plein);
             plein.Color = col.WithAlpha(46); c.DrawCircle(x + 22, y + 13, 10, plein);
@@ -1044,7 +1115,7 @@ namespace NettoyagePC.Nouveau.Planete
             // jauge du palier sous le texte
             double plage = Math.Max(1, Etat.SeuilSuivant - Etat.SeuilPalier);
             float pc = Etat.NomSuivant == null ? 1 : (float)Clamp((float)((Etat.Energie - Etat.SeuilPalier) / plage), 0, 1);
-            Rond(c, rPastille, 21, C(9, 15, 36, .78f), C(160, 190, 255, .16f));
+            Verre(c, rPastille, 21);
             plein.Color = CouleurBarre(100 - s); c.DrawCircle(rPastille.Left + 22, rPastille.MidY, 6, plein);
             Ecrire(c, t, rPastille.Left + 38, rPastille.MidY + 5, 14, C(234, 242, 255), true);
             var jauge = new SKRect(rPastille.Left + 38, rPastille.Bottom - 8, rPastille.Right - 18, rPastille.Bottom - 5);
@@ -1150,7 +1221,7 @@ namespace NettoyagePC.Nouveau.Planete
         {
             bool etaitGlisse = glisse && bouge;
             glisse = false;
-            if (etaitGlisse) return;
+            if (etaitGlisse) { if (!Demo) try { Croissance.Mission("tourner"); Croissance.Remplir(Etat); } catch { } return; }
             Clic(x, y);
         }
 
@@ -1198,6 +1269,7 @@ namespace NettoyagePC.Nouveau.Planete
             string lien = Apprivoisee(cr.Nom) ? string.Format(T_("Apprivoisé : il s'appelle {0}."), Surnom(cr.Nom)) : string.Format(T_("Affection {0} : laisse ta souris dessus pour le caresser."), coeurs);
             OuvrirBulle(x, y, Surnom(cr.Nom) != null ? Surnom(cr.Nom) + " · " + Joli(cr.Nom) : Joli(cr.Nom), quoi + " " + string.Format(T_("{0} de mémoire · {1} % de processeur."), mem, cr.Cpu.ToString("0.0")) + " " + lien, cr.Nom);
             bulle.Boutons.Add((T_("Caresser"), 0, _ => Caresser(cr)));
+            if (!Demo) try { Croissance.Mission("regarder"); Croissance.Remplir(Etat); } catch { }
             if (Apprivoisee(cr.Nom) && !Demo) bulle.Boutons.Add((T_("Lui donner un autre nom"), 0, _ => { try { var n = Croissance.Renommer(cr.Nom); Croissance.Remplir(Etat); if (n != null) bulle.Titre = n + " · " + Joli(cr.Nom); } catch { } }));
             if (DonneesPlanete.EstProtege(cr.Nom)) { bulle.Texte += " " + T_("Windows ou ton son en ont besoin : on le laisse tranquille."); return; }   // pas de bouton inutile
             bulle.Boutons.Add((T_("Fermer ce programme"), 1, btn =>

@@ -874,7 +874,7 @@ namespace NettoyagePC.Nouveau
                             && Palette.Pour(true) == Palette.SombreArrondi && Palette.Pour(false) == Palette.ClairArrondi;
                         Habillage.Hud = h0; Habillage.Arrondi = a0;
                         verifier(migration && sHud && sCla && sArr, "style de l'interface : arrondi par défaut, ancien HUD par défaut migré, choix explicite gardé, rayons et palettes");
-                        verifier(new[] { "Accueil", "Nettoyer", "Accelerer", "Proteger", "Outils", "Premium", "Audio", "MisesAJour", "Historique", "Reglages" }.All(Icones5.Existe),
+                        verifier(new[] { "Accueil", "Nettoyer", "Accelerer", "Proteger", "Outils", "Premium", "Audio", "FondEcran", "Assistance", "MisesAJour", "Historique", "Reglages" }.All(Icones5.Existe),
                             "icônes du menu arrondi : une par rubrique");
                     }
                     {
