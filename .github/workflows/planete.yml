@@ -36,11 +36,13 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force resultats\classique, resultats\defaut | Out-Null
+          New-Item -ItemType Directory -Force resultats\classique, resultats\defaut, resultats\econome | Out-Null
           $exe = (Resolve-Path publie\NettoyagePC.exe).Path
           $codes = @()
-          foreach ($mode in 'defaut') {
-            $p = Start-Process -FilePath $exe -ArgumentList "--planete --composition $mode --essai-planete $PWD\resultats\$mode\planete-rapport.txt" -PassThru
+          foreach ($mode in 'defaut', 'econome') {
+            # « econome » : les réglages mémoire que le surveillant donne à la planète (comparaison)
+            if ($mode -eq 'econome') { $env:DOTNET_GCgen0size = '0x800000'; $env:DOTNET_GCConserveMemory = '7' } else { Remove-Item Env:DOTNET_GCgen0size, Env:DOTNET_GCConserveMemory -ErrorAction SilentlyContinue }
+            $p = Start-Process -FilePath $exe -ArgumentList "--planete --composition defaut --essai-planete $PWD\resultats\$mode\planete-rapport.txt" -PassThru
             if (-not $p.WaitForExit(120000)) { $p.Kill(); $codes += "$mode : délai dépassé" } else { $codes += "$mode : code $($p.ExitCode)" }
             Start-Sleep 3
           }

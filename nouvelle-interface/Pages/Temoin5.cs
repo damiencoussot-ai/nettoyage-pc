@@ -300,7 +300,7 @@ namespace NettoyagePC.Nouveau
             zoneReglages.Children.Clear();
             var s = new StackPanel { Spacing = 10 };
             var actif = new CheckBox { Content = Langue.T("Le Témoin est actif (question du soir et souvenirs ressortis)"), IsChecked = r.Actif };
-            var ouvrir = new CheckBox { Content = Langue.T("Ouvrir Velox tout seul à l'heure de la question (si la planète est allumée)"), IsChecked = r.OuvrirSeul };
+            var ouvrir = new CheckBox { Content = Langue.T("Me prévenir par une notification Windows à l'heure de la question (si la planète est allumée)"), IsChecked = r.OuvrirSeul };
             var prenom = new TextBox { Text = r.Prenom, Watermark = Langue.T("Ton prénom"), Width = 260, HorizontalAlignment = HorizontalAlignment.Left };
             var heure = new TextBox { Text = r.HeureSoir, Width = 90 };
             var silence1 = new TextBox { Text = r.SilenceDebut, Width = 90 }; var silence2 = new TextBox { Text = r.SilenceFin, Width = 90 };

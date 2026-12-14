@@ -246,7 +246,8 @@ namespace NettoyagePC
     /// </summary>
     internal static class Notification
     {
-        public static void Afficher(string titre, string texte)
+        /// <param name="arguments">Ce qu'ouvre un clic sur la notification (par exemple « --ouvrir temoin ») ; rien : l'accueil.</param>
+        public static void Afficher(string titre, string texte, string arguments = null)
         {
             if (!OperatingSystem.IsWindows()) return;
             IntPtr fenetre = IntPtr.Zero, icone = IntPtr.Zero;
@@ -275,7 +276,7 @@ namespace NettoyagePC
                     {
                         if (m.message == NotifNative.WM_RAPPEL && ((long)m.lParam & 0xFFFF) == NotifNative.NIN_BALLOONUSERCLICK)
                         {
-                            try { Process.Start(new ProcessStartInfo(Chemins.Exe) { UseShellExecute = true }); } catch { }
+                            try { Process.Start(new ProcessStartInfo(Chemins.Exe, arguments ?? "") { UseShellExecute = true }); } catch { }
                             fin = DateTime.Now;
                         }
                         NotifNative.TranslateMessage(ref m);
