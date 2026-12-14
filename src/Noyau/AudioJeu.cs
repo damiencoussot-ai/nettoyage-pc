@@ -727,11 +727,6 @@ namespace NettoyagePC
         }
 
         /// <summary>
-        /// Écriture directe dans le fichier, comme le prototype et les autres outils qui pilotent Equalizer APO : il
-        /// surveille les écritures de son dossier, et un fichier remplacé par renommage (fichier temporaire) risquerait
-        /// de ne pas être relu. Texte en ASCII, sans marque d'encodage.
-        /// </summary>
-        /// <summary>
         /// Écrit le fichier d'un seul coup : contenu écrit à côté puis mis à la place (jamais de fichier à moitié écrit si
         /// Velox ou le PC s'arrête pendant l'écriture). Si le dossier n'accepte pas de nouveau fichier (droits limités au
         /// fichier lui-même), écriture directe comme avant.

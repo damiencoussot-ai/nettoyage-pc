@@ -948,7 +948,7 @@ namespace NettoyagePC.Nouveau
                             float gEnt, gSor; bool okVol = true;
                             MoteurSon.CompensationVolume(0, out gEnt, out gSor); okVol &= gEnt == 1 && gSor == 1;
                             MoteurSon.CompensationVolume(-20, out gEnt, out gSor); okVol &= Math.Abs(gEnt - 10) < 0.01 && Math.Abs(gSor - 0.1) < 0.001 && Math.Abs(gEnt * gSor - 1) < 0.001;
-                            MoteurSon.CompensationVolume(-96, out gEnt, out gSor); okVol &= Math.Abs(gEnt - 100) < 0.1 && gSor < 0.0001;
+                            MoteurSon.CompensationVolume(-96, out gEnt, out gSor); okVol &= Math.Abs(gEnt - 100) < 0.1 && Math.Abs(gSor - 0.01) < 0.0001 && Math.Abs(gEnt * gSor - 1) < 0.001;   // le câble a déjà baissé de 96 dB : rien de plus
                             MoteurSon.CompensationVolume(float.NaN, out gEnt, out gSor); okVol &= gEnt == 1 && gSor == 1;
                             verifier(okVol, "pas boostés : le volume de Windows sur le câble est compensé (entrée), puis remis (sortie), au plus 40 dB");
                         }
