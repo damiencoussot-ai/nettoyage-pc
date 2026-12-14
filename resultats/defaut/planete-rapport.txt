@@ -1,0 +1,7 @@
+accrochage : Progman (Windows 11 24H2), 1024×768 à 0,0 ; parent Progman ; parent réel Progman ; composition defaut
+images : 699 en 25.0 s (27.9 par seconde) ; pause : False ; batterie : False
+processeur utilisé : 38.51 % en moyenne (démarrage et premier comptage des fichiers compris) ; dernière mesure du régulateur : 37.98 % ; images par seconde visées : 30 ; mémoire : 207 Mo (privée 128 Mo, tas .NET 0 Mo) ; souris suivie : True
+temps : dessin 2673 ms (3.8 ms par image), mesures 446 ms, comptage des temporaires 0 ms
+mesures : processeur 38.2 %, mémoire 22.9 %, disque C: 81.6 %, temporaires 1.6 Go, 9 programmes (NettoyagePC, svchost, VBCSCompiler, MSBuild, explorer, WindowsTerminal, StartMenuExperienceHost, SearchHost, MsMpEng), santé 78
+affichée sur le bureau : OUI (écart moyen au centre : 105.0)
+RÉSULTAT : OK
