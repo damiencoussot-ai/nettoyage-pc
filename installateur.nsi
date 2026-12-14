@@ -134,6 +134,14 @@ Function AttendreFermeture
         System::Call 'kernel32::CloseHandle(p r2)'
         Sleep 1500
     ${EndIf}
+    ; la planète en fond d'écran (processus à part) garde aussi le programme ouvert : arrêtée par son signal,
+    ; Velox la relance à son lancement si elle est activée
+    System::Call 'kernel32::OpenEventW(i 0x0002, i 0, w "Local\NettoyagePC-Planete-Arret") p .r2'
+    ${If} $2 P<> 0
+        System::Call 'kernel32::SetEvent(p r2)'
+        System::Call 'kernel32::CloseHandle(p r2)'
+        Sleep 1500
+    ${EndIf}
     ; le moteur « Pas boostés » (processus à part, sans fenêtre) garde aussi le programme ouvert : il est arrêté, sans
     ; toucher à ses réglages. Velox le relance à son lancement, juste après l'installation.
     StrCpy $MoteurArrete 0
@@ -355,6 +363,15 @@ Section "Uninstall"
         Sleep 1500
     ${EndIf}
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "NettoyagePC-Gardien"
+
+    ; Arrête la planète en fond d'écran et retire son lancement automatique (Windows remet son propre fond)
+    System::Call 'kernel32::OpenEventW(i 0x0002, i 0, w "Local\NettoyagePC-Planete-Arret") p .r2'
+    ${If} $2 P<> 0
+        System::Call 'kernel32::SetEvent(p r2)'
+        System::Call 'kernel32::CloseHandle(p r2)'
+        Sleep 1500
+    ${EndIf}
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Velox Planete"
 
     ; Moteur « Pas boostés » (processus à part, sans fenêtre) : arrêté par son signal, puis tout Velox encore ouvert est
     ; fermé. Sans cela, NettoyagePC.exe restait sur le disque si le moteur mettait plus de 1,5 s à s'arrêter.

@@ -29,6 +29,7 @@ namespace NettoyagePC.Nouveau
             }
             var m = Mesurer(true);
             if (m != null) { b.Processeur = m.Processeur; b.Memoire = m.Memoire; b.Temperature = m.Temperature; b.DisqueLibre = m.DisqueLibre; b.DisquePourcentLibre = m.DisquePourcentLibre; }
+            Planete.DonneesPlanete.Note.Ecrire(b.Score);   // la planète affiche la même note que l'accueil
             try { FichierSur.AjouterLigne(Chemins.Fichier("scores.csv"), DateTime.Now.ToString("yyyy-MM-dd HH:mm") + ";" + b.Score); } catch { }
             return b;
         }

@@ -84,6 +84,8 @@ namespace NettoyagePC.Nouveau
             Demarrage.AppliquerDossiersUtilisateur(args);
             int? code = Demarrage.SansInterface(args);
             if (code.HasValue) return code.Value;
+            // planète vivante en fond d'écran (lancée à l'ouverture de session si elle est activée ; gratuite)
+            if (args.Length > 0 && args[0] == "--planete") return Planete.HotePlanete.Executer(args);
             // gardien (icône près de l'horloge) : dans l'aperçu, c'est celui de la version 4 installée qui tourne
             if (args.Length > 0 && args[0] == "--gardien")
             {
@@ -152,6 +154,9 @@ namespace NettoyagePC.Nouveau
                 System.Threading.Tasks.Task.Run(() =>
                 {
                     try { Gardien.DemarrerSiBesoin(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du gardien", ex); }
+                    // planète arrêtée par l'installateur (mise à jour) : elle revient tout de suite, pas seulement à la prochaine session
+                    // (allumée par défaut : au premier lancement après l'installation, elle s'installe aussi au démarrage de Windows)
+                    try { if (Planete.ReglagesPlanete.Lire().Active) Planete.ReglagesPlanete.Activer(true); } catch (Exception ex) { JournalDemarrage.Erreur("relance de la planète", ex); }
                     try { if (MoteurSon.Lire().Actif && (!MoteurSon.EnMarche() || !Licence.Premium)) MoteurSon.Surveiller(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du moteur audio", ex); }
                 });
                 // Premium perdu pendant que Velox est ouvert (clé désactivée vue à la vérification, essai fini) : coupé aussi
@@ -1491,6 +1496,15 @@ namespace NettoyagePC.Nouveau
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-moniteur.png", rapport, ref erreurs);
                 f.ViderCalques(); Moniteur5.Exemple = false;
+                // planète vivante et le Témoin : données d'exemple (rien n'est mesuré ni écrit)
+                Planete5.Exemple = true; Planete5.Ouvrir(f);
+                for (int k = 0; k < 20; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
+                Capturer(f, dossier, "sombre-planete.png", rapport, ref erreurs);
+                f.ViderCalques();
+                Temoin.MoteurTemoin.ChargerExemple(); Temoin5.Exemple = true; Temoin5.Ouvrir(f);
+                for (int k = 0; k < 8; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
+                Capturer(f, dossier, "sombre-temoin.png", rapport, ref erreurs);
+                f.ViderCalques();
                 Widget5.Apercu(f);
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-widget.png", rapport, ref erreurs);
@@ -2380,6 +2394,8 @@ namespace NettoyagePC.Nouveau
             Langue.EcrireManquantes();
             Langue.Choisir("fr");
             rapport.AppendLine("Fin : " + erreurs + " erreur(s).");
+            // planète vivante : scènes d'exemple dessinées sans écran
+            erreurs += Planete.CapturesPlanete.Faire(dossier, rapport);
             File.WriteAllText(Path.Combine(dossier, "rapport.txt"), rapport.ToString());
             Console.WriteLine(rapport.ToString());
             return erreurs == 0 ? 0 : 1;

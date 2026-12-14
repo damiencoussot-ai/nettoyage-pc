@@ -195,6 +195,8 @@ namespace NettoyagePC.Nouveau
                 string cle = o[0];
                 l.Add(new EntreeCommande { Titre = Langue.T(o[1]), Detail = Licence.Premium ? Langue.T("Premium") : Langue.T("Premium (essai gratuit 7 jours)"), Type = "Outil", Faire = () => OuvrirOutil(cle) });
             }
+            l.Add(new EntreeCommande { Titre = Langue.T("Le Témoin"), Detail = Langue.T("Ta question du soir, tes promesses vérifiées"), Type = "Outil", Faire = () => OuvrirOutil("temoin") });
+            l.Add(new EntreeCommande { Titre = Langue.T("Planète vivante"), Detail = Langue.T("Ton PC en planète animée, en fond d'écran"), Type = "Outil", Faire = () => OuvrirOutil("planete") });
             l.Add(new EntreeCommande { Titre = Langue.T("Overlay en jeu"), Detail = Langue.T("Processeur, carte graphique et mémoire par-dessus tes jeux (Ctrl+Alt+O)"), Type = "Action", Faire = () => Overlay5.Basculer(this, false) });
             l.Add(new EntreeCommande { Titre = Langue.T("Rapport de session de jeu"), Detail = Langue.T("Durée, processeur et températures de ta dernière session en mode jeu"), Type = "Action", Faire = () => SessionJeu5.Rapport(this, Gamer5.ModeJeuActif() ? SessionJeu5.Debut() : null) });
             l.Add(new EntreeCommande { Titre = Langue.T("Succès et niveau"), Detail = Langue.T("Ton XP, ton niveau et les succès débloqués en entretenant ton PC"), Type = "Action", Faire = () => Succes5.Ouvrir(this) });
@@ -435,6 +437,9 @@ namespace NettoyagePC.Nouveau
             };
             // le bouclier anti-arnaque est gratuit
             if (cle == "bouclier") { Bouclier5.Ouvrir(this); return true; }
+            // le Témoin et la planète vivante sont gratuits (l'IA en ligne du Témoin fait partie de Premium)
+            if (cle == "temoin") { Temoin5.Ouvrir(this); return true; }
+            if (cle == "planete") { Planete5.Ouvrir(this); return true; }
             // outils gratuits ouverts par une clé (bouton « Réglages des jeux » du QG Gamer : rien ne s'ouvrait avant la 5.9.10)
             if (cle == "reglagesjeux") { ReglagesWindows5.Jeux(this); return true; }
             if (cle == "tempsdemarrage") { TempsDemarrage5.Ouvrir(this); return true; }
