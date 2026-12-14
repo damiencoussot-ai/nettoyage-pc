@@ -171,10 +171,14 @@ namespace NettoyagePC
             string dst = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Nettoyage PC", "maj");
             Directory.CreateDirectory(dst);
             string f = Path.Combine(dst, nom);
+            // les installateurs des mises à jour précédentes restaient là (plusieurs dizaines de Mo à chaque version) : ménage
+            foreach (var ancien in new DirectoryInfo(dst).GetFiles("*-Setup-*.exe"))
+                if (Regex.IsMatch(ancien.Name, @"^(NettoyagePC|Velox)-Setup-\d+(\.\d+){1,3}\.exe$") && (ancien.Attributes & FileAttributes.ReparsePoint) == 0)
+                    try { ancien.Delete(); } catch { }
             if (File.Exists(f)) File.Delete(f);
             File.Copy(fichier, f);
             if (Moteur.Empreinte(f) != empreinte) { try { File.Delete(f); } catch { } return 4; }
-            Process.Start(new ProcessStartInfo(f, "/S") { UseShellExecute = false });
+            Process.Start(new ProcessStartInfo(f, "/S") { UseShellExecute = false })?.Dispose();
             return 0;
         }
     }

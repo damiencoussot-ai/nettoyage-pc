@@ -120,10 +120,17 @@ namespace NettoyagePC
                 int taille = 0;
                 GetExtendedTcpTable(IntPtr.Zero, ref taille, false, famille, 5, 0);   // TCP_TABLE_OWNER_PID_ALL
                 if (taille <= 0) continue;
-                IntPtr t = Marshal.AllocHGlobal(taille);
+                // la table peut grandir entre les deux appels (nouvelle connexion) : on réessaie avec plus de place
+                IntPtr t = IntPtr.Zero; uint code = 122;
+                for (int essai = 0; essai < 3 && code == 122; essai++)
+                {
+                    if (t != IntPtr.Zero) Marshal.FreeHGlobal(t);
+                    taille += 4096; t = Marshal.AllocHGlobal(taille);
+                    code = GetExtendedTcpTable(t, ref taille, false, famille, 5, 0);
+                }
                 try
                 {
-                    if (GetExtendedTcpTable(t, ref taille, false, famille, 5, 0) != 0) continue;
+                    if (code != 0) continue;
                     int n = Marshal.ReadInt32(t);
                     int ligne = famille == 2 ? 24 : 56, debut = 4;
                     for (int i = 0; i < n; i++)
