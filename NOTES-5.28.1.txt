@@ -1,0 +1,4 @@
+Velox 5.28.1
+
+Nouveau dans la 5.28.1
+- [Gratuit] Planète : elle ne propose plus jamais de fermer un logiciel de son (GoXLR, Voicemeeter, Equalizer APO, Sonar, Wave Link…), pour ne jamais couper ton son. Ces programmes restent visibles sur la planète, sans bouton « Fermer ».
