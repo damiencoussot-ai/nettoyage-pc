@@ -1,0 +1,6 @@
+Velox 5.28
+
+Nouveau dans la 5.28
+- [Gratuit] Le Témoin te prévient par une notification Windows à l'heure de la question ou d'un rappel : un clic dessus ouvre le Témoin. Velox ne s'ouvre plus tout seul par-dessus ce que tu fais, et rien n'apparaît pendant un jeu.
+- [Gratuit] Planète plus épurée : les noms des créatures n'apparaissent qu'au survol (sauf les créatures apprivoisées et les programmes trop gourmands), et le panneau montre la note, le palier et les missions ; le détail du stockage, de la mémoire et du processeur s'ouvre d'un clic.
+- [Gratuit] Planète plus légère : sur un grand bureau (plusieurs écrans, 4K), le fond étoilé prend jusqu'à 20 Mo de mémoire en moins.

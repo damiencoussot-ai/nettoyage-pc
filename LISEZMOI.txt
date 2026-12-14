@@ -24,6 +24,11 @@ l'égaliseur « Audio jeu » et sa ligne dans la configuration d'Equalizer APO.
 Le détail complet de chaque version est sur la page des versions :
 https://github.com/damiencoussot-ai/nettoyage-pc/releases
 
+Nouveautés de la version 5.28
+------------------------------
+- Le Témoin te prévient par une notification Windows (un clic pour répondre) au lieu d'ouvrir Velox par-dessus ce que tu fais.
+- Planète plus épurée : les noms des créatures apparaissent au survol, et le panneau montre l'essentiel (le détail du stockage, de la mémoire et du processeur s'ouvre d'un clic). Elle prend aussi moins de mémoire sur les grands écrans.
+
 Nouveautés de la version 5.27.2
 --------------------------------
 - Jeux : la planète ne gêne plus aucun jeu. Pendant une partie, elle ne dessine rien, ne suit plus la souris, ne touche jamais au jeu ni à son anti-triche, et le Témoin attend la fin de la partie.
