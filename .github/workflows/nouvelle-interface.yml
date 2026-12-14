@@ -140,6 +140,10 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force essais-windows | Out-Null
+          # écran jamais éteint ni économiseur : après ~10 min sans souris (longue analyse), Windows coupait l'affichage
+          # et l'essai de la planète capturait un écran noir (« affichée : NON », écart 0)
+          powercfg /change monitor-timeout-ac 0 2>$null; powercfg /change standby-timeout-ac 0 2>$null
+          Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name ScreenSaveActive -Value 0 -ErrorAction SilentlyContinue
           $exe = (Resolve-Path publie\NettoyagePC.exe).Path
           $global:echecs = 0
           function Lancer($nom, $arguments, $delai, $attendu = 0) {
@@ -152,13 +156,13 @@ jobs:
           }
           Lancer 'etat' '--etat' 180
           Lancer 'verifier-cle' '--verifier-cle NPC-abc.def' 60 1
+          # planète vivante : accrochée derrière les icônes, images par seconde, processeur utilisé, capture du bureau (avant la longue analyse)
+          Lancer 'planete' "--planete --essai-planete $PWD\essais-windows\planete-rapport.txt" 120
           Lancer 'analyse' '--moteur --simulation --profond --disques --liberer-ram --optimiser --securite' 2400
           Lancer 'captures' '--captures essais-windows\captures --reel' 600
           # vraie fenêtre : temps d'ouverture et d'arrivée du bilan (la fenêtre se ferme toute seule)
           Lancer 'demarrage' '--essai-demarrage essais-windows\demarrage-temps.txt' 120
           Lancer 'demarrage2' '--essai-demarrage essais-windows\demarrage-temps-2.txt' 120
-          # planète vivante : accrochée derrière les icônes, images par seconde, processeur utilisé, capture du bureau
-          Lancer 'planete' "--planete --essai-planete $PWD\essais-windows\planete-rapport.txt" 120
           Copy-Item essais-windows\captures\rapport.txt essais-windows\captures-rapport.txt -ErrorAction SilentlyContinue
           $journal = Join-Path $env:LOCALAPPDATA 'NettoyagePC\demarrage.log'
           if (Test-Path $journal) { Copy-Item $journal essais-windows\demarrage.log }

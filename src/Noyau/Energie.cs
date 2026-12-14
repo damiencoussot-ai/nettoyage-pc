@@ -217,7 +217,7 @@ namespace NettoyagePC
                         if (u <= 0 || double.IsNaN(u)) continue;
                         var mp = Regex.Match(kv.Key, @"^pid_(\d+)_");
                         if (!mp.Success) continue;
-                        int pid = int.Parse(mp.Groups[1].Value);
+                        if (!int.TryParse(mp.Groups[1].Value, out int pid)) continue;
                         Tuple<string, long> pr; string nom = procs.TryGetValue(pid, out pr) ? pr.Item1 : "?";
                         double v; partsGpu.TryGetValue(nom, out v); partsGpu[nom] = v + u; utilGpu += u;
                     }

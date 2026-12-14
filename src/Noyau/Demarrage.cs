@@ -85,7 +85,9 @@ namespace NettoyagePC
             Func<string, string> v = k => { string s; return valeurs.TryGetValue(k, out s) && !string.IsNullOrEmpty(s) && Directory.Exists(s) ? s : null; };
             if (v("--documents") != null) Environment.SetEnvironmentVariable("NP_DOCUMENTS", v("--documents"));
             if (v("--telechargements") != null) Environment.SetEnvironmentVariable("NP_TELECHARGEMENTS", v("--telechargements"));
-            if (v("--temp") != null) Environment.SetEnvironmentVariable("NP_TEMP_UTILISATEUR", v("--temp"));
+            // dossier temporaire de l'utilisateur : le moteur y SUPPRIME les vieux fichiers, donc seul un vrai dossier « Temp »
+            // d'AppData\Local est accepté (jamais Documents ou un autre dossier passé en argument)
+            if (v("--temp") != null && TempValide(v("--temp"))) Environment.SetEnvironmentVariable("NP_TEMP_UTILISATEUR", v("--temp"));
             string sid; valeurs.TryGetValue("--sid", out sid);
             if (!string.IsNullOrEmpty(sid) && sid != Elevation.SidActuel())
             {
@@ -97,6 +99,18 @@ namespace NettoyagePC
         }
 
         /// <summary>Avec l'autorisation administrateur : dossier temporaire de Windows (jamais celui de l'utilisateur).</summary>
+        private static bool TempValide(string chemin)
+        {
+            try
+            {
+                string plein = Path.GetFullPath(chemin).TrimEnd('\\');
+                return Path.GetFileName(plein).Equals("Temp", StringComparison.OrdinalIgnoreCase)
+                    && plein.IndexOf(@"\AppData\Local\", StringComparison.OrdinalIgnoreCase) > 0
+                    && Protection.CheminSansLien(Path.Combine(plein, "x"));
+            }
+            catch { return false; }
+        }
+
         private static void ProtegerTemporaire()
         {
             if (!Appli.EstAdmin || !Natif.EstWindows) return;

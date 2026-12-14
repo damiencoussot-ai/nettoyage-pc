@@ -24,6 +24,16 @@ l'égaliseur « Audio jeu » et sa ligne dans la configuration d'Equalizer APO.
 Le détail complet de chaque version est sur la page des versions :
 https://github.com/damiencoussot-ai/nettoyage-pc/releases
 
+Nouveautés de la version 5.30
+------------------------------
+- Onglet Fond d'écran : la liste des paliers, ceux déjà gagnés et ceux qui arrivent, avec l'énergie qu'il faut (passe la souris dessus pour voir ce que chacun ajoute).
+- Le Témoin te montre ta journée sur ta planète : missions faites, énergie gagnée, et ce qu'il reste avant le prochain palier.
+- Doublons : sécurité de plus, la copie gardée ne peut jamais partir à la corbeille, et la fenêtre de vérification dit s'il y a plus de groupes que ceux affichés.
+- Nettoyage : quand un navigateur est ouvert, ses caches d'applis web hors ligne ne sont plus touchés.
+- Mises à jour automatiques : les installateurs des versions précédentes (plus de 40 Mo chacun) ne s'entassent plus dans le dossier de Velox.
+- Sécurité renforcée : le nettoyage avec l'autorisation administrateur n'accepte comme dossier temporaire qu'un vrai dossier Temp (jamais un autre dossier).
+- Bouclier : la liste des connexions des logiciels d'accès à distance ne se vide plus quand une connexion s'ouvre au même moment.
+
 Nouveautés de la version 5.29
 ------------------------------
 - Nouvel onglet « Fond d'écran » dans le menu : place ta planète à gauche, au centre ou à droite, choisis sa taille, son thème, les noms des créatures, le ciel sur tous tes écrans, et un profil pour ton PC (Automatique, Économe, PC modeste).

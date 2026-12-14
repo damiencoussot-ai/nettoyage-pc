@@ -22,6 +22,7 @@ namespace NettoyagePC.Nouveau
         private readonly BoutonNoyau bActiver;
         private readonly TextBlock tEtat;
         private TextBlock tDiagnostic;
+        private WrapPanel grillePaliers; private int palierMontre = -1;
         private bool attachee;
 
         /// <summary>(captures) planète d'exemple, sans mesurer le PC ni lancer le fond d'écran.</summary>
@@ -54,6 +55,12 @@ namespace NettoyagePC.Nouveau
             Children.Add(new Border { Child = vue, CornerRadius = Habillage.Rayon(3), ClipToBounds = true, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1) });
 
             var r = Exemple ? new ReglagesPlanete() : ReglagesPlanete.Lire();
+
+            // ---- paliers : ceux gagnés, l'actuel, ceux qui arrivent
+            var paliers = Section("Paliers", "Ta planète grandit avec tes bonnes habitudes, et toute seule quand ton PC va bien (un peu d'énergie chaque heure).");
+            grillePaliers = new WrapPanel { Orientation = Orientation.Horizontal };
+            paliers.Children.Add(grillePaliers);
+            Children.Add(Premium5.Carte(paliers, Habillage.Alpha(Habillage.P.Accent, 40)));
 
             // ---- apparence
             var apparence = Section("Apparence", "Où et comment ta planète apparaît sur ton bureau.");
@@ -199,6 +206,31 @@ namespace NettoyagePC.Nouveau
             lock (vue.Scene) montrer(vue.Scene.Etat);
         }
 
+        /// <summary>Les 20 paliers nommés (et le prochain palier de légende) : gagnés en couleur, l'actuel encadré, les suivants
+        /// avec l'énergie qu'il faut.</summary>
+        private void RemplirPaliers(EtatPlanete et)
+        {
+            var P = Habillage.P;
+            grillePaliers.Children.Clear();
+            int fin = Math.Max(Croissance.PaliersNommes, et.Palier) + 1;
+            foreach (var pal in Croissance.Paliers)
+            {
+                if (pal.Numero > fin || pal.Numero > Croissance.PaliersNommes && pal.Numero < et.Palier) continue;   // légende : seulement l'actuel et le suivant
+                bool gagne = pal.Numero < et.Palier, actuel = pal.Numero == et.Palier;
+                var sp = new StackPanel { Spacing = 2, Width = 132 };
+                sp.Children.Add(new TextBlock { Text = (gagne ? "✓ " : actuel ? "★ " : "") + string.Format(Langue.T("Palier {0}"), pal.Numero), FontFamily = Habillage.Corps, FontSize = 11.5, Foreground = Habillage.Pinceau(gagne || actuel ? P.Accent : P.Discret) });
+                sp.Children.Add(new TextBlock { Text = Langue.T(pal.Nom), FontFamily = Habillage.Corps, FontSize = 13, FontWeight = actuel ? FontWeight.SemiBold : FontWeight.Normal, Foreground = Habillage.Pinceau(gagne || actuel ? P.Texte : P.Discret), TextWrapping = TextWrapping.Wrap });
+                if (!gagne && !actuel) sp.Children.Add(new TextBlock { Text = string.Format(Langue.T("{0} d'énergie"), pal.Seuil), FontFamily = Habillage.Corps, FontSize = 11, Foreground = Habillage.Pinceau(P.Discret) });
+                ToolTip.SetTip(sp, Langue.T(pal.Apparition));
+                grillePaliers.Children.Add(new Border
+                {
+                    Child = sp, Padding = new Thickness(10, 8), Margin = new Thickness(0, 0, 8, 8), CornerRadius = Habillage.Rayon(2),
+                    Background = Habillage.Pinceau(actuel ? Habillage.Alpha(P.Accent, 40) : gagne ? Habillage.Alpha(P.Accent, 16) : Habillage.Alpha(P.Texte, 6)),
+                    BorderBrush = Habillage.Pinceau(actuel ? P.Accent : P.Bordure), BorderThickness = new Thickness(actuel ? 1.5 : 1), Opacity = gagne || actuel ? 1 : .75,
+                });
+            }
+        }
+
         private void MajEtat()
         {
             bool marche = !Exemple && HotePlanete.EnMarche(), active = !Exemple && ReglagesPlanete.Lire().Active;
@@ -209,6 +241,7 @@ namespace NettoyagePC.Nouveau
                 + "  " + string.Format(Langue.T("Santé de ton PC : {0} / 100 ({1})."), s, Langue.T(ScenePlanete.MotSante(s)).ToLower(Langue.Culture))
                 + "  " + string.Format(Langue.T("Palier {0} : {1}."), et.Palier, Langue.T(et.NomPalier))
                 + (et.NomSuivant != null ? " " + string.Format(Langue.T("{0} / {1} d'énergie avant « {2} »."), Math.Round(et.Energie), Math.Round(et.SeuilSuivant), Langue.T(et.NomSuivant)) : "");
+            if (grillePaliers != null && et.Palier != palierMontre) { palierMontre = et.Palier; RemplirPaliers(et); }
             if (tDiagnostic != null)
             {
                 var rg = Exemple ? new ReglagesPlanete() : ReglagesPlanete.LireCache();
