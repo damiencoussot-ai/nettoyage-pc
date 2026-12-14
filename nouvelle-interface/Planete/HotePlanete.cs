@@ -427,9 +427,15 @@ namespace NettoyagePC.Nouveau.Planete
                 lock (fenetre.Vue.Scene) fenetre.Vue.Scene.Etat = donnees.Etat;
                 bool cache = Bureau.BureauCache();
                 bool batterie = Bureau.SurBatterie();
-                // jamais en pause : bureau caché (jeu, vidéo plein écran), elle continue de vivre à 4 images par seconde
-                // (personne ne la voit : presque rien pour le PC), puis reprend tout de suite son rythme
-                if (cache != enPause || batterie != bas) { enPause = cache; bas = batterie; RegleRythme(); }
+                // Jeux : quand un jeu est ouvert ou que le bureau est caché, la planète ne dessine plus rien, retire son
+                // suivi de la souris (aucun délai ajouté aux clics du jeu) et espace ses mesures. Elle reprend tout de
+                // suite quand le bureau revient : personne ne la voyait.
+                bool jeu = cache || DonneesPlanete.JeuOuvert;
+                if (jeu != enPause || batterie != bas)
+                {
+                    if (jeu != enPause) { if (jeu) RetirerCrochet(); else InstallerCrochet(); JournalDemarrage.Noter(jeu ? "Planète : jeu ou plein écran, elle se fait discrète." : "Planète : bureau de retour."); }
+                    enPause = jeu; bas = batterie; DonneesPlanete.Discret = jeu; RegleRythme();
+                }
                 if (fenetre.Hwnd != IntPtr.Zero)
                 {
                     bool perdue = accrochee && (calque == null || !Bureau.IsWindow(calque.Parent) || Bureau.Parent(fenetre.Hwnd) != calque.Parent);
@@ -454,11 +460,11 @@ namespace NettoyagePC.Nouveau.Planete
                     if (fps != avant) { RegleRythme(); JournalDemarrage.Noter("Planète : " + pct.ToString("0.0") + " % du processeur, " + fps + " images par seconde."); }
                 }
                 // (une seule horloge du Témoin à la fois : la question par l'IA peut prendre plus de 20 s)
-                if (tics % 10 == 0 && Interlocked.Exchange(ref ticEnCours, 1) == 0)
+                if (tics % 10 == 0 && !enPause && Interlocked.Exchange(ref ticEnCours, 1) == 0)   // (pendant un jeu : pas d'IA locale qui prendrait la carte graphique)
                 {
                     System.Threading.Tasks.Task.Run(() =>
                     {
-                        try { string q = Temoin.MoteurTemoin.Tic(); if (q != null) new ActionsBureau().OuvrirVelox(null, "temoin"); }
+                        try { string q = Temoin.MoteurTemoin.Tic(); if (q != null && !enPause) new ActionsBureau().OuvrirVelox(null, "temoin"); }   // jamais de fenêtre par-dessus un jeu : la question attend
                         catch (Exception ex) { JournalDemarrage.Erreur("Témoin : horloge", ex); }
                         finally { Interlocked.Exchange(ref ticEnCours, 0); }
                     });
@@ -473,8 +479,11 @@ namespace NettoyagePC.Nouveau.Planete
 
         private static void RegleRythme()
         {
-            double ips = masquee ? 1 : enPause ? 4 : bas ? Math.Min(15, fps) : fps;
-            if (image != null) image.Interval = TimeSpan.FromMilliseconds(1000.0 / ips);
+            if (image == null) return;
+            if (masquee || enPause) { image.Stop(); return; }   // personne ne la voit : aucune image dessinée
+            double ips = bas ? Math.Min(15, fps) : fps;
+            image.Interval = TimeSpan.FromMilliseconds(1000.0 / ips);
+            if (!image.IsEnabled) image.Start();
         }
 
         private static void Creer()
@@ -534,8 +543,16 @@ namespace NettoyagePC.Nouveau.Planete
         /// <summary>Crochet de souris bas niveau sur un fil à part, avec sa propre boucle de messages : Windows l'appelle à
         /// chaque mouvement de souris de tout le PC, il doit répondre tout de suite même si la planète dessine. Il ne fait
         /// que lire la position et transmettre à l'interface ; rien n'est jamais bloqué.</summary>
+        /// <summary>Retire le suivi de la souris (le fil de la souris s'arrête).</summary>
+        private static void RetirerCrochet()
+        {
+            uint f = filCrochet; filCrochet = 0;
+            try { if (f != 0) Bureau.PostThreadMessage(f, 0x12, IntPtr.Zero, IntPtr.Zero); } catch { }   // WM_QUIT : le fil retire son crochet
+        }
+
         private static void InstallerCrochet()
         {
+            if (filCrochet != 0) return;   // déjà là
             procCrochet = (code, w, l) =>
             {
                 try
@@ -625,7 +642,7 @@ namespace NettoyagePC.Nouveau.Planete
         private static void Quitter()
         {
             arret = true;
-            try { if (filCrochet != 0) Bureau.PostThreadMessage(filCrochet, 0x12, IntPtr.Zero, IntPtr.Zero); } catch { }   // WM_QUIT : le fil de la souris retire son crochet
+            RetirerCrochet();
             image?.Stop(); garde?.Stop(); donnees.Arreter();
             try { fenetre?.Close(); } catch { }
             Bureau.RafraichirFond();

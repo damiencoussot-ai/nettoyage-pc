@@ -32,7 +32,16 @@ namespace NettoyagePC.Nouveau.Planete
         private DateTime procT = DateTime.MinValue;
         private List<ProgrammePlanete> programmes = new List<ProgrammePlanete>();
         private double vitalite = 75; private bool morte; private DateTime renaissance = DateTime.MinValue, derniereVitalite = DateTime.MinValue, dernierTick;
-        private int n, enCours;
+        private int n, enCours, sautees;
+        /// <summary>Un jeu est ouvert (Call of Duty, Valorant, jeux Steam…) : la planète ne touche pas à son processus.</summary>
+        public static volatile bool JeuOuvert;
+        /// <summary>Bureau caché ou jeu ouvert (réglé par la planète) : mesures espacées, rien de lourd.</summary>
+        public static volatile bool Discret;
+        // jeux protégés par un anti-triche, et les anti-triches eux-mêmes : on ne leur ouvre jamais de « poignée »
+        private static readonly System.Text.RegularExpressions.Regex Proteges2 = new System.Text.RegularExpressions.Regex(
+            @"^(cod|cod\d*|BlackOps\w*|ModernWarfare\w*|Warzone\w*|cod\w*-cod|VALORANT\w*|vgc|vgtray|EasyAntiCheat\w*|EAAntiCheat\w*|BEService\w*|BattlEye\w*|FortniteClient\w*|r5apex\w*|cs2|csgo|RainbowSix\w*|FiveM\w*|GTA5|PUBG\w*|TslGame|Overwatch|League of Legends|RiotClient\w*|FaceIT\w*|faceitclient|EADesktop|atvi-\w*|Randgrid\w*)$",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+        private static bool JeuProtege(string nom) { try { return Proteges2.IsMatch(nom) || AudioJeu.EstJeu(nom + ".exe"); } catch { return Proteges2.IsMatch(nom); } }
         private Timer minuteur;
         private readonly ManualResetEventSlim arret = new ManualResetEventSlim(false);
         private long cpuInactif = -1, cpuTotal = -1;
@@ -58,6 +67,8 @@ namespace NettoyagePC.Nouveau.Planete
             {
                 // une mesure lente (PC chargé) ne se superpose jamais à la suivante
                 if (Interlocked.Exchange(ref enCours, 1) == 1) return;
+                // pendant un jeu : une mesure toutes les 10 s au lieu de 2 (rien ne se voit de toute façon)
+                if (Discret && Interlocked.Increment(ref sautees) % 5 != 0) { Interlocked.Exchange(ref enCours, 0); return; }
                 lock (TempsMesures) TempsMesures.Start();
                 try { Mesurer(); } catch (Exception ex) { JournalDemarrage.Erreur("planète : mesure", ex); }
                 finally { lock (TempsMesures) TempsMesures.Stop(); Interlocked.Exchange(ref enCours, 0); }
@@ -149,7 +160,7 @@ namespace NettoyagePC.Nouveau.Planete
             catch { }
             e.JoursAllume = Math.Round(Environment.TickCount64 / 86400000.0, 2);
             e.ReseauKo = Reseau();
-            if ((DateTime.Now - procT).TotalSeconds >= 6) { procT = DateTime.Now; programmes = Programmes(); }   // nouvelle liste : la scène refait ses créatures
+            if ((DateTime.Now - procT).TotalSeconds >= (Discret ? 30 : 6)) { procT = DateTime.Now; programmes = Programmes(); }   // nouvelle liste : la scène refait ses créatures
             e.Programmes = programmes;
             lock (verrou)
             {
@@ -163,7 +174,7 @@ namespace NettoyagePC.Nouveau.Planete
             try { TemoinPlanete.Remplir(e); } catch { }
             // la planète qui grandit : comptée par le fond d'écran (une fois par minute), lue par la page de Velox
             try { if (ecrit && n % 30 == 2) Croissance.Avancer(e); else Croissance.Remplir(e); } catch (Exception ex) { JournalDemarrage.Erreur("planète : croissance", ex); }
-            try { if (ecrit && n % 30 == 3) Meteo.ActualiserSiBesoin(); Meteo.Remplir(e); } catch { }
+            try { if (ecrit && n % 30 == 3 && !Discret) Meteo.ActualiserSiBesoin(); Meteo.Remplir(e); } catch { }
             lock (verrou) dernier = e;
         }
 
@@ -188,7 +199,7 @@ namespace NettoyagePC.Nouveau.Planete
         private List<ProgrammePlanete> Programmes()
         {
             var groupes = new Dictionary<string, ProgrammePlanete>(StringComparer.OrdinalIgnoreCase);
-            var vus = new HashSet<int>();
+            var vus = new HashSet<int>(); bool jeu = false;
             // temps réellement écoulé depuis le dernier relevé (pas un 6 s supposé : un minuteur peut prendre du retard)
             double coeurs = Math.Max(1, Environment.ProcessorCount), ecart = procChrono.IsRunning ? Math.Max(500, procChrono.Elapsed.TotalMilliseconds) : 6000;
             procChrono.Restart();
@@ -200,6 +211,8 @@ namespace NettoyagePC.Nouveau.Planete
                     if (p.Id == 0 || Ignores.Contains(nom)) continue;
                     vus.Add(p.Id);
                     double cpu = 0;
+                    // un jeu (et son anti-triche) : seulement la mémoire, lue sans ouvrir le processus
+                    if (JeuProtege(nom)) { jeu = true; if (!groupes.TryGetValue(nom, out var gj)) groupes[nom] = gj = new ProgrammePlanete { Nom = nom }; gj.MemoireMo += p.WorkingSet64 / 1048576.0; continue; }
                     try
                     {
                         var t = p.TotalProcessorTime;
@@ -215,6 +228,7 @@ namespace NettoyagePC.Nouveau.Planete
                 finally { p.Dispose(); }
             }
             foreach (var id in cpuPrec.Keys.Where(k => !vus.Contains(k)).ToList()) cpuPrec.Remove(id);
+            JeuOuvert = jeu;
             return groupes.Values.OrderByDescending(g => g.MemoireMo + g.Cpu * 40).Take(9)
                 .Select(g => new ProgrammePlanete { Nom = g.Nom, MemoireMo = Math.Round(g.MemoireMo), Cpu = Math.Round(g.Cpu, 1) }).ToList();
         }
@@ -224,6 +238,7 @@ namespace NettoyagePC.Nouveau.Planete
             if (arret.Wait(DelaiComptage)) return;
             while (!arret.IsSet)
             {
+                if (Discret) { if (arret.Wait(60000)) return; continue; }   // pendant un jeu : aucun parcours du disque
                 try
                 {
                     lock (TempsComptage) TempsComptage.Start();

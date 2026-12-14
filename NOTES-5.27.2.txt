@@ -1,0 +1,6 @@
+Velox 5.27.2
+
+Nouveau dans la 5.27.2
+- [Gratuit] Jeux : dès qu'un jeu est ouvert (Call of Duty / Warzone, Valorant, Fortnite, Apex, CS2, jeux Steam, Epic…) ou qu'une fenêtre plein écran cache le bureau, la planète ne dessine plus rien et retire son suivi de la souris : aucun retard possible sur tes clics. Elle reprend tout de suite quand le bureau revient.
+- [Gratuit] La planète n'ouvre jamais le processus d'un jeu ni d'un anti-triche (Ricochet, Vanguard, EasyAntiCheat, BattlEye, FACEIT) : elle lit seulement sa mémoire, comme Windows.
+- [Gratuit] Pendant une partie, pas d'IA locale ni de fenêtre du Témoin : la question du soir attend la fin du jeu. Les mesures sont espacées et les fichiers temporaires ne sont plus parcourus.
