@@ -7,6 +7,7 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.27.2", "Jeux : la planète ne gêne plus aucun jeu. Pendant une partie, elle ne dessine rien, ne suit plus la souris, ne touche jamais au jeu ni à son anti-triche, et le Témoin attend la fin de la partie."),
             N("5.27.1", "Planète : un vrai jour et une vraie nuit. Ciel bleu et soleil le jour, nuit noire avec la lune et les étoiles, aube et crépuscule orangés, aux heures du lever et du coucher de la saison."),
             N("5.27", "Planète vivante : ton PC devient une petite planète en fond d'écran, derrière tes icônes. Elle grandit avec tes bonnes habitudes (rivières, village, lune, anneaux), avec 3 missions par jour et des créatures à apprivoiser.",
                 "Le Témoin : chaque soir une question, et un jour il te ressort ce que tu as promis. Il note aussi tes rappels.",
