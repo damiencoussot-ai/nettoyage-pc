@@ -4679,6 +4679,16 @@ namespace NettoyagePC
             "Une heure en forme", "An hour in good shape", "Una hora en forma",
             "Missions du jour réparées : elles se mettent à jour dans la journée (une mission devenue impossible est remplacée), un nettoyage de Velox est bien reconnu, et ce que tu fais dans la page de Velox compte aussi. Deux nouvelles missions : faire tourner la planète, regarder une créature.", "Daily missions fixed: they update during the day (a mission that became impossible is replaced), a Velox clean-up is properly recognised, and what you do in the Velox page counts too. Two new missions: spin the planet, look at a creature.", "Misiones del día arregladas: se actualizan durante el día (una misión que se vuelve imposible se sustituye), una limpieza de Velox se reconoce bien y lo que haces en la página de Velox también cuenta. Dos misiones nuevas: hacer girar el planeta y mirar una criatura.",
             "Beaucoup plus de paliers : 20 paliers qui changent la planète (comète, cité lumineuse, forêt ancienne, satellite, phare, aurores, troisième lune, nébuleuse, montgolfières, étoile compagne, astéroïdes, arc-en-ciel…), puis des paliers de légende sans fin. Elle grandit aussi toute seule : chaque heure où ton PC va bien lui donne de l'énergie.", "Many more levels: 20 levels that change the planet (comet, city of lights, ancient forest, satellite, lighthouse, auroras, third moon, nebula, hot-air balloons, companion star, asteroids, rainbow…), then endless legendary levels. It also grows by itself: every hour your PC is in good shape gives it energy.", "Muchos más niveles: 20 niveles que cambian el planeta (cometa, ciudad luminosa, bosque antiguo, satélite, faro, auroras, tercera luna, nebulosa, globos, estrella compañera, asteroides, arcoíris…) y después niveles de leyenda sin fin. También crece solo: cada hora en que tu PC está bien le da energía.",
+            "Ta planète grandit avec tes bonnes habitudes, et toute seule quand ton PC va bien (un peu d'énergie chaque heure).", "Your planet grows with your good habits, and on its own when your PC is in good shape (a little energy every hour).", "Tu planeta crece con tus buenos hábitos, y sola cuando tu PC está bien (un poco de energía cada hora).",
+            "Ta journée sur ta planète", "Your day on your planet", "Tu día en tu planeta",
+            "Pas encore de missions aujourd'hui.", "No missions yet today.", "Todavía no hay misiones hoy.",
+            "Toutes tes missions sont faites ({0}/{1}). Bravo.", "All your missions are done ({0}/{1}). Well done.", "Todas tus misiones están hechas ({0}/{1}). Bravo.",
+            "{0} mission(s) faite(s) sur {1}.", "{0} of {1} mission(s) done.", "{0} misión(es) hecha(s) de {1}.",
+            "{0} d'énergie aujourd'hui.", "{0} energy today.", "{0} de energía hoy.",
+            "Encore {0} d'énergie avant « {1} ».", "{0} more energy before “{1}”.", "Faltan {0} de energía para «{1}».",
+            "Paliers", "Levels", "Niveles",
+            "Palier {0}", "Level {0}", "Nivel {0}",
+            "{0} d'énergie", "{0} energy", "{0} de energía",
         };
         private static readonly string[] Prefixes =
         {

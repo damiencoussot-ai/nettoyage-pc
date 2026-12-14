@@ -127,6 +127,21 @@ namespace NettoyagePC.Nouveau
                 s.Children.Add(choix);
                 zoneSoir.Children.Add(Carte(s, Habillage.Alpha(P.Accent, 140)));
             }
+            // ta journée sur la planète (missions, énergie, palier)
+            try
+            {
+                var j = Exemple ? new Planete.Croissance.Journee { Faites = 2, Total = 3, Gain = 34, Palier = 5, NomPalier = "Lune", Energie = 610, SeuilSuivant = 750, NomSuivant = "Anneaux" } : Planete.Croissance.Aujourdhui();
+                var s = new StackPanel { Spacing = 6 };
+                s.Children.Add(Texte(Langue.T("Ta journée sur ta planète"), 12.5, false, P.Discret));
+                string missions = j.Total == 0 ? Langue.T("Pas encore de missions aujourd'hui.")
+                    : j.Faites == j.Total ? string.Format(Langue.T("Toutes tes missions sont faites ({0}/{1}). Bravo."), j.Faites, j.Total)
+                    : string.Format(Langue.T("{0} mission(s) faite(s) sur {1}."), j.Faites, j.Total);
+                s.Children.Add(Texte(missions + " " + string.Format(Langue.T("{0} d'énergie aujourd'hui."), (j.Gain >= 0 ? "+" : "") + Math.Round(j.Gain)), 15, true));
+                s.Children.Add(Texte(string.Format(Langue.T("Palier {0} : {1}."), j.Palier, Langue.T(j.NomPalier))
+                    + (j.NomSuivant != null ? " " + string.Format(Langue.T("Encore {0} d'énergie avant « {1} »."), Math.Max(0, Math.Round(j.SeuilSuivant - j.Energie)), Langue.T(j.NomSuivant)) : ""), 13.5, false, P.Discret));
+                zoneSoir.Children.Add(Carte(s, Habillage.Alpha(P.Vert, 90)));
+            }
+            catch { }
             // question du soir
             string q = MoteurTemoin.QuestionEnAttente;
             if (q != null)

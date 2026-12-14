@@ -400,6 +400,27 @@ namespace NettoyagePC.Nouveau.Planete
         /// <summary>Le bilan de la semaine a été montré.</summary>
         public static void BilanVu() { Transmettre("bilan"); lock (verrou) { var p = Lire(); p.SemaineVue = CleSemaine() ?? p.SemaineVue; sale = true; Ecrire(p); } }
 
+        /// <summary>Résumé de la journée (pour le Témoin, le soir) : missions faites, énergie gagnée, palier.</summary>
+        public sealed class Journee { public int Faites, Total, Palier; public double Gain, Energie, SeuilSuivant; public string NomPalier, NomSuivant; }
+        public static Journee Aujourdhui()
+        {
+            lock (verrou)
+            {
+                var p = Lire();
+                string jour = DateTime.Today.ToString("yyyy-MM-dd");
+                var l = p.Journal.FirstOrDefault(x => x.StartsWith(jour + "|"))?.Split('|');
+                var pal = Paliers[Math.Max(1, Math.Min(Paliers.Length, p.Palier)) - 1];
+                var suivant = pal.Numero < Paliers.Length ? Paliers[pal.Numero] : null;
+                bool missionsDuJour = p.JourMissions == jour;
+                return new Journee
+                {
+                    Faites = missionsDuJour ? p.Missions.Count(m => m.Faite) : 0, Total = missionsDuJour ? p.Missions.Count : 0,
+                    Gain = l != null && double.TryParse(l[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var g) ? g : 0,
+                    Palier = pal.Numero, NomPalier = pal.Nom, Energie = p.Energie, SeuilSuivant = suivant?.Seuil ?? pal.Seuil, NomSuivant = suivant?.Nom,
+                };
+            }
+        }
+
         /// <summary>Copie les progrès dans l'état affiché (planète et page de Velox).</summary>
         public static void Remplir(EtatPlanete e)
         {
