@@ -143,7 +143,12 @@ namespace NettoyagePC.Nouveau.Planete
         {
             n++;
             var e = new EtatPlanete { Ok = true, NoteVelox = Note.Lire(), Premium = Licence.Premium };
-            try { e.Theme = ReglagesPlanete.LireCache().Theme; } catch { }
+            try
+            {
+                var rg = ReglagesPlanete.LireCache();
+                e.Theme = rg.Theme; e.Position = rg.Position; e.Taille = rg.Taille; e.Modeste = rg.Profil == "modeste"; e.Fetes = rg.Fetes; e.NomsToujours = rg.NomsToujours;
+            }
+            catch { }
             double cpu = Processeur(); e.Cpu = cpu < 0 ? 0 : Math.Round(cpu, 1);
             Natif.Memoire(out ulong total, out ulong dispo);
             if (total > 0) { e.Ram = Math.Round((total - dispo) * 100.0 / total, 1); e.RamTotaleGo = Math.Round(total / 1073741824.0, 1); e.RamUtiliseeGo = Math.Round((total - dispo) / 1073741824.0, 1); }

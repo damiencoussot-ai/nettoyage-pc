@@ -21,11 +21,14 @@ namespace NettoyagePC.Nouveau
         private readonly DispatcherTimer mesures = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         private readonly BoutonNoyau bActiver;
         private readonly TextBlock tEtat;
+        private TextBlock tDiagnostic;
 
         /// <summary>(captures) planète d'exemple, sans mesurer le PC ni lancer le fond d'écran.</summary>
         public static bool Exemple;
 
-        public static void Ouvrir(FenetrePrincipale f) { f.Ouvrir("Planète vivante", new Planete5(f), 900); }
+        public static void Ouvrir(FenetrePrincipale f) { f.Afficher("FondEcran", true); }
+        /// <summary>La rubrique « Fond d'écran » du menu.</summary>
+        public static Control Creer(FenetrePrincipale f) { return new Planete5(f); }
 
         private Planete5(FenetrePrincipale f)
         {
@@ -48,39 +51,42 @@ namespace NettoyagePC.Nouveau
 
             Children.Add(new Border { Child = vue, CornerRadius = Habillage.Rayon(3), ClipToBounds = true, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1) });
 
-            var reglages = new WrapPanel { Orientation = Orientation.Horizontal };
-            reglages.Children.Add(new TextBlock { Text = Langue.T("Fluidité :"), FontFamily = Habillage.Corps, FontSize = 13.5, Foreground = Habillage.Pinceau(P.Discret), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
-            var fps = new ComboBox { MinWidth = 400 };
-            fps.Items.Add(Langue.T("Fluide : jusqu'à 60 images par seconde (conseillé, ralentit seule si besoin)"));
-            fps.Items.Add(Langue.T("Économe : 30 images par seconde"));
             var r = Exemple ? new ReglagesPlanete() : ReglagesPlanete.Lire();
-            fps.SelectedIndex = r.Fps >= 60 ? 0 : 1;
-            fps.SelectionChanged += (s, e) => { if (Exemple) return; var rr = ReglagesPlanete.Lire(); rr.Fps = fps.SelectedIndex == 0 ? 60 : 30; rr.Ecrire(); Relancer(); };
-            reglages.Children.Add(fps);
-            Children.Add(reglages);
 
-            // thème de la planète : classique pour tous, les autres avec Velox Premium
-            var ligneTheme = new WrapPanel { Orientation = Orientation.Horizontal };
-            ligneTheme.Children.Add(new TextBlock { Text = Langue.T("Thème :"), FontFamily = Habillage.Corps, FontSize = 13.5, Foreground = Habillage.Pinceau(P.Discret), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
-            var theme = new ComboBox { MinWidth = 260 };
-            foreach (var (id, nom) in ScenePlanete.Themes) theme.Items.Add(Langue.T(nom) + (id == "classique" ? "" : " (Premium)"));
-            int it = Array.FindIndex(ScenePlanete.Themes, x => x.Id == (r.Theme ?? "classique"));
-            theme.SelectedIndex = Math.Max(0, it);
+            // ---- apparence
+            var apparence = Section("Apparence", "Où et comment ta planète apparaît sur ton bureau.");
+            var position = Choix(new[] { "À gauche", "Au centre", "À droite" }, Array.IndexOf(new[] { "gauche", "centre", "droite" }, r.Position));
+            position.SelectionChanged += (s, e) => Regler(rr => rr.Position = new[] { "gauche", "centre", "droite" }[Math.Max(0, position.SelectedIndex)], et => et.Position = new[] { "gauche", "centre", "droite" }[Math.Max(0, position.SelectedIndex)]);
+            apparence.Children.Add(Ligne("Position", position));
+            var taille = Choix(new[] { "Petite", "Moyenne", "Grande" }, Array.IndexOf(new[] { "petite", "moyenne", "grande" }, r.Taille));
+            taille.SelectionChanged += (s, e) => Regler(rr => rr.Taille = new[] { "petite", "moyenne", "grande" }[Math.Max(0, taille.SelectedIndex)], et => et.Taille = new[] { "petite", "moyenne", "grande" }[Math.Max(0, taille.SelectedIndex)]);
+            apparence.Children.Add(Ligne("Taille", taille));
+            // thème : classique pour tous, les autres avec Velox Premium
+            var theme = Choix(System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(ScenePlanete.Themes, t => t.Nom + (t.Id == "classique" ? "" : " (Premium)"))), Array.FindIndex(ScenePlanete.Themes, x => x.Id == (r.Theme ?? "classique")));
             theme.SelectionChanged += (s, e) =>
             {
                 if (Exemple || theme.SelectedIndex < 0) return;
                 string id = ScenePlanete.Themes[theme.SelectedIndex].Id;
                 if (id != "classique" && !Licence.Premium) { F.Statut(Langue.T("Ce thème fait partie de Velox Premium (avec les créatures rares du jour).")); theme.SelectedIndex = 0; return; }
-                var rr = ReglagesPlanete.Lire(); rr.Theme = id; rr.Ecrire();
-                lock (vue.Scene) vue.Scene.Etat.Theme = id;
+                Regler(rr => rr.Theme = id, et => et.Theme = id);
                 F.Statut(Langue.T("Thème appliqué : ta planète change de couleurs."));
             };
-            ligneTheme.Children.Add(theme);
-            Children.Add(ligneTheme);
+            apparence.Children.Add(Ligne("Thème", theme));
+            var noms = Choix(new[] { "Au survol de la souris (épuré)", "Toujours affichés" }, r.NomsToujours ? 1 : 0);
+            noms.SelectionChanged += (s, e) => Regler(rr => rr.NomsToujours = noms.SelectedIndex == 1, et => et.NomsToujours = noms.SelectedIndex == 1);
+            apparence.Children.Add(Ligne("Noms des créatures", noms));
+            var ecrans = new CheckBox { Content = Langue.T("Ciel étoilé sur tous mes écrans (la planète reste sur l'écran principal)"), IsChecked = r.TousEcrans };
+            ecrans.IsCheckedChanged += (s, e) => { if (Exemple) return; var rr = ReglagesPlanete.Lire(); rr.TousEcrans = ecrans.IsChecked == true; rr.Ecrire(); Relancer(); };
+            apparence.Children.Add(ecrans);
+            Children.Add(Premium5.Carte(apparence, Habillage.Alpha(Habillage.P.Accent, 40)));
 
+            // ---- vivant
+            var vivant = Section("Vivante", "Ce qui change au fil des jours.");
+            var fetes = new CheckBox { Content = Langue.T("Fêtes : guirlandes à Noël, feu d'artifice au Nouvel an, citrouilles à Halloween"), IsChecked = r.Fetes };
+            fetes.IsCheckedChanged += (s, e) => Regler(rr => rr.Fetes = fetes.IsChecked == true, et => et.Fetes = fetes.IsChecked == true);
+            vivant.Children.Add(fetes);
             // vraie météo (facultatif) : seul le nom de la ville part au service gratuit Open-Meteo
-            var ligneMeteo = new WrapPanel { Orientation = Orientation.Horizontal };
-            ligneMeteo.Children.Add(new TextBlock { Text = Langue.T("Vraie météo :"), FontFamily = Habillage.Corps, FontSize = 13.5, Foreground = Habillage.Pinceau(P.Discret), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
+            var ligneMeteo = new StackPanel { Orientation = Orientation.Horizontal };
             var ville = new TextBox { Width = 260, Watermark = Langue.T("Ta ville (facultatif)"), Text = r.Ville ?? "" };
             ligneMeteo.Children.Add(ville);
             var bVille = new BoutonNoyau(string.IsNullOrEmpty(r.Ville) ? "Activer" : "Changer", false, 120, 34) { TaillePolice = 13, Margin = new Thickness(8, 0, 0, 0) };
@@ -111,12 +117,24 @@ namespace NettoyagePC.Nouveau
             };
             bSans.Clic += () => { if (Exemple) return; var rr = ReglagesPlanete.Lire(); rr.Ville = ""; rr.Ecrire(); ville.Text = ""; bSans.IsVisible = false; F.Statut(Langue.T("Météo réelle retirée : plus rien n'est envoyé.")); };
             ligneMeteo.Children.Add(bVille); ligneMeteo.Children.Add(bSans);
-            Children.Add(ligneMeteo);
-            Children.Add(new TextBlock
-            {
-                Text = Langue.T("Toujours là : elle se relance toute seule si besoin. Quand le bureau est caché (jeu, vidéo plein écran), elle continue de vivre au ralenti, et sur batterie elle ralentit aussi : elle ne prend presque rien à ton PC. Le ciel suit la vraie heure, et elle réagit quand ta souris passe dessus. Elle ne modifie rien d'elle-même : fermer un programme demande deux clics, et le nettoyage passe par la page Nettoyer, comme d'habitude."),
-                FontFamily = Habillage.Corps, FontSize = 12.5, LineHeight = 19, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap,
-            });
+            vivant.Children.Add(Ligne("Vraie météo", ligneMeteo));
+            vivant.Children.Add(Aide("Facultatif : seul le nom de ta ville part au service gratuit Open-Meteo, puis la planète suit la pluie, la neige et les nuages de chez toi."));
+            Children.Add(Premium5.Carte(vivant, Habillage.Alpha(Habillage.P.Accent, 40)));
+
+            // ---- ton PC : pour tous les PC, du plus modeste au plus puissant
+            var pc = Section("Ton PC", "Choisis selon ton ordinateur. Pendant un jeu ou une vidéo en plein écran, la planète s'arrête toute seule.");
+            var profils = new[] { "auto", "econome", "modeste" };
+            var profil = Choix(new[] { "Automatique : fluide, jusqu'à 60 images par seconde (conseillé)", "Économe : 30 images par seconde", "PC modeste : 20 images par seconde, sans effets lourds" }, Math.Max(0, Array.IndexOf(profils, r.Profil)));
+            profil.SelectionChanged += (s, e) => { if (Exemple) return; var rr = ReglagesPlanete.Lire(); rr.Profil = profils[Math.Max(0, profil.SelectedIndex)]; rr.Ecrire(); Relancer(); };
+            pc.Children.Add(Ligne("Profil", profil));
+            tDiagnostic = Aide("");
+            pc.Children.Add(tDiagnostic);
+            var bReparer = new BoutonNoyau("Relancer la planète", false, 200, 34) { TaillePolice = 13, HorizontalAlignment = HorizontalAlignment.Left };
+            bReparer.Clic += () => { if (Exemple) return; if (!ReglagesPlanete.Lire().Active) { F.Statut(Langue.T("Mets d'abord la planète en fond d'écran.")); return; } Relancer(); };
+            pc.Children.Add(bReparer);
+            Children.Add(Premium5.Carte(pc, Habillage.Alpha(Habillage.P.Accent, 40)));
+
+            Children.Add(Aide("Toujours là : elle se relance toute seule si besoin, et sur batterie elle ralentit. Le ciel suit la vraie heure, et elle réagit quand ta souris passe dessus. Elle ne modifie rien d'elle-même : fermer un programme demande deux clics, et le nettoyage passe par la page Nettoyer, comme d'habitude."));
 
             vue.Scene.Actions = new ActionsFenetre(f);
             if (Exemple) { vue.Scene.Etat = EtatPlanete.Exemple(); vue.Scene.Demo = true; }
@@ -141,6 +159,44 @@ namespace NettoyagePC.Nouveau
             MajEtat();
         }
 
+        private StackPanel Section(string titre, string sous)
+        {
+            var P = Habillage.P;
+            var sp = new StackPanel { Spacing = 10 };
+            sp.Children.Add(new TextBlock { Text = Langue.T(titre), FontFamily = Habillage.Affichage, FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte) });
+            sp.Children.Add(Aide(sous));
+            return sp;
+        }
+
+        private static TextBlock Aide(string texte)
+        {
+            return new TextBlock { Text = Langue.T(texte), FontFamily = Habillage.Corps, FontSize = 12.5, LineHeight = 19, Foreground = Habillage.Pinceau(Habillage.P.Discret), TextWrapping = TextWrapping.Wrap };
+        }
+
+        private static Control Ligne(string libelle, Control c)
+        {
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("170,*") };
+            g.Children.Add(new TextBlock { Text = Langue.T(libelle), FontFamily = Habillage.Corps, FontSize = 13.5, Foreground = Habillage.Pinceau(Habillage.P.Texte), VerticalAlignment = VerticalAlignment.Center });
+            Grid.SetColumn(c, 1); g.Children.Add(c);
+            return g;
+        }
+
+        private static ComboBox Choix(string[] options, int choisi)
+        {
+            var cb = new ComboBox { MinWidth = 320, HorizontalAlignment = HorizontalAlignment.Left };
+            foreach (var o in options) cb.Items.Add(Langue.T(o));
+            cb.SelectedIndex = Math.Max(0, choisi);
+            return cb;
+        }
+
+        /// <summary>Un réglage appliqué tout de suite : enregistré (la planète du bureau le voit en quelques secondes) et montré ici.</summary>
+        private void Regler(Action<ReglagesPlanete> changer, Action<EtatPlanete> montrer)
+        {
+            if (Exemple) return;
+            var rr = ReglagesPlanete.Lire(); changer(rr); rr.Ecrire();
+            lock (vue.Scene) montrer(vue.Scene.Etat);
+        }
+
         private void MajEtat()
         {
             bool marche = !Exemple && HotePlanete.EnMarche(), active = !Exemple && ReglagesPlanete.Lire().Active;
@@ -149,6 +205,13 @@ namespace NettoyagePC.Nouveau
                 + "  " + string.Format(Langue.T("Santé de ton PC : {0} / 100 ({1})."), s, Langue.T(ScenePlanete.MotSante(s)).ToLower(Langue.Culture))
                 + "  " + string.Format(Langue.T("Palier {0} : {1}."), et.Palier, Langue.T(et.NomPalier))
                 + (et.NomSuivant != null ? " " + string.Format(Langue.T("{0} / {1} d'énergie avant « {2} »."), Math.Round(et.Energie), Math.Round(et.SeuilSuivant), Langue.T(et.NomSuivant)) : "");
+            if (tDiagnostic != null)
+            {
+                var rg = Exemple ? new ReglagesPlanete() : ReglagesPlanete.LireCache();
+                int nEcrans = 1; try { nEcrans = TopLevel.GetTopLevel(this)?.Screens?.ScreenCount ?? 1; } catch { }
+                tDiagnostic.Text = string.Format(Langue.T("Sur ce PC : {0} écran(s) ; jusqu'à {1} images par seconde ; elle ralentit toute seule si elle coûte trop, sur batterie et pendant les jeux."), nEcrans, rg.FpsProfil)
+                    + " " + (marche ? Langue.T("En marche.") : Langue.T("Pas en marche."));
+            }
             bActiver.Changer(marche || active ? "Retirer du fond d'écran" : "Mettre en fond d'écran");
             bActiver.Principal = !(marche || active); bActiver.InvalidateVisual();
         }

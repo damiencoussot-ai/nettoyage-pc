@@ -77,6 +77,8 @@ namespace NettoyagePC.Nouveau.Planete
         private void AvancerVie(float dt)
         {
             var e = Etat;
+            if ((e.Position ?? "centre") + (e.Taille ?? "moyenne") != positionVue) Replacer();   // réglage changé dans Velox
+            AvancerFetes(dt);
             string theme = e.Premium ? (e.Theme ?? "classique") : "classique";
             if (theme != themeVu) AppliquerTheme(theme);
             foreach (var cr in creatures.Values) if (!cr.Parti && cr.Sx != 0 && Rare(cr.Nom) && rng.NextDouble() < dt * 1.2) effets.Add(new[] { 2f, cr.Sx + Rnd(-6, 6), cr.Sy - 8, Rnd(-20, 20), Rnd(-40, -10), Rnd(.4f, .8f) });
@@ -126,7 +128,7 @@ namespace NettoyagePC.Nouveau.Planete
             if (visiteEtape > 0 && bulle == null) { visiteEtape = -1; try { Croissance.Visite(true); } catch { } e.VisiteFaite = true; }
 
             // vraie météo
-            if (e.MeteoOk)
+            if (e.MeteoOk && !e.Modeste)
             {
                 int code = e.MeteoCode;
                 bool pluieReelle = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
@@ -202,6 +204,91 @@ namespace NettoyagePC.Nouveau.Planete
             foreach (var (y, r) in new[] { (CY - R * 1.1f, R * .3f), (CY + R * 1.13f, R * .24f) })
                 using (var sh = SKShader.CreateRadialGradient(new SKPoint(CX, y), r, new[] { C(240, 246, 255, .8f), C(240, 246, 255, .8f), C(240, 246, 255, 0) }, new[] { 0f, .72f, 1f }, SKShaderTileMode.Clamp))
                 { plein.Shader = sh; c.DrawCircle(CX, y, r, plein); plein.Shader = null; }
+        }
+
+        // ------------------------------------------------------------------ fêtes (réglage « Fêtes » de l'onglet Fond d'écran)
+        /// <summary>« noel » (18 au 26 décembre), « nouvelan » (31 décembre au soir et 1er janvier), « halloween » (25 au 31 octobre), sinon null.</summary>
+        private string Fete
+        {
+            get
+            {
+                if (!Etat.Fetes) return null;
+                var m = Maintenant;
+                if (m.Month == 12 && m.Day == 31 && m.Hour >= 20 || m.Month == 1 && m.Day == 1) return "nouvelan";
+                if (m.Month == 12 && m.Day >= 18 && m.Day <= 26) return "noel";
+                if (m.Month == 10 && m.Day >= 25) return "halloween";
+                return null;
+            }
+        }
+        private readonly List<float[]> feux = new List<float[]>();   // x, y, vx, vy, vie, teinte
+
+        private void AvancerFetes(float dt)
+        {
+            string f = Fete;
+            if (f == "nouvelan" && !Etat.Modeste)
+            {
+                // feu d'artifice : plus intense autour de minuit
+                var m = Maintenant; bool minuit = m.Month == 1 && m.Hour == 0 || m.Month == 12 && m.Hour == 23 && m.Minute >= 55;
+                if (rng.NextDouble() < dt * (minuit ? 2.2 : .5))
+                {
+                    float x = Rnd(ZG + ZL * .1f, ZG + ZL * .9f), y = Rnd(ZH + ZT * .08f, ZH + ZT * .4f), teinte = Rnd(0, 360);
+                    if ((x - CX) * (x - CX) + (y - CY) * (y - CY) > R * R * 1.6f)
+                        for (int i = 0; i < 46; i++) { float a = i / 46f * TAU, v = Rnd(60, 150); feux.Add(new[] { x, y, (float)Math.Cos(a) * v, (float)Math.Sin(a) * v, Rnd(1.1f, 1.8f), teinte + Rnd(-20, 20) }); }
+                }
+            }
+            if (f == "noel" && !Etat.MeteoOk && !Etat.Modeste && rng.NextDouble() < dt * 6) neige.Add(new[] { Rnd(0, TAU), 1.4f, Rnd(.05f, .09f), Rnd(0, 6) });
+            for (int i = feux.Count - 1; i >= 0; i--)
+            {
+                var p = feux[i]; p[0] += p[2] * dt; p[1] += p[3] * dt; p[3] += 60 * dt; p[2] *= 1 - dt * .8f; p[4] -= dt;
+                if (p[4] <= 0) feux.RemoveAt(i);
+            }
+            if (feux.Count > 900) feux.RemoveRange(0, feux.Count - 900);
+        }
+
+        private void DessinerFetes(SKCanvas c)
+        {
+            string f = Fete;
+            if (f == null || vMort > .5f) return;
+            float z = R / 260;
+            if (f == "noel")
+            {
+                // guirlande lumineuse sur le haut de la planète
+                trait.Shader = null; trait.Color = C(40, 60, 40, .8f); trait.StrokeWidth = 1.2f;
+                using (var fil = new SKPath())
+                {
+                    for (int i = 0; i <= 40; i++) { float a = -2.6f + i / 40f * 2.1f, r = R * (1.035f + .015f * (float)Math.Sin(i * .8f)); float x = CX + (float)Math.Cos(a) * r, y = CY + (float)Math.Sin(a) * r; if (i == 0) fil.MoveTo(x, y); else fil.LineTo(x, y); }
+                    c.DrawPath(fil, trait);
+                }
+                var couleurs = new[] { C(255, 80, 80), C(255, 210, 90), C(110, 220, 120), C(110, 170, 255) };
+                for (int i = 0; i < 18; i++)
+                {
+                    float a = -2.6f + (i + .5f) / 18f * 2.1f, r = R * 1.045f, x = CX + (float)Math.Cos(a) * r, y = CY + (float)Math.Sin(a) * r;
+                    float k = .55f + .45f * (float)Math.Sin(T * 3 + i * 1.7f);
+                    var col = couleurs[i % 4];
+                    plein.Color = col.WithAlpha((byte)(60 * k)); c.DrawCircle(x, y, 7 * z + 3, plein);
+                    plein.Color = col.WithAlpha((byte)(150 + 105 * k)); c.DrawCircle(x, y, 2.4f * z + 1.2f, plein);
+                }
+            }
+            else if (f == "halloween")
+            {
+                // citrouilles sur le bord, visages allumés la nuit
+                for (int i = 0; i < 5; i++)
+                {
+                    float a = .5f + i * .32f + rot, L = Lumiere(a), r = (8 + i % 2 * 3) * z;
+                    SurBord(c, a, R - 1);
+                    plein.Color = Rgb((235, 120, 30), L); c.DrawOval(0, -r, r * 1.25f, r, plein);
+                    plein.Color = Rgb((60, 110, 40), L); c.DrawRect(-1.2f * z, -r * 2.1f, 2.4f * z, r * .4f, plein);
+                    if (jour < .2f) { plein.Color = C(255, 220, 90, .95f); c.DrawCircle(-r * .4f, -r * 1.1f, r * .15f, plein); c.DrawCircle(r * .4f, -r * 1.1f, r * .15f, plein); c.DrawRect(-r * .45f, -r * .7f, r * .9f, r * .14f, plein); }
+                    c.Restore();
+                }
+            }
+            if (feux.Count > 0)
+                foreach (var p in feux)
+                {
+                    float k = Clamp(p[4] / 1.2f, 0, 1);
+                    plein.Color = SKColor.FromHsl((p[5] % 360 + 360) % 360, 90, 65).WithAlpha((byte)(255 * k));
+                    c.DrawCircle(p[0], p[1], 1.8f, plein);
+                }
         }
 
         /// <summary>Palier 4 : un village sur le bord de la planète ; ses fenêtres s'allument la nuit.</summary>

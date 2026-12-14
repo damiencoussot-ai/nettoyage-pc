@@ -55,6 +55,11 @@ namespace NettoyagePC.Nouveau.Planete
                 s => { var c = s.PositionCreature("Spotify"); if (c != null) { s.Survoler(c.Value.X, c.Value.Y); for (int i = 0; i < 20; i++) s.Avancer(1 / 30f); } }, false, new DateTime(2026, 10, 20, 11, 0, 0));
             // Premium : thème volcan et créatures rares du jour
             Une("planete-10-theme-volcan", 1920, 1080, e => { e.Premium = true; e.Theme = "volcan"; e.Palier = 6; e.NomPalier = "Anneaux"; e.SeuilPalier = 750; e.SeuilSuivant = 1200; e.NomSuivant = "Planète légendaire"; e.Energie = 900; }, null, false, new DateTime(2026, 12, 13, 20, 0, 0));
+            // fêtes, position et taille (onglet Fond d'écran), verre dépoli du panneau
+            Une("planete-12-noel-droite", 1920, 1080, e => { e.Position = "droite"; e.Taille = "grande"; }, s => { for (int i = 0; i < 60; i++) s.Avancer(1 / 30f); }, true, new DateTime(2026, 12, 24, 18, 30, 0));
+            Une("planete-13-nouvel-an", 1920, 1080, e => { e.Taille = "petite"; }, s => { for (int i = 0; i < 150; i++) s.Avancer(1 / 30f); }, false, new DateTime(2027, 1, 1, 0, 5, 0));
+            Une("planete-14-halloween-gauche", 1920, 1080, e => { e.Position = "gauche"; }, null, false, new DateTime(2026, 10, 31, 21, 0, 0));
+            Une("planete-15-pc-modeste", 1366, 768, e => { e.Modeste = true; }, null, true, new DateTime(2026, 12, 13, 14, 0, 0));
             Une("planete-7-eclipse-redemarrage", 1920, 1080, null, s => s.EclipseMaintenant(.5f), false, new DateTime(2026, 12, 13, 9, 0, 0));
             // l'image « Partager ma planète »
             try
