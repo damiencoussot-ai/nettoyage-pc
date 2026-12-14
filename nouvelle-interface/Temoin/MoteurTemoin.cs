@@ -260,10 +260,26 @@ namespace NettoyagePC.Nouveau.Temoin
             return Langue.T("IA sur ton PC") + " · " + c.Substring(6);
         }
 
+        /// <summary>Demande à l'IA choisie ; si elle échoue en mode automatique, essaie l'autre (IA du PC ↔ IA en ligne).</summary>
         private static string Demander(List<(string Role, string Texte)> messages, double temperature, int maxi)
         {
             string c = Cerveau();
             if (c == null) throw new InvalidOperationException("aucune IA");
+            try { return DemanderA(c, messages, temperature, maxi); }
+            catch (Exception premier)
+            {
+                JournalDemarrage.Noter("Témoin : " + (c == "relais" ? "IA en ligne" : "IA du PC") + " en échec (" + premier.Message + ")");
+                if ((Reglages.Cerveau ?? "auto") != "auto") throw;
+                string autre = null;
+                if (c == "relais") { var m = Securise(() => Assistant.Modeles()).ToList(); if (m.Count > 0) autre = "local:" + Assistant.Conseille(m); }
+                else if (Licence.Premium) autre = "relais";
+                if (autre == null) throw;
+                return DemanderA(autre, messages, temperature, maxi);
+            }
+        }
+
+        private static string DemanderA(string c, List<(string Role, string Texte)> messages, double temperature, int maxi)
+        {
             if (c.StartsWith("local:"))
             {
                 var corps = new Dictionary<string, object>
@@ -488,7 +504,7 @@ namespace NettoyagePC.Nouveau.Temoin
             Modifier(() => Discussion.Add(new MessageTemoin { Role = "user", Texte = message, Date = DateTime.Now }));
             string reponse; var ajouts = new List<Action>();
             if (Cerveau() == null)
-                reponse = Langue.T("Je n'ai pas encore d'IA pour discuter. Installe Ollama (gratuit, sur ton PC) depuis l'assistant de Velox, ou passe à Velox Premium pour l'IA en ligne. Mes questions du soir, elles, marchent déjà.");
+                reponse = SansIa(message, notes, ajouts) ?? Langue.T("Je n'ai pas encore d'IA pour discuter librement. Installe Ollama (gratuit, sur ton PC) depuis l'assistant de Velox, ou passe à Velox Premium pour l'IA en ligne. Je sais déjà te dire tes promesses, l'état de ton PC et noter un rappel.");
             else
             {
                 Func<Entree, string> f = e => "- " + e.Date.ToString("yyyy-MM-dd") + " — Q : " + e.Question + " — R : " + Court(e.Texte, 300);
@@ -505,11 +521,73 @@ namespace NettoyagePC.Nouveau.Temoin
                 var hist = new List<(string, string)> { ("system", Persona() + "\n\n" + actions + "\n\nCONTEXTE\n" + contexte) };
                 lock (verrou) hist.AddRange(Discussion.Skip(Math.Max(0, Discussion.Count - 12)).Select(m => (m.Role, m.Texte)));
                 try { reponse = Actions(Demander(hist, .7, 500), notes, ajouts); }
-                catch (Exception ex) { reponse = Langue.T("Mon cerveau ne répond pas pour l'instant.") + " (" + ex.Message + ")"; }
+                catch (Exception ex)
+                {
+                    JournalDemarrage.Noter("Témoin : aucune IA n'a répondu (" + ex.Message + ")");
+                    ajouts.Clear(); notes.Clear();
+                    reponse = SansIa(message, notes, ajouts) ?? Langue.T("Mon IA ne répond pas pour l'instant (connexion ou service indisponible). Je réessaierai : en attendant, je sais te dire tes promesses, l'état de ton PC et noter un rappel.");
+                }
             }
             Modifier(() => { foreach (var a in ajouts) a(); Discussion.Add(new MessageTemoin { Role = "assistant", Texte = reponse, Date = DateTime.Now }); });
             return reponse;
         }
+        // ------------------------------------------------------------------ réponses sans IA
+        private static readonly Regex DemandeRappel = new Regex(@"rappel(?:le|les)?[- ]?moi\s+(?<jour>aujourd'hui|ce soir|demain|apr[eè]s[- ]demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)?\s*(?:à|a|vers)?\s*(?<h>\d{1,2})\s*(?:h|:|heures?)\s*(?<m>\d{2})?\s*(?:de |d'|que |pour )?(?<quoi>.*)$", RegexOptions.IgnoreCase);
+
+        /// <summary>Ce que le Témoin sait faire sans IA : tes promesses, l'état du PC, un rappel, ce que tu disais il y a un mois.
+        /// Null si la demande sort de ça.</summary>
+        private static string SansIa(string message, List<string> notes, List<Action> ajouts)
+        {
+            string m = message.ToLowerInvariant();
+            var r = DemandeRappel.Match(message.Trim());
+            if (r.Success)
+            {
+                int h = int.Parse(r.Groups["h"].Value), mi = r.Groups["m"].Success ? int.Parse(r.Groups["m"].Value) : 0;
+                if (h > 23 || mi > 59) return Langue.T("Je n'ai pas compris l'heure. Dis par exemple : « rappelle-moi demain à 18 h d'appeler ma mère ».");
+                string j = r.Groups["jour"].Value.ToLowerInvariant(); var d = DateTime.Today;
+                if (j == "demain") d = d.AddDays(1);
+                else if (j.StartsWith("apr")) d = d.AddDays(2);
+                else if (j != "" && j != "aujourd'hui" && j != "ce soir")
+                {
+                    var jours = new[] { "dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" };
+                    int cible = Array.IndexOf(jours, j), ecart = (cible - (int)d.DayOfWeek + 7) % 7; d = d.AddDays(ecart == 0 ? 7 : ecart);
+                }
+                var quand = d.AddHours(h).AddMinutes(mi);
+                if (j == "" && quand <= DateTime.Now) quand = quand.AddDays(1);
+                string quoi = r.Groups["quoi"].Value.Trim().TrimEnd('.', '!', ' ');
+                if (quoi == "") quoi = Langue.T("Rappel");
+                quoi = char.ToUpper(quoi[0]) + quoi.Substring(1);
+                var rappel = new Rappel { Id = Id(), Quand = quand, Texte = Court(quoi, 300) };
+                ajouts.Add(() => Rappels.Add(rappel));
+                notes.Add(string.Format(Langue.T("Rappel programmé le {0} : {1}"), quand.ToString("dd/MM 'à' HH:mm"), quoi));
+                return string.Format(Langue.T("C'est noté : {0}, je te rappelle « {1} »."), quand.ToString("dddd d MMMM 'à' HH'h'mm", Langue.Culture), quoi);
+            }
+            if (Regex.IsMatch(m, @"promis|promesse|engag"))
+            {
+                var ouverts = Entrees.SelectMany(e => e.Engagements.Where(g => g.Verdict == null).Select(g => "• " + g.Texte + " (" + e.Date.ToString("d MMMM", Langue.Culture) + ")")).Take(8).ToList();
+                if (ouverts.Count == 0) return Langue.T("Rien en cours : tu ne m'as encore rien promis. Réponds à la question du soir, je noterai ce que tu t'engages à faire.");
+                return Langue.T("Ce que tu m'as promis et que je n'ai pas encore vérifié :") + "
+" + string.Join("
+", ouverts);
+            }
+            if (Regex.IsMatch(m, @"comment va|(état|etat|santé|sante).{0,12}(pc|ordi)|mon pc|mon ordi"))
+            {
+                var l = Securise(() => EtatPc.Lignes()).Take(6).ToList();
+                return l.Count == 0 ? Langue.T("Je n'arrive pas à lire l'état du PC pour l'instant.") : Langue.T("Voilà ton PC en ce moment :") + "
+" + string.Join("
+", l.Select(x => "• " + x));
+            }
+            if (Regex.IsMatch(m, @"il y a (un|1) mois|le mois dernier"))
+            {
+                var vieux = Entrees.Where(e => (DateTime.Now - e.Date).TotalDays >= 20 && (DateTime.Now - e.Date).TotalDays <= 45).Take(3).ToList();
+                if (vieux.Count == 0) return Langue.T("Je n'ai rien de toi d'il y a un mois : le carnet est encore jeune.");
+                return Langue.T("Il y a environ un mois, tu disais :") + "
+" + string.Join("
+", vieux.Select(e => "• " + e.Date.ToString("d MMMM", Langue.Culture) + " : « " + Court(e.Texte, 160) + " »"));
+            }
+            return null;
+        }
+
         private static IEnumerable<string> Securise(Func<IEnumerable<string>> f) { try { return f() ?? new string[0]; } catch { return new string[0]; } }
         private static string Liste(IEnumerable<string> l) { var t = string.Join("\n", l); return t == "" ? "(rien)" : t; }
 
