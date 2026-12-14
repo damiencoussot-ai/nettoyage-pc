@@ -1199,7 +1199,7 @@ namespace NettoyagePC.Nouveau.Planete
             OuvrirBulle(x, y, Surnom(cr.Nom) != null ? Surnom(cr.Nom) + " · " + Joli(cr.Nom) : Joli(cr.Nom), quoi + " " + string.Format(T_("{0} de mémoire · {1} % de processeur."), mem, cr.Cpu.ToString("0.0")) + " " + lien, cr.Nom);
             bulle.Boutons.Add((T_("Caresser"), 0, _ => Caresser(cr)));
             if (Apprivoisee(cr.Nom) && !Demo) bulle.Boutons.Add((T_("Lui donner un autre nom"), 0, _ => { try { var n = Croissance.Renommer(cr.Nom); Croissance.Remplir(Etat); if (n != null) bulle.Titre = n + " · " + Joli(cr.Nom); } catch { } }));
-            if (DonneesPlanete.EstProtege(cr.Nom)) { bulle.Texte += " " + T_("Windows en a besoin : on le laisse tranquille."); return; }   // pas de bouton inutile
+            if (DonneesPlanete.EstProtege(cr.Nom)) { bulle.Texte += " " + T_("Windows ou ton son en ont besoin : on le laisse tranquille."); return; }   // pas de bouton inutile
             bulle.Boutons.Add((T_("Fermer ce programme"), 1, btn =>
             {
                 if (bulle.Arme != btn.Index) { bulle.Arme = btn.Index; bulle.ArmeLe = DateTime.Now; return; }

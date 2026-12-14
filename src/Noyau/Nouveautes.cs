@@ -7,6 +7,7 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.28.1", "Planète : elle ne propose plus jamais de fermer un logiciel de son (GoXLR, Voicemeeter, Equalizer APO, Sonar, Wave Link…), pour ne jamais couper ton son."),
             N("5.28", "Le Témoin te prévient par une notification Windows (un clic pour répondre) au lieu d'ouvrir Velox par-dessus ce que tu fais.",
                 "Planète plus épurée : les noms des créatures apparaissent au survol, et le panneau montre l'essentiel (le détail du stockage, de la mémoire et du processeur s'ouvre d'un clic). Elle prend aussi moins de mémoire sur les grands écrans."),
             N("5.27.2", "Jeux : la planète ne gêne plus aucun jeu. Pendant une partie, elle ne dessine rien, ne suit plus la souris, ne touche jamais au jeu ni à son anti-triche, et le Témoin attend la fin de la partie."),

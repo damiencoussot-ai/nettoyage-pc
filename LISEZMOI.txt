@@ -24,6 +24,10 @@ l'égaliseur « Audio jeu » et sa ligne dans la configuration d'Equalizer APO.
 Le détail complet de chaque version est sur la page des versions :
 https://github.com/damiencoussot-ai/nettoyage-pc/releases
 
+Nouveautés de la version 5.28.1
+--------------------------------
+- Planète : elle ne propose plus jamais de fermer un logiciel de son (GoXLR, Voicemeeter, Equalizer APO, Sonar, Wave Link…), pour ne jamais couper ton son.
+
 Nouveautés de la version 5.28
 ------------------------------
 - Le Témoin te prévient par une notification Windows (un clic pour répondre) au lieu d'ouvrir Velox par-dessus ce que tu fais.

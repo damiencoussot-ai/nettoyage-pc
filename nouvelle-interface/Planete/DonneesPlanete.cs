@@ -324,11 +324,17 @@ namespace NettoyagePC.Nouveau.Planete
         /// arrière-plan) sont arrêtés, et seulement une fois ses fenêtres fermées. Peut prendre plusieurs secondes : à
         /// appeler hors du fil de l'interface.</summary>
         /// <summary>Programme que la planète ne propose jamais de fermer (Windows ou Velox en ont besoin).</summary>
-        public static bool EstProtege(string nom) { return string.IsNullOrWhiteSpace(nom) || Proteges.Contains(nom); }
+        public static bool EstProtege(string nom) { return string.IsNullOrWhiteSpace(nom) || Proteges.Contains(nom) || ProtegesSon.IsMatch(nom); }
+
+        // le son : table de mixage, logiciels de casque et de carte son, Voicemeeter, Equalizer APO… (les fermer couperait
+        // le son du PC ou casserait les réglages du Studio son de Velox)
+        private static readonly System.Text.RegularExpressions.Regex ProtegesSon = new System.Text.RegularExpressions.Regex(
+            @"^(voicemeeter\w*|vbvoicemeeter\w*|VBAudio\w*|GoXLR.*|TC-Helicon.*|WaveLink\w*|Elgato.*Wave.*|SteelSeries(Sonar|GG|Engine)\w*|NVIDIA Broadcast\w*|Nahimic\w*|RtkAudUService64|RtkNGUI64|WavesSvc64|WavesSysSvc64|DeviceSelector|EqualizerAPO\w*|Peace|SonicStudio\w*|AudioSrv|AudioEndpointBuilder|lghub\w*|LGHUB\w*)$",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
 
         public static string Fermer(string nom)
         {
-            if (string.IsNullOrWhiteSpace(nom) || Proteges.Contains(nom)) return Langue.T("Ce programme est protégé : Windows ou Velox en a besoin.");
+            if (EstProtege(nom)) return Langue.T("Ce programme est protégé : Windows, ton son ou Velox en a besoin.");
             var liste = Process.GetProcessesByName(nom).Where(p => p.Id != Environment.ProcessId).ToList();
             if (liste.Count == 0) return Langue.T("Programme introuvable : il est peut-être déjà fermé.");
             int fermes = 0, resistent = 0;
