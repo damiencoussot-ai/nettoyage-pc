@@ -1,0 +1,5 @@
+Velox 5.31
+
+Nouveau dans la 5.31
+- Studio son : avec un volume Windows très bas (sous 3 % environ), « Pas boostés » jouait 20 dB trop bas ; le volume entendu est maintenant exactement celui de Windows.
+- Sécurité : quand Velox tourne en administrateur, la bibliothèque de Voicemeeter n'est chargée que si Voicemeeter est installé dans Program Files.
