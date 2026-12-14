@@ -434,7 +434,8 @@ namespace NettoyagePC.Nouveau.Planete
             float heure = Maintenant.Hour + Maintenant.Minute / 60f + Maintenant.Second / 3600f;
             double ete = Math.Cos((Maintenant.DayOfYear - 172) / 365.25 * 2 * Math.PI);
             if (Etat.MeteoOk && Etat.MeteoLatitude < 0) ete = -ete;
-            float duree = (float)(12 + 4 * ete), midi = 13.5f;
+            float duree = (float)(12 + 4 * ete), midi = 12.85f;   // midi solaire en France (heure d'hiver)
+            try { if (TimeZoneInfo.Local.IsDaylightSavingTime(Maintenant)) midi += 1; } catch { }
             leverH = midi - duree / 2; coucherH = midi + duree / 2;
             if (heure >= leverH && heure <= coucherH)
             {
