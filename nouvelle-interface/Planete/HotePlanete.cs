@@ -543,7 +543,7 @@ namespace NettoyagePC.Nouveau.Planete
                                     {
                                         var f = fenetre; if (f == null) return;
                                         lock (f.Vue.Scene) { float s = f.Vue.Scene.Echelle; if (dessus) f.Vue.Scene.Survoler(p.X / s, p.Y / s); else f.Vue.Scene.Survoler(float.NaN, float.NaN); }
-                                    }, DispatcherPriority.Background);
+                                    }, DispatcherPriority.Input);   // (« Background » n'était jamais servi entre deux images : la planète ne voyait pas la souris)
                                 }
                             }
                         }

@@ -368,6 +368,24 @@ namespace NettoyagePC.Nouveau.Planete
         }
 
         private float jour;
+        private readonly List<SKRect> etiquettes = new List<SKRect>();
+        /// <summary>Nom lisible par tous pour les programmes de Windows aux noms techniques (l'action garde le vrai nom).</summary>
+        public static string Joli(string nom)
+        {
+            switch ((nom ?? "").ToLowerInvariant())
+            {
+                case "nettoyagepc": return "Velox";
+                case "svchost": return T_("Services Windows");
+                case "msedgewebview2": return T_("Pages web d'applis");
+                case "msmpeng": return T_("Antivirus Windows");
+                case "taskmgr": return T_("Gestionnaire des tâches");
+                case "explorer": return T_("Explorateur");
+                case "searchhost": return T_("Recherche Windows");
+                case "dwm": return T_("Affichage Windows");
+                case "vbcscompiler": case "msbuild": return T_("Outils de code");
+                default: return nom;
+            }
+        }
         private float[] scintillantes;
         /// <summary>Vraie heure : ciel bleuté le jour, lueur orangée à l'aube et au crépuscule, étoiles qui scintillent la nuit, lune.</summary>
         private void DessinerJourNuit(SKCanvas c)
@@ -414,9 +432,9 @@ namespace NettoyagePC.Nouveau.Planete
                     float onde = .5f + .5f * (float)Math.Sin(T * .9f + u * 9 + pole * 2) * (float)Math.Sin(T * .37f + u * 4.3f);
                     float h1 = R * (1.03f + .02f * onde), h2 = R * (1.1f + .13f * onde);
                     float bord = (float)Math.Sin(u * Math.PI);
-                    float al = aurore * force * bord * (.2f + .3f * onde);
+                    float al = aurore * force * bord * (.05f + .11f * onde);
                     var col = Mix((90, 255, 170), (170, 110, 255), .5f + .5f * (float)Math.Sin(T * .25f + u * 3));
-                    trait.StrokeWidth = R * .045f; trait.Color = Rgb(col, 1, al);
+                    trait.StrokeWidth = R * .022f; trait.Color = Rgb(col, 1, al);
                     float ca = (float)Math.Cos(a), sa = (float)Math.Sin(a);
                     c.DrawLine(CX + ca * h1, CY + sa * h1, CX + ca * h2, CY + sa * h2, trait);
                 }
@@ -588,7 +606,8 @@ namespace NettoyagePC.Nouveau.Planete
         {
             float z = R / 260;
             texte.Typeface = police; texte.TextSize = Math.Max(10, 11 * z);
-            foreach (var cr in creatures.Values)
+            etiquettes.Clear();
+            foreach (var cr in creatures.Values.OrderByDescending(k => k.Monstre))
             {
                 float a = cr.A + rot, L = Lumiere(a), s = cr.S * z, marche = T * (6 + (float)cr.Cpu / 5) + cr.Phase, ecrase = 1 - cr.Morsure * .45f;
                 SurBord(c, a, R);
@@ -619,9 +638,19 @@ namespace NettoyagePC.Nouveau.Planete
                 cr.Sx = CX + (float)Math.Cos(a) * (R + cr.S * z * .6f); cr.Sy = CY + (float)Math.Sin(a) * (R + cr.S * z * .6f); cr.Rayon = Math.Max(14, cr.S * z * .9f);
                 if (cr.S > 3)
                 {
-                    float lx = CX + (float)Math.Cos(a) * (R + cr.S * z * 1.6f + 12), ly = CY + (float)Math.Sin(a) * (R + cr.S * z * 1.6f + 12);
-                    texte.Color = cr.Monstre ? C(255, 150, 150, .95f) : C(220, 230, 255, .35f + .4f * L);
-                    c.DrawText(cr.Monstre ? cr.Nom + " · " + (cr.Mem / 1024).ToString("0.0") + " Go" : cr.Nom, lx, ly + 4, texte);
+                    float ca = (float)Math.Cos(a), lx = CX + ca * (R + cr.S * z * 1.6f + 12), ly = CY + (float)Math.Sin(a) * (R + cr.S * z * 1.6f + 12);
+                    string nom = cr.Monstre ? Joli(cr.Nom) + " · " + (cr.Mem / 1024).ToString("0.0") + " Go" : Joli(cr.Nom);
+                    float lw = texte.MeasureText(nom), th = texte.TextSize;
+                    // côté gauche : le nom s'écrit vers l'extérieur (il ne mord plus sur la planète)
+                    float gauche = ca < -.2f ? lx - lw : ca < .2f ? lx - lw / 2 : lx;
+                    var cadre = new SKRect(gauche - 3, ly - th, gauche + lw + 3, ly + 6);
+                    // deux noms qui se chevauchent : seul le premier (les monstres passent avant) est écrit
+                    if (cr.Monstre || !etiquettes.Any(r => r.IntersectsWith(cadre)))
+                    {
+                        etiquettes.Add(cadre);
+                        texte.Color = cr.Monstre ? C(255, 150, 150, .95f) : C(220, 230, 255, .35f + .4f * L);
+                        c.DrawText(nom, gauche, ly + 4, texte);
+                    }
                 }
             }
         }
@@ -1028,7 +1057,7 @@ namespace NettoyagePC.Nouveau.Planete
         {
             string quoi = cr.Monstre ? T_("Un monstre : il dévore ta mémoire ou ton processeur.") : T_("Une créature tranquille.");
             string mem = cr.Mem >= 1024 ? (cr.Mem / 1024).ToString("0.0") + " Go" : Math.Round(cr.Mem) + " Mo";
-            OuvrirBulle(x, y, cr.Nom, quoi + " " + string.Format(T_("{0} de mémoire · {1} % de processeur."), mem, cr.Cpu.ToString("0.0")), cr.Nom);
+            OuvrirBulle(x, y, Joli(cr.Nom), quoi + " " + string.Format(T_("{0} de mémoire · {1} % de processeur."), mem, cr.Cpu.ToString("0.0")), cr.Nom);
             bulle.Boutons.Add((T_("Caresser"), 0, _ => { cr.Saut = 1; cr.Dir *= -1; for (int i = 0; i < 3; i++) effets.Add(new[] { 1f, cr.Sx + Rnd(-8, 8), cr.Sy - 10, 0, 0, 1.2f + i * .2f }); }));
             if (DonneesPlanete.EstProtege(cr.Nom)) { bulle.Texte += " " + T_("Windows en a besoin : on le laisse tranquille."); return; }   // pas de bouton inutile
             bulle.Boutons.Add((T_("Fermer ce programme"), 1, btn =>
@@ -1037,7 +1066,7 @@ namespace NettoyagePC.Nouveau.Planete
                 bulle.Arme = -1;
                 if (Demo) { bulle.Texte = T_("Démo : la créature est partie."); bulle.Boutons.Clear(); cr.Parti = true; Etat.Programmes.RemoveAll(p => p.Nom == cr.Nom); return; }
                 if (Actions == null) return;
-                bulle.Texte = string.Format(T_("Velox demande à {0} de se fermer…"), cr.Nom); bulle.Boutons.Clear();
+                bulle.Texte = string.Format(T_("Velox demande à {0} de se fermer…"), Joli(cr.Nom)); bulle.Boutons.Clear();
                 string nom = cr.Nom;
                 try { Actions.FermerProgramme(nom, msg => System.Threading.Interlocked.Exchange(ref resultatFermeture, Tuple.Create(nom, msg))); }
                 catch (Exception ex) { bulle.Texte = ex.Message; }
