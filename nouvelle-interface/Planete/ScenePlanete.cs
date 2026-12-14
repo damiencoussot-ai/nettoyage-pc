@@ -31,6 +31,18 @@ namespace NettoyagePC.Nouveau.Planete
         public int Fleurs, Bourgeons, Pierres;
         public List<string> TextesJardin = new List<string>();   // même ordre que le dessin (fleurs, bourgeons, pierres)
 
+        // la planète qui grandit (voir Croissance)
+        public int Palier = 1, Serie; public double Energie, SeuilPalier, SeuilSuivant = 40;
+        public string NomPalier = "Jeune planète", NomSuivant = "Rivières";
+        public DateTime PalierMonte = DateTime.MinValue;
+        public List<string> Gains = new List<string>();
+        public List<Mission> Missions = new List<Mission>();
+        public Dictionary<string, int> Affection = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, string> Surnoms = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        public bool VisiteFaite;
+        // vraie météo (ville choisie dans Velox)
+        public bool MeteoOk; public int MeteoCode, MeteoNuages; public double MeteoTemp, MeteoLatitude; public string MeteoVille, MeteoTexte;
+
         /// <summary>Note « État du PC » de Velox (la même que sur l'accueil), -1 si pas encore calculée.</summary>
         public int NoteVelox = -1;
 
@@ -59,6 +71,11 @@ namespace NettoyagePC.Nouveau.Planete
             foreach (var (n, m, c) in new[] { ("chrome", 1450.0, 4.0), ("Discord", 520.0, 1.0), ("explorer", 180.0, .5), ("Spotify", 330.0, 1.2), ("Code", 760.0, 2.0), ("obs64", 410.0, 6.0), ("steam", 260.0, .4), ("NettoyagePC", 120.0, .2) })
                 e.Programmes.Add(new ProgrammePlanete { Nom = n, MemoireMo = m, Cpu = c });
             e.TextesJardin.AddRange(new[] { "Finir Décode avant mars", "Appeler maman chaque dimanche", "Courir deux fois par semaine", "Arrêter de commencer des projets sans les finir" });
+            e.Palier = 4; e.Energie = 318; e.SeuilPalier = 250; e.SeuilSuivant = 450; e.NomPalier = "Village"; e.NomSuivant = "Lune"; e.Serie = 4; e.VisiteFaite = true;
+            e.Missions.Add(new Mission { Id = "nettoyer", Texte = "Fais un nettoyage avec Velox (1,6 Go à ramasser)" });
+            e.Missions.Add(new Mission { Id = "temoin", Texte = "Réponds à la question du soir du Témoin", Faite = true });
+            e.Missions.Add(new Mission { Id = "caresse", Texte = "Caresse une créature (laisse ta souris dessus)" });
+            e.Affection["Spotify"] = 7; e.Surnoms["Spotify"] = "Biscuit";
             return e;
         }
     }
@@ -72,7 +89,7 @@ namespace NettoyagePC.Nouveau.Planete
         void OuvrirVelox(string page, string outil);
     }
 
-    internal sealed class ScenePlanete
+    internal sealed partial class ScenePlanete
     {
         private const float TAU = (float)(Math.PI * 2);
         private static float Clamp(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
@@ -116,7 +133,7 @@ namespace NettoyagePC.Nouveau.Planete
         private sealed class Creature
         {
             public string Nom; public float A, Dir, S, Ts, Phase, Morsure, Saut, Hue; public double Mem, Cpu; public bool Monstre, Parti;
-            public float Sx, Sy, Rayon;
+            public float Sx, Sy, Rayon, Caresse, Recharge;
         }
         private readonly Dictionary<string, Creature> creatures = new Dictionary<string, Creature>();
         private float gardienA = -1.2f, gardienDir = 1, gardienPause; private float gardienX, gardienY, gardienR;
@@ -167,12 +184,16 @@ namespace NettoyagePC.Nouveau.Planete
             ciel?.Dispose(); ciel = null; disque?.Dispose(); disque = null;
         }
 
+        /// <summary>Après un changement d'écran (zone principale) : nouveau placement et nouvelles images en cache.</summary>
+        public void Replacer() { Placer(); ciel?.Dispose(); ciel = null; disque?.Dispose(); disque = null; }
+
         /// <summary>Centre de la planète : décalé à gauche sur un petit écran pour laisser la place au panneau.</summary>
         private void Placer()
         {
-            R = Math.Min(W, H) * (W > H ? .27f : .3f);
-            CX = W * .5f; CY = H * .53f;
-            if (PanneauVisible && W < 1500) CX = Math.Max(R * 1.45f + 90, (W - 342) / 2f);
+            float zw = ZL, zh = ZT;
+            R = Math.Min(zw, zh) * (zw > zh ? .27f : .3f);
+            CX = ZG + zw * .5f; CY = ZH + zh * .53f;
+            if (PanneauVisible && zw < 1500) CX = ZG + Math.Max(R * 1.45f + 90, (zw - 342) / 2f);
         }
 
         // ------------------------------------------------------------------ simulation
@@ -208,6 +229,7 @@ namespace NettoyagePC.Nouveau.Planete
             var fin = System.Threading.Interlocked.Exchange(ref resultatFermeture, null);
             if (fin != null && bulle != null && bulle.Cible == fin.Item1) { bulle.Texte = fin.Item2; bulle.Boutons.Clear(); }
             AvancerCreatures(dt);
+            AvancerVie(dt);
             AvancerGardien(dt);
             if (flash > 0) flash = Math.Max(0, flash - dt * 1.2f);
         }
@@ -305,26 +327,31 @@ namespace NettoyagePC.Nouveau.Planete
             DessinerJourNuit(c);
             DessinerSoleil(c);
             DessinerOiseaux(c);
+            DessinerOrbites(c, false);
+            zonesNuages.Clear();
             DessinerNuages(c, true);
             DessinerPlanete(c, malade);
             DessinerAurore(c);
-            DessinerDechets(c); DessinerJardin(c); DessinerArbres(c);
+            DessinerDechets(c); DessinerJardin(c); DessinerArbres(c); DessinerVillage(c);
             DessinerCreatures(c);
             DessinerGardien(c);
             DessinerJardiniers(c);
             DessinerNuages(c, false);
+            DessinerOrbites(c, true);
             DessinerPluie(c);
+            DessinerNeige(c);
             DessinerBrouillard(c);
             DessinerEffets(c);
             DessinerReflet(c);
             DessinerEclipse(c);
             if (flash > 0) { plein.Shader = null; plein.Color = C(220, 230, 255, flash); c.DrawRect(0, 0, W, H, plein); }
             if (PanneauVisible) DessinerPanneau(c); else DessinerPastille(c);
+            DessinerInfobulle(c);
             if (bulle != null) DessinerBulle(c);
         }
 
         /// <summary>La souris survole le bureau (NaN : elle est partie sur une fenêtre).</summary>
-        public void Survoler(float x, float y) { sourisX = x; sourisY = y; }
+        public void Survoler(float x, float y) { sourisX = x; sourisY = y; if (!float.IsNaN(x)) MajInfo(x, y); }
 
         /// <summary>Après un nettoyage : une pluie d'étoiles filantes pendant quelques secondes.</summary>
         public void PluieEtoiles() { pluieEtoiles = 4.5f; }
@@ -494,7 +521,7 @@ namespace NettoyagePC.Nouveau.Planete
             { plein.Shader = sh; c.DrawCircle(CX, CY, R * 1.42f, plein); plein.Shader = null; }
 
             // océans et continents : dessinés une fois, puis simplement tournés (plus léger à chaque image)
-            string cle = Math.Round(malade * 20) + ":" + Math.Round(vMort * 20) + ":" + Math.Round(R) + ":" + Echelle;
+            string cle = Math.Round(malade * 20) + ":" + Math.Round(vMort * 20) + ":" + Math.Round(R) + ":" + Echelle + ":" + Math.Min(3, Etat.Palier);
             if (disque == null || cle != cleDisque)
             {
                 cleDisque = cle; disque?.Dispose();
@@ -512,11 +539,13 @@ namespace NettoyagePC.Nouveau.Planete
                         float x = m + (float)Math.Cos(t.A) * t.D * R, y = m + (float)Math.Sin(t.A) * t.D * R;
                         for (int i = 0; i < 18; i += 3) d.DrawCircle(x + t.B[i] * t.S * R * 1.3f, y + t.B[i + 1] * t.S * R * 1.3f, t.B[i + 2] * t.S * R * .7f, p);
                     }
+                    DessinerPalierDisque(d, m, malade);
                 }
             }
             c.Save();
             using (var rond = new SKPath()) { rond.AddCircle(CX, CY, R); c.ClipPath(rond, SKClipOperation.Intersect, true); }
             c.Save(); c.Translate(CX, CY); c.RotateRadians(rot); float dm = disque.Width / 2f / Echelle; c.DrawBitmap(disque, new SKRect(-dm, -dm, dm, dm)); c.Restore();
+            DessinerCalottes(c);
             float sx = (float)Math.Cos(soleilA), sy = (float)Math.Sin(soleilA);
             using (var sh = SKShader.CreateLinearGradient(new SKPoint(CX + sx * R, CY + sy * R), new SKPoint(CX - sx * R, CY - sy * R),
                 new[] { C(255, 240, 200, .1f), C(0, 0, 0, 0), C(2, 4, 18, .62f) }, new[] { 0f, .45f, 1f }, SKShaderTileMode.Clamp))
@@ -551,7 +580,7 @@ namespace NettoyagePC.Nouveau.Planete
                     c.Restore(); continue;
                 }
                 plein.Color = Rgb(Eteindre(Tronc), L); c.DrawRect(-1.2f * z, -h * .55f, 2.4f * z, h * .55f, plein);
-                var f = Eteindre(Mix(t.K > .5f ? Feuille : Feuille2, Ronce, etouffe * (.6f + t.K * .4f)));
+                var f = Eteindre(Mix(FeuilleSaison(t.K > .5f ? Feuille : Feuille2, t.K), Ronce, etouffe * (.6f + t.K * .4f)));
                 plein.Color = Rgb(f, L);
                 c.DrawCircle(0, -h * .7f, 6.5f * z * t.H, plein); c.DrawCircle(-3.5f * z, -h * .55f, 4.5f * z * t.H, plein); c.DrawCircle(3.5f * z, -h * .55f, 4.5f * z * t.H, plein);
                 if (etouffe > 0 && t.K < etouffe + .2f)
@@ -706,6 +735,7 @@ namespace NettoyagePC.Nouveau.Planete
         private void DessinerNuages(SKCanvas c, bool derriere)
         {
             int n = (int)Math.Round(Clamp((vRam - 25) / 75, 0, 1) * nuages.Length);
+            if (Etat.MeteoOk) n = Math.Max(n, (int)Math.Round(Etat.MeteoNuages / 100.0 * nuages.Length * .85));   // le ciel de ta ville
             float sombre = Clamp((vRam - 55) / 40, 0, 1), z = R / 260, vent = .01f + vCpu / 100 * .08f, dt = dtImage;
             for (int i = 0; i < n; i++)
             {
@@ -718,6 +748,7 @@ namespace NettoyagePC.Nouveau.Planete
                     float dx = x - sourisX, dy = y - sourisY, d2 = dx * dx + dy * dy, portee = 110 * z;
                     if (d2 < portee * portee) { float d = (float)Math.Sqrt(d2) + .01f, f = (1 - d / portee) * 34 * z * sourisVue; x += dx / d * f; y += dy / d * f; }
                 }
+                zonesNuages.Add((x, y));
                 plein.Color = Rgb(Mix((245, 248, 255), (70, 74, 92), sombre), .55f + L * .45f, derriere ? .5f : .88f);
                 for (int p = 0; p < 15; p += 3) c.DrawCircle(x + nu.P[p] * 28 * z * nu.S, y + nu.P[p + 1] * 16 * z * nu.S, nu.P[p + 2] * 13 * z * nu.S, plein);
                 if (!derriere && vRam > 70 && rng.NextDouble() < dt * (vRam - 68) * .9) pluie.Add(new[] { a, nu.D - .02f, Rnd(.25f, .4f) });
@@ -772,6 +803,7 @@ namespace NettoyagePC.Nouveau.Planete
         private void DessinerBrouillard(SKCanvas c)
         {
             float k = Clamp((vJours - 3) / 7, 0, 1) * .22f;
+            if (Etat.MeteoOk && (Etat.MeteoCode == 45 || Etat.MeteoCode == 48)) k = Math.Max(k, .16f);   // brouillard dans ta ville
             if (k <= 0) return;
             using (var sh = SKShader.CreateRadialGradient(new SKPoint(CX, CY), R * 1.9f, new[] { C(170, 175, 195, 0), C(170, 175, 195, 0), C(170, 175, 195, k), C(170, 175, 195, 0) }, new[] { 0f, .48f, .54f, 1f }, SKShaderTileMode.Clamp))
             { plein.Shader = sh; c.DrawRect(0, 0, W, H, plein); plein.Shader = null; }
@@ -820,6 +852,8 @@ namespace NettoyagePC.Nouveau.Planete
             var e = Etat;
             if (e.Morte) return T_("Ta planète est éteinte. Garde ton PC en forme quelques jours pour la faire renaître.");
             var gros = e.Programmes.FirstOrDefault(p => p.MemoireMo > 2500 || p.Cpu > 35);
+            var ami = e.Programmes.FirstOrDefault(p => (p.MemoireMo > 2500 || p.Cpu > 35) && Apprivoisee(p.Nom));
+            if (ami != null) return string.Format(T_("{0} ({1}) a très faim : il dévore {2} Go. Il te prévient !"), Surnom(ami.Nom) ?? Joli(ami.Nom), Joli(ami.Nom), (ami.MemoireMo / 1024).ToString("0.0"));
             if (e.Disque >= 88) return string.Format(T_("La forêt étouffe : le disque {0} est plein à {1} %."), e.Lecteur, Math.Round(e.Disque));
             if (e.Ram >= 85) return string.Format(T_("Tempête : la mémoire est pleine à {0} %."), Math.Round(e.Ram));
             if (gros != null) return string.Format(T_("Un monstre rôde : {0} dévore {1} Go."), gros.Nom, (gros.MemoireMo / 1024).ToString("0.0"));
@@ -858,10 +892,14 @@ namespace NettoyagePC.Nouveau.Planete
         private void DessinerPanneau(SKCanvas c)
         {
             var e = Etat; int s = e.Sante; var col = CouleurBarre(100 - s);
-            float w = 320, x = W - w - 22, y0 = H - 58;
+            float w = 320, x = ZG + ZL - w - 22, y0 = ZH + ZT - 58;
             var lignesPhrase = Couper(Phrase(), w - 32, 13.5f);
             bool temoin = e.TemoinAttend || e.Fleurs + e.Pierres > 0;
-            float h = 16 + 34 + 10 + lignesPhrase.Count * 18 + 8 + 5 * 38 + (temoin ? 26 : 0) + 14 + 40 + 16;
+            var missions = e.Missions ?? new List<Mission>();
+            string meteo = e.MeteoOk ? string.Format(T_("Météo à {0} : {1} °C, {2}"), e.MeteoVille, Math.Round(e.MeteoTemp), T_(e.MeteoTexte ?? "")) : null;
+            float hCroissance = 52 + (missions.Count > 0 ? 22 + missions.Count * 19 : 0) + 8;
+            float h = 16 + 34 + 10 + lignesPhrase.Count * 18 + 8 + hCroissance + (meteo != null ? 20 : 0) + 5 * 38 + (temoin ? 26 : 0) + 14 + 40 + 16;
+            if (h > ZT - 80) h = ZT - 80;   // (petit écran)
             rPanneau = new SKRect(x, y0 - h, x + w, y0);
             Rond(c, rPanneau, 16, C(9, 15, 36, .78f), C(160, 190, 255, .16f));
             float y = rPanneau.Top + 16;
@@ -876,6 +914,29 @@ namespace NettoyagePC.Nouveau.Planete
             y += 44;
             foreach (var l in lignesPhrase) { Ecrire(c, l, x + 16, y + 13, 13.5f, C(213, 224, 247)); y += 18; }
             y += 8;
+            // la planète qui grandit : palier, énergie jusqu'au suivant, missions du jour
+            Ecrire(c, string.Format(T_("Palier {0} · {1}"), e.Palier, T_(e.NomPalier)) + (e.Serie >= 2 ? "  ·  " + string.Format(T_("{0} jours en forme"), e.Serie) : ""), x + 16, y + 13, 13, C(255, 214, 120), true);
+            var jauge = new SKRect(x + 16, y + 22, x + w - 16, y + 28);
+            Rond(c, jauge, 3, C(255, 255, 255, .1f));
+            double plage = Math.Max(1, e.SeuilSuivant - e.SeuilPalier);
+            float pc = e.NomSuivant == null ? 1 : (float)Clamp((float)((e.Energie - e.SeuilPalier) / plage), 0, 1);
+            if (pc > 0) Rond(c, new SKRect(jauge.Left, jauge.Top, jauge.Left + jauge.Width * pc, jauge.Bottom), 3, C(255, 196, 90));
+            Ecrire(c, e.NomSuivant == null ? T_("Palier maximum atteint") : string.Format(T_("{0} / {1} d'énergie · prochain : {2}"), Math.Round(e.Energie), Math.Round(e.SeuilSuivant), T_(e.NomSuivant)), x + 16, y + 44, 11.5f, C(157, 176, 207));
+            y += 52;
+            if (missions.Count > 0)
+            {
+                Ecrire(c, T_("Missions du jour (+10 chacune)"), x + 16, y + 14, 12, C(234, 242, 255), true); y += 22;
+                foreach (var m in missions)
+                {
+                    var lm = Couper(T_(m.Texte), w - 52, 12);
+                    string tm = lm.Count > 1 ? lm[0].TrimEnd() + "…" : (lm.Count > 0 ? lm[0] : "");
+                    Ecrire(c, m.Faite ? "✔" : "○", x + 18, y + 13, 12, m.Faite ? C(111, 211, 154) : C(157, 176, 207), true);
+                    Ecrire(c, tm, x + 36, y + 13, 12, m.Faite ? C(140, 160, 190) : C(213, 224, 247));
+                    y += 19;
+                }
+            }
+            y += 8;
+            if (meteo != null) { Ecrire(c, meteo, x + 16, y + 12, 12, C(157, 200, 255)); y += 20; }
             var lignes = new (string, string, double, string)[]
             {
                 (T_("Stockage"), T_("la forêt"), e.Disque, Math.Round(e.Disque) + " %"),
@@ -915,12 +976,19 @@ namespace NettoyagePC.Nouveau.Planete
 
         private void DessinerPastille(SKCanvas c)
         {
-            int s = Etat.Sante; string t = "Velox · " + s + " · " + (Etat.Morte ? T_("éteinte") : T_(MotSante(s)));
+            int s = Etat.Sante; string t = "Velox · " + s + " · " + (Etat.Morte ? T_("éteinte") : T_(MotSante(s))) + " · ★" + Etat.Palier;
             texte.Typeface = policeGras; texte.TextSize = 14; float lw = texte.MeasureText(t);
-            rPastille = new SKRect(W - 22 - lw - 52, H - 58 - 42, W - 22, H - 58);
+            float zd = ZG + ZL, zb = ZH + ZT;
+            rPastille = new SKRect(zd - 22 - lw - 52, zb - 58 - 42, zd - 22, zb - 58);
+            // jauge du palier sous le texte
+            double plage = Math.Max(1, Etat.SeuilSuivant - Etat.SeuilPalier);
+            float pc = Etat.NomSuivant == null ? 1 : (float)Clamp((float)((Etat.Energie - Etat.SeuilPalier) / plage), 0, 1);
             Rond(c, rPastille, 21, C(9, 15, 36, .78f), C(160, 190, 255, .16f));
             plein.Color = CouleurBarre(100 - s); c.DrawCircle(rPastille.Left + 22, rPastille.MidY, 6, plein);
             Ecrire(c, t, rPastille.Left + 38, rPastille.MidY + 5, 14, C(234, 242, 255), true);
+            var jauge = new SKRect(rPastille.Left + 38, rPastille.Bottom - 8, rPastille.Right - 18, rPastille.Bottom - 5);
+            Rond(c, jauge, 1.5f, C(255, 255, 255, .08f));
+            if (pc > 0) Rond(c, new SKRect(jauge.Left, jauge.Top, jauge.Left + jauge.Width * pc, jauge.Bottom), 1.5f, C(255, 196, 90, .9f));
         }
 
         // ------------------------------------------------------------------ bulles
@@ -1063,8 +1131,12 @@ namespace NettoyagePC.Nouveau.Planete
         {
             string quoi = cr.Monstre ? T_("Un monstre : il dévore ta mémoire ou ton processeur.") : T_("Une créature tranquille.");
             string mem = cr.Mem >= 1024 ? (cr.Mem / 1024).ToString("0.0") + " Go" : Math.Round(cr.Mem) + " Mo";
-            OuvrirBulle(x, y, Joli(cr.Nom), quoi + " " + string.Format(T_("{0} de mémoire · {1} % de processeur."), mem, cr.Cpu.ToString("0.0")), cr.Nom);
-            bulle.Boutons.Add((T_("Caresser"), 0, _ => { cr.Saut = 1; cr.Dir *= -1; for (int i = 0; i < 3; i++) effets.Add(new[] { 1f, cr.Sx + Rnd(-8, 8), cr.Sy - 10, 0, 0, 1.2f + i * .2f }); }));
+            Etat.Affection.TryGetValue(cr.Nom, out int aff);
+            string coeurs = new string('♥', Math.Min(aff, Croissance.CaressesPourApprivoiser)) + new string('♡', Math.Max(0, Croissance.CaressesPourApprivoiser - aff));
+            string lien = Apprivoisee(cr.Nom) ? string.Format(T_("Apprivoisé : il s'appelle {0}."), Surnom(cr.Nom)) : string.Format(T_("Affection {0} : laisse ta souris dessus pour le caresser."), coeurs);
+            OuvrirBulle(x, y, Surnom(cr.Nom) != null ? Surnom(cr.Nom) + " · " + Joli(cr.Nom) : Joli(cr.Nom), quoi + " " + string.Format(T_("{0} de mémoire · {1} % de processeur."), mem, cr.Cpu.ToString("0.0")) + " " + lien, cr.Nom);
+            bulle.Boutons.Add((T_("Caresser"), 0, _ => Caresser(cr)));
+            if (Apprivoisee(cr.Nom) && !Demo) bulle.Boutons.Add((T_("Lui donner un autre nom"), 0, _ => { try { var n = Croissance.Renommer(cr.Nom); Croissance.Remplir(Etat); if (n != null) bulle.Titre = n + " · " + Joli(cr.Nom); } catch { } }));
             if (DonneesPlanete.EstProtege(cr.Nom)) { bulle.Texte += " " + T_("Windows en a besoin : on le laisse tranquille."); return; }   // pas de bouton inutile
             bulle.Boutons.Add((T_("Fermer ce programme"), 1, btn =>
             {
@@ -1074,7 +1146,7 @@ namespace NettoyagePC.Nouveau.Planete
                 if (Actions == null) return;
                 bulle.Texte = string.Format(T_("Velox demande à {0} de se fermer…"), Joli(cr.Nom)); bulle.Boutons.Clear();
                 string nom = cr.Nom;
-                try { Actions.FermerProgramme(nom, msg => System.Threading.Interlocked.Exchange(ref resultatFermeture, Tuple.Create(nom, msg))); }
+                try { Actions.FermerProgramme(nom, msg => System.Threading.Interlocked.Exchange(ref resultatFermeture, Tuple.Create(nom, msg))); try { Croissance.ProgrammeFerme(); } catch { } }
                 catch (Exception ex) { bulle.Texte = ex.Message; }
             }));
         }

@@ -47,13 +47,48 @@ namespace NettoyagePC.Nouveau
             var reglages = new WrapPanel { Orientation = Orientation.Horizontal };
             reglages.Children.Add(new TextBlock { Text = Langue.T("Fluidité :"), FontFamily = Habillage.Corps, FontSize = 13.5, Foreground = Habillage.Pinceau(P.Discret), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
             var fps = new ComboBox { MinWidth = 400 };
-            fps.Items.Add(Langue.T("Économe : 30 images par seconde (conseillé)"));
-            fps.Items.Add(Langue.T("Très fluide : 60 images par seconde"));
+            fps.Items.Add(Langue.T("Fluide : jusqu'à 60 images par seconde (conseillé, ralentit seule si besoin)"));
+            fps.Items.Add(Langue.T("Économe : 30 images par seconde"));
             var r = Exemple ? new ReglagesPlanete() : ReglagesPlanete.Lire();
-            fps.SelectedIndex = r.Fps >= 60 ? 1 : 0;
-            fps.SelectionChanged += (s, e) => { if (Exemple) return; var rr = ReglagesPlanete.Lire(); rr.Fps = fps.SelectedIndex == 1 ? 60 : 30; rr.Ecrire(); F.Statut(Langue.T("Pris en compte au prochain démarrage de la planète.")); };
+            fps.SelectedIndex = r.Fps >= 60 ? 0 : 1;
+            fps.SelectionChanged += (s, e) => { if (Exemple) return; var rr = ReglagesPlanete.Lire(); rr.Fps = fps.SelectedIndex == 0 ? 60 : 30; rr.Ecrire(); Relancer(); };
             reglages.Children.Add(fps);
             Children.Add(reglages);
+
+            // vraie météo (facultatif) : seul le nom de la ville part au service gratuit Open-Meteo
+            var ligneMeteo = new WrapPanel { Orientation = Orientation.Horizontal };
+            ligneMeteo.Children.Add(new TextBlock { Text = Langue.T("Vraie météo :"), FontFamily = Habillage.Corps, FontSize = 13.5, Foreground = Habillage.Pinceau(P.Discret), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
+            var ville = new TextBox { Width = 260, Watermark = Langue.T("Ta ville (facultatif)"), Text = r.Ville ?? "" };
+            ligneMeteo.Children.Add(ville);
+            var bVille = new BoutonNoyau(string.IsNullOrEmpty(r.Ville) ? "Activer" : "Changer", false, 120, 34) { TaillePolice = 13, Margin = new Thickness(8, 0, 0, 0) };
+            var bSans = new BoutonNoyau("Retirer", false, 110, 34) { TaillePolice = 13, Margin = new Thickness(8, 0, 0, 0), IsVisible = !string.IsNullOrEmpty(r.Ville) };
+            bVille.Clic += () =>
+            {
+                if (Exemple) return;
+                string v = ville.Text ?? "";
+                F.Statut(Langue.T("Recherche de la ville…"));
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    string msg;
+                    try
+                    {
+                        var t = Meteo.Chercher(v);
+                        if (t == null) msg = Langue.T("Ville introuvable. Essaie avec son nom exact.");
+                        else
+                        {
+                            var rr = ReglagesPlanete.Lire(); rr.Ville = t.Value.Nom; rr.Latitude = t.Value.Lat; rr.Longitude = t.Value.Lon; rr.Ecrire();
+                            Meteo.ActualiserSiBesoin(true);
+                            msg = string.Format(Langue.T("Météo réelle : {0}. La planète la suit d'ici une minute."), t.Value.Nom);
+                            Dispatcher.UIThread.Post(() => { ville.Text = t.Value.Nom; bSans.IsVisible = true; });
+                        }
+                    }
+                    catch (Exception ex) { msg = Langue.T("Service météo injoignable : ") + ex.Message; }
+                    Dispatcher.UIThread.Post(() => F.Statut(msg));
+                });
+            };
+            bSans.Clic += () => { if (Exemple) return; var rr = ReglagesPlanete.Lire(); rr.Ville = ""; rr.Ecrire(); ville.Text = ""; bSans.IsVisible = false; F.Statut(Langue.T("Météo réelle retirée : plus rien n'est envoyé.")); };
+            ligneMeteo.Children.Add(bVille); ligneMeteo.Children.Add(bSans);
+            Children.Add(ligneMeteo);
             Children.Add(new TextBlock
             {
                 Text = Langue.T("Toujours là : elle se relance toute seule si besoin. Quand le bureau est caché (jeu, vidéo plein écran), elle continue de vivre au ralenti, et sur batterie elle ralentit aussi : elle ne prend presque rien à ton PC. Le ciel suit la vraie heure, et elle réagit quand ta souris passe dessus. Elle ne modifie rien d'elle-même : fermer un programme demande deux clics, et le nettoyage passe par la page Nettoyer, comme d'habitude."),
@@ -66,9 +101,18 @@ namespace NettoyagePC.Nouveau
             vue.Scene.PanneauVisible = false;
             image.Tick += (s, e) => vue.InvalidateVisual();
             mesures.Tick += (s, e) => { if (!Exemple) lock (vue.Scene) vue.Scene.Etat = donnees.Etat; MajEtat(); };
-            vue.PointerPressed += (s, e) => { var p = e.GetPosition(vue); lock (vue.Scene) vue.Scene.Appui((float)p.X, (float)p.Y); };
-            vue.PointerMoved += (s, e) => { var p = e.GetPosition(vue); lock (vue.Scene) { vue.Scene.Deplacer((float)p.X, (float)p.Y); vue.Cursor = vue.Scene.Survol((float)p.X, (float)p.Y) != null ? new Cursor(StandardCursorType.Hand) : Cursor.Default; } };
-            vue.PointerReleased += (s, e) => { var p = e.GetPosition(vue); lock (vue.Scene) vue.Scene.Relacher((float)p.X, (float)p.Y); };
+            vue.PointerPressed += (s, e) =>
+            {
+                var p = e.GetPosition(vue);
+                lock (vue.Scene)
+                {
+                    if (e.GetCurrentPoint(vue).Properties.IsRightButtonPressed) { if (vue.Scene.SurPastille((float)p.X, (float)p.Y)) vue.Scene.MenuPastille(); return; }
+                    vue.Scene.Appui((float)p.X, (float)p.Y);
+                }
+            };
+            vue.PointerExited += (s, e) => { lock (vue.Scene) vue.Scene.Survoler(float.NaN, float.NaN); };
+            vue.PointerMoved += (s, e) => { var p = e.GetPosition(vue); lock (vue.Scene) { vue.Scene.Survoler((float)p.X, (float)p.Y); vue.Scene.Deplacer((float)p.X, (float)p.Y); vue.Cursor = vue.Scene.Survol((float)p.X, (float)p.Y) != null ? new Cursor(StandardCursorType.Hand) : Cursor.Default; } };
+            vue.PointerReleased += (s, e) => { if (e.InitialPressMouseButton != MouseButton.Left) return; var p = e.GetPosition(vue); lock (vue.Scene) vue.Scene.Relacher((float)p.X, (float)p.Y); };
             AttachedToVisualTree += (o, e) => { vue.Scene.Echelle = (float)(TopLevel.GetTopLevel(this)?.RenderScaling ?? 1); if (!Exemple) donnees.Demarrer(); image.Start(); mesures.Start(); MajEtat(); };
             DetachedFromVisualTree += (o, e) => { image.Stop(); mesures.Stop(); donnees.Arreter(); };
             MajEtat();
@@ -77,11 +121,26 @@ namespace NettoyagePC.Nouveau
         private void MajEtat()
         {
             bool marche = !Exemple && HotePlanete.EnMarche(), active = !Exemple && ReglagesPlanete.Lire().Active;
-            int s = vue.Scene.Etat.Sante;
+            var et = vue.Scene.Etat; int s = et.Sante;
             tEtat.Text = (marche ? Langue.T("En fond d'écran, derrière tes icônes.") : active ? Langue.T("Activée : elle apparaîtra à la prochaine ouverture de session.") : Langue.T("Pas encore en fond d'écran."))
-                + "  " + string.Format(Langue.T("Santé de ton PC : {0} / 100 ({1})."), s, Langue.T(ScenePlanete.MotSante(s)).ToLower(Langue.Culture));
+                + "  " + string.Format(Langue.T("Santé de ton PC : {0} / 100 ({1})."), s, Langue.T(ScenePlanete.MotSante(s)).ToLower(Langue.Culture))
+                + "  " + string.Format(Langue.T("Palier {0} : {1}."), et.Palier, Langue.T(et.NomPalier))
+                + (et.NomSuivant != null ? " " + string.Format(Langue.T("{0} / {1} d'énergie avant « {2} »."), Math.Round(et.Energie), Math.Round(et.SeuilSuivant), Langue.T(et.NomSuivant)) : "");
             bActiver.Changer(marche || active ? "Retirer du fond d'écran" : "Mettre en fond d'écran");
             bActiver.Principal = !(marche || active); bActiver.InvalidateVisual();
+        }
+
+        /// <summary>Applique un réglage tout de suite : la planète en fond d'écran redémarre.</summary>
+        private void Relancer()
+        {
+            if (!HotePlanete.EnMarche()) { F.Statut(Langue.T("Pris en compte au prochain démarrage de la planète.")); return; }
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                HotePlanete.DemanderArret();
+                for (int i = 0; i < 40 && HotePlanete.EnMarche(); i++) System.Threading.Thread.Sleep(150);
+                ReglagesPlanete.Activer(true);
+            });
+            F.Statut(Langue.T("La planète redémarre avec ce réglage."));
         }
 
         private void Basculer()

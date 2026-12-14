@@ -46,6 +46,13 @@ namespace NettoyagePC.Nouveau.Planete
             // épurée (ce que l'on voit par défaut sur le bureau), nuit réelle, aurores (PC en pleine forme), souris près de la planète
             Une("planete-6-nuit-aurore-souris", 1920, 1080, e => { e.Disque = 52; e.Ram = 38; e.Cpu = 6; e.TempGo = .2; e.JoursAllume = .8; e.Vitalite = 92; },
                 s => { s.Survoler(1920 * .5f + 360, 1080 * .53f - 250); s.PluieEtoiles(); for (int i = 0; i < 25; i++) s.Avancer(1 / 30f); }, false, new DateTime(2026, 12, 13, 23, 10, 0), s => s.Survoler(1920 * .5f + 360, 1080 * .53f - 250));
+            // la planète qui grandit : palier maximum (halo, anneaux, deux lunes, village), neige réelle, missions
+            Une("planete-8-legendaire-neige", 1920, 1080, e => { e.Palier = 7; e.Energie = 1260; e.SeuilPalier = 1200; e.SeuilSuivant = 1200; e.NomPalier = "Planète légendaire"; e.NomSuivant = null;
+                    e.MeteoOk = true; e.MeteoCode = 73; e.MeteoNuages = 80; e.MeteoTemp = -2; e.MeteoVille = "Lyon"; e.MeteoTexte = "neige"; e.MeteoLatitude = 45.7; },
+                s => { for (int i = 0; i < 90; i++) s.Avancer(1 / 30f); }, true, new DateTime(2026, 12, 13, 15, 0, 0));
+            // automne, palier 5 (lune), infobulle sur une créature apprivoisée
+            Une("planete-9-automne-infobulle", 1920, 1080, e => { e.Palier = 5; e.NomPalier = "Lune"; e.SeuilPalier = 450; e.SeuilSuivant = 750; e.NomSuivant = "Anneaux"; e.Energie = 520; },
+                s => { var c = s.PositionCreature("Spotify"); if (c != null) { s.Survoler(c.Value.X, c.Value.Y); for (int i = 0; i < 20; i++) s.Avancer(1 / 30f); } }, false, new DateTime(2026, 10, 20, 11, 0, 0));
             Une("planete-7-eclipse-redemarrage", 1920, 1080, null, s => s.EclipseMaintenant(.5f), false, new DateTime(2026, 12, 13, 9, 0, 0));
             return erreurs;
         }

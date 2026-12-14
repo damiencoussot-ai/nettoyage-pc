@@ -9,6 +9,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -140,9 +141,11 @@ namespace NettoyagePC.Nouveau.Planete
             long st = GetWindowLongPtr(fenetre, GWL_STYLE).ToInt64();
             SetWindowLongPtr(fenetre, GWL_STYLE, new IntPtr((st | WS_CHILD) & ~(WS_POPUP | WS_CAPTION | WS_THICKFRAME)));
             SetParent(fenetre, c.Parent);
-            var p = new POINT { X = 0, Y = 0 };   // coin de l'écran principal, dans le repère du calque
+            // tout le bureau (tous les écrans) : le ciel couvre chaque écran, la planète reste sur l'écran principal
+            var p = new POINT { X = GetSystemMetrics(76), Y = GetSystemMetrics(77) };   // SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN
             MapWindowPoints(IntPtr.Zero, c.Parent, ref p, 1);
-            int w = GetSystemMetrics(0), h = GetSystemMetrics(1);
+            int w = GetSystemMetrics(78), h = GetSystemMetrics(79);   // SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN
+            if (w <= 0 || h <= 0) { w = GetSystemMetrics(0); h = GetSystemMetrics(1); }
             if (c.Nouveau)
             {
                 // juste sous les icônes, et le WorkerW (fond de Windows) sous la planète
@@ -303,7 +306,7 @@ namespace NettoyagePC.Nouveau.Planete
         private static volatile bool accrochee;
         private static IntPtr hwndCrochet;   // copie lue par le fil de la souris
         private static DateTime prochainEssai = DateTime.MinValue; private static double delaiEssai = 2;
-        private static int largeurEcran, hauteurEcran; private static double echelleEcran;
+        private static int largeurEcran, hauteurEcran, largeurPrincipal; private static double echelleEcran; private static bool masquee;
         private static DispatcherTimer image, garde;
         private static bool enPause, arret, bas;
         private static string detailAccroche = "non accrochée";
@@ -429,7 +432,10 @@ namespace NettoyagePC.Nouveau.Planete
                 {
                     bool perdue = accrochee && (calque == null || !Bureau.IsWindow(calque.Parent) || Bureau.Parent(fenetre.Hwnd) != calque.Parent);
                     // résolution ou échelle d'affichage changée (autre écran, réglage de Windows) : la planète suit
-                    bool taille = accrochee && (Bureau.GetSystemMetrics(0) != largeurEcran || Bureau.GetSystemMetrics(1) != hauteurEcran || Math.Abs(fenetre.RenderScaling - echelleEcran) > .001);
+                    bool taille = accrochee && (Bureau.GetSystemMetrics(78) != largeurEcran || Bureau.GetSystemMetrics(79) != hauteurEcran || Bureau.GetSystemMetrics(0) != largeurPrincipal || Math.Abs(fenetre.RenderScaling - echelleEcran) > .001);
+                    // « Masquer pendant 1 heure » (clic droit sur la pastille)
+                    bool masque; lock (fenetre.Vue.Scene) masque = DateTime.Now < fenetre.Vue.Scene.MasqueJusque;
+                    if (masque != masquee && accrochee) { masquee = masque; Bureau.ShowWindow(fenetre.Hwnd, masque ? 0 : 8); RegleRythme(); JournalDemarrage.Noter(masque ? "Planète masquée pour une heure." : "Planète de retour."); }
                     if (perdue) JournalDemarrage.Noter("Planète : bureau recréé (Explorateur redémarré ?), raccrochage.");
                     if (taille) JournalDemarrage.Noter("Planète : résolution ou échelle changée, nouvelle mise en place.");
                     if (perdue || taille || (!accrochee && DateTime.Now >= prochainEssai)) Raccrocher();
@@ -440,8 +446,9 @@ namespace NettoyagePC.Nouveau.Planete
                     double pct = (cpu - cpuAvant).TotalSeconds / Math.Max(1, (t - tAvant).TotalSeconds) / Environment.ProcessorCount * 100;
                     cpuAvant = cpu; tAvant = t; ConsoMesuree = pct;
                     int avant = fps;
-                    if (pct > 3 && fps > 8) fps = fps > 20 ? 20 : fps > 15 ? 15 : fps > 10 ? 10 : 8;
-                    else if (pct < 1.2 && fps < fpsCible) fps = Math.Min(fpsCible, fps + 5);
+                    int[] marches = { 60, 45, 30, 20, 15, 10, 8 };
+                    if (pct > 3.5 && fps > 8) fps = marches.First(m => m < fps);
+                    else if (pct < 1.5 && fps < fpsCible) fps = Math.Min(fpsCible, marches.Where(m => m > fps).Min());
                     if (fps != avant) { RegleRythme(); JournalDemarrage.Noter("Planète : " + pct.ToString("0.0") + " % du processeur, " + fps + " images par seconde."); }
                 }
                 // (une seule horloge du Témoin à la fois : la question par l'IA peut prendre plus de 20 s)
@@ -456,7 +463,7 @@ namespace NettoyagePC.Nouveau.Planete
                 }
             });
             garde.Start();
-            image = new DispatcherTimer(TimeSpan.FromMilliseconds(1000.0 / fps), DispatcherPriority.Render, (s, e) => { if (accrochee) fenetre?.Vue.InvalidateVisual(); });   // rien n'est dessiné tant qu'elle est cachée
+            image = new DispatcherTimer(TimeSpan.FromMilliseconds(1000.0 / fps), DispatcherPriority.Render, (s, e) => { if (accrochee && !masquee) fenetre?.Vue.InvalidateVisual(); });   // rien n'est dessiné tant qu'elle est cachée
             image.Start();
             InstallerCrochet();
             if (AppPlanete.FichierEssai != null) Essai();
@@ -464,7 +471,7 @@ namespace NettoyagePC.Nouveau.Planete
 
         private static void RegleRythme()
         {
-            double ips = enPause ? 4 : bas ? Math.Min(15, fps) : fps;
+            double ips = masquee ? 1 : enPause ? 4 : bas ? Math.Min(15, fps) : fps;
             if (image != null) image.Interval = TimeSpan.FromMilliseconds(1000.0 / ips);
         }
 
@@ -499,8 +506,16 @@ namespace NettoyagePC.Nouveau.Planete
             try { calque = Bureau.Trouver(); ok = Bureau.Accrocher(fenetre.Hwnd, calque, out detailAccroche); }
             catch (Exception ex) { detailAccroche = ex.Message; }
             accrochee = ok;
-            largeurEcran = Bureau.GetSystemMetrics(0); hauteurEcran = Bureau.GetSystemMetrics(1); echelleEcran = fenetre.RenderScaling;
-            lock (fenetre.Vue.Scene) fenetre.Vue.Scene.Echelle = (float)echelleEcran;
+            largeurEcran = Bureau.GetSystemMetrics(78); hauteurEcran = Bureau.GetSystemMetrics(79); largeurPrincipal = Bureau.GetSystemMetrics(0); echelleEcran = fenetre.RenderScaling;
+            lock (fenetre.Vue.Scene)
+            {
+                var sc = fenetre.Vue.Scene; float e = (float)echelleEcran; sc.Echelle = e;
+                // l'écran principal dans la fenêtre (qui commence au coin du bureau virtuel)
+                float vx = Bureau.GetSystemMetrics(76), vy = Bureau.GetSystemMetrics(77);
+                sc.Zone = largeurEcran > largeurPrincipal || hauteurEcran > Bureau.GetSystemMetrics(1)
+                    ? new SkiaSharp.SKRect(-vx / e, -vy / e, (-vx + largeurPrincipal) / e, (-vy + Bureau.GetSystemMetrics(1)) / e) : SkiaSharp.SKRect.Empty;
+                sc.Replacer();
+            }
             if (ok)
             {
                 hwndCrochet = fenetre.Hwnd; delaiEssai = 2;
@@ -524,9 +539,25 @@ namespace NettoyagePC.Nouveau.Planete
                 try
                 {
                     IntPtr hwnd = hwndCrochet;
-                    if (code >= 0 && hwnd != IntPtr.Zero && !enPause)
+                    if (code >= 0 && hwnd != IntPtr.Zero && !enPause && !masquee)
                     {
                         int msg = w.ToInt32();
+                        // clic droit sur la pastille : le menu de la planète (le clic n'atteint pas le menu du bureau)
+                        if (msg == 0x204 || msg == 0x205)
+                        {
+                            var info = Marshal.PtrToStructure<Bureau.MSLLHOOKSTRUCT>(l);
+                            var f = fenetre;
+                            if (f != null && Bureau.SurLeBureau(info.pt, hwnd))
+                            {
+                                var p = info.pt; Bureau.ScreenToClient(hwnd, ref p);
+                                float s = f.Vue.Scene.Echelle, x = p.X / s, y = p.Y / s;
+                                if (f.Vue.Scene.SurPastille(x, y))
+                                {
+                                    if (msg == 0x205) Dispatcher.UIThread.Post(() => { var g = fenetre; if (g != null) lock (g.Vue.Scene) g.Vue.Scene.MenuPastille(); });
+                                    return new IntPtr(1);
+                                }
+                            }
+                        }
                         if (msg == Bureau.WM_MOUSEMOVE && !bouton)
                         {
                             long maintenant = Environment.TickCount64;
@@ -678,7 +709,11 @@ namespace NettoyagePC.Nouveau.Planete
     // ------------------------------------------------------------------ réglages et démarrage avec Windows
     internal sealed class ReglagesPlanete
     {
-        public bool Active = true; public int Fps = 30;   // allumée par défaut : la planète est là dès l'installation
+        public bool Active = true; public int Fps = 60;   // allumée par défaut ; fluide (le régulateur descend tout seul si besoin)
+        public string Ville = ""; public double Latitude, Longitude;   // vraie météo (facultatif)
+        private static ReglagesPlanete cacheLu; private static DateTime cacheLe = DateTime.MinValue;
+        /// <summary>Lecture rapide (relue toutes les 30 s) pour ce qui tourne à chaque image.</summary>
+        public static ReglagesPlanete LireCache() { if (cacheLu == null || (DateTime.Now - cacheLe).TotalSeconds > 30) { cacheLu = Lire(); cacheLe = DateTime.Now; } return cacheLu; }
         private static string Fichier { get { return Path.Combine(Chemins.Local, "planete-reglages.json"); } }
         private const string CleRun = @"Software\Microsoft\Windows\CurrentVersion\Run", NomRun = "Velox Planete";
 
@@ -687,7 +722,13 @@ namespace NettoyagePC.Nouveau.Planete
             var r = new ReglagesPlanete();
             try
             {
-                if (Json.LireFichier(Fichier) is System.Collections.Generic.Dictionary<string, object> d) { r.Active = Json.Bool(d, "active", true); r.Fps = (int)Math.Max(10, Math.Min(60, Json.Long(d, "fps", 30))); }
+                if (Json.LireFichier(Fichier) is System.Collections.Generic.Dictionary<string, object> d)
+                {
+                    r.Active = Json.Bool(d, "active", true);
+                    // (réglages d'avant la version 2 : 30 était la valeur par défaut, pas un choix → passage au mode fluide)
+                    r.Fps = Json.Long(d, "v") < 2 ? 60 : (int)Math.Max(10, Math.Min(60, Json.Long(d, "fps", 60)));
+                    r.Ville = Json.Texte(d, "ville"); r.Latitude = Json.Double(d, "lat"); r.Longitude = Json.Double(d, "lon");
+                }
             }
             catch { }
             return r;
@@ -695,7 +736,13 @@ namespace NettoyagePC.Nouveau.Planete
 
         public void Ecrire()
         {
-            try { Directory.CreateDirectory(Chemins.Local); File.WriteAllText(Fichier, Json.Ecrire(new System.Collections.Generic.Dictionary<string, object> { { "active", Active }, { "fps", Fps } })); } catch { }
+            try
+            {
+                Directory.CreateDirectory(Chemins.Local);
+                File.WriteAllText(Fichier, Json.Ecrire(new System.Collections.Generic.Dictionary<string, object> { { "v", 2 }, { "active", Active }, { "fps", Fps }, { "ville", Ville ?? "" }, { "lat", Latitude }, { "lon", Longitude } }));
+                cacheLu = null;
+            }
+            catch { }
         }
 
         /// <summary>Allume ou éteint la planète, maintenant et aux prochaines ouvertures de session.</summary>

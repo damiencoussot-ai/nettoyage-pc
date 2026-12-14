@@ -45,7 +45,7 @@ namespace NettoyagePC.Nouveau.Planete
         public TimeSpan DelaiComptage = TimeSpan.FromSeconds(60);
         /// <summary>Faux : lecture seule de la vitalité (page de Velox), c'est le fond d'écran qui la fait évoluer.</summary>
         private readonly bool ecrit;
-        public DonneesPlanete(bool ecrit = true) { this.ecrit = ecrit; }
+        public DonneesPlanete(bool ecrit = true) { this.ecrit = ecrit; if (ecrit) Croissance.Ecrivain = true; }
 
         public void Demarrer()
         {
@@ -160,6 +160,9 @@ namespace NettoyagePC.Nouveau.Planete
             if ((DateTime.Now - derniereVitalite).TotalSeconds >= 60) { derniereVitalite = DateTime.Now; Vitalite(e.Sante); }
             e.Vitalite = Math.Round(vitalite, 1); e.Morte = morte; e.Renaissance = renaissance;
             try { TemoinPlanete.Remplir(e); } catch { }
+            // la planète qui grandit : comptée par le fond d'écran (une fois par minute), lue par la page de Velox
+            try { if (ecrit && n % 30 == 2) Croissance.Avancer(e); else Croissance.Remplir(e); } catch (Exception ex) { JournalDemarrage.Erreur("planète : croissance", ex); }
+            try { if (ecrit && n % 30 == 3) Meteo.ActualiserSiBesoin(); Meteo.Remplir(e); } catch { }
             lock (verrou) dernier = e;
         }
 
