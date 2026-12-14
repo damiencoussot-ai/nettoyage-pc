@@ -362,6 +362,10 @@ namespace NettoyagePC.Nouveau.Planete
                     {
                         var psi = new ProcessStartInfo(Chemins.Exe) { UseShellExecute = false };
                         psi.ArgumentList.Add("--planete"); psi.ArgumentList.Add("--scene");
+                        // mémoire : petite génération 0 (sinon .NET la cale sur le cache du processeur, très grand sur les
+                        // processeurs récents) et ramassage économe. Seulement pour la planète, pas pour la fenêtre de Velox.
+                        psi.Environment["DOTNET_GCgen0size"] = "0x800000";
+                        psi.Environment["DOTNET_GCConserveMemory"] = "7";
                         int ic = Array.IndexOf(args, "--composition");
                         if (ic >= 0 && ic + 1 < args.Length) { psi.ArgumentList.Add("--composition"); psi.ArgumentList.Add(args[ic + 1]); }
                         enfant = Process.Start(psi);
@@ -464,7 +468,7 @@ namespace NettoyagePC.Nouveau.Planete
                 {
                     System.Threading.Tasks.Task.Run(() =>
                     {
-                        try { string q = Temoin.MoteurTemoin.Tic(); if (q != null && !enPause) new ActionsBureau().OuvrirVelox(null, "temoin"); }   // jamais de fenêtre par-dessus un jeu : la question attend
+                        try { string q = Temoin.MoteurTemoin.Tic(); if (q != null && !enPause) PrevenirTemoin(q); }   // jamais par-dessus un jeu : la question attend
                         catch (Exception ex) { JournalDemarrage.Erreur("Témoin : horloge", ex); }
                         finally { Interlocked.Exchange(ref ticEnCours, 0); }
                     });
@@ -543,6 +547,22 @@ namespace NettoyagePC.Nouveau.Planete
         /// <summary>Crochet de souris bas niveau sur un fil à part, avec sa propre boucle de messages : Windows l'appelle à
         /// chaque mouvement de souris de tout le PC, il doit répondre tout de suite même si la planète dessine. Il ne fait
         /// que lire la position et transmettre à l'interface ; rien n'est jamais bloqué.</summary>
+        /// <summary>Le Témoin a une question ou un rappel : une notification Windows (discrète, respecte « Ne pas déranger »),
+        /// et un clic dessus ouvre le Témoin. Velox ne s'ouvre plus tout seul par-dessus ce que tu fais.</summary>
+        private static void PrevenirTemoin(string raison)
+        {
+            string titre = Langue.T("Le Témoin"), texte;
+            if (raison == "rappel")
+            {
+                string r = null; try { r = Temoin.MoteurTemoin.Alertes.LastOrDefault(); } catch { }
+                texte = r != null ? Langue.T("Rappel : ") + r : Langue.T("Tu m'as demandé de te rappeler quelque chose.");
+            }
+            else if (raison == "confrontation") texte = Langue.T("J'ai retrouvé quelque chose que tu m'as dit. Clique pour le relire.");
+            else texte = Langue.T("Ta question du soir t'attend. Clique pour répondre.");
+            new System.Threading.Thread(() => Notification.Afficher(titre, texte, "--ouvrir temoin")) { IsBackground = true, Name = "Témoin : notification" }.Start();
+            JournalDemarrage.Noter("Témoin : notification (" + raison + ")");
+        }
+
         /// <summary>Retire le suivi de la souris (le fil de la souris s'arrête).</summary>
         private static void RetirerCrochet()
         {
@@ -667,7 +687,7 @@ namespace NettoyagePC.Nouveau.Planete
                     int images = fenetre?.Vue.Images ?? 0;
                     rapport.AppendLine("accrochage : " + detailAccroche + " ; parent " + (calque != null ? Bureau.Classe(calque.Parent) : "-") + " ; parent réel " + (fenetre != null ? Bureau.Classe(Bureau.Parent(fenetre.Hwnd)) : "-") + " ; composition " + Composition);
                     rapport.AppendLine("images : " + images + " en " + secondes.ToString("0.0") + " s (" + (images / secondes).ToString("0.0") + " par seconde) ; pause : " + enPause + " ; batterie : " + bas);
-                    rapport.AppendLine("processeur utilisé : " + cpu.ToString("0.00") + " % en moyenne (démarrage et premier comptage des fichiers compris) ; dernière mesure du régulateur : " + ConsoMesuree.ToString("0.00") + " % ; images par seconde visées : " + fps + " ; mémoire : " + (proc.WorkingSet64 / 1048576) + " Mo ; souris suivie : " + (crochet != IntPtr.Zero));
+                    rapport.AppendLine("processeur utilisé : " + cpu.ToString("0.00") + " % en moyenne (démarrage et premier comptage des fichiers compris) ; dernière mesure du régulateur : " + ConsoMesuree.ToString("0.00") + " % ; images par seconde visées : " + fps + " ; mémoire : " + (proc.WorkingSet64 / 1048576) + " Mo (privée " + (proc.PrivateMemorySize64 / 1048576) + " Mo, tas .NET " + (GC.GetGCMemoryInfo().HeapSizeBytes / 1048576) + " Mo) ; souris suivie : " + (crochet != IntPtr.Zero));
                     var e = donnees.Etat;
                     rapport.AppendLine("temps : dessin " + VuePlanete.TempsDessin.Elapsed.TotalMilliseconds.ToString("0") + " ms (" + (VuePlanete.TempsDessin.Elapsed.TotalMilliseconds / Math.Max(1, images)).ToString("0.0") + " ms par image), mesures " + DonneesPlanete.TempsMesures.Elapsed.TotalMilliseconds.ToString("0") + " ms, comptage des temporaires " + DonneesPlanete.TempsComptage.Elapsed.TotalMilliseconds.ToString("0") + " ms");
                     rapport.AppendLine("mesures : processeur " + e.Cpu + " %, mémoire " + e.Ram + " %, disque " + e.Lecteur + " " + e.Disque + " %, temporaires " + e.TempGo + " Go, " + e.Programmes.Count + " programmes (" + string.Join(", ", e.Programmes.ConvertAll(p => p.Nom)) + "), santé " + e.Sante);

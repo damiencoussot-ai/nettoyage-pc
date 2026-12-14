@@ -102,6 +102,7 @@ namespace NettoyagePC.Nouveau.Planete
         public IActionsPlanete Actions;
         public bool Demo;                       // captures / démonstration : pas de vraie action
         public bool Partage;                    // image à partager : ni noms de programmes, ni pastille
+        public bool Epure;                      // (captures) comme sur le bureau : noms seulement au survol
         public bool PanneauVisible;             // épuré : juste la planète et une pastille ; le panneau s'ouvre au clic
         public DateTime Maintenant = DateTime.Now;
         /// <summary>(captures) l'heure reste celle de « Maintenant » ; sinon le ciel suit la vraie heure.</summary>
@@ -715,10 +716,11 @@ namespace NettoyagePC.Nouveau.Planete
                 plein.Color = C(17, 17, 17); c.DrawCircle(s * .24f, -s * .78f * ecrase, s * .05f, plein); c.DrawCircle(s * .45f, -s * .76f * ecrase, s * .045f, plein);
                 c.Restore();
                 cr.Sx = CX + (float)Math.Cos(a) * (R + cr.S * z * .6f); cr.Sy = CY + (float)Math.Sin(a) * (R + cr.S * z * .6f); cr.Rayon = Math.Max(14, cr.S * z * .9f);
-                if (cr.S > 3 && !Partage)
+                bool proche = !float.IsNaN(sourisX) && (cr.Sx - sourisX) * (cr.Sx - sourisX) + (cr.Sy - sourisY) * (cr.Sy - sourisY) < 90 * 90;
+                if (cr.S > 3 && !Partage && (cr.Monstre || proche || Demo && !Epure || Apprivoisee(cr.Nom)))
                 {
                     float ca = (float)Math.Cos(a), lx = CX + ca * (R + cr.S * z * 1.6f + 12), ly = CY + (float)Math.Sin(a) * (R + cr.S * z * 1.6f + 12);
-                    string nom = cr.Monstre ? Joli(cr.Nom) + " · " + (cr.Mem / 1024).ToString("0.0") + " Go" : Joli(cr.Nom);
+                    string nom = (Surnom(cr.Nom) ?? Joli(cr.Nom)) + (cr.Monstre ? " · " + (cr.Mem / 1024).ToString("0.0") + " Go" : "");
                     float lw = texte.MeasureText(nom), th = texte.TextSize;
                     // côté gauche : le nom s'écrit vers l'extérieur (il ne mord plus sur la planète)
                     float gauche = ca < -.2f ? lx - lw : ca < .2f ? lx - lw / 2 : lx;
@@ -887,7 +889,9 @@ namespace NettoyagePC.Nouveau.Planete
         }
 
         // ------------------------------------------------------------------ panneau (dessiné dans la scène)
-        private SKRect rPanneau, rBoutonTemoin, rBoutonNettoyer, rBoutonReduire, rPastille;
+        private SKRect rPanneau, rBoutonTemoin, rBoutonNettoyer, rBoutonReduire, rPastille, rDetails;
+        /// <summary>Panneau épuré : les 5 barres (stockage, mémoire…) n'apparaissent qu'au clic sur « Détails ».</summary>
+        public bool Details;
         public static string MotSante(int s) { return s >= 80 ? "En pleine forme" : s >= 60 ? "Ça va" : s >= 40 ? "Fatigué" : s >= 20 ? "Malade" : "En crise"; }
         private static SKColor CouleurBarre(double v) { return v < 60 ? C(111, 211, 154) : v < 82 ? C(255, 207, 107) : C(255, 122, 107); }
 
@@ -942,7 +946,7 @@ namespace NettoyagePC.Nouveau.Planete
             var missions = e.Missions ?? new List<Mission>();
             string meteo = e.MeteoOk ? string.Format(T_("Météo à {0} : {1} °C, {2}"), e.MeteoVille, Math.Round(e.MeteoTemp), T_(e.MeteoTexte ?? "")) : null;
             float hCroissance = 52 + (missions.Count > 0 ? 22 + missions.Count * 19 : 0) + 8;
-            float h = 16 + 34 + 10 + lignesPhrase.Count * 18 + 8 + hCroissance + (meteo != null ? 20 : 0) + 5 * 38 + (temoin ? 26 : 0) + 14 + 40 + 16;
+            float h = 16 + 34 + 10 + lignesPhrase.Count * 18 + 8 + hCroissance + (meteo != null ? 20 : 0) + 24 + (Details ? 5 * 38 : 0) + (temoin ? 26 : 0) + 14 + 40 + 16;
             if (h > ZT - 80) h = ZT - 80;   // (petit écran)
             rPanneau = new SKRect(x, y0 - h, x + w, y0);
             Rond(c, rPanneau, 16, C(9, 15, 36, .78f), C(160, 190, 255, .16f));
@@ -992,7 +996,13 @@ namespace NettoyagePC.Nouveau.Planete
                 (T_("Fichiers inutiles"), T_("les déchets"), Math.Min(100, e.TempGo / 5 * 100), e.TempGo.ToString("0.0") + " Go"),
                 (T_("Vitalité"), T_("sur plusieurs jours"), e.Vitalite, Math.Round(e.Vitalite) + " / 100"),
             };
-            for (int i = 0; i < lignes.Length; i++)
+            // une seule ligne résumée ; les barres au clic
+            string resume = Details ? T_("Masquer les détails") + "  ▾"
+                : string.Format(T_("Détails : stockage {0} %, mémoire {1} %, processeur {2} %"), Math.Round(e.Disque), Math.Round(e.Ram), Math.Round(e.Cpu)) + "  ▸";
+            rDetails = new SKRect(x + 8, y, x + w - 8, y + 24);
+            Ecrire(c, resume, x + 16, y + 16, 12, C(157, 200, 255));
+            y += 24;
+            for (int i = 0; Details && i < lignes.Length; i++)
             {
                 var (nom, sous, v, val) = lignes[i];
                 Ecrire(c, nom, x + 16, y + 13, 12.5f, C(234, 242, 255), true);
@@ -1153,6 +1163,7 @@ namespace NettoyagePC.Nouveau.Planete
             if (PanneauVisible && rPanneau.Contains(x, y))
             {
                 if (rBoutonReduire.Contains(x, y)) { PanneauVisible = false; Placer(); }
+                else if (rDetails.Contains(x, y)) Details = !Details;
                 else if (rBoutonTemoin.Contains(x, y)) Demander(() => Actions?.OuvrirVelox(null, "temoin"));
                 else if (rBoutonNettoyer.Contains(x, y)) Demander(() => Actions?.OuvrirVelox(null, null));
                 return;
