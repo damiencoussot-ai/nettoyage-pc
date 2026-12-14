@@ -550,7 +550,7 @@ namespace NettoyagePC.Nouveau
             Rubriques.Add(new Rubrique { Cle = "Outils", Nom = Langue.T("Outils"), Sous = Langue.T("Matériel, plein potentiel, réseau et aide à distance."), Page = () => PageOutils.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "Premium", Nom = Langue.T("Premium"), Sous = Langue.T("Les outils des pros, débloqués d'un coup."), Page = () => new PagePremium5(this) });
             Rubriques.Add(new Rubrique { Cle = "Audio", Nom = Langue.T("Studio son"), Sous = Langue.T("Studio son : entends chaque pas dans tes jeux."), Page = () => AudioJeu5.Creer(this) });
-            Rubriques.Add(new Rubrique { Cle = "FondEcran", Nom = Langue.T("Fond d'écran"), Sous = Langue.T("Ta planète vivante, derrière tes icônes : apparence, fêtes, météo, réglages pour ton PC."), Page = () => Planete5.Creer(this) });
+            Rubriques.Add(new Rubrique { Cle = "FondEcran", Nom = Langue.T("Fond d'écran"), Sous = Langue.T("Ta planète vivante, derrière tes icônes."), Page = () => Planete5.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "Assistance", Nom = Langue.T("Aide"), Sous = Langue.T("Un souci ? Velox vérifie ton PC et te dit quoi faire."), Page = () => Depannage5.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "MisesAJour", Nom = Langue.T("Mises à jour"), Sous = Langue.T("Version installée et nouveautés."), EnBas = true, Page = () => RubriqueMisesAJour.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "Historique", Nom = Langue.T("Historique"), Sous = Langue.T("Tout ce que Velox a fait, et l'annulation."), EnBas = true, Page = () => new PageHistorique5(this) });

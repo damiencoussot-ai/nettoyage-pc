@@ -4749,3 +4749,34 @@ Planète plus épurée : les noms des créatures apparaissent au survol, et le p
 Ce programme est protégé : Windows, ton son ou Velox en a besoin.	This program is protected: Windows, your sound or Velox needs it.	Este programa está protegido: Windows, tu sonido o Velox lo necesitan.
 Windows ou ton son en ont besoin : on le laisse tranquille.	Windows or your sound needs it: we leave it alone.	Windows o tu sonido lo necesitan: lo dejamos tranquilo.
 Planète : elle ne propose plus jamais de fermer un logiciel de son (GoXLR, Voicemeeter, Equalizer APO, Sonar, Wave Link…), pour ne jamais couper ton son.	Planet: it never offers to close sound software anymore (GoXLR, Voicemeeter, Equalizer APO, Sonar, Wave Link…), so your sound is never cut.	Planeta: ya nunca propone cerrar un programa de sonido (GoXLR, Voicemeeter, Equalizer APO, Sonar, Wave Link…), para no cortar nunca tu sonido.
+Fond d'écran	Wallpaper	Fondo de pantalla
+Ta planète vivante, derrière tes icônes.	Your living planet, behind your icons.	Tu planeta viva, detrás de tus iconos.
+Où et comment ta planète apparaît sur ton bureau.	Where and how your planet appears on your desktop.	Dónde y cómo aparece tu planeta en el escritorio.
+Au centre	In the centre	En el centro
+Position	Position	Posición
+Petite	Small	Pequeña
+Moyenne	Medium	Mediana
+Grande	Large	Grande
+Thème	Theme	Tema
+Au survol de la souris (épuré)	When the mouse hovers (clean)	Al pasar el ratón (limpio)
+Toujours affichés	Always shown	Siempre visibles
+Noms des créatures	Creature names	Nombres de las criaturas
+Ciel étoilé sur tous mes écrans (la planète reste sur l'écran principal)	Starry sky on all my screens (the planet stays on the main screen)	Cielo estrellado en todas mis pantallas (el planeta se queda en la principal)
+Vivante	Alive	Viva
+Ce qui change au fil des jours.	What changes from day to day.	Lo que cambia con los días.
+Fêtes : guirlandes à Noël, feu d'artifice au Nouvel an, citrouilles à Halloween	Holidays: lights at Christmas, fireworks at New Year, pumpkins at Halloween	Fiestas: guirnaldas en Navidad, fuegos artificiales en Año Nuevo, calabazas en Halloween
+Vraie météo	Real weather	Tiempo real
+Facultatif : seul le nom de ta ville part au service gratuit Open-Meteo, puis la planète suit la pluie, la neige et les nuages de chez toi.	Optional: only your city name is sent to the free Open-Meteo service, then the planet follows the rain, snow and clouds where you live.	Opcional: solo el nombre de tu ciudad se envía al servicio gratuito Open-Meteo; después el planeta sigue la lluvia, la nieve y las nubes de tu zona.
+Ton PC	Your PC	Tu PC
+Choisis selon ton ordinateur. Pendant un jeu ou une vidéo en plein écran, la planète s'arrête toute seule.	Pick what suits your computer. During a game or a full-screen video, the planet pauses by itself.	Elige según tu ordenador. Durante un juego o un vídeo a pantalla completa, el planeta se detiene solo.
+Automatique : fluide, jusqu'à 60 images par seconde (conseillé)	Automatic: smooth, up to 60 frames per second (recommended)	Automático: fluido, hasta 60 imágenes por segundo (recomendado)
+PC modeste : 20 images par seconde, sans effets lourds	Modest PC: 20 frames per second, no heavy effects	PC modesto: 20 imágenes por segundo, sin efectos pesados
+Relancer la planète	Restart the planet	Reiniciar el planeta
+Mets d'abord la planète en fond d'écran.	First set the planet as your wallpaper.	Primero pon el planeta como fondo de pantalla.
+Toujours là : elle se relance toute seule si besoin, et sur batterie elle ralentit. Le ciel suit la vraie heure, et elle réagit quand ta souris passe dessus. Elle ne modifie rien d'elle-même : fermer un programme demande deux clics, et le nettoyage passe par la page Nettoyer, comme d'habitude.	Always there: it restarts by itself if needed and slows down on battery. The sky follows the real time, and it reacts when your mouse passes over it. It never changes anything on its own: closing a program takes two clicks, and cleaning goes through the Clean page, as usual.	Siempre ahí: se reinicia sola si hace falta y va más lenta con batería. El cielo sigue la hora real y reacciona cuando pasas el ratón por encima. No cambia nada por sí sola: cerrar un programa requiere dos clics y la limpieza pasa por la página Limpiar, como siempre.
+Sur ce PC : {0} écran(s) ; jusqu'à {1} images par seconde ; elle ralentit toute seule si elle coûte trop, sur batterie et pendant les jeux.	On this PC: {0} screen(s); up to {1} frames per second; it slows down by itself if it costs too much, on battery and during games.	En este PC: {0} pantalla(s); hasta {1} imágenes por segundo; va más lenta sola si consume demasiado, con batería y durante los juegos.
+En marche.	Running.	En marcha.
+Pas en marche.	Not running.	Detenido.
+Nouvel onglet « Fond d'écran » dans le menu : place ta planète à gauche, au centre ou à droite, choisis sa taille, son thème, les noms des créatures, le ciel sur tous tes écrans, et un profil pour ton PC (Automatique, Économe, PC modeste).	New “Wallpaper” tab in the menu: place your planet on the left, centre or right, pick its size, theme, creature names, the sky on all your screens, and a profile for your PC (Automatic, Economy, Modest PC).	Nueva pestaña «Fondo de pantalla» en el menú: coloca tu planeta a la izquierda, en el centro o a la derecha, elige su tamaño, su tema, los nombres de las criaturas, el cielo en todas tus pantallas y un perfil para tu PC (Automático, Ahorro, PC modesto).
+Planète plus vivante : les créatures respirent et suivent ta souris des yeux, le ciel a de la profondeur, les menus sont en verre dépoli, et elle fête Noël, le Nouvel an et Halloween (désactivable).	A livelier planet: creatures breathe and follow your mouse with their eyes, the sky has depth, menus are frosted glass, and it celebrates Christmas, New Year and Halloween (can be turned off).	Un planeta más vivo: las criaturas respiran y siguen tu ratón con la mirada, el cielo tiene profundidad, los menús son de cristal esmerilado y celebra Navidad, Año Nuevo y Halloween (se puede desactivar).
+Corrigé : les noms des créatures ne mordent plus sur elles, les rivières ont retrouvé leur épaisseur, et les symboles (✔, ★) ne s'affichent plus en carrés vides.	Fixed: creature names no longer overlap them, rivers have their thickness back, and symbols (✔, ★) no longer show as empty squares.	Corregido: los nombres de las criaturas ya no se montan sobre ellas, los ríos recuperan su grosor y los símbolos (✔, ★) ya no aparecen como cuadrados vacíos.

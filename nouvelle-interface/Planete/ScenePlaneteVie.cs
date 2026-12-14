@@ -77,7 +77,7 @@ namespace NettoyagePC.Nouveau.Planete
         private void AvancerVie(float dt)
         {
             var e = Etat;
-            if ((e.Position ?? "centre") + (e.Taille ?? "moyenne") != positionVue) Replacer();   // réglage changé dans Velox
+            if ((e.Position ?? "centre") != positionVue || (e.Taille ?? "moyenne") != tailleVue) Replacer();   // réglage changé dans Velox
             AvancerFetes(dt);
             string theme = e.Premium ? (e.Theme ?? "classique") : "classique";
             if (theme != themeVu) AppliquerTheme(theme);
@@ -136,7 +136,8 @@ namespace NettoyagePC.Nouveau.Planete
                 float force = code >= 63 && code <= 67 || code == 82 || code >= 95 ? 22 : code >= 61 || code == 81 ? 12 : 6;
                 if (pluieReelle && zonesNuages.Count > 0 && rng.NextDouble() < dt * force)
                 {
-                    float a = (float)Math.Atan2(zonesNuages[rng.Next(zonesNuages.Count)].Y - CY, zonesNuages[rng.Next(zonesNuages.Count)].X - CX);
+                    var nuage = zonesNuages[rng.Next(zonesNuages.Count)];   // un même nuage pour x et y
+                    float a = (float)Math.Atan2(nuage.Y - CY, nuage.X - CX);
                     pluie.Add(new[] { a + Rnd(-.08f, .08f), 1.26f, Rnd(.25f, .4f) });
                 }
                 if (neigeReelle && rng.NextDouble() < dt * 10) neige.Add(new[] { Rnd(0, TAU), 1.4f, Rnd(.05f, .09f), Rnd(0, 6) });
@@ -173,7 +174,8 @@ namespace NettoyagePC.Nouveau.Planete
             var r = new Random(5);
             using (var p = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round })
             {
-                p.Color = Rgb(Mix(themeVu == "volcan" ? (255, 128, 40) : (110, 190, 255), (120, 130, 140), malade), 1, .85f);   // lave sur le volcan p.StrokeWidth = Math.Max(1.2f, R * .011f);
+                p.Color = Rgb(Mix(themeVu == "volcan" ? (255, 128, 40) : (110, 190, 255), (120, 130, 140), malade), 1, .85f);   // lave sur le volcan
+                p.StrokeWidth = Math.Max(1.2f, R * .011f);
                 foreach (var t in terres.Take(5))
                 {
                     float x = m + (float)Math.Cos(t.A) * t.D * R, y = m + (float)Math.Sin(t.A) * t.D * R, a = (float)(r.NextDouble() * TAU), l = t.S * R * .9f;

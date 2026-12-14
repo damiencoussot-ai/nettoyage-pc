@@ -7,6 +7,9 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.29", "Nouvel onglet « Fond d'écran » dans le menu : place ta planète à gauche, au centre ou à droite, choisis sa taille, son thème, les noms des créatures, le ciel sur tous tes écrans, et un profil pour ton PC (Automatique, Économe, PC modeste).",
+                "Planète plus vivante : les créatures respirent et suivent ta souris des yeux, le ciel a de la profondeur, les menus sont en verre dépoli, et elle fête Noël, le Nouvel an et Halloween (désactivable).",
+                "Corrigé : les noms des créatures ne mordent plus sur elles, les rivières ont retrouvé leur épaisseur, et les symboles (✔, ★) ne s'affichent plus en carrés vides."),
             N("5.28.1", "Planète : elle ne propose plus jamais de fermer un logiciel de son (GoXLR, Voicemeeter, Equalizer APO, Sonar, Wave Link…), pour ne jamais couper ton son."),
             N("5.28", "Le Témoin te prévient par une notification Windows (un clic pour répondre) au lieu d'ouvrir Velox par-dessus ce que tu fais.",
                 "Planète plus épurée : les noms des créatures apparaissent au survol, et le panneau montre l'essentiel (le détail du stockage, de la mémoire et du processeur s'ouvre d'un clic). Elle prend aussi moins de mémoire sur les grands écrans."),

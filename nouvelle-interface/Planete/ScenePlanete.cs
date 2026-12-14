@@ -192,7 +192,7 @@ namespace NettoyagePC.Nouveau.Planete
         }
 
         /// <summary>Après un changement d'écran (zone principale) : nouveau placement et nouvelles images en cache.</summary>
-        private string positionVue = "";
+        private string positionVue = "", tailleVue = "";
         public void Replacer() { Placer(); ciel?.Dispose(); ciel = null; disque?.Dispose(); disque = null; }
 
         /// <summary>Centre de la planète : décalé à gauche sur un petit écran pour laisser la place au panneau.</summary>
@@ -204,7 +204,7 @@ namespace NettoyagePC.Nouveau.Planete
             R = Math.Min(zw, zh) * (zw > zh ? k : k + .03f);
             float fx = zw > zh ? (pos == "gauche" ? .3f : pos == "droite" ? .66f : .5f) : .5f;
             CX = ZG + Math.Max(R * 1.3f, Math.Min(zw - R * 1.3f, zw * fx)); CY = ZH + zh * .53f;
-            positionVue = pos + taille;
+            positionVue = pos; tailleVue = taille;
             if (PanneauVisible && zw < 1500) CX = ZG + Math.Max(R * 1.45f + 90, Math.Min(CX - ZG, (zw - 342) / 2f));
         }
 
@@ -755,7 +755,9 @@ namespace NettoyagePC.Nouveau.Planete
                     {
                         etiquettes.Add(cadre);
                         texte.Color = cr.Monstre ? C(255, 150, 150, .95f) : C(220, 230, 255, .35f + .4f * L);
+                        texte.TextAlign = SKTextAlign.Left;   // « gauche » est le bord gauche du nom (sinon il mordait sur la créature)
                         c.DrawText(nom, gauche, ly + 4, texte);
+                        texte.TextAlign = SKTextAlign.Center;
                     }
                 }
             }
@@ -968,8 +970,31 @@ namespace NettoyagePC.Nouveau.Planete
         private void Ecrire(SKCanvas c, string s, float x, float y, float taille, SKColor couleur, bool gras = false, SKTextAlign aligne = SKTextAlign.Left)
         {
             texte.Typeface = gras ? policeGras : police; texte.TextSize = taille; texte.Color = couleur; texte.TextAlign = aligne;
-            c.DrawText(s, x, y, texte);
-            texte.TextAlign = SKTextAlign.Center;
+            if (string.IsNullOrEmpty(s) || texte.ContainsGlyphs(s)) { c.DrawText(s ?? "", x, y, texte); texte.TextAlign = SKTextAlign.Center; return; }
+            // un symbole absent de Segoe UI (✔ ★ ▸…) : on l'écrit avec la police de secours de Windows, sinon il sort en carré vide
+            var morceaux = new List<(string, SKTypeface)>(); var principale = texte.Typeface; float total = 0;
+            var e = System.Globalization.StringInfo.GetTextElementEnumerator(s);
+            while (e.MoveNext())
+            {
+                string g = (string)e.Current; texte.Typeface = principale;
+                SKTypeface tf = principale;
+                if (!texte.ContainsGlyphs(g)) tf = Secours(char.ConvertToUtf32(g, 0), gras) ?? principale;
+                if (morceaux.Count > 0 && morceaux[morceaux.Count - 1].Item2 == tf) morceaux[morceaux.Count - 1] = (morceaux[morceaux.Count - 1].Item1 + g, tf);
+                else morceaux.Add((g, tf));
+            }
+            texte.TextAlign = SKTextAlign.Left;
+            foreach (var m in morceaux) { texte.Typeface = m.Item2; total += texte.MeasureText(m.Item1); }
+            float px = aligne == SKTextAlign.Center ? x - total / 2 : aligne == SKTextAlign.Right ? x - total : x;
+            foreach (var m in morceaux) { texte.Typeface = m.Item2; c.DrawText(m.Item1, px, y, texte); px += texte.MeasureText(m.Item1); }
+            texte.Typeface = principale; texte.TextAlign = SKTextAlign.Center;
+        }
+        private readonly Dictionary<int, SKTypeface> secours = new Dictionary<int, SKTypeface>();
+        private SKTypeface Secours(int code, bool gras)
+        {
+            int cle = gras ? -code : code;
+            if (secours.TryGetValue(cle, out var tf)) return tf;
+            try { tf = SKFontManager.Default.MatchCharacter("Segoe UI Symbol", gras ? SKFontStyle.Bold : SKFontStyle.Normal, null, code); } catch { tf = null; }
+            secours[cle] = tf; return tf;
         }
         private List<string> Couper(string s, float largeur, float taille, bool gras = false)
         {

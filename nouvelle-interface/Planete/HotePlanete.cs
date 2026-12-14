@@ -763,17 +763,28 @@ namespace NettoyagePC.Nouveau.Planete
         public int FpsProfil { get { return Profil == "modeste" ? 20 : Profil == "econome" ? 30 : 60; } }
         private static ReglagesPlanete cacheLu; private static DateTime cacheLe = DateTime.MinValue;
         /// <summary>Lecture rapide (relue toutes les 5 s : un réglage changé dans Velox se voit tout de suite sur le bureau).</summary>
-        public static ReglagesPlanete LireCache() { if (cacheLu == null || (DateTime.Now - cacheLe).TotalSeconds > 5) { cacheLu = Lire(); cacheLe = DateTime.Now; } return cacheLu; }
+        public static ReglagesPlanete LireCache()
+        {
+            if (cacheLu == null || (DateTime.Now - cacheLe).TotalSeconds > 5)
+            {
+                var r = Lire(out bool ok);
+                if (ok || cacheLu == null) cacheLu = r;   // fichier illisible un instant : on garde les derniers réglages lus
+                cacheLe = DateTime.Now;
+            }
+            return cacheLu;
+        }
         private static string Fichier { get { return Path.Combine(Chemins.Local, "planete-reglages.json"); } }
         private const string CleRun = @"Software\Microsoft\Windows\CurrentVersion\Run", NomRun = "Velox Planete";
 
-        public static ReglagesPlanete Lire()
+        public static ReglagesPlanete Lire() { return Lire(out _); }
+        private static ReglagesPlanete Lire(out bool ok)
         {
-            var r = new ReglagesPlanete();
+            var r = new ReglagesPlanete(); ok = !File.Exists(Fichier);
             try
             {
                 if (Json.LireFichier(Fichier) is System.Collections.Generic.Dictionary<string, object> d)
                 {
+                    ok = true;
                     r.Active = Json.Bool(d, "active", true);
                     // (réglages d'avant la version 2 : 30 était la valeur par défaut, pas un choix → passage au mode fluide)
                     r.Fps = Json.Long(d, "v") < 2 ? 60 : (int)Math.Max(10, Math.Min(60, Json.Long(d, "fps", 60)));
@@ -792,8 +803,11 @@ namespace NettoyagePC.Nouveau.Planete
             try
             {
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(Fichier, Json.Ecrire(new System.Collections.Generic.Dictionary<string, object> { { "v", 2 }, { "active", Active }, { "fps", Fps }, { "ville", Ville ?? "" }, { "lat", Latitude }, { "lon", Longitude }, { "theme", Theme ?? "classique" },
+                // écrit à côté puis remplace d'un coup : la planète ne lit jamais un fichier à moitié écrit
+                string provisoire = Fichier + ".tmp";
+                File.WriteAllText(provisoire, Json.Ecrire(new System.Collections.Generic.Dictionary<string, object> { { "v", 2 }, { "active", Active }, { "fps", Fps }, { "ville", Ville ?? "" }, { "lat", Latitude }, { "lon", Longitude }, { "theme", Theme ?? "classique" },
                     { "position", Position ?? "centre" }, { "taille", Taille ?? "moyenne" }, { "profil", Profil ?? "auto" }, { "fetes", Fetes }, { "tousEcrans", TousEcrans }, { "nomsToujours", NomsToujours } }));
+                File.Move(provisoire, Fichier, true);
                 cacheLu = null;
             }
             catch { }

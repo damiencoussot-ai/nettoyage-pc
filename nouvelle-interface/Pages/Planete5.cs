@@ -34,7 +34,8 @@ namespace NettoyagePC.Nouveau
         {
             F = f;
             var P = Habillage.P;
-            Spacing = 12;
+            Spacing = 14;
+            Margin = new Thickness(24, 6, 24, 24);
             Children.Add(Premium5.Intro("Ton PC devient une petite planète qui vit sur ton bureau : la forêt, c'est ton stockage, la météo ta mémoire, le vent ton processeur, et chaque créature un de tes programmes. Clique dessus, fais-la tourner."));
 
             var etat = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 2, 0, 2) };
@@ -62,7 +63,7 @@ namespace NettoyagePC.Nouveau
             taille.SelectionChanged += (s, e) => Regler(rr => rr.Taille = new[] { "petite", "moyenne", "grande" }[Math.Max(0, taille.SelectedIndex)], et => et.Taille = new[] { "petite", "moyenne", "grande" }[Math.Max(0, taille.SelectedIndex)]);
             apparence.Children.Add(Ligne("Taille", taille));
             // thème : classique pour tous, les autres avec Velox Premium
-            var theme = Choix(System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(ScenePlanete.Themes, t => t.Nom + (t.Id == "classique" ? "" : " (Premium)"))), Array.FindIndex(ScenePlanete.Themes, x => x.Id == (r.Theme ?? "classique")));
+            var theme = Choix(System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(ScenePlanete.Themes, t => Langue.T(t.Nom) + (t.Id == "classique" ? "" : " (Premium)"))), Array.FindIndex(ScenePlanete.Themes, x => x.Id == (r.Theme ?? "classique")));
             theme.SelectionChanged += (s, e) =>
             {
                 if (Exemple || theme.SelectedIndex < 0) return;
