@@ -4601,6 +4601,7 @@ namespace NettoyagePC
             "Le Témoin : chaque soir une question, et un jour il te ressort ce que tu as promis. Il note aussi tes rappels.", "The Witness: a question every evening, and one day it brings back what you promised. It also keeps your reminders.", "El Testigo: cada noche una pregunta, y un día te recuerda lo que prometiste. También guarda tus recordatorios.",
             "Partage ta planète en image, choisis sa vraie météo et, avec Premium, ses thèmes et ses créatures rares.", "Share your planet as an image, choose its real weather and, with Premium, its themes and rare creatures.", "Comparte tu planeta en imagen, elige su tiempo real y, con Premium, sus temas y criaturas raras.",
             "Le soleil suit l'heure réelle : lever {0}, coucher {1}", "The sun follows the real time: sunrise {0}, sunset {1}", "El sol sigue la hora real: amanecer {0}, atardecer {1}",
+            "Planète : un vrai jour et une vraie nuit. Ciel bleu et soleil le jour, nuit noire avec la lune et les étoiles, aube et crépuscule orangés, aux heures du lever et du coucher de la saison.", "Planet: a real day and a real night. Blue sky and sun during the day, dark night with the moon and stars, orange dawn and dusk, at the season's sunrise and sunset times.", "Planeta: un día y una noche de verdad. Cielo azul y sol de día, noche oscura con la luna y las estrellas, amanecer y atardecer anaranjados, a las horas de salida y puesta del sol de la temporada.",
         };
         private static readonly string[] Prefixes =
         {
