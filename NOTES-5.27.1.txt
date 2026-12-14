@@ -1,0 +1,5 @@
+Velox 5.27.1
+
+Nouveau dans la 5.27.1
+- [Gratuit] Planète : un vrai jour et une vraie nuit. Le jour, un ciel bleu (gris s'il fait couvert dans ta ville) et le soleil qui monte à gauche et se couche à droite ; la nuit, le soleil passe sous la planète, le ciel devient noir avec la lune et les étoiles. L'aube et le crépuscule sont orangés, aux vraies heures du lever et du coucher selon la saison (en France : vers 8 h 50 et 16 h 50 en décembre, 5 h 50 et 21 h 50 en juin).
+- [Gratuit] Au survol du soleil, la planète te donne l'heure du lever et du coucher du jour.

@@ -24,6 +24,10 @@ l'égaliseur « Audio jeu » et sa ligne dans la configuration d'Equalizer APO.
 Le détail complet de chaque version est sur la page des versions :
 https://github.com/damiencoussot-ai/nettoyage-pc/releases
 
+Nouveautés de la version 5.27.1
+--------------------------------
+- Planète : un vrai jour et une vraie nuit. Ciel bleu et soleil le jour, nuit noire avec la lune et les étoiles, aube et crépuscule orangés, aux heures du lever et du coucher de la saison.
+
 Nouveautés de la version 5.27
 ------------------------------
 - Planète vivante : ton PC devient une petite planète en fond d'écran, derrière tes icônes. Elle grandit avec
