@@ -48,10 +48,46 @@ namespace NettoyagePC.Nouveau.Planete
             }
         }
 
+        // ------------------------------------------------------------------ thèmes (Premium) et créatures rares
+        private string themeVu = "classique";
+        public static readonly (string Id, string Nom)[] Themes = { ("classique", "Classique"), ("desert", "Désert"), ("glace", "Glace"), ("ocean", "Océan"), ("volcan", "Volcan") };
+        private void AppliquerTheme(string t)
+        {
+            themeVu = t;
+            switch (t)
+            {
+                case "desert": Ocean = (58, 150, 175); Sol = (214, 172, 104); Atmo = (255, 205, 145); Feuille = (128, 176, 84); Feuille2 = (96, 140, 62); break;
+                case "glace": Ocean = (36, 92, 152); Sol = (222, 234, 246); Atmo = (176, 224, 255); Feuille = (172, 214, 226); Feuille2 = (120, 172, 194); break;
+                case "ocean": Ocean = (16, 112, 176); Sol = (86, 196, 160); Atmo = (96, 232, 232); Feuille = (90, 214, 170); Feuille2 = (40, 160, 140); break;
+                case "volcan": Ocean = (66, 30, 36); Sol = (76, 64, 66); Atmo = (255, 128, 74); Feuille = (226, 96, 44); Feuille2 = (166, 62, 32); break;
+                default: Ocean = (29, 79, 143); Sol = (63, 156, 99); Atmo = (111, 196, 255); Feuille = (95, 199, 127); Feuille2 = (47, 143, 91); break;
+            }
+            disque?.Dispose(); disque = null;
+        }
+
+        /// <summary>Premium : chaque jour, quelques créatures sont dorées (rares).</summary>
+        private bool Rare(string nom)
+        {
+            if (!Etat.Premium || string.IsNullOrEmpty(nom)) return false;
+            int h = 7; foreach (char ch in (nom.ToLowerInvariant() + Maintenant.ToString("yyyyMMdd"))) h = h * 31 + ch;
+            return (uint)h % 5 == 0;
+        }
+
         // ------------------------------------------------------------------ simulation
         private void AvancerVie(float dt)
         {
             var e = Etat;
+            string theme = e.Premium ? (e.Theme ?? "classique") : "classique";
+            if (theme != themeVu) AppliquerTheme(theme);
+            foreach (var cr in creatures.Values) if (!cr.Parti && cr.Sx != 0 && Rare(cr.Nom) && rng.NextDouble() < dt * 1.2) effets.Add(new[] { 2f, cr.Sx + Rnd(-6, 6), cr.Sy - 8, Rnd(-20, 20), Rnd(-40, -10), Rnd(.4f, .8f) });
+            // bilan de la semaine (une fois)
+            if (e.BilanSemaine && !Demo && bulle == null && visiteEtape <= 0)
+            {
+                e.BilanSemaine = false;
+                try { Croissance.BilanVu(); } catch { }
+                OuvrirBulle(CX - 140, CY - R * 1.05f, T_("Ta semaine"),
+                    string.Format(T_("{0} d'énergie gagnée, {1} mission(s) faite(s), note moyenne {2}/100 sur {3} jour(s). Palier {4} : {5}."), (e.SemaineGain >= 0 ? "+" : "") + e.SemaineGain, e.SemaineMissions, e.SemaineNote, e.SemaineJours, e.Palier, T_(e.NomPalier)));
+            }
             // un palier de plus : fête
             if (e.Ok)
             {
@@ -263,7 +299,7 @@ namespace NettoyagePC.Nouveau.Planete
                 case "creature":
                     var cr = v.Creature; string mem = cr.Mem >= 1024 ? (cr.Mem / 1024).ToString("0.0") + " Go" : Math.Round(cr.Mem) + " Mo";
                     string s = Surnom(cr.Nom);
-                    return (s != null ? s + " (" + Joli(cr.Nom) + ")" : Joli(cr.Nom)) + " · " + mem + " · " + (Apprivoisee(cr.Nom) ? T_("apprivoisé") : T_("laisse la souris pour caresser"));
+                    return (s != null ? s + " (" + Joli(cr.Nom) + ")" : Joli(cr.Nom)) + " · " + mem + " · " + (Rare(cr.Nom) ? T_("créature rare du jour") + " · " : "") + (Apprivoisee(cr.Nom) ? T_("apprivoisé") : T_("laisse la souris pour caresser"));
                 case "gardien": return T_("Le Témoin · clique pour lui parler");
                 case "fleur": return T_("Une promesse vérifiée · clique pour la relire");
                 case "dechet": return string.Format(T_("Déchets = fichiers inutiles ({0} Go) · clique pour nettoyer"), e.TempGo.ToString("0.0"));
@@ -311,6 +347,20 @@ namespace NettoyagePC.Nouveau.Planete
             }
         }
 
+        /// <summary>Crée une belle image de la planète (palier, note) dans Images\Velox et l'ouvre dans l'Explorateur.</summary>
+        private void Partager()
+        {
+            if (Demo) { bulle.Texte = T_("Démo : l'image serait enregistrée dans Images\\Velox."); bulle.Boutons.Clear(); return; }
+            var etat = Etat; bulle.Texte = T_("Ta planète pose pour la photo…"); bulle.Boutons.Clear();
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                string msg;
+                try { var f = PartagePlanete.Creer(etat); PartagePlanete.Montrer(f); msg = string.Format(T_("Image enregistrée : {0}. Glisse-la dans Discord, Insta ou TikTok !"), System.IO.Path.GetFileName(f)); }
+                catch (Exception ex) { msg = T_("Impossible de créer l'image : ") + ex.Message; }
+                System.Threading.Interlocked.Exchange(ref resultatFermeture, Tuple.Create(bulle?.Cible, msg));
+            });
+        }
+
         /// <summary>(captures) position à l'écran de la créature d'un programme.</summary>
         public (float X, float Y)? PositionCreature(string nom) { return creatures.TryGetValue(nom, out var c) && c.Sx != 0 ? (c.Sx, c.Sy) : ((float, float)?)null; }
 
@@ -321,6 +371,7 @@ namespace NettoyagePC.Nouveau.Planete
         {
             var p = PanneauVisible ? rPanneau : rPastille;
             OuvrirBulle(p.Left - 300, p.Top, T_("Ta planète"), string.Format(T_("Palier {0} : {1}."), Etat.Palier, T_(Etat.NomPalier)));
+            bulle.Boutons.Add((T_("Partager ma planète"), 2, _ => { Partager(); }));
             bulle.Boutons.Add((T_("Ouvrir Velox"), 0, _ => { Demander(() => Actions?.OuvrirVelox(null, null)); bulle = null; }));
             bulle.Boutons.Add((T_("Masquer pendant 1 heure"), 0, _ => { MasqueJusque = DateTime.Now.AddHours(1); bulle = null; }));
             bulle.Boutons.Add((T_("Réglages de la planète"), 0, _ => { Demander(() => Actions?.OuvrirVelox(null, "planete")); bulle = null; }));

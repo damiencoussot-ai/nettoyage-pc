@@ -328,6 +328,8 @@ namespace NettoyagePC.Nouveau.Planete
             verrou = new Mutex(true, scene ? NomMutex + "-Scene" : NomMutex, out nouveau);
             if (!nouveau) { JournalDemarrage.Noter("Planète : déjà lancée."); return 0; }
             try { var r = Parametres.Lire(); Langue.Choisir(r.Langue); } catch { }
+            // la licence : thèmes Premium de la planète, IA en ligne du Témoin (horloge du soir)
+            try { Licence.Charger(); } catch (Exception ex) { JournalDemarrage.Erreur("planète : licence", ex); }
             JournalDemarrage.Noter("--- Planète de Velox " + Appli.Version + " : Windows " + Environment.OSVersion.Version);
             int ic = Array.IndexOf(args, "--composition");
             // mode d'affichage d'Avalonia : celui par défaut s'affiche aussi sur le bureau surélevé (vérifié sous 24H2)
@@ -711,6 +713,7 @@ namespace NettoyagePC.Nouveau.Planete
     {
         public bool Active = true; public int Fps = 60;   // allumée par défaut ; fluide (le régulateur descend tout seul si besoin)
         public string Ville = ""; public double Latitude, Longitude;   // vraie météo (facultatif)
+        public string Theme = "classique";   // désert, glace, océan, volcan : Premium
         private static ReglagesPlanete cacheLu; private static DateTime cacheLe = DateTime.MinValue;
         /// <summary>Lecture rapide (relue toutes les 30 s) pour ce qui tourne à chaque image.</summary>
         public static ReglagesPlanete LireCache() { if (cacheLu == null || (DateTime.Now - cacheLe).TotalSeconds > 30) { cacheLu = Lire(); cacheLe = DateTime.Now; } return cacheLu; }
@@ -727,7 +730,7 @@ namespace NettoyagePC.Nouveau.Planete
                     r.Active = Json.Bool(d, "active", true);
                     // (réglages d'avant la version 2 : 30 était la valeur par défaut, pas un choix → passage au mode fluide)
                     r.Fps = Json.Long(d, "v") < 2 ? 60 : (int)Math.Max(10, Math.Min(60, Json.Long(d, "fps", 60)));
-                    r.Ville = Json.Texte(d, "ville"); r.Latitude = Json.Double(d, "lat"); r.Longitude = Json.Double(d, "lon");
+                    r.Ville = Json.Texte(d, "ville"); r.Latitude = Json.Double(d, "lat"); r.Longitude = Json.Double(d, "lon"); r.Theme = Json.Texte(d, "theme", "classique");
                 }
             }
             catch { }
@@ -739,7 +742,7 @@ namespace NettoyagePC.Nouveau.Planete
             try
             {
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(Fichier, Json.Ecrire(new System.Collections.Generic.Dictionary<string, object> { { "v", 2 }, { "active", Active }, { "fps", Fps }, { "ville", Ville ?? "" }, { "lat", Latitude }, { "lon", Longitude } }));
+                File.WriteAllText(Fichier, Json.Ecrire(new System.Collections.Generic.Dictionary<string, object> { { "v", 2 }, { "active", Active }, { "fps", Fps }, { "ville", Ville ?? "" }, { "lat", Latitude }, { "lon", Longitude }, { "theme", Theme ?? "classique" } }));
                 cacheLu = null;
             }
             catch { }

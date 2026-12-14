@@ -40,6 +40,9 @@ namespace NettoyagePC.Nouveau.Planete
         public Dictionary<string, int> Affection = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, string> Surnoms = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public bool VisiteFaite;
+        public string Theme = "classique"; public bool Premium;
+        // bilan de la semaine (montré une fois, le dimanche soir ou le lundi)
+        public bool BilanSemaine; public int SemaineGain, SemaineMissions, SemaineNote, SemaineJours;
         // vraie météo (ville choisie dans Velox)
         public bool MeteoOk; public int MeteoCode, MeteoNuages; public double MeteoTemp, MeteoLatitude; public string MeteoVille, MeteoTexte;
 
@@ -98,6 +101,7 @@ namespace NettoyagePC.Nouveau.Planete
         public EtatPlanete Etat = new EtatPlanete();
         public IActionsPlanete Actions;
         public bool Demo;                       // captures / démonstration : pas de vraie action
+        public bool Partage;                    // image à partager : ni noms de programmes, ni pastille
         public bool PanneauVisible;             // épuré : juste la planète et une pastille ; le panneau s'ouvre au clic
         public DateTime Maintenant = DateTime.Now;
         /// <summary>(captures) l'heure reste celle de « Maintenant » ; sinon le ciel suit la vraie heure.</summary>
@@ -298,8 +302,9 @@ namespace NettoyagePC.Nouveau.Planete
         private static (float, float, float) Mix((float, float, float) a, (float, float, float) b, float k) { return (a.Item1 + (b.Item1 - a.Item1) * k, a.Item2 + (b.Item2 - a.Item2) * k, a.Item3 + (b.Item3 - a.Item3) * k); }
         private (float, float, float) Eteindre((float, float, float) c) { if (vMort <= 0) return c; float m = (c.Item1 + c.Item2 + c.Item3) / 3 * .8f; return Mix(c, (m, m, m), vMort); }
         private static SKColor Rgb((float, float, float) c, float l = 1, float a = 1) { return C((int)(c.Item1 * l), (int)(c.Item2 * l), (int)(c.Item3 * l), a); }
-        private static readonly (float, float, float) Feuille = (95, 199, 127), Feuille2 = (47, 143, 91), Ronce = (74, 47, 79), Epine = (122, 59, 92), Tronc = (107, 74, 51),
-            Ocean = (29, 79, 143), OceanMalade = (58, 74, 85), Sol = (63, 156, 99), SolMalade = (125, 122, 74), Atmo = (111, 196, 255), AtmoMalade = (255, 154, 90);
+        private static readonly (float, float, float) Ronce = (74, 47, 79), Epine = (122, 59, 92), Tronc = (107, 74, 51), OceanMalade = (58, 74, 85), SolMalade = (125, 122, 74), AtmoMalade = (255, 154, 90);
+        // couleurs du thème de la planète (classique ; désert, glace, océan, volcan avec Premium)
+        private (float, float, float) Feuille = (95, 199, 127), Feuille2 = (47, 143, 91), Ocean = (29, 79, 143), Sol = (63, 156, 99), Atmo = (111, 196, 255);
         private static readonly (float, float, float)[] CouleursDechets = { (138, 127, 115), (160, 88, 58), (95, 107, 120) };
         private float soleilA;
         private float Lumiere(float a) { float d = (float)Math.Cos(a - soleilA); return .32f + .68f * Clamp(d * .5f + .5f, 0, 1); }
@@ -345,6 +350,7 @@ namespace NettoyagePC.Nouveau.Planete
             DessinerReflet(c);
             DessinerEclipse(c);
             if (flash > 0) { plein.Shader = null; plein.Color = C(220, 230, 255, flash); c.DrawRect(0, 0, W, H, plein); }
+            if (Partage) return;
             if (PanneauVisible) DessinerPanneau(c); else DessinerPastille(c);
             DessinerInfobulle(c);
             if (bulle != null) DessinerBulle(c);
@@ -652,7 +658,7 @@ namespace NettoyagePC.Nouveau.Planete
                 byte alpha = (byte)(vMort > .5f ? 115 : 255);
                 trait.Color = cr.Monstre ? C(60, 10, 20, L) : C(20, 25, 40, L * .9f); trait.StrokeWidth = Math.Max(1, s * .14f);
                 for (int k = -1; k <= 1; k += 2) { float sw = (float)Math.Sin(marche + (k > 0 ? 0 : Math.PI)) * s * .25f; c.DrawLine(k * s * .3f, -s * .2f, k * s * .3f + sw, 0, trait); }
-                plein.Color = cr.Monstre ? C((int)(170 * L), (int)(30 * L), (int)(60 * L)).WithAlpha(alpha) : SKColor.FromHsl(cr.Hue, 62, 24 + 40 * L).WithAlpha(alpha);
+                plein.Color = cr.Monstre ? C((int)(170 * L), (int)(30 * L), (int)(60 * L)).WithAlpha(alpha) : Rare(cr.Nom) ? C((int)(250 * L), (int)(205 * L), (int)(80 * L)).WithAlpha(alpha) : SKColor.FromHsl(cr.Hue, 62, 24 + 40 * L).WithAlpha(alpha);
                 c.DrawOval(0, -s * .62f * ecrase, s * .62f, s * .5f * ecrase, plein);
                 if (cr.Monstre)
                 {
@@ -671,7 +677,7 @@ namespace NettoyagePC.Nouveau.Planete
                 plein.Color = C(17, 17, 17); c.DrawCircle(s * .24f, -s * .78f * ecrase, s * .05f, plein); c.DrawCircle(s * .45f, -s * .76f * ecrase, s * .045f, plein);
                 c.Restore();
                 cr.Sx = CX + (float)Math.Cos(a) * (R + cr.S * z * .6f); cr.Sy = CY + (float)Math.Sin(a) * (R + cr.S * z * .6f); cr.Rayon = Math.Max(14, cr.S * z * .9f);
-                if (cr.S > 3)
+                if (cr.S > 3 && !Partage)
                 {
                     float ca = (float)Math.Cos(a), lx = CX + ca * (R + cr.S * z * 1.6f + 12), ly = CY + (float)Math.Sin(a) * (R + cr.S * z * 1.6f + 12);
                     string nom = cr.Monstre ? Joli(cr.Nom) + " · " + (cr.Mem / 1024).ToString("0.0") + " Go" : Joli(cr.Nom);

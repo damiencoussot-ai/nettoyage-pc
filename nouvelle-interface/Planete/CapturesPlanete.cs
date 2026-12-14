@@ -53,7 +53,18 @@ namespace NettoyagePC.Nouveau.Planete
             // automne, palier 5 (lune), infobulle sur une créature apprivoisée
             Une("planete-9-automne-infobulle", 1920, 1080, e => { e.Palier = 5; e.NomPalier = "Lune"; e.SeuilPalier = 450; e.SeuilSuivant = 750; e.NomSuivant = "Anneaux"; e.Energie = 520; },
                 s => { var c = s.PositionCreature("Spotify"); if (c != null) { s.Survoler(c.Value.X, c.Value.Y); for (int i = 0; i < 20; i++) s.Avancer(1 / 30f); } }, false, new DateTime(2026, 10, 20, 11, 0, 0));
+            // Premium : thème volcan et créatures rares du jour
+            Une("planete-10-theme-volcan", 1920, 1080, e => { e.Premium = true; e.Theme = "volcan"; e.Palier = 6; e.NomPalier = "Anneaux"; e.SeuilPalier = 750; e.SeuilSuivant = 1200; e.NomSuivant = "Planète légendaire"; e.Energie = 900; }, null, false, new DateTime(2026, 12, 13, 20, 0, 0));
             Une("planete-7-eclipse-redemarrage", 1920, 1080, null, s => s.EclipseMaintenant(.5f), false, new DateTime(2026, 12, 13, 9, 0, 0));
+            // l'image « Partager ma planète »
+            try
+            {
+                var f = PartagePlanete.Creer(EtatPlanete.Exemple(), dossier);
+                string cible = Path.Combine(dossier, "planete-11-partage.png");
+                File.Copy(f, cible, true); File.Delete(f);
+                rapport.AppendLine("Planète : image de partage OK");
+            }
+            catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR image de partage : " + ex.Message); }
             return erreurs;
         }
     }

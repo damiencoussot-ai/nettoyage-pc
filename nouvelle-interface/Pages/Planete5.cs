@@ -39,7 +39,11 @@ namespace NettoyagePC.Nouveau
             etat.Children.Add(tEtat);
             bActiver = new BoutonNoyau("Mettre en fond d'écran", true, 240, 38) { TaillePolice = 14 };
             bActiver.Clic += Basculer;
-            Grid.SetColumn(bActiver, 1); etat.Children.Add(bActiver);
+            var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var bPartager = new BoutonNoyau("Partager ma planète", false, 200, 38) { TaillePolice = 14 };
+            bPartager.Clic += Partager;
+            boutons.Children.Add(bPartager); boutons.Children.Add(bActiver);
+            Grid.SetColumn(boutons, 1); etat.Children.Add(boutons);
             Children.Add(Premium5.Carte(etat, Habillage.Alpha(P.Accent, 90)));
 
             Children.Add(new Border { Child = vue, CornerRadius = Habillage.Rayon(3), ClipToBounds = true, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1) });
@@ -54,6 +58,25 @@ namespace NettoyagePC.Nouveau
             fps.SelectionChanged += (s, e) => { if (Exemple) return; var rr = ReglagesPlanete.Lire(); rr.Fps = fps.SelectedIndex == 0 ? 60 : 30; rr.Ecrire(); Relancer(); };
             reglages.Children.Add(fps);
             Children.Add(reglages);
+
+            // thème de la planète : classique pour tous, les autres avec Velox Premium
+            var ligneTheme = new WrapPanel { Orientation = Orientation.Horizontal };
+            ligneTheme.Children.Add(new TextBlock { Text = Langue.T("Thème :"), FontFamily = Habillage.Corps, FontSize = 13.5, Foreground = Habillage.Pinceau(P.Discret), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
+            var theme = new ComboBox { MinWidth = 260 };
+            foreach (var (id, nom) in ScenePlanete.Themes) theme.Items.Add(Langue.T(nom) + (id == "classique" ? "" : " (Premium)"));
+            int it = Array.FindIndex(ScenePlanete.Themes, x => x.Id == (r.Theme ?? "classique"));
+            theme.SelectedIndex = Math.Max(0, it);
+            theme.SelectionChanged += (s, e) =>
+            {
+                if (Exemple || theme.SelectedIndex < 0) return;
+                string id = ScenePlanete.Themes[theme.SelectedIndex].Id;
+                if (id != "classique" && !Licence.Premium) { F.Statut(Langue.T("Ce thème fait partie de Velox Premium (avec les créatures rares du jour).")); theme.SelectedIndex = 0; return; }
+                var rr = ReglagesPlanete.Lire(); rr.Theme = id; rr.Ecrire();
+                lock (vue.Scene) vue.Scene.Etat.Theme = id;
+                F.Statut(Langue.T("Thème appliqué : ta planète change de couleurs."));
+            };
+            ligneTheme.Children.Add(theme);
+            Children.Add(ligneTheme);
 
             // vraie météo (facultatif) : seul le nom de la ville part au service gratuit Open-Meteo
             var ligneMeteo = new WrapPanel { Orientation = Orientation.Horizontal };
@@ -128,6 +151,20 @@ namespace NettoyagePC.Nouveau
                 + (et.NomSuivant != null ? " " + string.Format(Langue.T("{0} / {1} d'énergie avant « {2} »."), Math.Round(et.Energie), Math.Round(et.SeuilSuivant), Langue.T(et.NomSuivant)) : "");
             bActiver.Changer(marche || active ? "Retirer du fond d'écran" : "Mettre en fond d'écran");
             bActiver.Principal = !(marche || active); bActiver.InvalidateVisual();
+        }
+
+        private void Partager()
+        {
+            if (Exemple) return;
+            F.Statut(Langue.T("Ta planète pose pour la photo…"));
+            EtatPlanete etat; lock (vue.Scene) etat = vue.Scene.Etat;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                string msg;
+                try { var f = PartagePlanete.Creer(etat); PartagePlanete.Montrer(f); msg = string.Format(Langue.T("Image enregistrée : {0}. Glisse-la dans Discord, Insta ou TikTok !"), System.IO.Path.GetFileName(f)); }
+                catch (Exception ex) { msg = Langue.T("Impossible de créer l'image : ") + ex.Message; }
+                Dispatcher.UIThread.Post(() => F.Statut(msg));
+            });
         }
 
         /// <summary>Applique un réglage tout de suite : la planète en fond d'écran redémarre.</summary>

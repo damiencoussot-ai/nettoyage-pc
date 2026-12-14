@@ -47,6 +47,8 @@ namespace NettoyagePC.Nouveau.Planete
             public int Tenues = -1, Moities = -1, Ratees = -1;
             public List<string> Gains = new List<string>();   // « aaaa-mm-jj|points|texte », le plus récent en premier
             public List<Mission> Missions = new List<Mission>();
+            public List<string> Journal = new List<string>();   // « aaaa-mm-jj|note|énergie gagnée|missions », 14 jours
+            public string SemaineVue = "";
             public Dictionary<string, int> Affection = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             public Dictionary<string, string> Noms = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         }
@@ -72,6 +74,7 @@ namespace NettoyagePC.Nouveau.Planete
                         p.Demarrage = Date(Json.Texte(d, "demarrage")); p.NettoyageVu = Date(Json.Texte(d, "nettoyageVu")); p.PalierMonte = Date(Json.Texte(d, "palierMonte"));
                         p.Tenues = (int)Json.Long(d, "tenues", -1); p.Moities = (int)Json.Long(d, "moities", -1); p.Ratees = (int)Json.Long(d, "ratees", -1);
                         p.Gains = Json.Textes(d, "gains").Where(x => !string.IsNullOrEmpty(x)).Take(8).ToList();
+                        p.Journal = Json.Textes(d, "journal").Where(x => x.Split('|').Length == 4).ToList(); p.SemaineVue = Json.Texte(d, "semaineVue");
                         p.Missions = Json.Textes(d, "missions").Select(x => x.Split('|')).Where(x => x.Length == 3).Select(x => new Mission { Id = x[0], Texte = x[1], Faite = x[2] == "1" }).ToList();
                         foreach (var x in Json.Textes(d, "affection")) { var t = x.Split('|'); if (t.Length >= 2 && int.TryParse(t[1], out int n)) { p.Affection[t[0]] = n; if (t.Length >= 3 && t[2] != "") p.Noms[t[0]] = t[2]; } }
                     }
@@ -91,6 +94,7 @@ namespace NettoyagePC.Nouveau.Planete
                 { "jour", p.Jour }, { "jourRedemarrage", p.JourRedemarrage }, { "jourNettoyage", p.JourNettoyage }, { "jourMissions", p.JourMissions },
                 { "demarrage", p.Demarrage.ToString("o") }, { "nettoyageVu", p.NettoyageVu.ToString("o") }, { "palierMonte", p.PalierMonte.ToString("o") },
                 { "tenues", p.Tenues }, { "moities", p.Moities }, { "ratees", p.Ratees }, { "gains", p.Gains.Cast<object>().ToList() },
+                { "journal", p.Journal.Cast<object>().ToList() }, { "semaineVue", p.SemaineVue },
                 { "missions", p.Missions.Select(m => (object)(m.Id + "|" + m.Texte.Replace("|", " ") + "|" + (m.Faite ? "1" : "0"))).ToList() },
                 { "affection", p.Affection.Select(a => (object)(a.Key + "|" + a.Value + "|" + (p.Noms.TryGetValue(a.Key, out var n) ? n : ""))).ToList() },
             };
@@ -99,9 +103,24 @@ namespace NettoyagePC.Nouveau.Planete
 
         private static DateTime Date(string s) { return DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var d) ? d : DateTime.MinValue; }
 
+        /// <summary>Ligne du jour dans le journal (créée au besoin), découpée : [jour, note, gain, missions].</summary>
+        private static void Noter(Progres p, int note = -1, double gain = 0, int missions = 0)
+        {
+            string jour = DateTime.Today.ToString("yyyy-MM-dd");
+            int i = p.Journal.FindIndex(x => x.StartsWith(jour + "|"));
+            string[] c = i >= 0 ? p.Journal[i].Split('|') : new[] { jour, "-1", "0", "0" };
+            if (note >= 0) c[1] = note.ToString();
+            c[2] = Math.Round(double.Parse(c[2], CultureInfo.InvariantCulture) + gain).ToString(CultureInfo.InvariantCulture);
+            c[3] = (int.Parse(c[3]) + missions).ToString();
+            string l = string.Join("|", c);
+            if (i >= 0) p.Journal[i] = l; else p.Journal.Add(l);
+            if (p.Journal.Count > 14) p.Journal.RemoveRange(0, p.Journal.Count - 14);
+        }
+
         private static void Gagner(Progres p, double points, string texte)
         {
             p.Energie = Math.Max(0, p.Energie + points);
+            if (points != 0) Noter(p, gain: points);
             p.Gains.Insert(0, DateTime.Now.ToString("yyyy-MM-dd") + "|" + (points >= 0 ? "+" : "") + Math.Round(points) + "|" + texte);
             if (p.Gains.Count > 8) p.Gains.RemoveRange(8, p.Gains.Count - 8);
             sale = true;
@@ -111,7 +130,7 @@ namespace NettoyagePC.Nouveau.Planete
         {
             var m = p.Missions.FirstOrDefault(x => x.Id == id && !x.Faite);
             if (m == null) return;
-            m.Faite = true; Gagner(p, 10, "Mission : " + m.Texte);
+            m.Faite = true; Noter(p, missions: 1); Gagner(p, 10, "Mission accomplie");
             if (p.Missions.All(x => x.Faite)) Gagner(p, 10, "Toutes les missions du jour");
         }
 
@@ -119,8 +138,8 @@ namespace NettoyagePC.Nouveau.Planete
         private static void ChoisirMissions(Progres p, EtatPlanete e)
         {
             var l = new List<Mission>();
-            if (e.JoursAllume >= 2) l.Add(new Mission { Id = "redemarrer", Texte = "Redémarre ton PC (allumé depuis " + Math.Floor(e.JoursAllume) + " jours)" });
-            if (e.TempGo >= .5) l.Add(new Mission { Id = "nettoyer", Texte = "Fais un nettoyage avec Velox (" + e.TempGo.ToString("0.0", CultureInfo.GetCultureInfo("fr-FR")) + " Go à ramasser)" });
+            if (e.JoursAllume >= 2) l.Add(new Mission { Id = "redemarrer", Texte = "Redémarre ton PC" });
+            if (e.TempGo >= .5) l.Add(new Mission { Id = "nettoyer", Texte = "Fais un nettoyage avec Velox" });
             if (e.Programmes.Any(x => x.MemoireMo > 2500 || x.Cpu > 35)) l.Add(new Mission { Id = "gourmand", Texte = "Ferme un programme qui dévore ta mémoire (depuis la planète)" });
             if (e.Sante < 80 && e.NoteVelox >= 0) l.Add(new Mission { Id = "note", Texte = "Fais monter la note de ton PC (corrige un point dans Velox)" });
             try { if (Temoin.MoteurTemoin.Reglages.Actif) l.Add(new Mission { Id = "temoin", Texte = "Réponds à la question du soir du Témoin" }); } catch { }
@@ -141,12 +160,12 @@ namespace NettoyagePC.Nouveau.Planete
                 {
                     int note = e.Sante;
                     if (note >= 70) p.Serie = p.Jour == hier ? p.Serie + 1 : 1; else p.Serie = 0;
-                    if (note >= 85) Gagner(p, 12, "Journée en pleine forme (" + note + "/100)");
-                    else if (note >= 70) Gagner(p, 8, "Bonne journée (" + note + "/100)");
-                    else if (note >= 50) Gagner(p, 3, "Journée correcte (" + note + "/100)");
-                    else if (note < 40) Gagner(p, -10, "PC en mauvais état (" + note + "/100)");
-                    if (p.Serie >= 3) Gagner(p, Math.Min(p.Serie, 10), p.Serie + " jours en forme d'affilée");
-                    p.Jour = jour; p.NoteMatin = note; sale = true;
+                    if (note >= 85) Gagner(p, 12, "Journée en pleine forme");
+                    else if (note >= 70) Gagner(p, 8, "Bonne journée");
+                    else if (note >= 50) Gagner(p, 3, "Journée correcte");
+                    else if (note < 40) Gagner(p, -10, "PC en mauvais état");
+                    if (p.Serie >= 3) Gagner(p, Math.Min(p.Serie, 10), "Jours en forme d'affilée");
+                    p.Jour = jour; p.NoteMatin = note; Noter(p, note: note); sale = true;
                 }
                 if (e.Ok && p.JourMissions != jour) { ChoisirMissions(p, e); p.JourMissions = jour; sale = true; }
 
@@ -199,10 +218,10 @@ namespace NettoyagePC.Nouveau.Planete
             if (vise > p.Palier)
             {
                 p.Palier = vise; p.PalierMonte = DateTime.Now;
-                Gagner(p, 0, "Palier " + vise + " : " + Paliers[vise - 1].Nom);
+                Gagner(p, 0, "Nouveau palier");
                 JournalDemarrage.Noter("Planète : palier " + vise + " atteint (" + Math.Round(p.Energie) + " d'énergie).");
             }
-            else if (vise < p.Palier && p.Energie < Paliers[p.Palier - 1].Seuil - 15) { p.Palier = vise; Gagner(p, 0, "Retour au palier " + vise); }
+            else if (vise < p.Palier && p.Energie < Paliers[p.Palier - 1].Seuil - 15) { p.Palier = vise; Gagner(p, 0, "Palier perdu"); }
         }
 
         /// <summary>Une caresse sur la créature d'un programme. Renvoie son affection (et lui donne un nom quand elle est apprivoisée).</summary>
@@ -216,7 +235,7 @@ namespace NettoyagePC.Nouveau.Planete
                 if (n >= CaressesPourApprivoiser && !p.Noms.ContainsKey(programme))
                 {
                     p.Noms[programme] = Surnoms[(int)((uint)Hash(programme) % (uint)Surnoms.Length)];
-                    Gagner(p, 5, "Créature apprivoisée : " + p.Noms[programme]);
+                    Gagner(p, 5, "Créature apprivoisée");
                 }
                 Accomplir(p, "caresse");
                 sale = true; MajPalier(p); Ecrire(p);
@@ -244,6 +263,18 @@ namespace NettoyagePC.Nouveau.Planete
         /// <summary>Visite de découverte terminée (ou à revoir).</summary>
         public static void Visite(bool faite) { lock (verrou) { var p = Lire(); p.Visite = faite; sale = true; Ecrire(p); } }
 
+        /// <summary>Clé de la semaine à résumer : le dimanche à partir de 18 h, ou le lundi (celle qui vient de finir).</summary>
+        private static string CleSemaine()
+        {
+            var n = DateTime.Now;
+            if (n.DayOfWeek == DayOfWeek.Sunday && n.Hour >= 18) return n.Date.ToString("yyyy-MM-dd");
+            if (n.DayOfWeek == DayOfWeek.Monday) return n.Date.AddDays(-1).ToString("yyyy-MM-dd");
+            return null;
+        }
+
+        /// <summary>Le bilan de la semaine a été montré.</summary>
+        public static void BilanVu() { lock (verrou) { var p = Lire(); p.SemaineVue = CleSemaine() ?? p.SemaineVue; sale = true; Ecrire(p); } }
+
         /// <summary>Copie les progrès dans l'état affiché (planète et page de Velox).</summary>
         public static void Remplir(EtatPlanete e)
         {
@@ -256,6 +287,13 @@ namespace NettoyagePC.Nouveau.Planete
                 e.SeuilPalier = pal.Seuil; e.SeuilSuivant = suivant?.Seuil ?? pal.Seuil; e.NomSuivant = suivant?.Nom;
                 e.PalierMonte = p.PalierMonte; e.VisiteFaite = p.Visite;
                 e.Gains = p.Gains.Select(g => g.Split('|')).Where(x => x.Length == 3 && x[1] != "0" && x[1] != "+0").Take(3).Select(x => x[1] + "  " + Langue.T(x[2])).ToList();
+                // les 7 derniers jours
+                var semaine = p.Journal.Select(x => x.Split('|')).Where(x => DateTime.TryParse(x[0], CultureInfo.InvariantCulture, DateTimeStyles.None, out var j) && (DateTime.Today - j).TotalDays < 7).ToList();
+                var notes = semaine.Select(x => int.Parse(x[1])).Where(x => x >= 0).ToList();
+                e.SemaineJours = semaine.Count; e.SemaineGain = (int)semaine.Sum(x => double.Parse(x[2], CultureInfo.InvariantCulture)); e.SemaineMissions = semaine.Sum(x => int.Parse(x[3]));
+                e.SemaineNote = notes.Count > 0 ? (int)Math.Round(notes.Average()) : e.Sante;
+                string cle = CleSemaine();
+                e.BilanSemaine = cle != null && cle != p.SemaineVue && semaine.Count >= 3;
                 e.Missions = p.Missions.Select(m => new Mission { Id = m.Id, Texte = m.Texte, Faite = m.Faite }).ToList();
                 e.Affection = new Dictionary<string, int>(p.Affection, StringComparer.OrdinalIgnoreCase);
                 e.Surnoms = new Dictionary<string, string>(p.Noms, StringComparer.OrdinalIgnoreCase);
