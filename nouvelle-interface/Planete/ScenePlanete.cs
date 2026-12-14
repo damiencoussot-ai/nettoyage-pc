@@ -224,7 +224,7 @@ namespace NettoyagePC.Nouveau.Planete
             if (!HeureFigee) Maintenant = DateTime.Now;
             if (e.Nettoyage > dernierNettoyageVu) { if (dernierNettoyageVu != DateTime.MinValue) { Jardiniers(); PluieEtoiles(); } dernierNettoyageVu = e.Nettoyage; }
             // moments spéciaux : aurores quand le PC est en pleine forme, éclipse juste après un redémarrage
-            aurore = Lerp(aurore, e.Sante >= 85 && !e.Morte ? 1 : 0, 1 - (float)Math.Exp(-dt * .4));
+            aurore = Lerp(aurore, (e.Sante >= 85 || e.Palier >= 13 && e.Sante >= 50) && !e.Morte ? 1 : 0, 1 - (float)Math.Exp(-dt * .4));
             if (!eclipseFaite && e.Ok && e.JoursAllume < .03) { eclipseFaite = true; eclipse = 0; }
             if (e.Ok && e.JoursAllume >= .03 && eclipse < 0) eclipseFaite = true;
             if (eclipse >= 0) { eclipse += dt / 14f; if (eclipse > 1) eclipse = -1; }
@@ -339,6 +339,7 @@ namespace NettoyagePC.Nouveau.Planete
             DessinerSoleil(c);
             DessinerOiseaux(c);
             DessinerOrbites(c, false);
+            DessinerPaliersPlus(c, false);
             zonesNuages.Clear();
             DessinerNuages(c, true);
             DessinerPlanete(c, malade);
@@ -349,6 +350,7 @@ namespace NettoyagePC.Nouveau.Planete
             DessinerJardiniers(c);
             DessinerNuages(c, false);
             DessinerOrbites(c, true);
+            DessinerPaliersPlus(c, true);
             DessinerPluie(c);
             DessinerNeige(c);
             DessinerBrouillard(c);
@@ -634,7 +636,7 @@ namespace NettoyagePC.Nouveau.Planete
                 var t = arbres[i]; float a = t.A + rot, L = Lumiere(a);
                 float balance = (float)Math.Sin(T * (1 + vCpu / 40) + t.Sway) * vent;
                 SurBord(c, a, R - 1); c.RotateRadians(balance);
-                float h = 18 * t.H * z * (1 + etouffe * .25f);
+                float h = 18 * t.H * z * (1 + etouffe * .25f) * (Etat.Palier >= 10 ? 1.25f : 1);
                 if (vMort > .5f)
                 {
                     trait.Color = Rgb((90, 88, 95), L); trait.StrokeWidth = 2 * z;
@@ -644,7 +646,8 @@ namespace NettoyagePC.Nouveau.Planete
                 plein.Color = Rgb(Eteindre(Tronc), L); c.DrawRect(-1.2f * z, -h * .55f, 2.4f * z, h * .55f, plein);
                 var f = Eteindre(Mix(FeuilleSaison(t.K > .5f ? Feuille : Feuille2, t.K), Ronce, etouffe * (.6f + t.K * .4f)));
                 plein.Color = Rgb(f, L);
-                c.DrawCircle(0, -h * .7f, 6.5f * z * t.H, plein); c.DrawCircle(-3.5f * z, -h * .55f, 4.5f * z * t.H, plein); c.DrawCircle(3.5f * z, -h * .55f, 4.5f * z * t.H, plein);
+                float fa = Etat.Palier >= 10 ? 1.2f : 1;   // forêt ancienne : feuillage plus touffu
+                c.DrawCircle(0, -h * .7f, 6.5f * z * t.H * fa, plein); c.DrawCircle(-3.5f * z * fa, -h * .55f, 4.5f * z * t.H * fa, plein); c.DrawCircle(3.5f * z * fa, -h * .55f, 4.5f * z * t.H * fa, plein);
                 if (etouffe > 0 && t.K < etouffe + .2f)
                 {
                     trait.Color = Rgb(Epine, L, .9f); trait.StrokeWidth = 1.1f * z;
@@ -1218,7 +1221,7 @@ namespace NettoyagePC.Nouveau.Planete
         {
             bool etaitGlisse = glisse && bouge;
             glisse = false;
-            if (etaitGlisse) return;
+            if (etaitGlisse) { if (!Demo) try { Croissance.Mission("tourner"); Croissance.Remplir(Etat); } catch { } return; }
             Clic(x, y);
         }
 
@@ -1266,6 +1269,7 @@ namespace NettoyagePC.Nouveau.Planete
             string lien = Apprivoisee(cr.Nom) ? string.Format(T_("Apprivoisé : il s'appelle {0}."), Surnom(cr.Nom)) : string.Format(T_("Affection {0} : laisse ta souris dessus pour le caresser."), coeurs);
             OuvrirBulle(x, y, Surnom(cr.Nom) != null ? Surnom(cr.Nom) + " · " + Joli(cr.Nom) : Joli(cr.Nom), quoi + " " + string.Format(T_("{0} de mémoire · {1} % de processeur."), mem, cr.Cpu.ToString("0.0")) + " " + lien, cr.Nom);
             bulle.Boutons.Add((T_("Caresser"), 0, _ => Caresser(cr)));
+            if (!Demo) try { Croissance.Mission("regarder"); Croissance.Remplir(Etat); } catch { }
             if (Apprivoisee(cr.Nom) && !Demo) bulle.Boutons.Add((T_("Lui donner un autre nom"), 0, _ => { try { var n = Croissance.Renommer(cr.Nom); Croissance.Remplir(Etat); if (n != null) bulle.Titre = n + " · " + Joli(cr.Nom); } catch { } }));
             if (DonneesPlanete.EstProtege(cr.Nom)) { bulle.Texte += " " + T_("Windows ou ton son en ont besoin : on le laisse tranquille."); return; }   // pas de bouton inutile
             bulle.Boutons.Add((T_("Fermer ce programme"), 1, btn =>

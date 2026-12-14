@@ -28,6 +28,8 @@ Nouveautés de la version 5.29
 ------------------------------
 - Nouvel onglet « Fond d'écran » dans le menu : place ta planète à gauche, au centre ou à droite, choisis sa taille, son thème, les noms des créatures, le ciel sur tous tes écrans, et un profil pour ton PC (Automatique, Économe, PC modeste).
 - Planète plus vivante : les créatures respirent et suivent ta souris des yeux, le ciel a de la profondeur, les menus sont en verre dépoli, et elle fête Noël, le Nouvel an et Halloween (désactivable).
+- Missions du jour réparées : elles se mettent à jour dans la journée (une mission devenue impossible est remplacée), un nettoyage de Velox est bien reconnu, et ce que tu fais dans la page de Velox compte aussi. Deux nouvelles missions : faire tourner la planète, regarder une créature.
+- Beaucoup plus de paliers : 20 paliers qui changent la planète (comète, cité lumineuse, forêt ancienne, satellite, phare, aurores, troisième lune, nébuleuse, montgolfières, étoile compagne, astéroïdes, arc-en-ciel…), puis des paliers de légende sans fin. Elle grandit aussi toute seule : chaque heure où ton PC va bien lui donne de l'énergie.
 - Corrigé : les noms des créatures ne mordent plus sur elles, les rivières ont retrouvé leur épaisseur, et les symboles (✔, ★) ne s'affichent plus en carrés vides.
 
 Nouveautés de la version 5.28.1

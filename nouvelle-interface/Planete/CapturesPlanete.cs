@@ -60,6 +60,9 @@ namespace NettoyagePC.Nouveau.Planete
             Une("planete-13-nouvel-an", 1920, 1080, e => { e.Taille = "petite"; }, s => { for (int i = 0; i < 150; i++) s.Avancer(1 / 30f); }, false, new DateTime(2027, 1, 1, 0, 5, 0));
             Une("planete-14-halloween-gauche", 1920, 1080, e => { e.Position = "gauche"; }, null, false, new DateTime(2026, 10, 31, 21, 0, 0));
             Une("planete-15-pc-modeste", 1366, 768, e => { e.Modeste = true; }, null, true, new DateTime(2026, 12, 13, 14, 0, 0));
+            // paliers 8 et plus : la planète qui s'améliore toute seule
+            Une("planete-16-palier-19-jour", 1920, 1080, e => { e.Palier = 19; e.NomPalier = "Arc-en-ciel"; e.SeuilPalier = 8100; e.SeuilSuivant = 9000; e.NomSuivant = "Planète mythique"; e.Energie = 8400; e.Fetes = false; }, s => { for (int i = 0; i < 30; i++) s.Avancer(1 / 30f); }, true, new DateTime(2026, 6, 13, 14, 0, 0));
+            Une("planete-17-legende-nuit", 1920, 1080, e => { e.Palier = 26; e.NomPalier = "Planète de légende"; e.SeuilPalier = 15000; e.SeuilSuivant = 16000; e.NomSuivant = "Planète de légende"; e.Energie = 15400; e.Fetes = false; }, s => { for (int i = 0; i < 30; i++) s.Avancer(1 / 30f); }, false, new DateTime(2026, 6, 13, 23, 30, 0));
             Une("planete-7-eclipse-redemarrage", 1920, 1080, null, s => s.EclipseMaintenant(.5f), false, new DateTime(2026, 12, 13, 9, 0, 0));
             // l'image « Partager ma planète »
             try

@@ -22,6 +22,7 @@ namespace NettoyagePC.Nouveau
         private readonly BoutonNoyau bActiver;
         private readonly TextBlock tEtat;
         private TextBlock tDiagnostic;
+        private bool attachee;
 
         /// <summary>(captures) planète d'exemple, sans mesurer le PC ni lancer le fond d'écran.</summary>
         public static bool Exemple;
@@ -155,8 +156,8 @@ namespace NettoyagePC.Nouveau
             vue.PointerExited += (s, e) => { lock (vue.Scene) vue.Scene.Survoler(float.NaN, float.NaN); };
             vue.PointerMoved += (s, e) => { var p = e.GetPosition(vue); lock (vue.Scene) { vue.Scene.Survoler((float)p.X, (float)p.Y); vue.Scene.Deplacer((float)p.X, (float)p.Y); vue.Cursor = vue.Scene.Survol((float)p.X, (float)p.Y) != null ? new Cursor(StandardCursorType.Hand) : Cursor.Default; } };
             vue.PointerReleased += (s, e) => { if (e.InitialPressMouseButton != MouseButton.Left) return; var p = e.GetPosition(vue); lock (vue.Scene) vue.Scene.Relacher((float)p.X, (float)p.Y); };
-            AttachedToVisualTree += (o, e) => { vue.Scene.Echelle = (float)(TopLevel.GetTopLevel(this)?.RenderScaling ?? 1); if (!Exemple) donnees.Demarrer(); image.Start(); mesures.Start(); MajEtat(); };
-            DetachedFromVisualTree += (o, e) => { image.Stop(); mesures.Stop(); donnees.Arreter(); };
+            AttachedToVisualTree += (o, e) => { attachee = true; vue.Scene.Echelle = (float)(TopLevel.GetTopLevel(this)?.RenderScaling ?? 1); if (!Exemple) donnees.Demarrer(); image.Start(); mesures.Start(); MajEtat(); };
+            DetachedFromVisualTree += (o, e) => { image.Stop(); mesures.Stop(); donnees.Arreter(); attachee = false; donnees.CroissanceEcrite = false; };
             MajEtat();
         }
 
@@ -201,6 +202,8 @@ namespace NettoyagePC.Nouveau
         private void MajEtat()
         {
             bool marche = !Exemple && HotePlanete.EnMarche(), active = !Exemple && ReglagesPlanete.Lire().Active;
+            // planète éteinte : c'est cette page qui fait avancer missions et paliers pendant qu'elle est ouverte
+            donnees.CroissanceEcrite = !Exemple && !marche && attachee;
             var et = vue.Scene.Etat; int s = et.Sante;
             tEtat.Text = (marche ? Langue.T("En fond d'écran, derrière tes icônes.") : active ? Langue.T("Activée : elle apparaîtra à la prochaine ouverture de session.") : Langue.T("Pas encore en fond d'écran."))
                 + "  " + string.Format(Langue.T("Santé de ton PC : {0} / 100 ({1})."), s, Langue.T(ScenePlanete.MotSante(s)).ToLower(Langue.Culture))
