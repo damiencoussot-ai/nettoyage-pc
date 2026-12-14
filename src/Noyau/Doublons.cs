@@ -162,6 +162,8 @@ namespace NettoyagePC
                 foreach (var c in lot.Supprimer)
                 {
                     Interlocked.Increment(ref e.Fait);
+                    // la même copie vue deux fois (dossiers choisis qui se chevauchent, majuscules) : surtout ne pas jeter celle qu'on garde
+                    if (MemeChemin(c, lot.Garde)) { ignores.Add(c + " (c'est la copie gardée)"); continue; }
                     if (Protection.CheminProtege(c)) { ignores.Add(c + " (dossier protégé)"); continue; }
                     if (!File.Exists(c)) { ignores.Add(c + " (déjà supprimé ou déplacé)"); continue; }
                     long l; try { l = new FileInfo(c).Length; } catch { l = -1; }
@@ -170,6 +172,12 @@ namespace NettoyagePC
                 }
             }
             return Tuple.Create(faits, ignores, octets);
+        }
+
+        private static bool MemeChemin(string a, string b)
+        {
+            try { return string.Equals(Path.GetFullPath(a).TrimEnd('\\'), Path.GetFullPath(b).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); }
+            catch { return true; }   // chemin illisible : prudence, on ne touche à rien
         }
 
         public static string Empreinte(string chemin)

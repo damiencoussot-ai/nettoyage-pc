@@ -4689,6 +4689,7 @@ namespace NettoyagePC
             "Paliers", "Levels", "Niveles",
             "Palier {0}", "Level {0}", "Nivel {0}",
             "{0} d'énergie", "{0} energy", "{0} de energía",
+            "… et {0} autre(s) groupe(s), traités de la même façon (la liste complète est enregistrée après, dans Documents\\NettoyagePC).", "… and {0} other group(s), handled the same way (the full list is saved afterwards in Documents\\NettoyagePC).", "… y {0} grupo(s) más, tratados de la misma forma (la lista completa se guarda después en Documentos\\NettoyagePC).",
         };
         private static readonly string[] Prefixes =
         {

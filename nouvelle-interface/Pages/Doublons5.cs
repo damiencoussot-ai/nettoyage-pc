@@ -256,6 +256,7 @@ namespace NettoyagePC.Nouveau
                 foreach (var c in l.Supprimer) liste.Children.Add(new TextBlock { Text = "      →  " + Langue.T("corbeille :") + " " + c, FontFamily = Habillage.Corps, FontSize = 12.5, Foreground = Habillage.Pinceau(P.Rouge), TextWrapping = TextWrapping.Wrap });
                 liste.Children.Add(new TextBlock { Text = "      (" + Langue.F("{0} chacun", Format.Taille(l.Taille)) + ")", FontFamily = Habillage.Corps, FontSize = 11.5, Foreground = Habillage.Pinceau(P.Discret), Margin = new Thickness(0, 0, 0, 6) });
             }
+            if (lots.Count > 400) liste.Children.Add(new TextBlock { Text = Langue.F("… et {0} autre(s) groupe(s), traités de la même façon (la liste complète est enregistrée après, dans Documents\\NettoyagePC).", lots.Count - 400), FontFamily = Habillage.Corps, FontSize = 12.5, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap });
             s.Children.Add(new Border { Child = new ScrollViewer { Content = new Border { Child = liste, Padding = new Thickness(12, 10) }, MaxHeight = 340 }, Background = Habillage.Pinceau(P.Carte), BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3) });
             var verifie = new CheckBox { Content = new TextBlock { Text = Langue.T("J'ai vérifié la liste"), FontFamily = Habillage.Corps, FontSize = 13.5 } };
             s.Children.Add(verifie);

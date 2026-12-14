@@ -247,9 +247,14 @@ namespace NettoyagePC
                 new { Nom = "Edge Beta", Racine = Path.Combine(la, @"Microsoft\Edge Beta\User Data"), Profil = false }
             };
             var sousCaches = new[] { "Cache", "Code Cache", "GPUCache", "DawnCache", @"Service Worker\CacheStorage" };
+            // navigateur ouvert : ses caches de « Service Worker » (applis web hors ligne) ne sont pas touchés, il s'en sert
+            // en direct et un index à moitié vidé l'obligerait à tout effacer lui-même
+            string Processus(string nom) { return nom.StartsWith("Chrome") ? "chrome" : nom.StartsWith("Edge") ? "msedge" : nom.StartsWith("Brave") ? "brave" : nom.StartsWith("Vivaldi") ? "vivaldi" : nom.StartsWith("Opera") ? "opera" : nom.StartsWith("Yandex") ? "browser" : nom.StartsWith("Chromium") ? "chrome" : ""; }
+            bool Ouvert(string proc) { if (proc == "") return false; try { return Process.GetProcessesByName(proc).Length > 0; } catch { return false; } }
             foreach (var nav in chromium)
             {
                 if (!Directory.Exists(nav.Racine)) continue;
+                bool navOuvert = Ouvert(Processus(nav.Nom));
                 var profils = new List<DirectoryInfo>();
                 if (nav.Profil) profils.Add(new DirectoryInfo(nav.Racine));
                 else
@@ -257,7 +262,11 @@ namespace NettoyagePC
                     try { profils.AddRange(new DirectoryInfo(nav.Racine).GetDirectories().Where(d => Regex.IsMatch(d.Name, @"^(Default|Profile \d+)$"))); } catch { }
                     foreach (var g in new[] { "ShaderCache", "GrShaderCache", "GraphiteDawnCache" }) AjouterCible("Navigateurs", nav.Nom + " - " + g, Path.Combine(nav.Racine, g), 0);
                 }
-                foreach (var p in profils) foreach (var s in sousCaches) AjouterCible("Navigateurs", nav.Nom + " (" + p.Name + ") - " + s, Path.Combine(p.FullName, s), 0);
+                foreach (var p in profils) foreach (var s in sousCaches)
+                {
+                    if (navOuvert && s.StartsWith("Service Worker")) continue;
+                    AjouterCible("Navigateurs", nav.Nom + " (" + p.Name + ") - " + s, Path.Combine(p.FullName, s), 0);
+                }
             }
             foreach (var fam in new[] { new { Nom = "Firefox", Racine = Path.Combine(la, @"Mozilla\Firefox\Profiles") }, new { Nom = "Waterfox", Racine = Path.Combine(la, @"Waterfox\Profiles") },
                                          new { Nom = "LibreWolf", Racine = Path.Combine(la, @"librewolf\Profiles") }, new { Nom = "Floorp", Racine = Path.Combine(la, @"Floorp\Profiles") } })
