@@ -130,11 +130,6 @@ namespace NettoyagePC
         }
 
         /// <summary>
-        /// (administrateur) « installer-apo fichier » : copie le fichier dans un dossier réservé aux administrateurs, revérifie
-        /// son empreinte avec celle figée dans Velox (jamais une empreinte reçue), puis lance l'installateur officiel en
-        /// silencieux et attend sa fin. 0 : fait ; 3 : demande invalide ; 4 : fichier non officiel ; 5 : échec.
-        /// </summary>
-        /// <summary>
         /// La fenêtre d'Equalizer APO 1.4 (« Device Selector ») est faite avec Qt. Sur certains PC, Qt ne retrouve pas tout
         /// seul son module d'affichage et elle refuse de s'ouvrir (« no Qt platform plugin could be initialized »), alors
         /// que tous ses fichiers sont là. On lui donne le chemin exact de ses modules (dossier « qt » d'Equalizer APO), et on
@@ -166,6 +161,11 @@ namespace NettoyagePC
             catch (Exception ex) { JournalDemarrage.Erreur("fenêtre d'Equalizer APO", ex); return 5; }
         }
 
+        /// <summary>
+        /// (administrateur) « installer-apo fichier » : copie le fichier dans un dossier réservé aux administrateurs, revérifie
+        /// son empreinte avec celle figée dans Velox (jamais une empreinte reçue), puis lance l'installateur officiel en
+        /// silencieux et attend sa fin. 0 : fait ; 3 : demande invalide ; 4 : fichier non officiel ; 5 : échec.
+        /// </summary>
         public static int InstallerEnAdmin(string[] args)
         {
             string nom, empreinte;

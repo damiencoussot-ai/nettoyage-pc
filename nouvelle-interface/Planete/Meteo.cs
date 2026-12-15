@@ -15,6 +15,7 @@ namespace NettoyagePC.Nouveau.Planete
         private static readonly HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
         private static string Fichier { get { return Path.Combine(Chemins.Local, "planete-meteo.json"); } }
         private static int enCours;
+        private static DateTime echecLe = DateTime.MinValue;
         private static Dictionary<string, object> lu; private static DateTime luLe = DateTime.MinValue, fichierLe = DateTime.MinValue;
 
         private static string Inv(double v) { return v.ToString(CultureInfo.InvariantCulture); }
@@ -38,6 +39,9 @@ namespace NettoyagePC.Nouveau.Planete
             var r = ReglagesPlanete.Lire();
             if (string.IsNullOrEmpty(r.Ville)) return;
             try { if (!forcer && File.Exists(Fichier) && (DateTime.Now - File.GetLastWriteTime(Fichier)).TotalMinutes < 30) return; } catch { }
+            // sans Internet : une nouvelle demande toutes les 10 minutes seulement (avant : toutes les 30 secondes, avec une
+            // ligne dans le journal à chaque fois, qui finissait par en chasser les vraies erreurs)
+            if (!forcer && (DateTime.Now - echecLe).TotalMinutes < 10) return;
             if (Interlocked.Exchange(ref enCours, 1) == 1) return;
             System.Threading.Tasks.Task.Run(() =>
             {
@@ -54,7 +58,7 @@ namespace NettoyagePC.Nouveau.Planete
                     };
                     Directory.CreateDirectory(Chemins.Local); FichierSur.Ecrire(Fichier, Json.Ecrire(m));
                 }
-                catch (Exception ex) { JournalDemarrage.Noter("Planète : météo indisponible (" + ex.Message + ")"); }
+                catch (Exception ex) { if ((DateTime.Now - echecLe).TotalHours >= 6) JournalDemarrage.Noter("Planète : météo indisponible (" + ex.Message + ")"); echecLe = DateTime.Now; }
                 finally { Interlocked.Exchange(ref enCours, 0); }
             });
         }

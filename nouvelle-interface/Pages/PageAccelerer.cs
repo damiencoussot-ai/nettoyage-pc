@@ -194,6 +194,8 @@ namespace NettoyagePC.Nouveau
         private bool Changer(object o, bool actif)
         {
             var el = (ElementDemarrage)o;
+            // mode simulation : une case décochée ne modifie rien non plus (comme le bouton « ceux qui peuvent attendre »)
+            if (F.Simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié.")); return false; }
             try
             {
                 GestionDemarrage.Approuver(el.Appro, el.NomAppro, actif);
@@ -310,6 +312,7 @@ namespace NettoyagePC.Nouveau
                 {
                     if (!oui) return;
                     string cmd = a.Desinstaller ?? "";
+                    if (cmd.Trim() == "") { Programmes.Ouvrir("ms-settings:appsfeatures"); return; }   // pas de désinstallateur déclaré : Paramètres de Windows
                     if (Regex.IsMatch(cmd, "msiexec", RegexOptions.IgnoreCase)) cmd = Regex.Replace(cmd, @"/I\s*\{", "/X{", RegexOptions.IgnoreCase);
                     // les désinstallateurs demandent eux-mêmes l'autorisation de Windows s'ils en ont besoin
                     Programmes.LancerCommande(cmd);

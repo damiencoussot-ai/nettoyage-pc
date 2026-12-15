@@ -878,6 +878,21 @@ namespace NettoyagePC
             return null;
         }
 
+        private static bool DansProgramFiles(string dossier)
+        {
+            try
+            {
+                string plein = Path.GetFullPath(dossier).TrimEnd('\\') + "\\";
+                foreach (var pf in new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 })
+                {
+                    string r = Environment.GetFolderPath(pf);
+                    if (!string.IsNullOrEmpty(r) && plein.StartsWith(r.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) && Protection.CheminSansLien(Path.Combine(plein, "x"))) return true;
+                }
+            }
+            catch { }
+            return false;
+        }
+
         private static T Fonction<T>(IntPtr bib, string nom) where T : class
         {
             IntPtr p;
@@ -892,6 +907,10 @@ namespace NettoyagePC
             {
                 string d = Dossier();
                 if (d == null) return false;
+                // Velox lancé en administrateur : la bibliothèque n'est chargée que depuis Program Files (dossier que seul un
+                // administrateur peut modifier). Ailleurs, un programme ordinaire aurait pu la remplacer et s'exécuter avec
+                // les droits d'administrateur de Velox.
+                if (Appli.EstAdmin && !DansProgramFiles(d)) { JournalDemarrage.Noter("Voicemeeter : installé hors de Program Files, pas chargé par Velox en administrateur."); return false; }
                 IntPtr bib = NativeLibrary.Load(Path.Combine(d, "VoicemeeterRemote64.dll"));
                 login = Fonction<FnVide>(bib, "VBVMR_Login"); logout = Fonction<FnVide>(bib, "VBVMR_Logout"); sale = Fonction<FnVide>(bib, "VBVMR_IsParametersDirty");
                 lireType = Fonction<FnEntier>(bib, "VBVMR_GetVoicemeeterType"); lireVersion = Fonction<FnEntier>(bib, "VBVMR_GetVoicemeeterVersion");

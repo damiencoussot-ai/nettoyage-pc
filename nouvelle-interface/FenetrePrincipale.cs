@@ -249,7 +249,7 @@ namespace NettoyagePC.Nouveau
             int n = e.Key >= Avalonia.Input.Key.D1 && e.Key <= Avalonia.Input.Key.D9 ? e.Key - Avalonia.Input.Key.D1
                 : e.Key >= Avalonia.Input.Key.NumPad1 && e.Key <= Avalonia.Input.Key.NumPad9 ? e.Key - Avalonia.Input.Key.NumPad1 : -1;
             if (ctrl && n >= 0 && n < Rubriques.Count) { e.Handled = true; Afficher(Rubriques[n].Cle, true); return; }
-            // Ctrl+0 : Réglages (Audio a pris Ctrl+7 et Aide Ctrl+8, les suivantes sont décalées)
+            // Ctrl+0 : Réglages (Ctrl+1 Accueil … Ctrl+7 Studio son, Ctrl+8 Fond d'écran, Ctrl+9 Aide)
             if (ctrl && (e.Key == Avalonia.Input.Key.D0 || e.Key == Avalonia.Input.Key.NumPad0)) { e.Handled = true; Afficher("Reglages", true); return; }
             if (e.Key == Avalonia.Input.Key.F5 && e.KeyModifiers == Avalonia.Input.KeyModifiers.None && PageActive == "Accueil") { e.Handled = true; ActualiserBilan(); }
         }

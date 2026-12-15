@@ -180,7 +180,9 @@ namespace NettoyagePC.Nouveau
             var P = Habillage.P;
             compte.Stop(); enCours = false; bMesurer.IsEnabled = true; cbJeu.IsEnabled = true; bActualiser.IsEnabled = true;
             if (erreur != null || m == null) { if (ouverte) Etat(erreur ?? Langue.T("Mesure impossible."), P.Orange); else F.Statut(erreur ?? "Mesure impossible.", true); return; }
-            // la mesure est gardée même si la fenêtre a été fermée entre-temps
+            // la mesure est gardée même si la fenêtre a été fermée entre-temps ; fenêtre fermée : l'historique est relu, une
+            // fenêtre rouverte pendant la mesure a pu en supprimer une (sinon cette liste périmée la ferait revenir)
+            if (!ouverte) { try { historique = Fps.Historique(); } catch { } }
             historique.Insert(0, m);
             Fps.Enregistrer(historique);
             string fini = Langue.F("Mesure « {0} » terminée : {1} images en {2} s.", m.Libelle, m.Images, m.Secondes);

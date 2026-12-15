@@ -366,7 +366,9 @@ namespace NettoyagePC
             if (float.IsNaN(db) || db >= 0) { entree = 1; sortie = 1; return; }
             float d = Math.Max(-40f, db);
             entree = (float)Math.Pow(10, -d / 20.0);
-            sortie = (float)Math.Pow(10, db / 20.0);
+            // le câble a déjà retiré « db » ; +(-d) puis +d : au total on entend exactement « db » (avec db au lieu de d,
+            // un volume sous -40 dB était entendu 20 dB plus bas que ce que Windows affiche)
+            sortie = (float)Math.Pow(10, d / 20.0);
         }
 
         private sealed class Flux

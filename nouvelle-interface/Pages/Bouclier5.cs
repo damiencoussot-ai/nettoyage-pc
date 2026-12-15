@@ -104,13 +104,21 @@ namespace NettoyagePC.Nouveau
             F.Demander(Langue.F("Fermer {0} maintenant ?", a.Nom), Langue.T("Si quelqu'un était connecté à ton PC avec ce logiciel, la connexion sera coupée."), "Fermer", "Annuler", oui =>
             {
                 if (!oui) return;
-                bool ok = false;
-                try { ok = Exemple == null && Bouclier.Fermer(a); } catch { }
-                Actualiser();
-                bool encore = false;
-                try { encore = Exemple == null && Bouclier.Detecter().Any(x => x.Nom == a.Nom); } catch { }
-                if (!ok || encore)
-                    F.Demander(Langue.F("{0} n'a pas pu être fermé complètement", a.Nom), Langue.T("Il tourne comme un service de Windows. Si tu ne t'en sers pas, désinstalle-le : Accélérer > Applications, puis « Désinstaller »."), "Compris", null, r => { }, true);
+                // hors du fil de l'interface : fermer un logiciel attend jusqu'à 5 s par processus (la fenêtre se figeait)
+                F.Statut(Langue.F("Fermeture de {0}…", a.Nom));
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    bool ok = false, encore = false;
+                    try { ok = Exemple == null && Bouclier.Fermer(a); } catch { }
+                    try { encore = Exemple == null && Bouclier.Detecter().Any(x => x.Nom == a.Nom); } catch { }
+                    return ok && !encore;
+                }).ContinueWith(t => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    Actualiser();
+                    if (t.IsFaulted || !t.Result)
+                        F.Demander(Langue.F("{0} n'a pas pu être fermé complètement", a.Nom), Langue.T("Il tourne comme un service de Windows. Si tu ne t'en sers pas, désinstalle-le : Accélérer > Applications, puis « Désinstaller »."), "Compris", null, r => { }, true);
+                    else F.Statut(Langue.F("{0} est fermé.", a.Nom));
+                }));
             }, true);
         }
 
@@ -132,12 +140,17 @@ namespace NettoyagePC.Nouveau
                 F.Demander(Langue.T("STOP : c'est très probablement une arnaque."), conseils, "Fermer ces logiciels", "Ne rien fermer", oui =>
                 {
                     if (!oui) return;
-                    if (Exemple == null) foreach (var a in aFermer) { try { Bouclier.Fermer(a); } catch { } }
-                    Actualiser();
-                    bool reste = false;
-                    try { reste = Exemple == null && Bouclier.ASignaler().Count > 0; } catch { }
-                    F.Demander(reste ? "Certains logiciels n'ont pas pu être fermés" : "C'est fait",
-                        Langue.T(reste ? "Ce sont des services de Windows : désinstalle-les depuis Accélérer > Applications si tu ne t'en sers pas." : "Les logiciels de prise en main à distance sont fermés. Personne ne voit plus ton écran."), "Compris", null, r => { }, reste);
+                    System.Threading.Tasks.Task.Run(() =>
+                    {
+                        if (Exemple == null) foreach (var a in aFermer) { try { Bouclier.Fermer(a); } catch { } }
+                        try { return Exemple == null && Bouclier.ASignaler().Count > 0; } catch { return false; }
+                    }).ContinueWith(t => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                    {
+                        Actualiser();
+                        bool reste = !t.IsFaulted && t.Result;
+                        F.Demander(reste ? "Certains logiciels n'ont pas pu être fermés" : "C'est fait",
+                            Langue.T(reste ? "Ce sont des services de Windows : désinstalle-les depuis Accélérer > Applications si tu ne t'en sers pas." : "Les logiciels de prise en main à distance sont fermés. Personne ne voit plus ton écran."), "Compris", null, r => { }, reste);
+                    }));
                 }, true);
             }
             else

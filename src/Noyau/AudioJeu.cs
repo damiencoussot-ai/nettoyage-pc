@@ -509,10 +509,10 @@ namespace NettoyagePC
         /// <summary>
         /// Sortie à écrire dans le fichier ("" = toutes les sorties où Equalizer APO est installé).
         /// « etat » : 0 = la sortie visée a Equalizer APO ; 1 = Auto, mais la sortie par défaut de Windows ne l'a pas
-        /// (toutes les sorties sont alors visées) ; 2 = la sortie choisie ne l'a plus ; 3 = il n'est installé sur aucune sortie.
+        /// (toutes les sorties sont alors visées) ; 2 = la sortie choisie ne l'a plus ; 3 = il n'est installé sur aucune sortie ;
+        /// 4 (Auto, avec Voicemeeter) = la sortie par défaut est Voicemeeter, l'égaliseur vise l'appareil de son bus A
+        /// (« nomDefaut » : nom de la sortie par défaut ; « appareilVm » : appareil du bus A de Voicemeeter).
         /// </summary>
-        /// <summary>« etat » 4 (Auto, avec Voicemeeter) : la sortie par défaut est Voicemeeter, l'égaliseur vise l'appareil de
-        /// son bus A (« nomDefaut » : nom de la sortie par défaut ; « appareilVm » : appareil du bus A de Voicemeeter).</summary>
         public static string Resoudre(string cible, List<SortieAudio> sorties, string defaut, out int etat, string nomDefaut, string appareilVm)
         {
             // « Pas boostés » allumé : la sortie par défaut est le câble, le son finit sur le casque (c'est lui qu'on vise)
@@ -726,11 +726,6 @@ namespace NettoyagePC
             catch (FileNotFoundException) { return null; }
         }
 
-        /// <summary>
-        /// Écriture directe dans le fichier, comme le prototype et les autres outils qui pilotent Equalizer APO : il
-        /// surveille les écritures de son dossier, et un fichier remplacé par renommage (fichier temporaire) risquerait
-        /// de ne pas être relu. Texte en ASCII, sans marque d'encodage.
-        /// </summary>
         /// <summary>
         /// Écrit le fichier d'un seul coup : contenu écrit à côté puis mis à la place (jamais de fichier à moitié écrit si
         /// Velox ou le PC s'arrête pendant l'écriture). Si le dossier n'accepte pas de nouveau fichier (droits limités au

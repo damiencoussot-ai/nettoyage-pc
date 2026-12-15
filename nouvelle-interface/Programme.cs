@@ -1,4 +1,4 @@
-// Velox 5 - démarrage. « --captures DOSSIER » : rendu sans écran de la fenêtre, enregistré en PNG
+﻿// Velox 5 - démarrage. « --captures DOSSIER » : rendu sans écran de la fenêtre, enregistré en PNG
 // (aperçus et essais automatiques ; rien n'est lu ni modifié sur le PC).
 using System;
 using System.IO;
@@ -943,12 +943,22 @@ namespace NettoyagePC.Nouveau
                             db.DisqueLibre = 5e9; var p3 = BilanPc.Points(db).First();
                             verifier(p1.Cible == "page:Disques" && p2.Cible == "action:standard" && p3.Cible == "action:complet" && p3.Etat == "probleme", "bilan : disque plein déjà nettoyé → gros fichiers ; sinon nettoyage");
                         }
+                        if (Natif.EstWindows)
+                        {
+                            // Corbeille relue par Windows (SHQUERYRBINFO de 64 bits) : un fichier envoyé à la Corbeille y est compté
+                            string fc = Path.Combine(Path.GetTempPath(), "velox-essai-corbeille-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".txt");
+                            long nAvant, nApres; Natif.TailleCorbeille(out nAvant);
+                            try { File.WriteAllText(fc, new string('x', 5000)); Corbeille.Envoyer(fc); } catch { }
+                            long tApres = Natif.TailleCorbeille(out nApres);
+                            rapport.AppendLine("Corbeille : code " + Natif.DernierCodeCorbeille + ", " + nAvant + " → " + nApres + " élément(s), " + tApres + " octets");
+                            verifier(Natif.DernierCodeCorbeille == 0 && nApres >= 1 && tApres > 0, "corbeille : Windows donne sa taille et son nombre d'éléments (vider la Corbeille marche)");
+                        }
                         {
                             // volume de Windows sur le câble : compensé à l'entrée, remis à la sortie, au plus 40 dB
                             float gEnt, gSor; bool okVol = true;
                             MoteurSon.CompensationVolume(0, out gEnt, out gSor); okVol &= gEnt == 1 && gSor == 1;
                             MoteurSon.CompensationVolume(-20, out gEnt, out gSor); okVol &= Math.Abs(gEnt - 10) < 0.01 && Math.Abs(gSor - 0.1) < 0.001 && Math.Abs(gEnt * gSor - 1) < 0.001;
-                            MoteurSon.CompensationVolume(-96, out gEnt, out gSor); okVol &= Math.Abs(gEnt - 100) < 0.1 && gSor < 0.0001;
+                            MoteurSon.CompensationVolume(-96, out gEnt, out gSor); okVol &= Math.Abs(gEnt - 100) < 0.1 && Math.Abs(gSor - 0.01) < 0.0001 && Math.Abs(gEnt * gSor - 1) < 0.001;   // le câble a déjà baissé de 96 dB : rien de plus
                             MoteurSon.CompensationVolume(float.NaN, out gEnt, out gSor); okVol &= gEnt == 1 && gSor == 1;
                             verifier(okVol, "pas boostés : le volume de Windows sur le câble est compensé (entrée), puis remis (sortie), au plus 40 dB");
                         }
@@ -1486,6 +1496,11 @@ namespace NettoyagePC.Nouveau
                 Profils5.Ouvrir(f);
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-profils.png", rapport, ref erreurs);
+                f.ViderCalques();
+                // fenêtre de question au texte très long (nouveautés de trois versions) : le texte défile, le bouton et la croix restent visibles
+                f.Demander(Langue.F("Velox {0} est installé : voici les nouveautés", Appli.Version), string.Join("\n", JournalVersions.Liste.Take(3).SelectMany(v => new[] { Langue.T("Version") + " " + v.Key }.Concat(v.Value.Select(l => "•  " + Langue.T(l))).Concat(new[] { "" }))).Trim(), "Super", null, r => { });
+                for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
+                Capturer(f, dossier, "sombre-nouveautes-longues.png", rapport, ref erreurs);
                 f.ViderCalques();
                 Signaler5.Ouvrir(f);
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }

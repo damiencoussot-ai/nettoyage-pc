@@ -163,6 +163,8 @@ namespace NettoyagePC
             string dossier = Path.Combine(racine, "NettoyagePC-Sauvegarde");
             Directory.CreateDirectory(dossier);
             string m = Path.Combine(dossier, FichierMarqueur);
+            // marqueur déjà là (même clé choisie à nouveau) : il est caché, et Windows refuse d'écrire dans un fichier caché
+            try { if (File.Exists(m)) File.SetAttributes(m, FileAttributes.Normal); } catch { }
             File.WriteAllText(m, id);
             try { File.SetAttributes(m, FileAttributes.Hidden); } catch { }
             return id;

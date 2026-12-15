@@ -344,13 +344,14 @@ namespace NettoyagePC
             try { if (a != null) a.Dispose(); } catch { }
         }
 
+        /// <summary>Durées (ms) des images de l'application retenue par le dernier LireDirect (vide si aucune), et son numéro de processus.</summary>
+        public static List<double> ImagesDirect = new List<double>();
+        public static int PidDirect;
+
         /// <summary>
         /// Images par seconde affichées depuis le dernier appel (une fois par seconde environ) : le programme au premier
         /// plan s'il affiche des images, sinon celui qui en affiche le plus. -1 = rien de mesuré. « application » reçoit son nom.
         /// </summary>
-        /// <summary>Durées (ms) des images de l'application retenue par le dernier LireDirect (vide si aucune), et son numéro de processus.</summary>
-        public static List<double> ImagesDirect = new List<double>();
-        public static int PidDirect;
 
         public static double LireDirect(string fichier, int pidPremierPlan, out string application)
         {
