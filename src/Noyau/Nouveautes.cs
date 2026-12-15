@@ -7,10 +7,10 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
-            N("5.31", "Corrigé : une fenêtre avec beaucoup de texte (comme les nouveautés de plusieurs versions) dépassait de l'écran et on ne pouvait plus la fermer. Le texte défile maintenant, et une croix permet toujours de fermer.",
+            N("5.31", "Corrigé : l'option « Vider la Corbeille à chaque nettoyage » ne vidait jamais la Corbeille (Windows refusait la demande de Velox). Elle fonctionne maintenant.",
+                "Corrigé : une fenêtre avec beaucoup de texte (comme les nouveautés de plusieurs versions) dépassait de l'écran et on ne pouvait plus la fermer. Le texte défile maintenant, et une croix permet toujours de fermer.",
                 "Studio son : avec un volume Windows très bas (sous 3 % environ), « Pas boostés » jouait 20 dB trop bas ; le volume entendu est maintenant exactement celui de Windows.",
                 "Sécurité : quand Velox tourne en administrateur, la bibliothèque de Voicemeeter n'est chargée que si Voicemeeter est installé dans Program Files.",
-                "Corrigé : l'option « Vider la Corbeille à chaque nettoyage » ne vidait jamais la Corbeille (Windows refusait la demande de Velox). Elle fonctionne maintenant.",
                 "Planète : la mission « Fais un nettoyage » n'est plus cochée par une simple analyse, le mode jeu ou une sauvegarde ; seul un vrai nettoyage compte.",
                 "Sauvegarde automatique : choisir de nouveau la même clé USB ne donne plus d'erreur.",
                 "Analyse des plantages : certains écrans bleus sont mieux reconnus ; Surveillance du réseau : la liste des applications connectées ne reste plus vide quand il y a beaucoup de connexions ; Kit de réinstallation : les réseaux Wi-Fi dont le nom contient des espaces se réinstallent.",
