@@ -168,7 +168,10 @@ namespace NettoyagePC.Nouveau
         {
             if (etapeAud < 0 || essaisAud == null || repondu) return;
             long d = debutBip;
-            double sec = d == 0 ? 0 : (Environment.TickCount64 - d) / 1000.0;
+            // clic avant que le bip ait commencé (casque encore en ouverture) : ignoré, sinon il compterait comme
+            // « entendu au plus faible » et fausserait la comparaison des deux oreilles
+            if (d == 0) return;
+            double sec = (Environment.TickCount64 - d) / 1000.0;
             ArreterTest();
             Noter(TestAudition.NiveauAuClic(sec));
         }

@@ -53,7 +53,8 @@ namespace NettoyagePC.Nouveau
                 await Copier(f, texte);
                 string corps = texte.Length > 1600 ? texte.Substring(0, 1600) + "\n…\n" + Langue.T("(rapport complet copié : colle-le ici avec Ctrl+V)") : texte;
                 string lien = "mailto:" + RapportBug.Adresse + "?subject=" + Uri.EscapeDataString("Velox " + Appli.Version + " : problème") + "&body=" + Uri.EscapeDataString(corps);
-                try { Programmes.Ouvrir(lien); f.Statut("Ta messagerie s'ouvre avec le rapport : vérifie-le, puis clique sur Envoyer."); }
+                // (Programmes.Ouvrir ne signale pas l'échec : sans messagerie, le message ci-dessous n'apparaissait jamais)
+                try { using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(lien) { UseShellExecute = true })) { } f.Statut("Ta messagerie s'ouvre avec le rapport : vérifie-le, puis clique sur Envoyer."); }
                 catch { f.Statut(Langue.F("Aucune messagerie n'est configurée : le rapport est copié, colle-le dans un e-mail à {0}.", RapportBug.Adresse), true); }
                 if (fen != null) fen.Fermer();
             };

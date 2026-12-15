@@ -361,6 +361,7 @@ namespace NettoyagePC.Nouveau
                 var copie = groupes.ToList();
                 Task.Run(() => PhotosSimilaires.MettreACorbeille(copie)).ContinueWith(t => Dispatcher.UIThread.Post(() =>
                 {
+                    if (t.IsFaulted) { JournalDemarrage.Erreur("photos à la corbeille (version 5)", t.Exception); F.Statut(Langue.T("Erreur pendant la mise à la corbeille."), true); Totaux(); return; }
                     F.Statut(Langue.F("{0} photo(s) mises à la Corbeille ({1}).", t.Result.Item1, Format.Taille(t.Result.Item2)));
                     foreach (var g in groupes) g.Photos.RemoveAll(p => p.Supprimer && !File.Exists(p.Chemin));
                     groupes = groupes.Where(g => g.Photos.Count > 1).ToList();

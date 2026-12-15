@@ -196,10 +196,6 @@ namespace NettoyagePC
             catch (Exception ex) { erreur = ex.Message; return null; }
         }
 
-        /// <summary>
-        /// Exécute une commande précise (liste fermée, voir CommandesAdmin) avec l'autorisation administrateur, et
-        /// attend sa fin en gardant la fenêtre réactive. Renvoie vrai si elle a réussi.
-        /// </summary>
         /// <summary>Comme Commande, mais pour un fil d'exécution de fond (sans pomper les messages de la fenêtre). -1 : autorisation refusée.</summary>
         public static int CommandeAttendre(int delaiSecondes, params string[] args)
         {
@@ -218,6 +214,10 @@ namespace NettoyagePC
             catch (Exception ex) { JournalDemarrage.Erreur("commande administrateur", ex); return 1; }
         }
 
+        /// <summary>
+        /// Exécute une commande précise (liste fermée, voir CommandesAdmin) avec l'autorisation administrateur, et
+        /// attend sa fin en gardant la fenêtre réactive. Renvoie vrai si elle a réussi.
+        /// </summary>
         public static bool Commande(int delaiSecondes, params string[] args)
         {
             if (Appli.EstAdmin) return CommandesAdmin.Executer(args) == 0;
@@ -282,6 +282,8 @@ namespace NettoyagePC
                     case "registre-supprimer":
                         {
                             if (args.Length < 3 || !ClesAutorisees.Contains(args[1], StringComparer.OrdinalIgnoreCase)) return 3;
+                            // comme pour l'écriture : dans GraphicsDrivers, seulement HwSchMode (jamais un autre réglage du pilote)
+                            if (args[1].EndsWith("GraphicsDrivers", StringComparison.OrdinalIgnoreCase) && args[2] != "HwSchMode") return 3;
                             Registre.SupprimerDirect(args[1], args[2]);
                             return 0;
                         }

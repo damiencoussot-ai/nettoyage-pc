@@ -42,7 +42,7 @@ namespace NettoyagePC.Nouveau
         /// <summary>Tous les outils, dans l'ordre des rubriques.</summary>
         public static readonly List<OutilFavori> Catalogue = new List<OutilFavori>
         {
-            O("rapide", "Nettoyer", "Nettoyage rapide", "Fichiers temporaires, caches, corbeille.", Act("standard")),
+            O("rapide", "Nettoyer", "Nettoyage rapide", "Fichiers temporaires et caches (la Corbeille seulement si tu l'actives).", Act("standard")),
             O("profond", "Nettoyer", "Nettoyage profond", "Tout le rapide, plus Windows Update et DISM.", Act("complet")),
             O("apercu", "Nettoyer", "Voir ce qui serait nettoyé", "L'espace récupérable, sans rien supprimer.", Act("analyse")),
             O("anciens", "Nettoyer", "Anciens pilotes", "Les anciennes versions gardées par Windows.", f => AnciensPilotes5.Ouvrir(f)),
@@ -347,7 +347,7 @@ namespace NettoyagePC.Nouveau
                 var c = verrou ? P.Discret : etat == 1 ? P.Vert : P.Orange;
                 var bulle = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Top };
                 if (!verrou) bulle.Children.Add(new Border { Width = 8, Height = 8, CornerRadius = Habillage.Rayon(4), Background = Habillage.Pinceau(c), VerticalAlignment = VerticalAlignment.Center });
-                bulle.Children.Add(new TextBlock { Text = Langue.T(verrou ? "essai gratuit" : etat == 1 ? "activé" : "à vérifier"), FontFamily = Habillage.Corps, FontSize = 11, Foreground = Habillage.Pinceau(c), VerticalAlignment = VerticalAlignment.Center });
+                bulle.Children.Add(new TextBlock { Text = Langue.T(verrou ? (Licence.EssaiDisponible ? "essai gratuit" : "Premium") : etat == 1 ? "activé" : "à vérifier"), FontFamily = Habillage.Corps, FontSize = 11, Foreground = Habillage.Pinceau(c), VerticalAlignment = VerticalAlignment.Center });
                 if (detail != "") ToolTip.SetTip(bulle, detail);
                 if (etat == 2) { bulle.Background = Brushes.Transparent; bulle.Cursor = new Cursor(StandardCursorType.Hand); bulle.PointerReleased += (s, a) => { a.Handled = true; Etat5.Ouvrir(f); }; }
                 Grid.SetColumn(bulle, 2); ligne.Children.Add(bulle);
@@ -379,7 +379,7 @@ namespace NettoyagePC.Nouveau
             var ligne = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             var haut = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             haut.Children.Add(new TextBlock { Text = NomRubrique(f, o.Rubrique).ToUpper(Langue.Culture), FontFamily = Habillage.Console, FontSize = 10, Foreground = Habillage.Pinceau(o.Premium ? P.Orange : P.Accent) });
-            if (verrou) haut.Children.Add(new TextBlock { Text = Langue.T("essai gratuit"), FontFamily = Habillage.Console, FontSize = 10, Foreground = Habillage.Pinceau(P.Discret) });
+            if (verrou) haut.Children.Add(new TextBlock { Text = Langue.T(Licence.EssaiDisponible ? "essai gratuit" : "Premium"), FontFamily = Habillage.Console, FontSize = 10, Foreground = Habillage.Pinceau(P.Discret) });
             ligne.Children.Add(haut);
             // petite bulle : verte = activé, orange = à vérifier
             string detail = "";
@@ -449,7 +449,7 @@ namespace NettoyagePC.Nouveau
                 // tous les outils, par rubrique
                 foreach (var groupe in Catalogue.GroupBy(o => o.Rubrique))
                 {
-                    contenu.Children.Add(Sous(NomRubrique(f, groupe.Key) + (groupe.Key == "Premium" && !Licence.Premium ? "  ·  " + Langue.T("essai gratuit 7 jours") : "")));
+                    contenu.Children.Add(Sous(NomRubrique(f, groupe.Key) + (groupe.Key == "Premium" && !Licence.Premium && Licence.EssaiDisponible ? "  ·  " + Langue.T("essai gratuit 7 jours") : "")));
                     var grille = new Avalonia.Controls.Primitives.UniformGrid { Columns = 2 };
                     foreach (var o in groupe) grille.Children.Add(Choix(f, o, l.Contains(o.Id)));
                     contenu.Children.Add(grille);

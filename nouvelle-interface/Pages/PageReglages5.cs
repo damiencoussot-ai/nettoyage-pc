@@ -223,7 +223,8 @@ namespace NettoyagePC.Nouveau
         {
             string texte = "Nettoyage, optimisation, sécurité, disques et mémoire vive pour Windows 10 et 11.\n\nÉditeur : Damien\nPage officielle : https://github.com/" + MisesAJour.Depot +
                 "\nJournaux : " + Chemins.Donnees + "\n\nEngagements :\n- Tes documents, photos et vidéos ne sont jamais supprimés.\n- Un point de restauration est créé avant les opérations importantes.\n- Chaque modification peut être annulée (Historique).\n- Velox ne tourne jamais en administrateur : Windows demande l'autorisation pour chaque action qui touche tout le PC.\n- Les mises à jour sont vérifiées (SHA256) avant installation.\n- Ni publicité, ni pistage, ni télémétrie.\n\nWindows et Microsoft Defender sont des marques de Microsoft Corporation. Velox est un logiciel indépendant, non affilié à Microsoft.";
-            f.Demander(Langue.F("Velox 5 (aperçu) — moteur {0}", Appli.Version), texte, "Fermer", null, r => { });
+            // programme installé : sa vraie version (le titre « aperçu » ne concerne que le fichier d'aperçu)
+            f.Demander(Installation5.Apercu ? Langue.F("Velox 5 (aperçu) — moteur {0}", Appli.Version) : "Velox " + Appli.Version, texte, "Fermer", null, r => { });
         }
 
         private static void CreerRaccourci(FenetrePrincipale f)

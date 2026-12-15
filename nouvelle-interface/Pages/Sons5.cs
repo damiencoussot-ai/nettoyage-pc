@@ -67,7 +67,12 @@ namespace NettoyagePC.Nouveau
                     if (t > duree - 0.03) v *= Math.Max(0, (duree - t) / 0.03);
                     w.Write((short)(Math.Max(-1, Math.Min(1, v)) * 0.6 * short.MaxValue));
                 }
-                return m.ToArray();
+                // tableau épinglé : Windows lit le son APRÈS le retour de PlaySound (SND_ASYNC) ; un tableau ordinaire de moins
+                // de 85 Ko (succès, alerte) pouvait être déplacé par le ramasse-miettes pendant la lecture (son haché ou faux)
+                var brut = m.ToArray();
+                var tenu = GC.AllocateUninitializedArray<byte>(brut.Length, pinned: true);
+                Buffer.BlockCopy(brut, 0, tenu, 0, brut.Length);
+                return tenu;
             }
         }
     }

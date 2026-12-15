@@ -302,7 +302,8 @@ namespace NettoyagePC.Nouveau
                     if (!ReferenceEquals(tCpu.Foreground, cpu)) tCpu.Foreground = cpu;
                 }
                 tGpu.Text = (usage >= 0 ? Math.Round(usage) + "%" : "") + (g > 0 ? (usage >= 0 ? " " : "") + Math.Round(g) + "°" : usage >= 0 ? "" : "—");
-                tGpu.Foreground = new SolidColorBrush(g >= 85 ? Color.FromRgb(255, 122, 138) : Colors.White);
+                var gpu = g >= 85 ? PasErreur : Blanc;   // pinceau gardé (pas un nouveau à chaque seconde)
+                if (!ReferenceEquals(tGpu.Foreground, gpu)) tGpu.Foreground = gpu;
                 tHeure.Text = DateTime.Now.ToString("HH:mm");
                 MajPas(etatPas);
             }));

@@ -145,7 +145,8 @@ namespace NettoyagePC.Nouveau
                 }
             }
             catch { }
-            if (profondeur <= 3) tailles[dossier] = total;
+            // analyse arrêtée : total partiel, pas gardé (sinon un dossier ouvert ensuite afficherait des tailles fausses)
+            if (profondeur <= 3 && !arret) tailles[dossier] = total;
             return total;
         }
 

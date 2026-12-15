@@ -71,7 +71,8 @@ namespace NettoyagePC.Nouveau
             if (x == null) { F.Statut("Sélectionne d'abord une extension dans la liste."); return; }
             var pages = new Dictionary<string, string[]> { { "Chrome", new[] { "chrome.exe", "chrome://extensions" } }, { "Edge", new[] { "msedge.exe", "edge://extensions" } }, { "Brave", new[] { "brave.exe", "brave://extensions" } }, { "Vivaldi", new[] { "vivaldi.exe", "vivaldi://extensions" } }, { "Firefox", new[] { "firefox.exe", "about:addons" } } };
             string[] p; if (!pages.TryGetValue(x.Navigateur, out p)) return;
-            try { Programmes.Ouvrir(p[0], p[1]); } catch { F.Demander(Langue.F("Ouvre {0}", x.Navigateur), Langue.F("puis va dans {0}", p[1]), "Compris", null, r => { }); }
+            // (Programmes.Ouvrir ne signale pas l'échec : navigateur introuvable, rien ne s'ouvrait et rien n'était dit)
+            try { using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(p[0], p[1]) { UseShellExecute = true })) { } } catch { F.Demander(Langue.F("Ouvre {0}", x.Navigateur), Langue.F("puis va dans {0}", p[1]), "Compris", null, r => { }); }
         }
     }
 }

@@ -245,7 +245,7 @@ namespace NettoyagePC.Nouveau
         {
             string texte;
             ActionMoteur a = null;
-            if (type == "action") texte = "▶  " + (F.Actions.TryGetValue(cle, out a) ? a.Titre : cle);
+            if (type == "action") texte = "▶  " + (F.Actions.TryGetValue(cle, out a) ? Langue.T(a.Titre) : cle);
             else if (type == "page")
             {
                 var o = FenetrePrincipale.Onglets5.FirstOrDefault(x => x[1] == cle);
@@ -259,7 +259,7 @@ namespace NettoyagePC.Nouveau
                 {
                     if (a == null) return;
                     // la question habituelle de l'action, précédée de qui la propose (en simulation : rien n'est modifié)
-                    F.LancerAction(cle, null, Langue.F("L'assistant propose : « {0} ».", a.Titre) + "\n\n" + Langue.T(a.Confirmer ?? "Lancer cette action maintenant ?"));
+                    F.LancerAction(cle, null, Langue.F("L'assistant propose : « {0} ».", Langue.T(a.Titre)) + "\n\n" + Langue.T(a.Confirmer ?? "Lancer cette action maintenant ?"));
                 }
                 else if (type == "page") F.Executer("page:" + cle, texte);
                 else F.OuvrirOutil(cle);
