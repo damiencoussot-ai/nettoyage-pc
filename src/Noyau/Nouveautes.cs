@@ -7,7 +7,8 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
-            N("5.31", "Studio son : avec un volume Windows très bas (sous 3 % environ), « Pas boostés » jouait 20 dB trop bas ; le volume entendu est maintenant exactement celui de Windows.",
+            N("5.31", "Corrigé : une fenêtre avec beaucoup de texte (comme les nouveautés de plusieurs versions) dépassait de l'écran et on ne pouvait plus la fermer. Le texte défile maintenant, et une croix permet toujours de fermer.",
+                "Studio son : avec un volume Windows très bas (sous 3 % environ), « Pas boostés » jouait 20 dB trop bas ; le volume entendu est maintenant exactement celui de Windows.",
                 "Sécurité : quand Velox tourne en administrateur, la bibliothèque de Voicemeeter n'est chargée que si Voicemeeter est installé dans Program Files."),
             N("5.30", "Onglet Fond d'écran : la liste des paliers, ceux déjà gagnés et ceux qui arrivent, avec l'énergie qu'il faut (passe la souris dessus pour voir ce que chacun ajoute).",
                 "Le Témoin te montre ta journée sur ta planète : missions faites, énergie gagnée, et ce qu'il reste avant le prochain palier.",

@@ -26,6 +26,7 @@ https://github.com/damiencoussot-ai/nettoyage-pc/releases
 
 Nouveautés de la version 5.31
 ------------------------------
+- Corrigé : une fenêtre avec beaucoup de texte (comme les nouveautés de plusieurs versions) dépassait de l'écran et on ne pouvait plus la fermer. Le texte défile maintenant, et une croix permet toujours de fermer.
 - Studio son : avec un volume Windows très bas (sous 3 % environ), « Pas boostés » jouait 20 dB trop bas ; le volume entendu est maintenant exactement celui de Windows.
 - Sécurité : quand Velox tourne en administrateur, la bibliothèque de Voicemeeter n'est chargée que si Voicemeeter est installé dans Program Files.
 

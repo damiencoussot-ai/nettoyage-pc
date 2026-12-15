@@ -36,8 +36,19 @@ namespace NettoyagePC.Nouveau
             // trait lumineux en haut de la carte
             s.Children.Add(new Border { Height = 2, Width = 56, HorizontalAlignment = HorizontalAlignment.Left, Background = alerte ? Habillage.Pinceau(P.Orange) : Habillage.DegradeAccent(), Margin = new Thickness(0, 0, 0, 2) });
             s.Children.Add(new TextBlock { Text = titre, FontFamily = Habillage.Affichage, FontSize = 21, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte), TextWrapping = TextWrapping.Wrap });
+            // texte long (nouveautés de plusieurs versions…) : il défile, les boutons restent toujours visibles en bas
+            // (avant, la carte dépassait de la fenêtre et le bouton pour fermer devenait inaccessible)
+            ScrollViewer defile = null;
             if (!string.IsNullOrEmpty(texte))
-                s.Children.Add(new TextBlock { Text = texte, FontFamily = Habillage.Corps, FontSize = 14, LineHeight = 21, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap });
+            {
+                defile = new ScrollViewer
+                {
+                    Content = new TextBlock { Text = texte, FontFamily = Habillage.Corps, FontSize = 14, LineHeight = 21, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 10, 0) },
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 420,
+                };
+                s.Children.Add(defile);
+                SizeChanged += (o, e) => defile.MaxHeight = Math.Max(120, e.NewSize.Height - 300);
+            }
             var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
             if (!string.IsNullOrEmpty(non))
             {
@@ -49,7 +60,18 @@ namespace NettoyagePC.Nouveau
             bOui.Clic += () => Repondre(true);
             boutons.Children.Add(bOui);
             s.Children.Add(boutons);
-            carte.Child = s;
+            // une croix en haut à droite : on peut toujours fermer (comme Échap)
+            var croix = new Button
+            {
+                Content = "✕", Width = 32, Height = 32, Padding = new Thickness(0), FontSize = 15, Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+                Foreground = Habillage.Pinceau(P.Discret), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -14, -16, 0),
+            };
+            ToolTip.SetTip(croix, Langue.T("Fermer (Échap)"));
+            croix.Click += (o, e) => Repondre(false);
+            var g = new Grid();
+            g.Children.Add(s); g.Children.Add(croix);
+            carte.Child = g;
             Children.Add(carte);
             // un clic sur le fond ne ferme pas : on ne lance ni n'annule rien par mégarde
             AttachedToVisualTree += (o, e) =>
