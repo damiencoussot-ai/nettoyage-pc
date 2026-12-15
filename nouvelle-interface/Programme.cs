@@ -86,6 +86,8 @@ namespace NettoyagePC.Nouveau
             if (code.HasValue) return code.Value;
             // planète vivante en fond d'écran (lancée à l'ouverture de session si elle est activée ; gratuite)
             if (args.Length > 0 && args[0] == "--planete") return Planete.HotePlanete.Executer(args);
+            // démarrage différé (5.32) : programmes lancés par Velox 1 à 3 minutes après l'ouverture de session
+            if (args.Length > 0 && args[0] == "--demarrage-differe") return DemarrageDiffere.Executer();
             // gardien (icône près de l'horloge) : dans l'aperçu, c'est celui de la version 4 installée qui tourne
             if (args.Length > 0 && args[0] == "--gardien")
             {
@@ -154,6 +156,7 @@ namespace NettoyagePC.Nouveau
                 System.Threading.Tasks.Task.Run(() =>
                 {
                     try { Gardien.DemarrerSiBesoin(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du gardien", ex); }
+                    DemarrageDiffere.Verifier();   // entrée du démarrage différé à jour (programme déplacé ou mis à jour)
                     // planète arrêtée par l'installateur (mise à jour) : elle revient tout de suite, pas seulement à la prochaine session
                     // (allumée par défaut : au premier lancement après l'installation, elle s'installe aussi au démarrage de Windows)
                     try { if (Planete.ReglagesPlanete.Lire().Active) Planete.ReglagesPlanete.Activer(true); } catch (Exception ex) { JournalDemarrage.Erreur("relance de la planète", ex); }

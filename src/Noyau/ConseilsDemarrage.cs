@@ -38,6 +38,9 @@ namespace NettoyagePC
         // Premier motif qui correspond (au nom affiché ou à la commande) : l'ordre compte.
         private static readonly List<Regle> Regles = new List<Regle>
         {
+            // --- Velox lui-même : planète, gardien, démarrage différé (le couper arrêterait aussi les programmes lancés plus tard)
+            R(@"^Velox (Demarrage differe|Planete)\b|^NettoyagePC-Gardien\b",
+              0, ChoixDemarrage.Garder, "Velox : à garder (il lance ta planète, le gardien ou les programmes que tu as choisi de lancer plus tard)."),
             // --- à garder : protection, pilotes, matériel
             R(@"SecurityHealth|Windows ?Defender|MsMpEng|avast|\bavg\b|kaspersky|\bavp\b|bitdefender|\beset\b|egui|norton|mcafee|malwarebytes|\bmbam|sophos|trend ?micro|f-secure|panda|webroot|g ?data",
               0, ChoixDemarrage.Garder, "Protection du PC : à garder."),

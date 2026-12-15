@@ -88,6 +88,8 @@ namespace NettoyagePC.Nouveau
         private readonly TextBlock info, resume, detail;
         private readonly BoutonNoyau bAttendre;
         private List<ElementDemarrage> liste = new List<ElementDemarrage>();
+        private List<ElementDiffere> differes = new List<ElementDiffere>();
+        private readonly ComboBox delai = new ComboBox { Width = 110 };
         private bool enLecture;
 
         /// <summary>(captures) liste d'exemple : rien n'est lu sur le PC.</summary>
@@ -132,7 +134,13 @@ namespace NettoyagePC.Nouveau
             bActu.Clic += Charger;
             var bOuvrir = new BoutonNoyau("Ouvrir l'emplacement", false, 180, 32) { TaillePolice = 13 };
             bOuvrir.Clic += OuvrirEmplacement;
-            boutons.Children.Add(bActu); boutons.Children.Add(bOuvrir);
+            // 5.32 : démarrage différé, le programme sélectionné est lancé par Velox un peu après l'ouverture de session
+            var bRetarder = new BoutonNoyau("Lancer plus tard", true, 160, 32) { TaillePolice = 13 };
+            ToolTip.SetTip(bRetarder, Langue.T("Au lieu de le couper : Windows ne le lance plus au démarrage, Velox le lance lui-même après le délai choisi. Le bureau arrive plus vite et rien ne manque."));
+            bRetarder.Clic += Retarder;
+            foreach (int d in DemarrageDiffere.Delais) delai.Items.Add(Langue.F("après {0} min", d / 60));
+            delai.SelectedIndex = 1; delai.VerticalAlignment = VerticalAlignment.Center;
+            boutons.Children.Add(bRetarder); boutons.Children.Add(delai); boutons.Children.Add(bActu); boutons.Children.Add(bOuvrir);
             Children.Add(boutons);
             Children.Add(info);
             AttachedToVisualTree += (s, e) => Charger();
@@ -149,6 +157,7 @@ namespace NettoyagePC.Nouveau
             Task.Run(() => { if (Exemple != null) return Exemple; try { return ElementsDemarrage.Lister(); } catch { return new List<ElementDemarrage>(); } }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
                 enLecture = false;
+                try { differes = Exemple != null ? new List<ElementDiffere>() : DemarrageDiffere.Lire(); } catch { differes = new List<ElementDiffere>(); }
                 // actifs d'abord, puis ceux qui peuvent attendre, puis par impact
                 liste = t.Result.OrderByDescending(x => x.Actif).ThenByDescending(x => (int)Conseil(x).Choix).ThenByDescending(x => Conseil(x).Impact)
                     .ThenBy(x => x.Nom, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -161,8 +170,9 @@ namespace NettoyagePC.Nouveau
             tableau.Remplir(liste.Cast<object>(), o =>
             {
                 var el = (ElementDemarrage)o; var c = Conseil(o);
-                return new[] { el.Nom, el.Actif ? "Activé" : "Désactivé", c.TexteImpact, c.TexteChoix, c.Conseil };
-            }, o => ((ElementDemarrage)o).Actif, o => !((ElementDemarrage)o).Actif);
+                var df = Differe(el);
+                return new[] { el.Nom, el.Actif ? Langue.T("Activé") : df != null ? Langue.F("Après {0} min", Math.Max(1, df.Secondes / 60)) : Langue.T("Désactivé"), c.TexteImpact, c.TexteChoix, c.Conseil };
+            }, o => ((ElementDemarrage)o).Actif, o => !((ElementDemarrage)o).Actif && Differe((ElementDemarrage)o) == null);
             resume.Text = ConseilsDemarrage.Resume(liste);
             int n = ConseilsDemarrage.PeuventAttendre(liste).Count;
             bAttendre.IsVisible = n > 0;
@@ -200,6 +210,13 @@ namespace NettoyagePC.Nouveau
             {
                 GestionDemarrage.Approuver(el.Appro, el.NomAppro, actif);
                 el.Actif = actif;
+                if (Differe(el) != null)
+                {
+                    // il était lancé plus tard par Velox : recoché, il revient au démarrage normal ; décoché, il est coupé
+                    DemarrageDiffere.Retirer(el.Appro, el.NomAppro);
+                    differes.RemoveAll(x => x.Appro.Equals(Registre.Normaliser(el.Appro), StringComparison.OrdinalIgnoreCase) && x.NomAppro == el.NomAppro);
+                    Historique.MarquerAnnulees(m => m.Type == "differe" && Registre.Normaliser(m.D("Appro")).Equals(Registre.Normaliser(el.Appro), StringComparison.OrdinalIgnoreCase) && m.D("NomAppro") == el.NomAppro);
+                }
                 if (actif)
                 {
                     F.Statut(Langue.F("« {0} » se lancera de nouveau au démarrage.", el.Nom));
@@ -217,6 +234,37 @@ namespace NettoyagePC.Nouveau
                 F.Statut(Langue.F("Impossible de modifier « {0} » :", el.Nom) + " " + ex.Message, true);
                 return false;
             }
+        }
+
+        private ElementDiffere Differe(ElementDemarrage el)
+        {
+            return differes.FirstOrDefault(x => x.Appro.Equals(Registre.Normaliser(el.Appro ?? ""), StringComparison.OrdinalIgnoreCase) && x.NomAppro == el.NomAppro);
+        }
+
+        /// <summary>Démarrage différé du programme sélectionné : coupé au démarrage de Windows, lancé par Velox après le délai.</summary>
+        private void Retarder()
+        {
+            var el = tableau.Selection as ElementDemarrage;
+            if (el == null) { F.Statut("Sélectionne d'abord un programme dans la liste."); return; }
+            if (!el.Actif && Differe(el) == null) { F.Statut(Langue.F("« {0} » est désactivé : recoche-le d'abord.", el.Nom), true); return; }
+            int secondes = DemarrageDiffere.Delais[Math.Max(0, Math.Min(DemarrageDiffere.Delais.Length - 1, delai.SelectedIndex))];
+            if (F.Simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié.")); return; }
+            F.Demander(Langue.F("Lancer « {0} » {1} min après l'ouverture de session ?", el.Nom, secondes / 60),
+                Langue.T("Windows ne le lancera plus au démarrage : c'est Velox qui le lancera, un peu plus tard. Ton bureau est prêt plus vite, et le programme est bien là. Recoche-le dans la liste (ou annule dans l'Historique) pour revenir comme avant."),
+                "Lancer plus tard", "Annuler", oui =>
+                {
+                    if (!oui) return;
+                    try
+                    {
+                        DemarrageDiffere.Ajouter(el, secondes);
+                        el.Actif = false;
+                        differes = DemarrageDiffere.Lire();
+                        Historique.Ajouter("differe", "Programme au démarrage lancé plus tard : " + el.Nom, new Dictionary<string, object> { { "Appro", el.Appro }, { "NomAppro", el.NomAppro }, { "Nom", el.Nom } });
+                        Afficher();
+                        F.Statut(Langue.F("« {0} » sera lancé par Velox {1} min après l'ouverture de session.", el.Nom, secondes / 60));
+                    }
+                    catch (Exception ex) { F.Statut(Langue.F("Impossible de modifier « {0} » :", el.Nom) + " " + ex.Message, true); }
+                });
         }
 
         private void OuvrirEmplacement()

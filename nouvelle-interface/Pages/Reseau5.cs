@@ -15,7 +15,9 @@ namespace NettoyagePC.Nouveau
     internal sealed class Reseau5 : StackPanel
     {
         private readonly FenetrePrincipale F;
-        private readonly TextBlock tConnexion, tDetail, tConseil, tDns;
+        private readonly TextBlock tConnexion, tDetail, tConseil, tDns, tCharge;
+        private BoutonNoyau bCharge;
+        private bool charge;
         private readonly BoutonNoyau bTester, bComparer, bUtiliser, bAuto;
         private readonly Tuile tBox, tPing, tGigue, tDesc, tMont;
         private readonly Tableau tableau;
@@ -62,6 +64,17 @@ namespace NettoyagePC.Nouveau
             Children.Add(tuiles);
             tConseil = new TextBlock { Text = Langue.T("Clique sur « Tester ma connexion » pour mesurer ta connexion."), FontFamily = Habillage.Corps, FontSize = 13.5, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap };
             Children.Add(tConseil);
+            // 5.32 : latence sous charge (ce qui fait ramer en jeu quand quelqu'un regarde une vidéo à côté)
+            var lc = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            var sc = new StackPanel { Spacing = 4 };
+            sc.Children.Add(new TextBlock { Text = Langue.T("Test pour les jeux : le ping quand la ligne est chargée"), FontFamily = Habillage.Affichage, FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte), TextWrapping = TextWrapping.Wrap });
+            tCharge = new TextBlock { Text = Langue.T("En jeu, ce n'est pas le ping au calme qui compte, mais celui quand quelqu'un regarde une vidéo ou télécharge à côté. Velox mesure ton ping pendant un téléchargement et un envoi, puis te donne une note de A+ à F (environ 25 secondes)."), FontFamily = Habillage.Corps, FontSize = 13, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap };
+            sc.Children.Add(tCharge);
+            lc.Children.Add(sc);
+            bCharge = new BoutonNoyau("Tester pour les jeux", false, 200, 36) { TaillePolice = 13.5, IsEnabled = false, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(16, 0, 0, 0) };
+            bCharge.Clic += TesterCharge;
+            Grid.SetColumn(bCharge, 1); lc.Children.Add(bCharge);
+            Children.Add(new Border { Child = lc, Padding = new Thickness(20, 16), CornerRadius = Habillage.Rayon(3), Background = Habillage.Pinceau(P.Carte), BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1) });
             Children.Add(new TextBlock { Text = Langue.T("Serveurs DNS (l'« annuaire » d'Internet)"), FontFamily = Habillage.Affichage, FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte), Margin = new Thickness(0, 10, 0, 0) });
             tableau = new Tableau(false, false, new Colonne("Serveur", "1.6*"), new Colonne("Adresses", "1.5*", false, true),
                 new Colonne("Temps de réponse", "130", true, true, o => ((ServeurDns)o).Temps < 0 ? double.MaxValue : ((ServeurDns)o).Temps), new Colonne("Particularité", "2.5*"));
@@ -97,10 +110,10 @@ namespace NettoyagePC.Nouveau
         {
             cartes = l ?? new List<CarteReseau>();
             var c = cartes.FirstOrDefault();
-            if (c == null) { tConnexion.Text = Langue.T("Aucune connexion Internet"); tDetail.Text = Langue.T("Branche le câble réseau ou connecte-toi au Wi-Fi, puis reviens sur cette page."); bTester.IsEnabled = false; bComparer.IsEnabled = false; }
+            if (c == null) { tConnexion.Text = Langue.T("Aucune connexion Internet"); tDetail.Text = Langue.T("Branche le câble réseau ou connecte-toi au Wi-Fi, puis reviens sur cette page."); bTester.IsEnabled = false; bComparer.IsEnabled = false; if (bCharge != null) bCharge.IsEnabled = false; }
             else
             {
-                bTester.IsEnabled = !test; bComparer.IsEnabled = !comparaison;
+                bTester.IsEnabled = !test; bComparer.IsEnabled = !comparaison; if (bCharge != null) bCharge.IsEnabled = !charge && !test;
                 string genre = Langue.T(c.Wifi ? "Wi-Fi" : "Câble (Ethernet)");
                 // nom de la carte (« Ethernet 2 », nom du Wi-Fi...) seulement s'il apporte quelque chose
                 tConnexion.Text = string.IsNullOrWhiteSpace(c.Nom) || genre.IndexOf(c.Nom.Trim(), StringComparison.OrdinalIgnoreCase) >= 0 ? genre : genre + " · " + c.Nom;
@@ -119,6 +132,7 @@ namespace NettoyagePC.Nouveau
             var net = new ResultatPing { Moyenne = 11.4, Gigue = 1.3 };
             AfficherPing(box, net, c); AfficherDebit(tDesc, 912); AfficherDebit(tMont, 604);
             ConclureTest(box, net, 912, 604, c, null);
+            AfficherCharge(new Reseau.ResultatCharge { Repos = 11, Telechargement = 48, Envoi = 162, Hausse = 151, Note = "C" }, c);
             var l = Reseau.ServeursConnus();
             l.Insert(0, new ServeurDns { Nom = "Ton fournisseur (actuel)", Ip1 = "", Description = "Serveur DNS utilisé aujourd'hui" });
             var temps = new[] { 24.0, 6.2, 9.8, 8.1, 14.5, 17.3, 21.0, 12.4, 19.6 };
@@ -133,7 +147,7 @@ namespace NettoyagePC.Nouveau
             var P = Habillage.P;
             if (test) return;
             var c = cartes.FirstOrDefault(); if (c == null) return;
-            test = true; bTester.IsEnabled = false;
+            test = true; bTester.IsEnabled = false; if (bCharge != null) bCharge.IsEnabled = false;
             foreach (var t in new[] { tBox, tPing, tGigue, tDesc, tMont }) t.Definir("…");
             Conseil(Langue.T("Mesure du ping…"), P.Accent);
             ResultatPing box = null, net = null;
@@ -150,10 +164,44 @@ namespace NettoyagePC.Nouveau
                 try { mont = Reseau.DebitMontant(); } catch (Exception ex) { if (erreur == null) erreur = ex.Message; }
             }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
-                test = false; bTester.IsEnabled = true;
+                test = false; bTester.IsEnabled = true; if (bCharge != null) bCharge.IsEnabled = !charge;
                 AfficherDebit(tDesc, desc); AfficherDebit(tMont, mont);
                 if (box != null && net != null) ConclureTest(box, net, desc, mont, c, erreur);
             }));
+        }
+
+        /// <summary>Latence sous charge : ping au repos, pendant un téléchargement puis un envoi ; note et conseil.</summary>
+        private void TesterCharge()
+        {
+            var P = Habillage.P;
+            if (charge || test || Exemple) return;
+            var c = cartes.FirstOrDefault(); if (c == null) return;
+            charge = true; bCharge.IsEnabled = false; bTester.IsEnabled = false;
+            tCharge.Text = Langue.T("Ping au repos…"); tCharge.Foreground = Habillage.Pinceau(P.Accent);
+            Task.Run(() => Reseau.LatenceSousCharge(e => Dispatcher.UIThread.Post(() =>
+                tCharge.Text = Langue.T(e == "repos" ? "Ping au repos…" : e == "telechargement" ? "Ping pendant un téléchargement…" : "Ping pendant un envoi…"))))
+                .ContinueWith(t => Dispatcher.UIThread.Post(() =>
+                {
+                    charge = false; bCharge.IsEnabled = true; bTester.IsEnabled = !test;
+                    if (t.IsFaulted || t.Result == null || t.Result.Repos < 0) { tCharge.Text = Langue.T("Test impossible : Internet ne répond pas au ping."); tCharge.Foreground = Habillage.Pinceau(P.Orange); return; }
+                    AfficherCharge(t.Result, c);
+                }));
+        }
+
+        private void AfficherCharge(Reseau.ResultatCharge r, CarteReseau c)
+        {
+            var P = Habillage.P;
+            Func<double, string> ms = v => v >= 0 ? Math.Round(v) + " ms" : "—";
+            string chiffres = Langue.F("Note {0} · au repos {1}, pendant un téléchargement {2}, pendant un envoi {3}.", r.Note, ms(r.Repos), ms(r.Telechargement), ms(r.Envoi));
+            string conseil;
+            if (r.Note == "A+" || r.Note == "A") conseil = Langue.T("Excellent : ta ligne garde un ping stable même quand elle est chargée. Rien à régler.");
+            else if (r.Note == "B") conseil = Langue.T("Correct : le ping monte un peu quand la ligne est chargée. Pendant une partie classée, évite les gros téléchargements à côté.");
+            else if (r.Note == "?") conseil = Langue.T("Mesure incomplète : réessaie dans un moment.");
+            else conseil = Langue.T("Ton ping s'envole quand la ligne est chargée : c'est ce qui fait ramer en jeu dès que quelqu'un regarde une vidéo ou télécharge. Solutions, de la plus efficace à la plus simple : active la « QoS » ou la « priorité jeux » dans l'interface de ta box (ou un routeur avec « SQM »), mets en pause les téléchargements (Steam, mises à jour, cloud) pendant tes parties, et joue en câble plutôt qu'en Wi-Fi.")
+                + (c.Wifi ? " " + Langue.T("Tu es en Wi-Fi : un câble réseau réduit souvent beaucoup ce problème.") : "");
+            tCharge.Text = chiffres + "\n" + conseil;
+            tCharge.Foreground = Habillage.Pinceau(r.Note == "A+" || r.Note == "A" ? P.Vert : r.Note == "B" ? P.Texte : P.Orange);
+            if (!Exemple) Task.Run(() => JournalJeu.Noter("ping"));
         }
 
         private void AfficherPing(ResultatPing box, ResultatPing net, CarteReseau c)

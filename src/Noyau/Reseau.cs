@@ -110,6 +110,66 @@ namespace NettoyagePC
             }
         }
 
+        // ------------------------------------------------------------ 5.32 : latence sous charge (« bufferbloat »)
+
+        internal class ResultatCharge { public double Repos = -1, Telechargement = -1, Envoi = -1; public string Note = "?"; public double Hausse = -1; }
+
+        private static double Mediane(List<double> l) { if (l.Count == 0) return -1; var t = l.OrderBy(x => x).ToList(); return t.Count % 2 == 1 ? t[t.Count / 2] : (t[t.Count / 2 - 1] + t[t.Count / 2]) / 2; }
+
+        /// <summary>Pings répétés (toutes les 200 ms) tant que « continuer » est vrai ; médiane en ms (-1 si rien n'a répondu).</summary>
+        private static double PingsPendant(string cible, Func<bool> continuer, int maxMs)
+        {
+            var l = new List<double>(); var chrono = Stopwatch.StartNew();
+            using (var p = new Ping())
+                while (continuer() && chrono.ElapsedMilliseconds < maxMs)
+                {
+                    try { var r = p.Send(cible, 1500); if (r.Status == IPStatus.Success) l.Add(r.RoundtripTime); } catch { }
+                    Thread.Sleep(200);
+                }
+            return Mediane(l);
+        }
+
+        /// <summary>Note de A+ à F selon la hausse du ping quand la ligne est chargée (mêmes paliers que les tests connus).</summary>
+        public static string NoteCharge(double hausse)
+        {
+            if (hausse < 0) return "?";
+            return hausse < 5 ? "A+" : hausse < 30 ? "A" : hausse < 60 ? "B" : hausse < 200 ? "C" : hausse < 400 ? "D" : "F";
+        }
+
+        /// <summary>Ping au repos, puis pendant un téléchargement et pendant un envoi (environ 25 secondes, jusqu'à 200 Mo
+        /// téléchargés depuis Cloudflare). C'est ce qui fait « ramer » en jeu quand quelqu'un regarde une vidéo à côté.</summary>
+        public static ResultatCharge LatenceSousCharge(Action<string> etape = null, Func<bool> arret = null)
+        {
+            const string cible = "1.1.1.1";
+            var r = new ResultatCharge();
+            Func<bool> pasArrete = () => arret == null || !arret();
+            if (etape != null) etape("repos");
+            var chrono = Stopwatch.StartNew();
+            r.Repos = PingsPendant(cible, () => pasArrete() && chrono.ElapsedMilliseconds < 4000, 5000);
+            if (r.Repos < 0 || !pasArrete()) return r;
+            foreach (bool descendant in new[] { true, false })
+            {
+                if (etape != null) etape(descendant ? "telechargement" : "envoi");
+                bool fini = false;
+                var t = new Thread(() =>
+                {
+                    try { if (descendant) DebitDescendant(null, () => fini || !pasArrete()); else { for (int i = 0; i < 3 && !fini && pasArrete(); i++) DebitMontant(); } }
+                    catch { }
+                    finally { fini = true; }
+                }) { IsBackground = true };
+                t.Start();
+                Thread.Sleep(1000);   // la ligne se remplit
+                double v = PingsPendant(cible, () => !fini && pasArrete(), 8000);
+                fini = true;
+                t.Join(3000);
+                if (descendant) r.Telechargement = v; else r.Envoi = v;
+                if (!pasArrete()) return r;
+            }
+            double pire = Math.Max(r.Telechargement, r.Envoi);
+            if (pire >= 0) { r.Hausse = Math.Max(0, pire - r.Repos); r.Note = NoteCharge(r.Hausse); }
+            return r;
+        }
+
         /// <summary>Débit montant en Mbit/s (envoi de données de test à Cloudflare).</summary>
         public static double DebitMontant()
         {

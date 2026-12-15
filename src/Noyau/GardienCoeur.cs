@@ -177,7 +177,7 @@ namespace NettoyagePC
             var l = new List<string>();
             Action<RegistryKey, string, string> lire = (racine, chemin, prefixe) =>
             {
-                try { using (var k = racine.OpenSubKey(chemin)) if (k != null) foreach (var n in k.GetValueNames()) if (n != "" && n != "NettoyagePC-Gardien") l.Add(prefixe + "|" + n); } catch { }
+                try { using (var k = racine.OpenSubKey(chemin)) if (k != null) foreach (var n in k.GetValueNames()) if (n != "" && n != "NettoyagePC-Gardien" && n != DemarrageDiffere.ValeurRun && n != "Velox Planete") l.Add(prefixe + "|" + n); } catch { }
             };
             lire(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Run", "HKCU");
             lire(Registry.LocalMachine, @"Software\Microsoft\Windows\CurrentVersion\Run", "HKLM");

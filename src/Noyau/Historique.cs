@@ -177,6 +177,15 @@ namespace NettoyagePC
                             GestionDemarrage.Approuver(Registre.Normaliser(appro), nom, true);
                             return "";
                         }
+                    case "differe":
+                        {
+                            // démarrage différé annulé : le programme revient au démarrage normal de Windows
+                            string appro = e.D("Appro"), nom = e.D("NomAppro");
+                            if (!GestionDemarrage.ApprosConnus.Any(s => s.Equals(Registre.Normaliser(appro), StringComparison.OrdinalIgnoreCase)) || string.IsNullOrWhiteSpace(nom)) return Invalide;
+                            DemarrageDiffere.Retirer(appro, nom);
+                            GestionDemarrage.Approuver(Registre.Normaliser(appro), nom, true);
+                            return "";
+                        }
                     case "appx":
                         {
                             string nom = e.D("Nom");
