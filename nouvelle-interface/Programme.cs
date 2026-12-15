@@ -1487,6 +1487,11 @@ namespace NettoyagePC.Nouveau
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-profils.png", rapport, ref erreurs);
                 f.ViderCalques();
+                // fenêtre de question au texte très long (nouveautés de trois versions) : le texte défile, le bouton et la croix restent visibles
+                f.Demander(Langue.F("Velox {0} est installé : voici les nouveautés", Appli.Version), string.Join("\n", JournalVersions.Liste.Take(3).SelectMany(v => new[] { Langue.T("Version") + " " + v.Key }.Concat(v.Value.Select(l => "•  " + Langue.T(l))).Concat(new[] { "" }))).Trim(), "Super", null, r => { });
+                for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
+                Capturer(f, dossier, "sombre-nouveautes-longues.png", rapport, ref erreurs);
+                f.ViderCalques();
                 Signaler5.Ouvrir(f);
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-signaler.png", rapport, ref erreurs);
