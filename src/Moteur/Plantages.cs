@@ -98,6 +98,8 @@ namespace NettoyagePC
                     string dump = Texte(d, "param2"); if (dump == "" && brut.Count > 1) dump = brut[1];
                     var m = Regex.Match(p1, @"0x([0-9a-fA-F]{1,8})");
                     uint code = 0; if (m.Success) uint.TryParse(m.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out code);
+                    // variantes « _M » (0x1000007E, 0x1000008E…) : même cause que le code sans le 0x10000000
+                    if (!CodesEcranBleu.ContainsKey(code) && (code & 0xF0000000) == 0x10000000 && CodesEcranBleu.ContainsKey(code & 0x0FFFFFFF)) code &= 0x0FFFFFFF;
                     string[] info; if (!CodesEcranBleu.TryGetValue(code, out info)) info = new[] { "", "Écran bleu (code peu courant) : le plus souvent un pilote ou un problème matériel.", "pilote" };
                     ecrans.Add(new Dictionary<string, object> { { "Date", date.ToString("yyyy-MM-dd HH:mm") }, { "Code", "0x" + code.ToString("X8") }, { "Nom", info[0] }, { "Explication", info[1] }, { "Categorie", info[2] }, { "Dump", Path.GetFileName(dump) } });
                     compter(date, 0);

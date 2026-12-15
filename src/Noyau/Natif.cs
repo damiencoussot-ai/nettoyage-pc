@@ -94,20 +94,31 @@ namespace NettoyagePC
         }
 
         // ---------------- Corbeille
-        [StructLayout(LayoutKind.Sequential, Pack = 4)]
-        private struct InfoCorbeille { public int cbSize; public long i64Size; public long i64NumItems; }
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern int SHQueryRecycleBin(string racine, ref InfoCorbeille info);
+        // SHQUERYRBINFO : serrée (20 octets) en Windows 32 bits seulement ; en 64 bits, les deux nombres sont alignés sur
+        // 8 octets (24 octets). Avec la taille de 32 bits, Windows refusait la demande en 64 bits : taille et nombre
+        // d'éléments lus à 0, et la Corbeille n'était jamais vidée même avec l'option « vider la Corbeille » cochée.
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern int SHQueryRecycleBin(string racine, IntPtr info);
+        /// <summary>Code de Windows du dernier relevé de la Corbeille (0 : réussi).</summary>
+        public static int DernierCodeCorbeille = -1;
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern int SHEmptyRecycleBin(IntPtr fenetre, string racine, uint options);
 
         public static long TailleCorbeille(out long elements)
         {
             elements = 0;
+            if (!EstWindows) return 0;
+            bool x64 = IntPtr.Size == 8;
+            int taille = x64 ? 24 : 20, decalage = x64 ? 8 : 4;
+            IntPtr p = IntPtr.Zero;
             try
             {
-                var i = new InfoCorbeille { cbSize = Marshal.SizeOf(typeof(InfoCorbeille)) };
-                if (SHQueryRecycleBin(null, ref i) == 0) { elements = i.i64NumItems; return i.i64Size; }
+                p = Marshal.AllocHGlobal(24);
+                for (int k = 0; k < 24; k += 4) Marshal.WriteInt32(p, k, 0);
+                Marshal.WriteInt32(p, 0, taille);
+                DernierCodeCorbeille = SHQueryRecycleBin(null, p);
+                if (DernierCodeCorbeille == 0) { elements = Marshal.ReadInt64(p, decalage + 8); return Marshal.ReadInt64(p, decalage); }
             }
             catch { }
+            finally { if (p != IntPtr.Zero) Marshal.FreeHGlobal(p); }
             return 0;
         }
 

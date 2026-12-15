@@ -149,7 +149,7 @@ namespace NettoyagePC
             Action<string> l = s => sb.AppendLine(s);
             l("Résumé du PC « " + Environment.MachineName + " » - Velox " + Appli.Version + " - " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
             l("Windows : " + InfosPc.Edition + " (build " + Natif.Build + ", " + (Environment.Is64BitOperatingSystem ? "64" : "32") + " bits)" + (InfosPc.EstPortable ? ", PC portable" : ""));
-            try { l("Démarré depuis : " + Math.Floor(TimeSpan.FromMilliseconds(Environment.TickCount & int.MaxValue).TotalHours) + " h" + (InfosPc.RedemarrageEnAttente() ? " (redémarrage en attente)" : "")); } catch { }
+            try { l("Démarré depuis : " + Math.Floor(TimeSpan.FromMilliseconds(EnvironmentCompat.Millisecondes()).TotalHours) + " h" + (InfosPc.RedemarrageEnAttente() ? " (redémarrage en attente)" : "")); } catch { }
             l("Processeur : " + InfosPc.Processeur());
             try
             {

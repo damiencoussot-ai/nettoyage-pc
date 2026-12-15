@@ -160,7 +160,7 @@ namespace NettoyagePC
             cmd.AppendLine("if errorlevel 1 ( echo Clic droit sur Reinstaller.cmd puis \"Executer en tant qu'administrateur\". & pause & exit /b 1 )");
             cmd.AppendLine("cd /d \"%~dp0\"");
             cmd.AppendLine("if exist pilotes ( echo === Pilotes === & pnputil /add-driver \"%~dp0pilotes\\*.inf\" /subdirs /install )");
-            cmd.AppendLine("if exist wifi ( echo === Reseaux Wi-Fi === & for %%f in (\"%~dp0wifi\\*.xml\") do netsh wlan add profile filename=\"%%f\" user=all )");
+            cmd.AppendLine("if exist wifi ( echo === Reseaux Wi-Fi === & for %%f in (\"%~dp0wifi\\*.xml\") do netsh wlan add profile filename=\"%%~f\" user=all )");
             cmd.AppendLine("if exist applications-winget.json ( echo === Applications === & winget import -i \"%~dp0applications-winget.json\" --accept-package-agreements --accept-source-agreements --ignore-unavailable )");
             cmd.AppendLine("echo.");
             cmd.AppendLine("echo Termine. Les applications absentes de winget sont listees dans applications.txt.");

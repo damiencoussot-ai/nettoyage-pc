@@ -95,7 +95,9 @@ namespace NettoyagePC.Nouveau.Planete
                 journalVu = j.LastWriteTime;
                 string tete;
                 using (var r = new StreamReader(j.FullName, true)) tete = r.ReadLine() ?? "";
-                if (tete.Contains("SIMULATION") || tete.Contains("RAPPORT SEUL")) return;   // une analyse : rien n'a été nettoyé
+                // seul un vrai nettoyage compte : pas une simulation, ni le mode jeu, une sauvegarde, un bilan ou des mises à jour
+                // (qui laissent aussi un journal ; avant, ils cochaient la mission « nettoyer » à tort)
+                if (!tete.Contains("NETTOYAGE RÉEL")) return;
                 lock (verrou) if (j.LastWriteTime > nettoyage) nettoyage = j.LastWriteTime;
                 recompter.Set();
             }

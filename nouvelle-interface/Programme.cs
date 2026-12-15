@@ -1,4 +1,4 @@
-// Velox 5 - démarrage. « --captures DOSSIER » : rendu sans écran de la fenêtre, enregistré en PNG
+﻿// Velox 5 - démarrage. « --captures DOSSIER » : rendu sans écran de la fenêtre, enregistré en PNG
 // (aperçus et essais automatiques ; rien n'est lu ni modifié sur le PC).
 using System;
 using System.IO;
@@ -942,6 +942,16 @@ namespace NettoyagePC.Nouveau
                             db.DernierJournal = DateTime.Now.AddDays(-3); var p2 = BilanPc.Points(db).First();
                             db.DisqueLibre = 5e9; var p3 = BilanPc.Points(db).First();
                             verifier(p1.Cible == "page:Disques" && p2.Cible == "action:standard" && p3.Cible == "action:complet" && p3.Etat == "probleme", "bilan : disque plein déjà nettoyé → gros fichiers ; sinon nettoyage");
+                        }
+                        if (Natif.EstWindows)
+                        {
+                            // Corbeille relue par Windows (SHQUERYRBINFO de 64 bits) : un fichier envoyé à la Corbeille y est compté
+                            string fc = Path.Combine(Path.GetTempPath(), "velox-essai-corbeille-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".txt");
+                            long nAvant, nApres; Natif.TailleCorbeille(out nAvant);
+                            try { File.WriteAllText(fc, new string('x', 5000)); Corbeille.Envoyer(fc); } catch { }
+                            long tApres = Natif.TailleCorbeille(out nApres);
+                            rapport.AppendLine("Corbeille : code " + Natif.DernierCodeCorbeille + ", " + nAvant + " → " + nApres + " élément(s), " + tApres + " octets");
+                            verifier(Natif.DernierCodeCorbeille == 0 && nApres >= 1 && tApres > 0, "corbeille : Windows donne sa taille et son nombre d'éléments (vider la Corbeille marche)");
                         }
                         {
                             // volume de Windows sur le câble : compensé à l'entrée, remis à la sortie, au plus 40 dB

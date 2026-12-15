@@ -37,13 +37,13 @@ namespace NettoyagePC
                 try { motifs.Add(new KeyValuePair<Regex, string>(new Regex(Motifs[i], RegexOptions.CultureInvariant), Motifs[i + col])); } catch { }
         }
 
-        /// <summary>Traduit un texte de l'interface (phrase entière, sinon ligne par ligne, sinon début de phrase connu).</summary>
         /// <summary>Culture de la langue choisie (majuscules, dates).</summary>
         public static System.Globalization.CultureInfo Culture
         {
             get { try { return System.Globalization.CultureInfo.GetCultureInfo(Code == "en" ? "en-US" : Code == "es" ? "es-ES" : "fr-FR"); } catch { return System.Globalization.CultureInfo.InvariantCulture; } }
         }
 
+        /// <summary>Traduit un texte de l'interface (phrase entière, sinon ligne par ligne, sinon début de phrase connu).</summary>
         public static string T(string texte)
         {
             if (phrases == null || string.IsNullOrEmpty(texte)) return texte;
