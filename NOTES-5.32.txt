@@ -1,0 +1,12 @@
+Velox 5.32 — plus rapide au démarrage, plus fort en jeu
+
+Les nouveautés
+- [Gratuit] Démarrage différé : dans Accélérer > Démarrage, « Lancer plus tard » démarre un programme 1, 2 ou 3 minutes après l'ouverture de ta session au lieu de tout lancer d'un coup. Ton bureau est prêt plus vite, et les programmes arrivent ensuite, un par un. Annulable à tout moment (case de nouveau cochée, ou Historique).
+- [Gratuit] Test pour les jeux : dans Réseau, Velox mesure ton ping au repos, puis pendant un téléchargement et un envoi, et te donne une note de A+ à F. C'est ce qui fait lagger en jeu quand quelqu'un regarde une vidéo ou envoie des photos à la maison. Avec des conseils selon ta note.
+- [Gratuit] Dernier pilote graphique : la page des pilotes compare ton pilote au dernier publié par NVIDIA (et Intel quand il est connu) et te dit si une mise à jour est conseillée. Velox n'installe jamais un pilote lui-même : le bouton ouvre l'outil officiel du fabricant.
+- [Gratuit] Discord : nouvelle commande /planete. « Partager ma planète » copie ton code ; colle-le avec /planete sur le serveur de Velox pour montrer ton palier, ton énergie et ta série, et entrer dans le classement de la semaine (/classement-planetes). Le classement final est publié chaque lundi.
+
+Ta vie privée
+- [Gratuit] Rapport d'erreurs anonyme, facultatif et désactivé par défaut (Réglages > Rapport d'erreurs anonyme). Si tu l'actives, Velox te propose au plus une fois par jour d'envoyer les erreurs rencontrées, et te montre d'abord le texte exact : sans ton nom, le nom du PC, tes chemins personnels, tes adresses e-mail ou IP ni ta clé. Rien ne part sans ton clic. La politique de confidentialité est mise à jour (articles 3.12 et 3.13).
+
+Tes réglages, ton historique, ta planète et Premium sont conservés.

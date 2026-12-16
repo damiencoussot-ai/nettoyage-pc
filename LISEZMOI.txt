@@ -24,6 +24,14 @@ l'égaliseur « Audio jeu » et sa ligne dans la configuration d'Equalizer APO.
 Le détail complet de chaque version est sur la page des versions :
 https://github.com/damiencoussot-ai/nettoyage-pc/releases
 
+Nouveautés de la version 5.32
+------------------------------
+- Démarrage plus rapide : dans Accélérer > Démarrage, « Lancer plus tard » démarre un programme 1, 2 ou 3 minutes après l'ouverture de ta session, au lieu de tout lancer d'un coup. Annulable depuis l'Historique.
+- Réseau : nouveau « Test pour les jeux ». Velox mesure ton ping au repos puis pendant un téléchargement et un envoi, et te donne une note de A+ à F : c'est ce qui fait lagger en jeu quand quelqu'un regarde une vidéo à la maison.
+- Pilotes : Velox compare ton pilote graphique au dernier publié par NVIDIA (et Intel quand il est connu) et te dit si une mise à jour est conseillée. Il n'installe rien lui-même : le bouton ouvre l'outil officiel.
+- Discord : la commande /planete montre ta planète (palier, énergie, série) et te fait entrer dans le classement de la semaine (/classement-planetes). « Partager ma planète » copie ton code. Le classement final est publié chaque lundi.
+- Rapport d'erreurs anonyme, facultatif et désactivé par défaut (Réglages) : si tu l'actives, Velox te montre le texte exact avant chaque envoi, sans ton nom, le nom du PC, tes chemins, adresses ou clés. Rien ne part sans ton clic.
+
 Nouveautés de la version 5.31
 ------------------------------
 - Corrigé : une fenêtre avec beaucoup de texte (comme les nouveautés de plusieurs versions) dépassait de l'écran et on ne pouvait plus la fermer. Le texte défile maintenant, et une croix permet toujours de fermer.
@@ -560,8 +568,9 @@ Ce que l'application ne fait jamais
 - Elle ne défragmente jamais un SSD (ReTrim uniquement).
 - Elle ne désactive ni ton antivirus, ni ton pare-feu, ni les mises à jour de Windows.
 - Ni publicité, ni pistage, ni télémétrie. Internet sert seulement à vérifier les mises à jour
-  (GitHub), à vérifier une licence Premium achetée (Lemon Squeezy, avec un identifiant de PC
-  anonyme) et, quand tu le demandes, aux tests de connexion. Détails : Réglages > Informations
+  (GitHub), à vérifier une licence Premium achetée (avec un identifiant de PC anonyme), à
+  connaître le dernier pilote graphique et, quand tu le demandes, aux tests de connexion et au
+  rapport d'erreurs anonyme (facultatif, désactivé par défaut, montré avant chaque envoi). Détails : Réglages > Informations
   légales > Confidentialité.
 
 Mises à jour
