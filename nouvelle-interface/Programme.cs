@@ -946,6 +946,19 @@ namespace NettoyagePC.Nouveau
                             db.DisqueLibre = 5e9; var p3 = BilanPc.Points(db).First();
                             verifier(p1.Cible == "page:Disques" && p2.Cible == "action:standard" && p3.Cible == "action:complet" && p3.Etat == "probleme", "bilan : disque plein déjà nettoyé → gros fichiers ; sinon nettoyage");
                         }
+                        {
+                            // 5.32 : version publique du pilote graphique et comparaison au dernier publié
+                            var gN = new CarteGraphique { Marque = "NVIDIA", VersionPilote = "32.0.15.6614" };
+                            var gI = new CarteGraphique { Marque = "Intel", VersionPilote = "32.0.101.6297" };
+                            verifier(DernierPilote.VersionPublique(gN) == "566.14" && DernierPilote.VersionPublique(gI) == "101.6297", "pilote graphique : version NVIDIA/Intel lue comme sur le site du fabricant");
+                            verifier(DernierPilote.Comparer("566.14", "621.47") < 0 && DernierPilote.Comparer("621.47", "621.47") == 0 && DernierPilote.Comparer("101.6297", "101.62") > 0, "pilote graphique : comparaison des versions");
+                            // note du test « jeux » (latence sous charge)
+                            verifier(Reseau.NoteCharge(2) == "A+" && Reseau.NoteCharge(45) == "B" && Reseau.NoteCharge(500) == "F", "réseau : note du test pour les jeux");
+                            // démarrage différé : la commande « exe arguments » est bien découpée
+                            string ex1, ar1;
+                            DemarrageDiffere.Decouper("\"C:\\Program Files\\App\\app.exe\" --tray", out ex1, out ar1);
+                            verifier(ex1 == "C:\\Program Files\\App\\app.exe" && ar1 == "--tray", "démarrage différé : commande découpée");
+                        }
                         if (Natif.EstWindows)
                         {
                             // Corbeille relue par Windows (SHQUERYRBINFO de 64 bits) : un fichier envoyé à la Corbeille y est compté

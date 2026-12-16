@@ -23,6 +23,8 @@
 //   GET/POST /admin                 page de l'éditeur : chercher une clé par e-mail, désactiver, libérer les PC
 //   POST /discord                   commandes Discord (/premium, /ma-cle, /telecharger, /essai, /score, /avis, /cle-offerte)
 //   POST /v1/ia                     relais IA du Témoin (Velox Premium) : vérifie la clé, puis transmet à l'IA
+//   GET  /v1/pilotes                dernier pilote graphique publié (NVIDIA lu chez NVIDIA, Intel/AMD si renseignés ; 6 h en cache)
+//                                   Variables facultatives : PILOTE_INTEL et PILOTE_AMD au format « version|AAAA-MM-JJ|lien https »
 //
 // Relais IA du Témoin (facultatif ; sans ce secret, /v1/ia répond « pas encore activée ») :
 //   Secret        MISTRAL_API_KEY          (clé d'API de l'IA : elle ne quitte jamais ce serveur)
@@ -69,6 +71,7 @@ export default {
       if (chemin === '/admin') return await admin(requete, env);
       if (chemin === '/discord' && requete.method === 'POST') return await discord(requete, env, ctx);
       if (chemin === '/v1/ia' && requete.method === 'POST') return await relaisIa(requete, env);
+      if (chemin === '/v1/pilotes' && requete.method === 'GET') return await pilotes(env, ctx);
       if (chemin === '/') return new Response('Service de licences de Velox.\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       return json({ error: 'not found' }, 404);
     } catch (e) {
@@ -93,6 +96,44 @@ function egal(a, b) {
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 }
+// ------------------------------------------------------------ 5.32 : dernier pilote graphique
+// NVIDIA : service public de recherche de pilotes (pilote « Game Ready » WHQL, Windows 10/11 64 bits, DCH) ; un seul
+// pilote couvre toutes les GeForce récentes. Intel et AMD n'ont pas de service public simple : l'éditeur peut les
+// renseigner (variables PILOTE_INTEL, PILOTE_AMD), sinon Velox ne compare pas. Réponse gardée 6 heures.
+const NVIDIA_PILOTES = 'https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup&psid=127&pfid=995&osID=57&languageCode=1033&isWHQL=1&dch=1&sort1=0&numberOfResults=1';
+
+function piloteManuel(valeur) {
+  const [version, date, lien] = String(valeur || '').split('|').map(x => x.trim());
+  if (!/^\d{1,4}(\.\d{1,5}){1,3}$/.test(version || '')) return null;
+  return { version, date: /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : '', lien: /^https:\/\//.test(lien || '') ? lien : '' };
+}
+
+async function pilotes(env, ctx) {
+  const cache = caches.default;
+  const cle = new Request('https://cache.velox/v1/pilotes');
+  const garde = await cache.match(cle);
+  if (garde) return garde;
+  const r = {};
+  try {
+    const rep = await fetch(NVIDIA_PILOTES, { headers: { 'User-Agent': 'Velox' }, cf: { cacheTtl: 3600 } });
+    const d = await rep.json();
+    const info = d && d.IDS && d.IDS[0] && d.IDS[0].downloadInfo;
+    if (info && /^\d{3}\.\d{2}$/.test(info.Version || '')) {
+      const t = Date.parse(decodeURIComponent(info.ReleaseDateTime || ''));
+      r.nvidia = {
+        version: info.Version,
+        date: isNaN(t) ? '' : new Date(t).toISOString().slice(0, 10),
+        lien: 'https://www.nvidia.com/fr-fr/drivers/',
+      };
+    }
+  } catch (e) { console.log('pilotes nvidia', e && e.message); }
+  const intel = piloteManuel(env.PILOTE_INTEL); if (intel) r.intel = intel;
+  const amd = piloteManuel(env.PILOTE_AMD); if (amd) r.amd = amd;
+  const reponse = new Response(JSON.stringify(r), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=21600' } });
+  if (r.nvidia) ctx.waitUntil(cache.put(cle, reponse.clone()));
+  return reponse;
+}
+
 function json(objet, statut = 200) {
   return new Response(JSON.stringify(objet), { status: statut, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }

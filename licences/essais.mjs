@@ -16,7 +16,7 @@ function signer(corps, secret, t = Math.floor(Date.now() / 1000)) {
 
 const mf = new Miniflare({
   modules: true, scriptPath: path.join(ici, 'worker.js'), kvNamespaces: ['LICENCES'], compatibilityDate: '2025-06-01',
-  bindings: { STRIPE_WEBHOOK_SECRET: SECRET, STRIPE_WEBHOOK_SECRET_TEST: SECRET_TEST, ADMIN_TOKEN: ADMIN, LIENS_PAIEMENT: 'plink_1' },
+  bindings: { STRIPE_WEBHOOK_SECRET: SECRET, STRIPE_WEBHOOK_SECRET_TEST: SECRET_TEST, ADMIN_TOKEN: ADMIN, LIENS_PAIEMENT: 'plink_1', PILOTE_INTEL: '101.6299|2026-11-20|https://www.intel.fr/content/www/fr/fr/download-center/home.html', PILOTE_AMD: 'pas une version' },
 });
 const B = 'https://licences.exemple';
 const post = (p, corps, entetes = {}) => mf.dispatchFetch(B + p, { method: 'POST', body: corps, headers: entetes });
@@ -143,6 +143,12 @@ html = await r.text();
 ok(!html.includes('<script>alert') && html.includes('&lt;script&gt;'), 'admin : nom du client échappé');
 r = await mf.dispatchFetch(B + '/merci?session_id=<b>');
 ok(r.status === 400, 'merci : numéro de commande invalide refusé');
+
+// 11. dernier pilote graphique (5.32) : Intel renseigné, AMD invalide ignoré (NVIDIA dépend du réseau)
+r = await mf.dispatchFetch(B + '/v1/pilotes');
+const pil = await r.json();
+ok(r.status === 200 && pil.intel && pil.intel.version === '101.6299' && pil.intel.date === '2026-11-20', 'pilotes : Intel renseigné par l’éditeur');
+ok(!pil.amd, 'pilotes : version AMD invalide ignorée');
 
 await mf.dispose();
 console.log('\n' + (n - echecs) + '/' + n + ' essais réussis');
