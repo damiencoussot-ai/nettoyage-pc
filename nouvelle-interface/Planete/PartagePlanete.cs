@@ -52,6 +52,21 @@ namespace NettoyagePC.Nouveau.Planete
             }
         }
 
+        /// <summary>5.32 : code à coller sur Discord (/planete) : « VLP1-palier-énergie-série-vitalité-contrôle ».
+        /// Rien de personnel : seulement les chiffres de la planète. Même contrôle que le bot (FNV-1a de « velox|planete|… »).</summary>
+        public static string Code(EtatPlanete e)
+        {
+            var paliers = Croissance.Paliers;
+            int palier = Math.Max(1, Math.Min(paliers.Length, e.Palier));
+            long bas = (long)Math.Ceiling(paliers[palier - 1].Seuil);
+            long haut = palier < paliers.Length ? (long)Math.Ceiling(paliers[palier].Seuil) - 1 : 999999;
+            long energie = Math.Max(bas, Math.Min(haut, (long)Math.Floor(e.Energie)));
+            int serie = Math.Max(0, Math.Min(9999, e.Serie));
+            int vitalite = (int)Math.Max(0, Math.Min(100, Math.Round(e.Vitalite)));
+            string corps = string.Join("-", palier, energie, serie, vitalite);
+            return "VLP1-" + corps + "-" + Succes.Controle("planete|" + corps);
+        }
+
         /// <summary>Ouvre l'Explorateur sur l'image (sélectionnée).</summary>
         public static void Montrer(string fichier)
         {

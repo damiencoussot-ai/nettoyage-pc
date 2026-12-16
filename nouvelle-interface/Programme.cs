@@ -86,6 +86,8 @@ namespace NettoyagePC.Nouveau
             if (code.HasValue) return code.Value;
             // planète vivante en fond d'écran (lancée à l'ouverture de session si elle est activée ; gratuite)
             if (args.Length > 0 && args[0] == "--planete") return Planete.HotePlanete.Executer(args);
+            // démarrage différé (5.32) : programmes lancés par Velox 1 à 3 minutes après l'ouverture de session
+            if (args.Length > 0 && args[0] == "--demarrage-differe") return DemarrageDiffere.Executer();
             // gardien (icône près de l'horloge) : dans l'aperçu, c'est celui de la version 4 installée qui tourne
             if (args.Length > 0 && args[0] == "--gardien")
             {
@@ -154,6 +156,7 @@ namespace NettoyagePC.Nouveau
                 System.Threading.Tasks.Task.Run(() =>
                 {
                     try { Gardien.DemarrerSiBesoin(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du gardien", ex); }
+                    DemarrageDiffere.Verifier();   // entrée du démarrage différé à jour (programme déplacé ou mis à jour)
                     // planète arrêtée par l'installateur (mise à jour) : elle revient tout de suite, pas seulement à la prochaine session
                     // (allumée par défaut : au premier lancement après l'installation, elle s'installe aussi au démarrage de Windows)
                     try { if (Planete.ReglagesPlanete.Lire().Active) Planete.ReglagesPlanete.Activer(true); } catch (Exception ex) { JournalDemarrage.Erreur("relance de la planète", ex); }
@@ -942,6 +945,30 @@ namespace NettoyagePC.Nouveau
                             db.DernierJournal = DateTime.Now.AddDays(-3); var p2 = BilanPc.Points(db).First();
                             db.DisqueLibre = 5e9; var p3 = BilanPc.Points(db).First();
                             verifier(p1.Cible == "page:Disques" && p2.Cible == "action:standard" && p3.Cible == "action:complet" && p3.Etat == "probleme", "bilan : disque plein déjà nettoyé → gros fichiers ; sinon nettoyage");
+                        }
+                        {
+                            // 5.32 : version publique du pilote graphique et comparaison au dernier publié
+                            var gN = new CarteGraphique { Nom = "NVIDIA GeForce RTX 4070", VersionPilote = "32.0.15.6614" };
+                            var gI = new CarteGraphique { Nom = "Intel(R) Arc(TM) Graphics", VersionPilote = "32.0.101.6297" };
+                            verifier(DernierPilote.VersionPublique(gN) == "566.14" && DernierPilote.VersionPublique(gI) == "101.6297", "pilote graphique : version NVIDIA/Intel lue comme sur le site du fabricant");
+                            verifier(DernierPilote.Comparer("566.14", "621.47") < 0 && DernierPilote.Comparer("621.47", "621.47") == 0 && DernierPilote.Comparer("101.6297", "101.62") > 0, "pilote graphique : comparaison des versions");
+                            // note du test « jeux » (latence sous charge)
+                            verifier(Reseau.NoteCharge(2) == "A+" && Reseau.NoteCharge(45) == "B" && Reseau.NoteCharge(500) == "F", "réseau : note du test pour les jeux");
+                            // démarrage différé : la commande « exe arguments » est bien découpée
+                            string ex1, ar1;
+                            DemarrageDiffere.Decouper("\"C:\\Program Files\\App\\app.exe\" --tray", out ex1, out ar1);
+                            verifier(ex1 == "C:\\Program Files\\App\\app.exe" && ar1 == "--tray", "démarrage différé : commande découpée");
+                            // rapport d'erreurs : rien qui désigne la personne ou le PC
+                            string anon = RapportErreurs.Anonymiser(@"ERREUR (x) : IOException : C:\Users\Marie Dupont\AppData\a.txt | \\NAS\partage\b | jean.martin@exemple.fr 192.168.1.20 ABCD-EFGH-IJKL-MNOP " + Environment.MachineName + " " + Environment.UserName);
+                            bool propre = !anon.Contains("Marie") && !anon.Contains("NAS") && !anon.Contains("@") && !anon.Contains("192.168") && !anon.Contains("ABCD-EFGH") && anon.Contains("IOException")
+                                && (Environment.MachineName.Length < 3 || anon.IndexOf(Environment.MachineName, StringComparison.OrdinalIgnoreCase) < 0) && (Environment.UserName.Length < 3 || anon.IndexOf(Environment.UserName, StringComparison.OrdinalIgnoreCase) < 0);
+                            rapport.AppendLine("Rapport anonyme : " + anon);
+                            verifier(propre, "rapport d'erreurs : nom, PC, chemins, e-mail, IP et clé retirés");
+                            // code /planete : même contrôle que le bot Discord (valeur calculée côté Worker)
+                            var ep = new NettoyagePC.Nouveau.Planete.EtatPlanete { Palier = 5, Energie = 500.7, Serie = 3, Vitalite = 80.2 };
+                            string cp = NettoyagePC.Nouveau.Planete.PartagePlanete.Code(ep);
+                            rapport.AppendLine("Code planète : " + cp);
+                            verifier(cp == "VLP1-5-500-3-80-885d26", "planète : code /planete identique à celui du bot Discord");
                         }
                         if (Natif.EstWindows)
                         {

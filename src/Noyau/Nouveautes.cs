@@ -7,6 +7,11 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.32", "Démarrage plus rapide : dans Accélérer > Démarrage, « Lancer plus tard » démarre un programme 1, 2 ou 3 minutes après l'ouverture de ta session, au lieu de tout lancer d'un coup. Annulable depuis l'Historique.",
+                "Réseau : nouveau « Test pour les jeux ». Velox mesure ton ping au repos puis pendant un téléchargement et un envoi, et te donne une note de A+ à F : c'est ce qui fait lagger en jeu quand quelqu'un regarde une vidéo à la maison.",
+                "Pilotes : Velox compare ton pilote graphique au dernier publié par NVIDIA (et Intel quand il est connu) et te dit si une mise à jour est conseillée. Il n'installe rien lui-même : le bouton ouvre l'outil officiel.",
+                "Discord : la commande /planete montre ta planète (palier, énergie, série) et te fait entrer dans le classement de la semaine (/classement-planetes). « Partager ma planète » copie ton code. Le classement final est publié chaque lundi.",
+                "Rapport d'erreurs anonyme, facultatif et désactivé par défaut (Réglages) : si tu l'actives, Velox te montre le texte exact avant chaque envoi, sans ton nom, le nom du PC, tes chemins, adresses ou clés. Rien ne part sans ton clic."),
             N("5.31", "Corrigé : l'option « Vider la Corbeille à chaque nettoyage » ne vidait jamais la Corbeille (Windows refusait la demande de Velox). Elle fonctionne maintenant.",
                 "Corrigé : une fenêtre avec beaucoup de texte (comme les nouveautés de plusieurs versions) dépassait de l'écran et on ne pouvait plus la fermer. Le texte défile maintenant, et une croix permet toujours de fermer.",
                 "Studio son : avec un volume Windows très bas (sous 3 % environ), « Pas boostés » jouait 20 dB trop bas ; le volume entendu est maintenant exactement celui de Windows.",

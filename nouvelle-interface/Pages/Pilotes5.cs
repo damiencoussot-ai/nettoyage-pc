@@ -92,6 +92,28 @@ namespace NettoyagePC.Nouveau
             bOutil.Changer(outil.Bouton); bOutil.IsVisible = true;
             bSite.IsVisible = outil.Site != "" && outil.Site.StartsWith("http");
             if (maj.Count > 0) AfficherMaj();   // le conseil des pilotes graphiques dépend de la carte
+            // 5.32 : dernière version publiée par le fabricant (NVIDIA ; Intel/AMD si connus), comparée au pilote installé
+            var g = gpus[0];
+            string base0 = tPilote.Text;
+            if (Exemple != null) { AfficherDernier(g, base0, new PiloteDisponible { Marque = g.Marque, Version = "621.47", Date = "2026-12-01" }); return; }
+            Task.Run(() => { try { return DernierPilote.Pour(g); } catch { return null; } }).ContinueWith(t => Dispatcher.UIThread.Post(() => { if (t.Result != null) AfficherDernier(g, base0, t.Result); }));
+        }
+
+        private void AfficherDernier(CarteGraphique g, string base0, PiloteDisponible d)
+        {
+            var P = Habillage.P;
+            string installe = DernierPilote.VersionPublique(g);
+            if (installe == "" || d == null || d.Version == "") return;
+            string date = "";
+            DateTime dt;
+            if (DateTime.TryParseExact(d.Date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out dt)) date = " (" + dt.ToString("dd/MM/yyyy") + ")";
+            int c = DernierPilote.Comparer(installe, d.Version);
+            string ligne = c < 0
+                ? Langue.F("Dernier pilote {0} : {1}{2}. Tu as la {3} : mise à jour conseillée avec le bouton ci-contre.", d.Marque, d.Version, date, installe)
+                : Langue.F("Dernier pilote {0} : {1}{2}. Tu es à jour. ✔", d.Marque, d.Version, date);
+            tPilote.Text = base0 + "\n" + ligne;
+            tPilote.Foreground = Habillage.Pinceau(c < 0 ? P.Orange : P.Discret);
+            if (c < 0) { bOutil.Changer(Langue.F("Installer le pilote {0}", d.Version)); bOutil.IsVisible = true; }
         }
 
         private void OuvrirOutil()

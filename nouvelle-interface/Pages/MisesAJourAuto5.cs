@@ -26,6 +26,7 @@ namespace NettoyagePC.Nouveau
             try { if (!nouveautes) nouveautes = Annonce5.SiBesoin(f, profilCree); } catch (Exception ex) { JournalDemarrage.Erreur("annonce du nouveau look (version 5)", ex); }
             try { if (!nouveautes) nouveautes = profilCree && MontrerNouveautes(f); } catch (Exception ex) { JournalDemarrage.Erreur("nouveautés (version 5)", ex); }
             try { ResumeAOuverture(f); } catch (Exception ex) { JournalDemarrage.Erreur("résumé de la semaine (version 5)", ex); }
+            try { if (!nouveautes && profilCree) nouveautes = RapportErreurs5.SiBesoin(f); } catch (Exception ex) { JournalDemarrage.Erreur("rapport d'erreurs (version 5)", ex); }
             try { if (!nouveautes && profilCree) nouveautes = DemanderAvis(f); } catch (Exception ex) { JournalDemarrage.Erreur("demande d'avis (version 5)", ex); }
             Parametres p;
             try { p = Parametres.Lire(); } catch { p = new Parametres(); }

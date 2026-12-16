@@ -260,10 +260,19 @@ namespace NettoyagePC.Nouveau
             EtatPlanete etat; lock (vue.Scene) etat = vue.Scene.Etat;
             System.Threading.Tasks.Task.Run(() =>
             {
-                string msg;
+                string msg, code = "";
+                try { code = PartagePlanete.Code(etat); } catch { }
                 try { var f = PartagePlanete.Creer(etat); PartagePlanete.Montrer(f); msg = string.Format(Langue.T("Image enregistrée : {0}. Glisse-la dans Discord, Insta ou TikTok !"), System.IO.Path.GetFileName(f)); }
                 catch (Exception ex) { msg = Langue.T("Impossible de créer l'image : ") + ex.Message; }
-                Dispatcher.UIThread.Post(() => F.Statut(msg));
+                Dispatcher.UIThread.Post(async () =>
+                {
+                    // 5.32 : le code /planete est copié, pour le classement de la semaine sur le Discord de Velox
+                    if (code != "")
+                    {
+                        try { if (F.Clipboard != null) { await F.Clipboard.SetTextAsync(code); msg += " " + Langue.T("Code copié : tape /planete sur le Discord de Velox et colle-le pour entrer dans le classement de la semaine."); } } catch { }
+                    }
+                    F.Statut(msg);
+                });
             });
         }
 

@@ -1,5 +1,5 @@
 ﻿POLITIQUE DE CONFIDENTIALITÉ DE VELOX
-Version du 16 novembre 2026
+Version du 16 décembre 2026
 
 
 EN BREF
@@ -7,7 +7,8 @@ EN BREF
 - Velox fonctionne sur votre ordinateur. Il n'y a ni compte à créer, ni publicité, ni pistage, ni télémétrie, ni cookies.
 - Le site officiel n'utilise ni cookie ni traceur publicitaire ; il compte seulement les visites, de façon anonyme et sans cookie (Cloudflare Web Analytics).
 - Vos fichiers, journaux et réglages restent sur votre ordinateur. Ils ne sont jamais envoyés à l'Éditeur.
-- Le logiciel n'utilise Internet que pour : vérifier les mises à jour, vérifier une licence Premium achetée, télécharger l'outil de mesure PresentMon si vous utilisez la « Preuve en FPS », et les tests de connexion que vous lancez vous-même.
+- Le logiciel n'utilise Internet que pour : vérifier les mises à jour, vérifier une licence Premium achetée, connaître la dernière version du pilote de votre carte graphique, télécharger l'outil de mesure PresentMon si vous utilisez la « Preuve en FPS », et les tests de connexion que vous lancez vous-même.
+- Le rapport d'erreurs est facultatif et désactivé par défaut : si vous l'activez, vous voyez le texte exact (rendu anonyme) avant chaque envoi, et rien ne part sans votre clic (voir 3.12).
 - L'assistant local et ses réponses fonctionnent sur votre ordinateur (logiciel Ollama) : vos questions ne sont envoyées ni à l'Éditeur, ni sur Internet.
 - Le carnet du Témoin reste sur votre ordinateur. Seulement si vous utilisez l'IA en ligne de Velox Premium (sans IA sur votre ordinateur), les textes nécessaires à chaque réponse passent par le service de l'Éditeur vers un fournisseur d'IA, sans y être gardés (voir 3.10).
 
@@ -60,6 +61,7 @@ L'Éditeur reçoit de Stripe le nom, l'adresse e-mail, le pays et les informatio
 - Test de débit : téléchargement et envoi de données de test vers les serveurs de Cloudflare (speed.cloudflare.com), qui reçoivent votre adresse IP.
 - Comparaison des serveurs DNS : quelques demandes de résolution envoyées aux serveurs testés (votre fournisseur d'accès, Cloudflare, Google, Quad9).
 - Mesure du ping vers votre box et vers Internet.
+- Test pour les jeux : mesure du ping vers un serveur de Cloudflare (1.1.1.1) au repos, puis pendant un test de débit (voir ci-dessus).
 - Ping des serveurs de jeu : ouverture de connexions vers les centres de données d'Amazon Web Services (Amazon) de chaque région mesurée, qui reçoivent votre adresse IP ; rien d'autre ne leur est envoyé.
 Ces tests ne transmettent aucune information personnelle en dehors de votre adresse IP.
 
@@ -88,11 +90,18 @@ Si vous avez Velox Premium et que le Témoin n'utilise pas une IA installée sur
 
 3.11 La vraie météo de la planète (facultatif)
 Si vous indiquez votre ville dans la page Planète de Velox, son nom est envoyé une fois au service gratuit Open-Meteo (géocodage) pour obtenir sa latitude et sa longitude ; ensuite, toutes les 30 minutes au plus, seules ces coordonnées sont envoyées à Open-Meteo pour connaître la météo du moment. Rien d'autre ne part, et aucun compte n'est nécessaire. La ville et la dernière météo restent sur votre ordinateur. Base légale : votre consentement (réglage facultatif), retirable à tout moment avec le bouton « Retirer ».
+3.12 Rapport d'erreurs anonyme (facultatif)
+Cette option est désactivée par défaut (Réglages > Rapport d'erreurs anonyme). Si vous l'activez, Velox vous propose, au plus une fois par jour, d'envoyer les erreurs qu'il a rencontrées. Il vous montre d'abord le texte exact qui sera envoyé : la version de Velox, la version de Windows, la langue de l'interface et les messages d'erreur techniques, dont sont retirés votre nom d'utilisateur, le nom du PC, vos chemins personnels, les adresses e-mail et IP et les clés. Rien ne part sans un clic sur « Envoyer ce rapport ». Aucun fichier, aucune clé Premium et aucun identifiant de PC n'est joint. Le service de l'Éditeur (hébergé par Cloudflare) garde ces rapports 90 jours au plus, pour corriger le logiciel ; votre adresse IP n'est pas enregistrée (seule une empreinte non réversible sert, une journée, à limiter le nombre d'envois). Base légale : votre consentement, retirable à tout moment avec le bouton « Désactiver ».
+
+3.13 Dernier pilote de la carte graphique
+Dans la page des pilotes, Velox demande au service de l'Éditeur (hébergé par Cloudflare) la dernière version publiée du pilote graphique (NVIDIA, et Intel ou AMD si elle est connue), puis la compare sur place à celle de votre carte. Rien n'est envoyé sur votre ordinateur ni sur votre carte : le service reçoit seulement, comme pour toute connexion, votre adresse IP, qu'il ne garde pas. C'est le service de l'Éditeur, et non votre ordinateur, qui interroge le site de NVIDIA. Velox n'installe jamais de pilote lui-même : il ouvre l'outil officiel du fabricant.
+
 
 4. DURÉE DE CONSERVATION
 
 - Données de licence et d'achat : pendant la durée de la licence, puis 5 ans (délai de prescription) ; les pièces comptables : 10 ans, comme l'exige la loi.
 - Échanges d'assistance : 3 ans après le dernier message.
+- Rapports d'erreurs anonymes (si vous en envoyez) : 90 jours.
 - Données sur votre ordinateur : jusqu'à ce que vous les supprimiez (journaux : 60 jours).
 
 

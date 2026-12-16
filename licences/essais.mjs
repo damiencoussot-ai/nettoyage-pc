@@ -16,7 +16,7 @@ function signer(corps, secret, t = Math.floor(Date.now() / 1000)) {
 
 const mf = new Miniflare({
   modules: true, scriptPath: path.join(ici, 'worker.js'), kvNamespaces: ['LICENCES'], compatibilityDate: '2025-06-01',
-  bindings: { STRIPE_WEBHOOK_SECRET: SECRET, STRIPE_WEBHOOK_SECRET_TEST: SECRET_TEST, ADMIN_TOKEN: ADMIN, LIENS_PAIEMENT: 'plink_1' },
+  bindings: { STRIPE_WEBHOOK_SECRET: SECRET, STRIPE_WEBHOOK_SECRET_TEST: SECRET_TEST, ADMIN_TOKEN: ADMIN, LIENS_PAIEMENT: 'plink_1', PILOTE_INTEL: '101.6299|2026-11-20|https://www.intel.fr/content/www/fr/fr/download-center/home.html', PILOTE_AMD: 'pas une version' },
 });
 const B = 'https://licences.exemple';
 const post = (p, corps, entetes = {}) => mf.dispatchFetch(B + p, { method: 'POST', body: corps, headers: entetes });
@@ -143,6 +143,27 @@ html = await r.text();
 ok(!html.includes('<script>alert') && html.includes('&lt;script&gt;'), 'admin : nom du client échappé');
 r = await mf.dispatchFetch(B + '/merci?session_id=<b>');
 ok(r.status === 400, 'merci : numéro de commande invalide refusé');
+
+// 11. dernier pilote graphique (5.32) : Intel renseigné, AMD invalide ignoré (NVIDIA dépend du réseau)
+r = await mf.dispatchFetch(B + '/v1/pilotes');
+const pil = await r.json();
+ok(r.status === 200 && pil.intel && pil.intel.version === '101.6299' && pil.intel.date === '2026-11-20', 'pilotes : Intel renseigné par l’éditeur');
+ok(!pil.amd, 'pilotes : version AMD invalide ignorée');
+
+// 12. rapports d'erreurs anonymes (5.32)
+const JSONH = { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.9' };
+r = await post('/v1/erreurs', JSON.stringify({ version: '5.32', texte: 'ERREUR (essai) : IOException : <utilisateur>' }), JSONH);
+ok(r.status === 200, 'erreurs : rapport accepté');
+r = await post('/v1/erreurs', JSON.stringify({ version: '5.32', texte: '' }), JSONH);
+ok(r.status === 400, 'erreurs : rapport vide refusé');
+r = await post('/v1/erreurs', 'x'.repeat(17000), JSONH);
+ok(r.status === 413, 'erreurs : rapport trop long refusé');
+for (let i = 0; i < 4; i++) await post('/v1/erreurs', JSON.stringify({ version: '5.32', texte: 'ERREUR ' + i }), JSONH);
+r = await post('/v1/erreurs', JSON.stringify({ version: '5.32', texte: 'ERREUR de trop' }), JSONH);
+ok(r.status === 429, 'erreurs : 5 envois par jour et par connexion au plus');
+r = await post('/admin', form({ jeton: ADMIN, action: 'erreurs' }), FORM);
+html = await r.text();
+ok(html.includes('IOException : &lt;utilisateur&gt;') && html.includes('Rapports d'), 'admin : rapports d’erreurs lisibles et échappés');
 
 await mf.dispose();
 console.log('\n' + (n - echecs) + '/' + n + ' essais réussis');
