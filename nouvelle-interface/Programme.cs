@@ -948,8 +948,8 @@ namespace NettoyagePC.Nouveau
                         }
                         {
                             // 5.32 : version publique du pilote graphique et comparaison au dernier publié
-                            var gN = new CarteGraphique { Marque = "NVIDIA", VersionPilote = "32.0.15.6614" };
-                            var gI = new CarteGraphique { Marque = "Intel", VersionPilote = "32.0.101.6297" };
+                            var gN = new CarteGraphique { Nom = "NVIDIA GeForce RTX 4070", VersionPilote = "32.0.15.6614" };
+                            var gI = new CarteGraphique { Nom = "Intel(R) Arc(TM) Graphics", VersionPilote = "32.0.101.6297" };
                             verifier(DernierPilote.VersionPublique(gN) == "566.14" && DernierPilote.VersionPublique(gI) == "101.6297", "pilote graphique : version NVIDIA/Intel lue comme sur le site du fabricant");
                             verifier(DernierPilote.Comparer("566.14", "621.47") < 0 && DernierPilote.Comparer("621.47", "621.47") == 0 && DernierPilote.Comparer("101.6297", "101.62") > 0, "pilote graphique : comparaison des versions");
                             // note du test « jeux » (latence sous charge)
