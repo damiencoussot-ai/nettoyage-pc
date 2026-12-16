@@ -958,6 +958,12 @@ namespace NettoyagePC.Nouveau
                             string ex1, ar1;
                             DemarrageDiffere.Decouper("\"C:\\Program Files\\App\\app.exe\" --tray", out ex1, out ar1);
                             verifier(ex1 == "C:\\Program Files\\App\\app.exe" && ar1 == "--tray", "démarrage différé : commande découpée");
+                            // rapport d'erreurs : rien qui désigne la personne ou le PC
+                            string anon = RapportErreurs.Anonymiser(@"ERREUR (x) : IOException : C:\Users\Marie Dupont\AppData\a.txt | \\NAS\partage\b | jean.martin@exemple.fr 192.168.1.20 ABCD-EFGH-IJKL-MNOP " + Environment.MachineName + " " + Environment.UserName);
+                            bool propre = !anon.Contains("Marie") && !anon.Contains("NAS") && !anon.Contains("@") && !anon.Contains("192.168") && !anon.Contains("ABCD-EFGH") && anon.Contains("IOException")
+                                && (Environment.MachineName.Length < 3 || anon.IndexOf(Environment.MachineName, StringComparison.OrdinalIgnoreCase) < 0) && (Environment.UserName.Length < 3 || anon.IndexOf(Environment.UserName, StringComparison.OrdinalIgnoreCase) < 0);
+                            rapport.AppendLine("Rapport anonyme : " + anon);
+                            verifier(propre, "rapport d'erreurs : nom, PC, chemins, e-mail, IP et clé retirés");
                         }
                         if (Natif.EstWindows)
                         {

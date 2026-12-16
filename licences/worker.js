@@ -25,6 +25,8 @@
 //   POST /v1/ia                     relais IA du Témoin (Velox Premium) : vérifie la clé, puis transmet à l'IA
 //   GET  /v1/pilotes                dernier pilote graphique publié (NVIDIA lu chez NVIDIA, Intel/AMD si renseignés ; 6 h en cache)
 //                                   Variables facultatives : PILOTE_INTEL et PILOTE_AMD au format « version|AAAA-MM-JJ|lien https »
+//   POST /v1/erreurs                rapport d'erreurs anonyme envoyé par la personne (facultatif ; 5 par jour et par connexion, gardé 90 jours)
+//                                   Variable facultative : ERREURS_MAX_JOUR (300 par défaut)
 //
 // Relais IA du Témoin (facultatif ; sans ce secret, /v1/ia répond « pas encore activée ») :
 //   Secret        MISTRAL_API_KEY          (clé d'API de l'IA : elle ne quitte jamais ce serveur)
@@ -72,6 +74,7 @@ export default {
       if (chemin === '/discord' && requete.method === 'POST') return await discord(requete, env, ctx);
       if (chemin === '/v1/ia' && requete.method === 'POST') return await relaisIa(requete, env);
       if (chemin === '/v1/pilotes' && requete.method === 'GET') return await pilotes(env, ctx);
+      if (chemin === '/v1/erreurs' && requete.method === 'POST') return await erreurs(requete, env);
       if (chemin === '/') return new Response('Service de licences de Velox.\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       return json({ error: 'not found' }, 404);
     } catch (e) {
@@ -109,13 +112,13 @@ function piloteManuel(valeur) {
 }
 
 async function pilotes(env, ctx) {
-  const cache = caches.default;
-  const cle = new Request('https://cache.velox/v1/pilotes');
-  const garde = await cache.match(cle);
-  if (garde) return garde;
+  // le cache de Cloudflare ne marche pas sur une adresse *.workers.dev : la réponse est gardée 6 heures dans KV
+  const garde = await env.LICENCES.get('pilotes:cache');
+  const entetes = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=21600' };
+  if (garde) return new Response(garde, { headers: entetes });
   const r = {};
   try {
-    const rep = await fetch(NVIDIA_PILOTES, { headers: { 'User-Agent': 'Velox' }, cf: { cacheTtl: 3600 } });
+    const rep = await fetch(NVIDIA_PILOTES, { headers: { 'User-Agent': 'Velox' } });
     const d = await rep.json();
     const info = d && d.IDS && d.IDS[0] && d.IDS[0].downloadInfo;
     if (info && /^\d{3}\.\d{2}$/.test(info.Version || '')) {
@@ -129,9 +132,38 @@ async function pilotes(env, ctx) {
   } catch (e) { console.log('pilotes nvidia', e && e.message); }
   const intel = piloteManuel(env.PILOTE_INTEL); if (intel) r.intel = intel;
   const amd = piloteManuel(env.PILOTE_AMD); if (amd) r.amd = amd;
-  const reponse = new Response(JSON.stringify(r), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=21600' } });
-  if (r.nvidia) ctx.waitUntil(cache.put(cle, reponse.clone()));
-  return reponse;
+  const texte = JSON.stringify(r);
+  // NVIDIA injoignable : on ne garde que 30 minutes, pour réessayer bientôt
+  ctx.waitUntil(env.LICENCES.put('pilotes:cache', texte, { expirationTtl: r.nvidia ? 21600 : 1800 }));
+  return new Response(texte, { headers: entetes });
+}
+
+// ------------------------------------------------------------ 5.32 : rapports d'erreurs anonymes (facultatifs)
+// Envoyés seulement si la personne a coché l'option ET cliqué « Envoyer » après avoir vu le texte. Ni clé, ni
+// identifiant de PC, ni adresse IP ne sont gardés : l'IP sert seulement, sous forme d'empreinte, à limiter
+// les envois (5 par jour et par connexion), le temps d'une journée. Les rapports sont effacés au bout de 90 jours.
+async function empreinte(texte) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte));
+  return [...new Uint8Array(h)].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+async function erreurs(requete, env) {
+  const brut = await requete.text();
+  if (brut.length > 16000) return json({ error: 'trop long' }, 413);
+  let d; try { d = JSON.parse(brut); } catch { return json({ error: 'json invalide' }, 400); }
+  const texte = String(d && d.texte || '').slice(0, 12000);
+  const version = String(d && d.version || '').slice(0, 12);
+  if (!texte.trim() || !/^\d{1,2}\.\d{1,3}$/.test(version)) return json({ error: 'rapport vide' }, 400);
+  const jour = new Date().toISOString().slice(0, 10);
+  const ip = await empreinte((requete.headers.get('CF-Connecting-IP') || '?') + jour + (env.ADMIN_TOKEN || ''));
+  const marque = 'errip:' + ip + ':' + jour, total = 'errjour:' + jour;
+  const n = Number(await env.LICENCES.get(marque)) || 0, t = Number(await env.LICENCES.get(total)) || 0;
+  if (n >= 5 || t >= Number(env.ERREURS_MAX_JOUR || 300)) return json({ error: 'trop d\'envois aujourd\'hui' }, 429);
+  await env.LICENCES.put(marque, String(n + 1), { expirationTtl: 90000 });
+  await env.LICENCES.put(total, String(t + 1), { expirationTtl: 90000 });
+  const date = new Date().toISOString();
+  await env.LICENCES.put('err:' + date + ':' + crypto.randomUUID().slice(0, 8), JSON.stringify({ date, version, texte }), { expirationTtl: 90 * 86400 });
+  return json({ ok: true });
 }
 
 function json(objet, statut = 200) {
@@ -526,6 +558,17 @@ async function admin(requete, env) {
     '<form method="post">' + champ('jeton', jeton) + champ('action', 'offertes') + '<button>Voir les clés offertes</button></form>' +
     '<p class="petit">Identifiant Discord : clic droit sur le membre → « Copier l\'identifiant » (mode développeur de Discord).</p>';
   // Discord : installer (ou mettre à jour) les commandes du bot
+  let listeErreurs = '';
+  if (action === 'erreurs') {
+    const liste = await env.LICENCES.list({ prefix: 'err:', limit: 1000 });
+    const dernieres = liste.keys.map((k) => k.name).sort().reverse().slice(0, 40);
+    for (const k of dernieres) {
+      const e = await lire(env, k);
+      if (e) listeErreurs += '<div style="border:1px solid var(--bord);background:var(--carte);padding:12px;margin:10px 0"><div class="petit">' + echapper(dateFr(e.date)) + ' · Velox ' + echapper(e.version) + '</div><pre style="white-space:pre-wrap;margin:8px 0 0">' + echapper(e.texte) + '</pre></div>';
+    }
+    listeErreurs = '<h2>Rapports d\'erreurs (' + liste.keys.length + (liste.list_complete ? '' : '+') + ')</h2>' + (listeErreurs || '<p>Aucun rapport reçu.</p>');
+  }
+  const formErreurs = '<form method="post" style="margin-top:12px">' + champ('jeton', jeton) + champ('action', 'erreurs') + '<button>Voir les rapports d\'erreurs</button></form>';
   if (action === 'commandes-discord') message = '<p><b>Discord :</b> ' + echapper(await installerCommandes(env)) + '</p>';
   if (action === 'annoncer-version') message = '<p><b>Annonce :</b> ' + echapper(await annoncerVersion(env, true)) + '</p>';
   if (action === 'organiser-discord') message = '<p><b>Serveur Discord :</b></p><pre style="white-space:pre-wrap">' + echapper(await organiserServeur(env)) + '</pre>';
@@ -534,7 +577,7 @@ async function admin(requete, env) {
       '<p class="petit">Range les salons en catégories, crée les règles, la bienvenue, les rôles à choisir et les messages Premium. Rien n\'est supprimé ; tu peux recliquer sans risque (ça met à jour au lieu de dupliquer).</p></form>' +
       '<form method="post" style="margin-top:12px">' + champ('jeton', jeton) + champ('action', 'annoncer-version') + '<button>Annoncer la dernière version maintenant</button>' +
       '<p class="petit">Normalement automatique (toutes les heures, avec le déclencheur Cron) : à utiliser pour réannoncer à la main.</p></form>' : '') : '';
-  return page('Administration', message + (await statsTelechargements()) + formRecherche + resultats + formDiscord);
+  return page('Administration', message + (await statsTelechargements()) + formRecherche + formErreurs + resultats + listeErreurs + formDiscord);
 }
 
 // ------------------------------------------------------------ Discord

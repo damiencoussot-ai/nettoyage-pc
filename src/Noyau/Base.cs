@@ -578,6 +578,7 @@ namespace NettoyagePC
         public string ResumeSemaine = "";   // date du dernier résumé de la semaine montré à l'ouverture (aaaa-mm-jj)
         public string PremiereUtilisation = "";   // 5.9.9 : date de la première ouverture vue (aaaa-mm-jj), pour la demande d'avis
         public bool Autopilote;                   // 5.13 : l'Autopilote du mode jeu essaie des réglages pendant les parties (désactivé par défaut)
+        public bool RapportErreurs;               // 5.32 : proposer d'envoyer un rapport d'erreurs anonyme (désactivé par défaut, contenu montré avant chaque envoi)
         public bool ViderCorbeille;               // 5.11 : le nettoyage vide aussi la Corbeille (désactivé par défaut : rien n'y est supprimé sans ton accord)
         public bool OverlayVoyantPas = true;      // 5.25 : voyant gauche / centre / droite des pas remontés dans l'overlay (désactivable : interdit dans certains tournois)
         public int OverlayCoin;                   // 5.10 : coin de l'overlay en jeu (0 haut gauche, 1 haut droite, 2 bas droite, 3 bas gauche)
@@ -621,6 +622,7 @@ namespace NettoyagePC
                 p.Pseudo = Profil.Nettoyer(Json.Texte(d, "Pseudo"));
                 p.ProfilCree = Json.Bool(d, "ProfilCree");
                 p.ViderCorbeille = Json.Bool(d, "ViderCorbeille");
+                p.RapportErreurs = Json.Bool(d, "RapportErreurs");
                 p.Autopilote = Json.Bool(d, "Autopilote");
                 p.OverlayCoin = (int)Math.Max(0, Math.Min(3, Json.Long(d, "OverlayCoin")));
                 p.OverlayVoyantPas = Json.Bool(d, "OverlayVoyantPas", true);
@@ -641,7 +643,7 @@ namespace NettoyagePC
                 d["Style"] = Style; d["StyleChoisi"] = StyleChoisi; d["AnnonceHudVue"] = AnnonceHudVue; d["AnnonceArrondiVue"] = AnnonceArrondiVue; d["AnnonceVeloxVue"] = AnnonceVeloxVue; d["Profil"] = ProfilUsage; d["ResumeSemaine"] = ResumeSemaine;
                 d["SonsGamer"] = SonsGamer; d["OverlayJeu"] = OverlayJeu;
                 if (SuccesVus != null) d["SuccesVus"] = SuccesVus;
-                d["ViderCorbeille"] = ViderCorbeille; d["Autopilote"] = Autopilote; d["OverlayCoin"] = OverlayCoin; d["OverlayVoyantPas"] = OverlayVoyantPas; d["AvisDemande"] = AvisDemande; d["PremiereUtilisation"] = PremiereUtilisation ?? "";
+                d["RapportErreurs"] = RapportErreurs; d["ViderCorbeille"] = ViderCorbeille; d["Autopilote"] = Autopilote; d["OverlayCoin"] = OverlayCoin; d["OverlayVoyantPas"] = OverlayVoyantPas; d["AvisDemande"] = AvisDemande; d["PremiereUtilisation"] = PremiereUtilisation ?? "";
                 FichierSur.EcrireInterface(Fichier, Json.Ecrire(d));
             }
             catch { }

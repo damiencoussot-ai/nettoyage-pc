@@ -4876,3 +4876,24 @@ Tu es en Wi-Fi : un câble réseau réduit souvent beaucoup ce problème.	You ar
 Dernier pilote {0} : {1}{2}. Tu as la {3} : mise à jour conseillée avec le bouton ci-contre.	Latest {0} driver: {1}{2}. You have {3}: updating is recommended with the button opposite.	Último controlador {0}: {1}{2}. Tienes la {3}: se recomienda actualizar con el botón de al lado.
 Dernier pilote {0} : {1}{2}. Tu es à jour. ✔	Latest {0} driver: {1}{2}. You're up to date. ✔	Último controlador {0}: {1}{2}. Estás al día. ✔
 Installer le pilote {0}	Install driver {0}	Instalar el controlador {0}
+Rapport d'erreurs anonyme	Anonymous error report	Informe de errores anónimo
+Facultatif. Quand Velox rencontre une erreur, il peut te proposer d'envoyer un rapport anonyme à l'éditeur pour la corriger. Tu vois le texte exact avant chaque envoi, et rien ne part sans ton clic.	Optional. When Velox runs into an error, it can offer to send an anonymous report to the publisher so it gets fixed. You see the exact text before each send, and nothing leaves without your click.	Opcional. Cuando Velox encuentra un error, puede proponerte enviar un informe anónimo al editor para corregirlo. Ves el texto exacto antes de cada envío y nada sale sin tu clic.
+Actuellement : Velox te le propose (au plus une fois par jour).	Currently: Velox offers it (at most once a day).	Actualmente: Velox te lo propone (como máximo una vez al día).
+Actuellement : désactivé, rien n'est jamais envoyé.	Currently: off, nothing is ever sent.	Actualmente: desactivado, nunca se envía nada.
+Désactiver	Turn off	Desactivar
+Velox te proposera un rapport anonyme quand il rencontre une erreur.	Velox will offer an anonymous report when it runs into an error.	Velox te propondrá un informe anónimo cuando encuentre un error.
+Plus aucun rapport ne te sera proposé.	No more reports will be offered.	Ya no se te propondrá ningún informe.
+Rapport d'erreurs	Error report	Informe de errores
+Aucune erreur depuis le dernier rapport : il n'y a rien à envoyer. ✔	No errors since the last report: there's nothing to send. ✔	Ningún error desde el último informe: no hay nada que enviar. ✔
+Voici exactement ce qui sera envoyé à l'éditeur de Velox pour corriger ces erreurs. Ton nom, le nom du PC, tes chemins personnels, adresses e-mail et IP et ta clé Premium en sont retirés. Aucun fichier, aucun identifiant de PC n'est joint.	Here is exactly what will be sent to the Velox publisher to fix these errors. Your name, the PC name, your personal paths, e-mail and IP addresses and your Premium key are removed. No file and no PC identifier is attached.	Esto es exactamente lo que se enviará al editor de Velox para corregir estos errores. Se quitan tu nombre, el nombre del PC, tus rutas personales, las direcciones de correo e IP y tu clave Premium. No se adjunta ningún archivo ni identificador del PC.
+Envoyer ce rapport	Send this report	Enviar este informe
+Ne pas envoyer	Don't send	No enviar
+Envoi…	Sending…	Enviando…
+Rapport envoyé. Merci, il aide à corriger Velox.	Report sent. Thanks, it helps fix Velox.	Informe enviado. Gracias, ayuda a corregir Velox.
+Envoi impossible : vérifie la connexion Internet.	Couldn't send: check your Internet connection.	No se pudo enviar: comprueba la conexión a Internet.
+Trop d'envois aujourd'hui : réessaie demain.	Too many sends today: try again tomorrow.	Demasiados envíos hoy: vuelve a intentarlo mañana.
+Rien à envoyer.	Nothing to send.	Nada que enviar.
+Service indisponible.	Service unavailable.	Servicio no disponible.
+Velox a rencontré des erreurs	Velox ran into errors	Velox ha encontrado errores
+{0} erreur(s) depuis le dernier rapport. Veux-tu voir le rapport anonyme avant de décider de l'envoyer ?	{0} error(s) since the last report. Do you want to see the anonymous report before deciding to send it?	{0} error(es) desde el último informe. ¿Quieres ver el informe anónimo antes de decidir si lo envías?
+Voir le rapport	View report	Ver el informe

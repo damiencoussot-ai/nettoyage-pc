@@ -53,6 +53,15 @@ namespace NettoyagePC.Nouveau
                             f.EnregistrerReglage(x => x.ViderCorbeille = true); f.Statut(Langue.T("La Corbeille sera vidée à chaque nettoyage.")); f.Afficher("Reglages", false);
                         });
                     }),
+                CarteAction.Code("Rapport d'erreurs anonyme", Langue.T("Facultatif. Quand Velox rencontre une erreur, il peut te proposer d'envoyer un rapport anonyme à l'éditeur pour la corriger. Tu vois le texte exact avant chaque envoi, et rien ne part sans ton clic.") + " " + Langue.T(r.RapportErreurs ? "Actuellement : Velox te le propose (au plus une fois par jour)." : "Actuellement : désactivé, rien n'est jamais envoyé."),
+                    r.RapportErreurs ? "Désactiver" : "Activer", () =>
+                    {
+                        bool actif = !r.RapportErreurs;
+                        f.EnregistrerReglage(x => x.RapportErreurs = actif);
+                        f.Statut(Langue.T(actif ? "Velox te proposera un rapport anonyme quand il rencontre une erreur." : "Plus aucun rapport ne te sera proposé."));
+                        f.Afficher("Reglages", false);
+                        if (actif) RapportErreurs5.Montrer(f);
+                    }),
                 CarteAction.Code("Fermer la fenêtre", Langue.T("Les raccourcis en jeu (Pas boostés, égaliseur, overlay Ctrl+Alt+O) ne marchent que Velox ouvert. Quand ils sont actifs, le × peut laisser Velox en fond : une icône près de l'horloge le ramène, et son clic droit le quitte.") + " " + Langue.T(fond ? "Actuellement : Velox reste en fond quand des raccourcis sont actifs." : "Actuellement : le × quitte toujours Velox."),
                     fond ? "Toujours quitter" : "Rester en fond", () =>
                     {
