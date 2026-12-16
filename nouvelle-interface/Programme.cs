@@ -964,6 +964,11 @@ namespace NettoyagePC.Nouveau
                                 && (Environment.MachineName.Length < 3 || anon.IndexOf(Environment.MachineName, StringComparison.OrdinalIgnoreCase) < 0) && (Environment.UserName.Length < 3 || anon.IndexOf(Environment.UserName, StringComparison.OrdinalIgnoreCase) < 0);
                             rapport.AppendLine("Rapport anonyme : " + anon);
                             verifier(propre, "rapport d'erreurs : nom, PC, chemins, e-mail, IP et clé retirés");
+                            // code /planete : même contrôle que le bot Discord (valeur calculée côté Worker)
+                            var ep = new NettoyagePC.Nouveau.Planete.EtatPlanete { Palier = 5, Energie = 500.7, Serie = 3, Vitalite = 80.2 };
+                            string cp = NettoyagePC.Nouveau.Planete.PartagePlanete.Code(ep);
+                            rapport.AppendLine("Code planète : " + cp);
+                            verifier(cp == "VLP1-5-500-3-80-885d26", "planète : code /planete identique à celui du bot Discord");
                         }
                         if (Natif.EstWindows)
                         {

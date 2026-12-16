@@ -21,7 +21,8 @@
 //   GET  /v1/achats/<référence>     l'application récupère la clé de l'achat qu'elle a lancé
 //   POST /v1/licenses/activate|validate|deactivate   vérifications de l'application
 //   GET/POST /admin                 page de l'éditeur : chercher une clé par e-mail, désactiver, libérer les PC
-//   POST /discord                   commandes Discord (/premium, /ma-cle, /telecharger, /essai, /score, /avis, /cle-offerte)
+//   POST /discord                   commandes Discord (/premium, /ma-cle, /telecharger, /essai, /score, /planete, /classement-planetes, /avis, /cle-offerte)
+//                                   Le lundi, le déclencheur Cron publie le classement des planètes de la semaine dans #tes-captures
 //   POST /v1/ia                     relais IA du Témoin (Velox Premium) : vérifie la clé, puis transmet à l'IA
 //   GET  /v1/pilotes                dernier pilote graphique publié (NVIDIA lu chez NVIDIA, Intel/AMD si renseignés ; 6 h en cache)
 //                                   Variables facultatives : PILOTE_INTEL et PILOTE_AMD au format « version|AAAA-MM-JJ|lien https »
@@ -85,6 +86,7 @@ export default {
   // déclencheur Cron de Cloudflare (toutes les heures) : annonce une nouvelle version de Velox sur Discord et termine les clés offertes arrivées à leur fin
   async scheduled(evenement, env, ctx) {
     ctx.waitUntil(annoncerVersion(env, false).then((t) => console.log('annonce', t)).catch((e) => console.log('annonce', e)));
+    ctx.waitUntil(publierClassement(env).then((t) => console.log('classement', t)).catch((e) => console.log('classement', e)));
     ctx.waitUntil(expirerClesOffertes(env).then((n) => console.log('clés offertes expirées', n)).catch((e) => console.log('expiration', e)));
   },
 };
@@ -689,6 +691,9 @@ async function discord(requete, env, ctx) {
       footer: { text: 'Toi aussi : QG Gamer → « Partager sur Discord », puis /score' } }] } });
   }
 
+  if (nom === 'planete') return await commandePlanete(env, i, id, utilisateur);
+  if (nom === 'classement-planetes') return reponse({ embeds: [await carteClassement(env, semaineIso(new Date()), false)] }, { flags: 0 });
+
   if (nom === 'avis') return await donnerAvis(env, i, id, utilisateur, ctx);
 
   if (nom === 'cle-offerte') {
@@ -891,6 +896,89 @@ function lireCodeJoueur(code) {
 }
 const barre = (x) => '`' + '█'.repeat(Math.round(x * 16)) + '░'.repeat(16 - Math.round(x * 16)) + '` ' + Math.round(x * 100) + ' % vers le rang suivant';
 
+// ------------------------------------------------------------ 5.32 : /planete et classement de la semaine
+// Code copié depuis Velox (page Planète → « Partager ma planète ») : « VLP1-palier-énergie-série-vitalité-contrôle ».
+// Le code ne contient rien de personnel. Le contrôle évite les fautes de frappe (il n'empêche pas un tricheur
+// décidé : le classement est un jeu, sans lot). L'énergie doit correspondre au palier, comme dans Velox.
+const PALIERS_PLANETE = ['Jeune planète', 'Rivières', 'Prairies fleuries', 'Village', 'Lune', 'Anneaux', 'Planète légendaire', 'Comète', 'Cité lumineuse', 'Forêt ancienne',
+  'Satellite', 'Phare', 'Aurores éternelles', 'Troisième lune', 'Nébuleuse', 'Montgolfières', 'Étoile compagne', 'Ceinture d\'astéroïdes', 'Arc-en-ciel', 'Planète mythique'];
+const SEUILS_PLANETE = [0, 40, 120, 250, 450, 750, 1200, 1500, 1850, 2250, 2700, 3200, 3750, 4350, 5000, 5700, 6450, 7250, 8100, 9000];
+const seuilPlanete = (n) => n <= 20 ? SEUILS_PLANETE[n - 1] : 9000 + (n - 20) * 1000;
+const nomPalier = (n) => n <= 20 ? PALIERS_PLANETE[n - 1] : 'Planète de légende';
+function lireCodePlanete(code) {
+  const m = /^VLP1-(\d{1,2})-(\d{1,6})-(\d{1,4})-(\d{1,3})-([0-9a-f]{6})$/i.exec(code || '');
+  if (!m) return null;
+  const corps = m.slice(1, 5).join('-');
+  if (controleJoueur('planete|' + corps) !== m[5].toLowerCase()) return null;
+  const [palier, energie, serie, vitalite] = m.slice(1, 5).map(Number);
+  if (palier < 1 || palier > 99 || vitalite > 100) return null;
+  if (energie < seuilPlanete(palier) || (palier < 99 && energie >= seuilPlanete(palier + 1))) return null;
+  return { palier, energie, serie, vitalite };
+}
+/** Semaine ISO « 2026-W51 » (du lundi au dimanche, heure UTC). */
+function semaineIso(d) {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  t.setUTCDate(t.getUTCDate() + 3 - ((t.getUTCDay() + 6) % 7));   // jeudi de la même semaine
+  const annee = t.getUTCFullYear();
+  const n = 1 + Math.floor((t - Date.UTC(annee, 0, 1)) / (7 * 86400000));
+  return annee + '-W' + String(n).padStart(2, '0');
+}
+/** Pseudo affichable : sans mise en forme Discord, sans mention, sans lien, 32 caractères au plus. */
+function pseudoPropre(u) {
+  let p = String(u.global_name || u.username || 'Joueur').normalize('NFKC');
+  p = p.replace(/https?:\/\/\S+|discord\.gg\/\S+/gi, '').replace(/[\u0000-\u001f​-‏‪-‮⁦-⁩]/g, '').replace(/[*_~`|>#@\\[\]()<]/g, '').replace(/\s+/g, ' ').trim();
+  return (p || 'Joueur').slice(0, 32);
+}
+async function commandePlanete(env, i, id, utilisateur) {
+  const code = String(((i.data.options || []).find((o) => o.name === 'code') || {}).value || '').trim();
+  const p = lireCodePlanete(code);
+  if (!p) return reponse('Code invalide. Dans Velox : page **Planète → « Partager ma planète »** copie ton code, puis tape `/planete` ici et colle-le (Ctrl+V).');
+  const pseudo = pseudoPropre(utilisateur), semaine = semaineIso(new Date());
+  // classement de la semaine : on garde le meilleur code de chaque membre
+  const cle = 'plan:' + semaine + ':' + id;
+  const avant = await lire(env, cle);
+  if (!avant || p.energie >= avant.energie) await env.LICENCES.put(cle, JSON.stringify(Object.assign({ pseudo, date: new Date().toISOString() }, p)), { expirationTtl: 21 * 86400 });
+  const suivant = p.palier < 99 ? seuilPlanete(p.palier + 1) : 0;
+  const avance = suivant ? Math.min(1, (p.energie - seuilPlanete(p.palier)) / (suivant - seuilPlanete(p.palier))) : 1;
+  return json({ type: 4, data: { allowed_mentions: { parse: [] }, embeds: [{
+    author: { name: pseudo + ' · planète Velox' },
+    title: '🪐 Palier ' + p.palier + ' · ' + nomPalier(p.palier), color: p.vitalite >= 70 ? 0x3df5ff : p.vitalite >= 40 ? 0xffb547 : 0xff5c7a,
+    description: '`' + '█'.repeat(Math.round(avance * 16)) + '░'.repeat(16 - Math.round(avance * 16)) + '` ' + (suivant ? Math.round(avance * 100) + ' % vers ' + nomPalier(p.palier + 1) : 'Palier maximum !'),
+    fields: [
+      { name: '✨ Énergie', value: p.energie.toLocaleString('fr-FR'), inline: true },
+      { name: '💚 Vitalité', value: p.vitalite + ' / 100', inline: true },
+      { name: '🔥 Série', value: p.serie + ' jour' + (p.serie > 1 ? 's' : '') + ' en forme', inline: true },
+    ],
+    footer: { text: 'Classement de la semaine : /classement-planetes · Toi aussi : Velox → Planète → « Partager ma planète »' } }] } });
+}
+async function carteClassement(env, semaine, finale) {
+  const liste = await env.LICENCES.list({ prefix: 'plan:' + semaine + ':', limit: 1000 });
+  const joueurs = [];
+  for (const k of liste.keys) { const j = await lire(env, k.name); if (j) joueurs.push(j); }
+  joueurs.sort((a, b) => b.energie - a.energie || b.serie - a.serie);
+  const medailles = ['🥇', '🥈', '🥉'];
+  const lignes = joueurs.slice(0, 10).map((j, n) => (medailles[n] || '**' + (n + 1) + '.**') + ' ' + pseudoPropre({ global_name: j.pseudo }) + ' — palier ' + j.palier + ' (' + nomPalier(j.palier) + '), ' + j.energie.toLocaleString('fr-FR') + ' d\'énergie' + (j.serie >= 2 ? ', ' + j.serie + ' j en forme' : ''));
+  return {
+    title: (finale ? '🏁 Classement final des planètes · ' : '🪐 Classement des planètes · ') + 'semaine ' + semaine.slice(-2), color: 0x3df5ff,
+    description: lignes.length ? lignes.join('\n') : 'Personne n\'a encore montré sa planète cette semaine. Sois le premier avec `/planete` !',
+    footer: { text: joueurs.length + ' planète' + (joueurs.length > 1 ? 's' : '') + ' cette semaine · classement par énergie, remis à zéro chaque lundi' },
+  };
+}
+/** Le lundi (déclencheur Cron) : publie le classement final de la semaine écoulée dans #tes-captures, une seule fois. */
+async function publierClassement(env) {
+  const maintenant = new Date();
+  if (maintenant.getUTCDay() !== 1 || maintenant.getUTCHours() < 8) return 'pas lundi matin';
+  const passee = semaineIso(new Date(maintenant.getTime() - 3 * 86400000));
+  if (await env.LICENCES.get('plan-publie:' + passee)) return 'déjà publié';
+  const etat = JSON.parse(await env.LICENCES.get('serveur') || '{}');
+  const salon = (etat.salons || {}).captures;
+  if (!salon) return 'salon des captures inconnu';
+  await env.LICENCES.put('plan-publie:' + passee, '1', { expirationTtl: 30 * 86400 });
+  const carte = await carteClassement(env, passee, true);
+  if (/^Personne/.test(carte.description)) return 'aucune planète';
+  return await appelDiscord(env, 'POST', '/channels/' + salon + '/messages', { embeds: [carte], allowed_mentions: { parse: [] } }) ? 'classement publié' : 'échec';
+}
+
 // ------------------------------------------------------------ annonce automatique des nouvelles versions (GitHub)
 // Appelée toutes les heures par le déclencheur Cron de Cloudflare (et par le bouton de /admin). Une version n'est annoncée qu'une fois.
 const DEPOT = 'damiencoussot-ai/nettoyage-pc';
@@ -934,6 +1022,8 @@ async function installerCommandes(env) {
     { name: 'telecharger', description: 'Télécharger Velox (gratuit) : l\'installateur directement, sans passer par le site', type: 1 },
     { name: 'essai', description: 'Essayer Velox Premium gratuitement pendant 7 jours', type: 1 },
     { name: 'score', description: 'Montrer ton rang de joueur Velox (code copié depuis le QG Gamer)', type: 1, options: [{ type: 3, name: 'code', description: 'Ton code VLX1-… (Velox : QG Gamer → Partager sur Discord)', required: true, max_length: 60 }] },
+    { name: 'planete', description: 'Montrer ta planète Velox et entrer dans le classement de la semaine', type: 1, options: [{ type: 3, name: 'code', description: 'Ton code VLP1-… (Velox : Planète → Partager ma planète)', required: true, max_length: 40 }] },
+    { name: 'classement-planetes', description: 'Voir le classement des planètes Velox de la semaine', type: 1 },
     { name: 'avis', description: 'Donner ton avis sur Velox Premium (membres Premium et testeurs)', type: 1, dm_permission: false,
       options: [{ type: 4, name: 'note', description: 'Ta note', required: true, choices: [5, 4, 3, 2, 1].map((n) => ({ name: ETOILES(n) + ' ' + n + '/5', value: n })) },
         { type: 3, name: 'commentaire', description: 'Ce que tu aimes, ce qui manque (publié tel quel)', required: true, min_length: 20, max_length: 1000 }] },
@@ -943,7 +1033,7 @@ async function installerCommandes(env) {
         { type: 3, name: 'raison', description: 'Testeur, concours, partenariat…', required: false, max_length: 100 }] },
   ];
   const r = await appelDiscord(env, 'PUT', '/applications/' + env.DISCORD_APP_ID + '/commands', commandes);
-  return r ? commandes.length + ' commandes installées (/premium, /ma-cle, /telecharger, /essai, /score, /avis, /cle-offerte).' : 'échec : vérifie DISCORD_APP_ID et DISCORD_BOT_TOKEN.';
+  return r ? commandes.length + ' commandes installées (/premium, /ma-cle, /telecharger, /essai, /score, /planete, /classement-planetes, /avis, /cle-offerte).' : 'échec : vérifie DISCORD_APP_ID et DISCORD_BOT_TOKEN.';
 }
 
 // ------------------------------------------------------------ organisation du serveur Discord (bouton de /admin)
