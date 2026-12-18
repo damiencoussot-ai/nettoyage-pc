@@ -1,0 +1,18 @@
+2026-12-18 17:48:26.460  --- Planète de Velox 5.33 : Windows 10.0.26100.0
+2026-12-18 17:48:32.899  Planète accrochée : Progman (Windows 11 24H2), 1024×768 à 0,0
+2026-12-18 17:48:42.941  Planète : 33.6 % du processeur, 45 images par seconde.
+2026-12-18 17:48:52.965  Planète : 38.5 % du processeur, 30 images par seconde.
+2026-12-18 17:49:00.505  Planète : fin (arrêt demandé, code 0).
+2026-12-18 17:54:01.222  Température GPU : carte 1/2, état 0xC000000D puis 0xC000000D
+2026-12-18 17:54:01.222  Température GPU : carte 2/2, état 0xC000000D puis 0xC000000D
+2026-12-18 17:54:01.223  Température GPU lue : non disponible
+2026-12-18 17:55:27.321  --- Démarrage de Velox 5.33 : Windows 10.0.26100.0, .NET 10.0.16, dossier D:\a\nettoyage-pc\nettoyage-pc\publie
+2026-12-18 17:55:28.516  Température GPU : carte 1/2, état 0xC000000D puis 0xC000000D
+2026-12-18 17:55:28.516  Température GPU : carte 2/2, état 0xC000000D puis 0xC000000D
+2026-12-18 17:55:28.516  Température GPU lue : non disponible
+2026-12-18 17:55:31.142  Fin normale (version 5).
+2026-12-18 17:55:31.326  --- Démarrage de Velox 5.33 : Windows 10.0.26100.0, .NET 10.0.16, dossier D:\a\nettoyage-pc\nettoyage-pc\publie
+2026-12-18 17:55:32.509  Température GPU : carte 1/2, état 0xC000000D puis 0xC000000D
+2026-12-18 17:55:32.509  Température GPU : carte 2/2, état 0xC000000D puis 0xC000000D
+2026-12-18 17:55:32.510  Température GPU lue : non disponible
+2026-12-18 17:55:34.899  Fin normale (version 5).
