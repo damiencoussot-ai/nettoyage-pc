@@ -165,6 +165,11 @@ r = await post('/admin', form({ jeton: ADMIN, action: 'erreurs' }), FORM);
 html = await r.text();
 ok(html.includes('IOException : &lt;utilisateur&gt;') && html.includes('Rapports d'), 'admin : rapports d’erreurs lisibles et échappés');
 
+// 13. statut Discord (5.33) : identifiant public de l'application
+r = await mf.dispatchFetch(B + '/v1/presence');
+const pres = await r.json();
+ok(r.status === 200 && typeof pres.app === 'string', 'presence : identifiant de l’application Discord');
+
 await mf.dispose();
 console.log('\n' + (n - echecs) + '/' + n + ' essais réussis');
 process.exit(echecs ? 1 : 0);

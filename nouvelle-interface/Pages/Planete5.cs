@@ -2,7 +2,10 @@
 // qui la met en fond d'écran (derrière les icônes, à chaque ouverture de session). Lecture seule : la planète ne
 // modifie rien d'elle-même ; fermer un programme demande deux clics, nettoyer passe par la page Nettoyer.
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
+using Avalonia.Controls.Shapes;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -23,6 +26,7 @@ namespace NettoyagePC.Nouveau
         private readonly TextBlock tEtat;
         private TextBlock tDiagnostic;
         private WrapPanel grillePaliers; private int palierMontre = -1;
+        private WrapPanel grilleAlbum; private TextBlock tAlbum; private BoutonNoyau bAlbumTout; private bool albumTout; private string albumMontre;
         private bool attachee;
 
         /// <summary>(captures) planète d'exemple, sans mesurer le PC ni lancer le fond d'écran.</summary>
@@ -61,6 +65,18 @@ namespace NettoyagePC.Nouveau
             grillePaliers = new WrapPanel { Orientation = Orientation.Horizontal };
             paliers.Children.Add(grillePaliers);
             Children.Add(Premium5.Carte(paliers, Habillage.Alpha(Habillage.P.Accent, 40)));
+
+            // ---- 5.33 : l'album des créatures, comme un pokédex de ta planète
+            var album = Section("Album de créatures", "Chaque programme qui passe sur ta planète a sa page. Reviens chaque jour : plus tu la vois, plus elle monte en rang, et une créature vue 30 jours devient légendaire.");
+            tAlbum = new TextBlock { FontFamily = Habillage.Corps, FontSize = 13.5, Foreground = Habillage.Pinceau(Habillage.P.Texte), TextWrapping = TextWrapping.Wrap };
+            album.Children.Add(tAlbum);
+            grilleAlbum = new WrapPanel { Orientation = Orientation.Horizontal };
+            album.Children.Add(grilleAlbum);
+            bAlbumTout = new BoutonNoyau("Voir tout l'album", false, 200, 34) { TaillePolice = 13, IsVisible = false };
+            bAlbumTout.Clic += () => { albumTout = !albumTout; albumMontre = null; MajEtat(); };
+            album.Children.Add(bAlbumTout);
+            if (!Licence.Premium && !Exemple) album.Children.Add(Aide("Avec Velox Premium, des créatures dorées apparaissent chaque jour : elles ont leur page dorée dans l'album."));
+            Children.Add(Premium5.Carte(album, Habillage.Alpha(Habillage.P.Accent, 40)));
 
             // ---- apparence
             var apparence = Section("Apparence", "Où et comment ta planète apparaît sur ton bureau.");
@@ -231,6 +247,75 @@ namespace NettoyagePC.Nouveau
             }
         }
 
+        /// <summary>Rang d'une créature dans l'album (du plus rare au plus courant).</summary>
+        public static string Rang(FicheCreature f, bool apprivoisee)
+        {
+            if (f.Legendaire) return "Légendaire";
+            if (f.Dore > 0) return "Dorée";
+            if (apprivoisee) return "Apprivoisée";
+            if (f.Jours >= 7) return "Fidèle";
+            return "Commune";
+        }
+        private static int Poids(string rang) { switch (rang) { case "Légendaire": return 5; case "Dorée": return 4; case "Apprivoisée": return 3; case "Fidèle": return 2; default: return 1; } }
+
+        private void RemplirAlbum(EtatPlanete et)
+        {
+            var P = Habillage.P;
+            grilleAlbum.Children.Clear();
+            Func<FicheCreature, bool> apprivoisee = f => et.Affection.TryGetValue(f.Nom, out int n) && n >= Croissance.CaressesPourApprivoiser;
+            var fiches = et.Album.Select(f => (F: f, Rang: Rang(f, apprivoisee(f)))).OrderByDescending(x => Poids(x.Rang)).ThenByDescending(x => x.F.Jours).ThenBy(x => x.F.Nom, StringComparer.OrdinalIgnoreCase).ToList();
+            int nLeg = fiches.Count(x => x.F.Legendaire), nDore = fiches.Count(x => x.F.Dore > 0), nAppr = fiches.Count(x => apprivoisee(x.F));
+            int cap = Croissance.CapsAlbum.FirstOrDefault(c => c > fiches.Count);
+            tAlbum.Text = fiches.Count == 0
+                ? Langue.T("Ton album est encore vide : mets la planète en fond d'écran, et chaque programme qui passe dessus y entrera.")
+                : string.Format(Langue.T("{0} créature(s) découverte(s) · {1} apprivoisée(s) · {2} dorée(s) · {3} légendaire(s)."), fiches.Count, nAppr, nDore, nLeg)
+                  + (cap > 0 ? " " + string.Format(Langue.T("Prochain cap : {0} créatures (+10 d'énergie)."), cap) : "");
+            int max = albumTout ? fiches.Count : Math.Min(fiches.Count, 12);
+            foreach (var (f, rang) in fiches.Take(max)) grilleAlbum.Children.Add(CarteCreature(f, rang, et.Surnoms.TryGetValue(f.Nom, out var sn) ? sn : null));
+            bAlbumTout.IsVisible = fiches.Count > 12;
+            bAlbumTout.Changer(albumTout ? Langue.T("Voir moins") : string.Format(Langue.T("Voir tout l'album ({0})"), fiches.Count));
+        }
+
+        private static Control CarteCreature(FicheCreature f, string rang, string surnom)
+        {
+            var P = Habillage.P;
+            int h = 0; foreach (char ch in f.Nom) h = unchecked(h * 31 + ch);   // même couleur que sur la planète
+            Color corps = rang == "Dorée" || f.Dore > 0 && rang == "Légendaire" ? Color.FromRgb(250, 205, 80) : new HslColor(1, Math.Abs(h % 360), .62, .55).ToRgb();
+            var dessin = new Canvas { Width = 64, Height = 54 };
+            void Placer(Control c, double x, double y) { Canvas.SetLeft(c, x); Canvas.SetTop(c, y); dessin.Children.Add(c); }
+            if (rang == "Légendaire") Placer(new TextBlock { Text = "👑", FontSize = 15 }, 22, -2);
+            Placer(new Line { StartPoint = new Point(0, 0), EndPoint = new Point(-3, 9), Stroke = Habillage.Pinceau(Color.FromRgb(30, 34, 52)), StrokeThickness = 2.4, StrokeLineCap = PenLineCap.Round }, 24, 41);
+            Placer(new Line { StartPoint = new Point(0, 0), EndPoint = new Point(3, 9), Stroke = Habillage.Pinceau(Color.FromRgb(30, 34, 52)), StrokeThickness = 2.4, StrokeLineCap = PenLineCap.Round }, 40, 41);
+            Placer(new Ellipse { Width = 40, Height = 32, Fill = new SolidColorBrush(corps) }, 12, 14);
+            if (f.Monstre) Placer(new TextBlock { Text = "▲▲▲", FontSize = 9, Foreground = Habillage.Pinceau(Color.FromRgb(120, 20, 40)) }, 20, 8);
+            Placer(new Ellipse { Width = 9, Height = 10, Fill = Brushes.White }, 27, 20);
+            Placer(new Ellipse { Width = 8, Height = 9, Fill = Brushes.White }, 38, 21);
+            Placer(new Ellipse { Width = 4, Height = 4, Fill = Habillage.Pinceau(Color.FromRgb(17, 17, 17)) }, 31, 23);
+            Placer(new Ellipse { Width = 3.6, Height = 3.6, Fill = Habillage.Pinceau(Color.FromRgb(17, 17, 17)) }, 41, 24);
+            if (f.Dore > 0) Placer(new TextBlock { Text = "✨", FontSize = 12 }, 48, 6);
+
+            var sp = new StackPanel { Spacing = 2, Width = 146 };
+            sp.Children.Add(new Border { Child = dessin, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 2) });
+            string nom = ScenePlanete.Joli(f.Nom);
+            sp.Children.Add(new TextBlock { Text = surnom ?? nom, FontFamily = Habillage.Corps, FontSize = 13.5, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte), TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
+            if (surnom != null) sp.Children.Add(new TextBlock { Text = nom, FontFamily = Habillage.Corps, FontSize = 11, Foreground = Habillage.Pinceau(P.Discret), TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
+            Color teinte = rang == "Légendaire" ? Color.FromRgb(255, 196, 70) : rang == "Dorée" ? Color.FromRgb(240, 190, 60) : rang == "Apprivoisée" ? P.Accent : rang == "Fidèle" ? P.Vert : P.Discret;
+            sp.Children.Add(new TextBlock { Text = Langue.T(rang), FontFamily = Habillage.Corps, FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(teinte), HorizontalAlignment = HorizontalAlignment.Center });
+            string vue = string.Format(Langue.T("Vue {0} jour(s)"), f.Jours) + (f.Dore > 0 ? " · " + string.Format(Langue.T("dorée {0} fois"), f.Dore) : "");
+            sp.Children.Add(new TextBlock { Text = vue, FontFamily = Habillage.Corps, FontSize = 11, Foreground = Habillage.Pinceau(P.Discret), HorizontalAlignment = HorizontalAlignment.Center, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center });
+            DateTime d0;
+            string depuis = DateTime.TryParseExact(f.Premier, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out d0) ? string.Format(Langue.T("Découverte le {0}"), d0.ToString("d", Langue.Culture)) : "";
+            string conseil = rang == "Légendaire" ? Langue.T("Légendaire : vue 30 jours différents.")
+                : string.Format(Langue.T("Encore {0} jour(s) de visite pour qu'elle devienne légendaire."), Croissance.JoursLegende - f.Jours);
+            ToolTip.SetTip(sp, depuis + "\n" + conseil + (f.Monstre ? "\n" + Langue.T("A déjà été un monstre : son programme a dévoré ta mémoire ou ton processeur.") : ""));
+            return new Border
+            {
+                Child = sp, Padding = new Thickness(8, 8), Margin = new Thickness(0, 0, 8, 8), CornerRadius = Habillage.Rayon(2),
+                Background = Habillage.Pinceau(rang == "Légendaire" || rang == "Dorée" ? Color.FromArgb(34, 250, 200, 80) : Habillage.Alpha(P.Texte, 6)),
+                BorderBrush = Habillage.Pinceau(rang == "Légendaire" || rang == "Dorée" ? Color.FromArgb(160, 250, 200, 80) : P.Bordure), BorderThickness = new Thickness(rang == "Légendaire" ? 1.5 : 1),
+            };
+        }
+
         private void MajEtat()
         {
             bool marche = !Exemple && HotePlanete.EnMarche(), active = !Exemple && ReglagesPlanete.Lire().Active;
@@ -242,6 +327,12 @@ namespace NettoyagePC.Nouveau
                 + "  " + string.Format(Langue.T("Palier {0} : {1}."), et.Palier, Langue.T(et.NomPalier))
                 + (et.NomSuivant != null ? " " + string.Format(Langue.T("{0} / {1} d'énergie avant « {2} »."), Math.Round(et.Energie), Math.Round(et.SeuilSuivant), Langue.T(et.NomSuivant)) : "");
             if (grillePaliers != null && et.Palier != palierMontre) { palierMontre = et.Palier; RemplirPaliers(et); }
+            if (grilleAlbum != null)
+            {
+                // refait seulement quand l'album change (la page se met à jour toutes les 2 secondes)
+                string sig = et.Album.Count + "|" + et.Album.Sum(x => x.Jours + x.Dore * 1000 + (x.Monstre ? 7 : 0)) + "|" + et.Surnoms.Count + "|" + et.Affection.Values.Sum() + "|" + albumTout;
+                if (sig != albumMontre) { albumMontre = sig; RemplirAlbum(et); }
+            }
             if (tDiagnostic != null)
             {
                 var rg = Exemple ? new ReglagesPlanete() : ReglagesPlanete.LireCache();

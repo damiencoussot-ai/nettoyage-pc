@@ -26,6 +26,7 @@
 //   POST /v1/ia                     relais IA du Témoin (Velox Premium) : vérifie la clé, puis transmet à l'IA
 //   GET  /v1/pilotes                dernier pilote graphique publié (NVIDIA lu chez NVIDIA, Intel/AMD si renseignés ; 6 h en cache)
 //                                   Variables facultatives : PILOTE_INTEL et PILOTE_AMD au format « version|AAAA-MM-JJ|lien https »
+//   GET  /v1/presence               identifiant public de l'application Discord (statut « Joue à Velox » de Velox 5.33)
 //   POST /v1/erreurs                rapport d'erreurs anonyme envoyé par la personne (facultatif ; 5 par jour et par connexion, gardé 90 jours)
 //                                   Variable facultative : ERREURS_MAX_JOUR (300 par défaut)
 //
@@ -75,6 +76,8 @@ export default {
       if (chemin === '/discord' && requete.method === 'POST') return await discord(requete, env, ctx);
       if (chemin === '/v1/ia' && requete.method === 'POST') return await relaisIa(requete, env);
       if (chemin === '/v1/pilotes' && requete.method === 'GET') return await pilotes(env, ctx);
+      // 5.33 : l'identifiant public de l'application Discord, pour le statut « Joue à Velox »
+      if (chemin === '/v1/presence' && requete.method === 'GET') return new Response(JSON.stringify({ app: /^\d{17,20}$/.test(env.DISCORD_APP_ID || '') ? env.DISCORD_APP_ID : '' }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
       if (chemin === '/v1/erreurs' && requete.method === 'POST') return await erreurs(requete, env);
       if (chemin === '/') return new Response('Service de licences de Velox.\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       return json({ error: 'not found' }, 404);
