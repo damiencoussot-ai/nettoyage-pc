@@ -53,6 +53,14 @@ namespace NettoyagePC.Nouveau
                             f.EnregistrerReglage(x => x.ViderCorbeille = true); f.Statut(Langue.T("La Corbeille sera vidée à chaque nettoyage.")); f.Afficher("Reglages", false);
                         });
                     }),
+                CarteAction.Code("Statut Discord", Langue.T("Quand Velox est ouvert, ton profil Discord affiche « Joue à Velox », le palier de ta planète et un bouton pour le télécharger. Velox parle seulement à l'application Discord de ce PC, et le statut disparaît pendant tes jeux pour laisser voir le jeu.") + " " + Langue.T(r.SansStatutDiscord ? "Actuellement : masqué." : "Actuellement : affiché."),
+                    r.SansStatutDiscord ? "Afficher" : "Masquer", () =>
+                    {
+                        bool masquer = !r.SansStatutDiscord;
+                        f.EnregistrerReglage(x => x.SansStatutDiscord = masquer);
+                        f.Statut(Langue.T(masquer ? "Ton statut Discord ne montrera plus Velox (dans quelques secondes)." : "Ton statut Discord montrera Velox (dans quelques secondes, si Discord est ouvert)."));
+                        f.Afficher("Reglages", false);
+                    }),
                 CarteAction.Code("Rapport d'erreurs anonyme", Langue.T("Facultatif. Quand Velox rencontre une erreur, il peut te proposer d'envoyer un rapport anonyme à l'éditeur pour la corriger. Tu vois le texte exact avant chaque envoi, et rien ne part sans ton clic.") + " " + Langue.T(r.RapportErreurs ? "Actuellement : Velox te le propose (au plus une fois par jour)." : "Actuellement : désactivé, rien n'est jamais envoyé."),
                     r.RapportErreurs ? "Désactiver" : "Activer", () =>
                     {

@@ -26,6 +26,7 @@ https://github.com/damiencoussot-ai/nettoyage-pc/releases
 
 Nouveautés de la version 5.33
 ------------------------------
+- Statut Discord : quand Velox est ouvert, ton profil Discord affiche « Joue à Velox », le palier de ta planète et un bouton « Télécharger Velox » pour tes amis. Il disparaît pendant tes jeux. Masquable dans Réglages.
 - Album de créatures : chaque programme qui passe sur ta planète a sa page, comme un pokédex. Il monte en rang (fidèle, apprivoisé, doré) et devient légendaire après 30 jours de visite. Les découvertes et les caps de l'album donnent de l'énergie.
 
 Nouveautés de la version 5.32

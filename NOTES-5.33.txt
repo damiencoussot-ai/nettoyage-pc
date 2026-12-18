@@ -1,6 +1,7 @@
-Velox 5.33 — l'album de créatures
+Velox 5.33 — l'album de créatures et ton statut Discord
 
-La nouveauté
+Les nouveautés
+- [Gratuit] Statut Discord : quand Velox est ouvert, ton profil Discord affiche « Joue à Velox » avec le palier de ta planète, le temps passé et un bouton « Télécharger Velox » pour tes amis. Le statut disparaît pendant tes jeux pour laisser voir le jeu. Rien ne part vers l'éditeur : Velox parle seulement à l'application Discord de ton PC. Tu peux le masquer dans Réglages > Statut Discord.
 - [Gratuit] Album de créatures, dans la page Planète : chaque programme qui passe sur ta planète a sa page, comme un pokédex. Plus tu le vois, plus il monte en rang : commun, fidèle (7 jours), apprivoisé, doré, puis légendaire après 30 jours de visite (avec sa couronne). Les créatures qui ont déjà été des monstres gardent leurs piquants.
 - Récompenses : +1 d'énergie pour chacune des 3 premières découvertes du jour, +2 pour une première créature dorée, +5 quand une créature devient légendaire, et +10 à chaque cap de l'album (10, 25, 50, 100, 200 créatures).
 - [Premium] Les créatures dorées du jour ont leur page dorée dans l'album.

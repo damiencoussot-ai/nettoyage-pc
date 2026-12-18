@@ -1,5 +1,5 @@
 ﻿POLITIQUE DE CONFIDENTIALITÉ DE VELOX
-Version du 16 décembre 2026
+Version du 18 décembre 2026
 
 
 EN BREF
@@ -96,6 +96,9 @@ Cette option est désactivée par défaut (Réglages > Rapport d'erreurs anonyme
 3.13 Dernier pilote de la carte graphique
 Dans la page des pilotes, Velox demande au service de l'Éditeur (hébergé par Cloudflare) la dernière version publiée du pilote graphique (NVIDIA, et Intel ou AMD si elle est connue), puis la compare sur place à celle de votre carte. Rien n'est envoyé sur votre ordinateur ni sur votre carte : le service reçoit seulement, comme pour toute connexion, votre adresse IP, qu'il ne garde pas. C'est le service de l'Éditeur, et non votre ordinateur, qui interroge le site de NVIDIA. Velox n'installe jamais de pilote lui-même : il ouvre l'outil officiel du fabricant.
 
+
+3.14 Statut Discord
+Quand Velox est ouvert et que l'application Discord tourne sur le même PC, Velox lui indique ce qu'elle doit afficher sur votre profil Discord : « Optimise son PC avec Velox », le palier de votre planète, la durée d'utilisation et un bouton « Télécharger Velox ». Cet échange reste sur votre ordinateur (Velox parle seulement à l'application Discord locale) ; c'est ensuite Discord qui montre ce statut aux personnes qui voient votre profil, selon vos réglages Discord. Aucun nom de fichier, programme ou donnée de votre PC n'y figure, et le statut est retiré pendant vos jeux. Pour cela, Velox demande une fois par semaine au service de l'Éditeur l'identifiant public de son application Discord. Vous pouvez masquer ce statut à tout moment (Réglages > Statut Discord), ou dans Discord (Paramètres > Confidentialité de l'activité).
 
 4. DURÉE DE CONSERVATION
 
