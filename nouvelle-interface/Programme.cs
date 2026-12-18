@@ -1548,6 +1548,15 @@ namespace NettoyagePC.Nouveau
                 Planete5.Exemple = true; Planete5.Ouvrir(f);
                 for (int k = 0; k < 20; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-planete.png", rapport, ref erreurs);
+                // 5.33 : l'album des créatures (plus bas dans la page)
+                foreach (var defil in f.GetVisualDescendants().OfType<ScrollViewer>().Where(x => x.Content is Planete5).Take(1))
+                {
+                    var titreAlbum = f.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Text == Langue.T("Album de créatures"));
+                    var posAlbum = titreAlbum?.TranslatePoint(new Point(0, 0), (Visual)defil.Content);
+                    defil.Offset = new Vector(0, Math.Max(0, (posAlbum?.Y ?? 900) - 60));
+                }
+                for (int k = 0; k < 8; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
+                Capturer(f, dossier, "sombre-planete-album.png", rapport, ref erreurs);
                 f.ViderCalques();
                 Temoin.MoteurTemoin.ChargerExemple(); Temoin5.Exemple = true; Temoin5.Ouvrir(f);
                 for (int k = 0; k < 8; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
