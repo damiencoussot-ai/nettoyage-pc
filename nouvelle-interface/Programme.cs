@@ -969,6 +969,12 @@ namespace NettoyagePC.Nouveau
                             string cp = NettoyagePC.Nouveau.Planete.PartagePlanete.Code(ep);
                             rapport.AppendLine("Code planète : " + cp);
                             verifier(cp == "VLP1-5-500-3-80-885d26", "planète : code /planete identique à celui du bot Discord");
+                            // album des créatures (5.33) : rangs
+                            var fl = new NettoyagePC.Nouveau.Planete.FicheCreature { Nom = "a", Jours = 30 };
+                            var fd = new NettoyagePC.Nouveau.Planete.FicheCreature { Nom = "b", Jours = 3, Dore = 1 };
+                            var fc = new NettoyagePC.Nouveau.Planete.FicheCreature { Nom = "c", Jours = 2 };
+                            verifier(Planete5.Rang(fl, false) == "Légendaire" && Planete5.Rang(fd, true) == "Dorée" && Planete5.Rang(fc, true) == "Apprivoisée" && Planete5.Rang(fc, false) == "Commune"
+                                && Planete5.Rang(new NettoyagePC.Nouveau.Planete.FicheCreature { Jours = 7 }, false) == "Fidèle", "album des créatures : rangs");
                         }
                         if (Natif.EstWindows)
                         {

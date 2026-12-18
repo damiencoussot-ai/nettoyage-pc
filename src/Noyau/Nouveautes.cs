@@ -7,6 +7,7 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.33", "Album de créatures : chaque programme qui passe sur ta planète a sa page, comme un pokédex. Il monte en rang (fidèle, apprivoisé, doré) et devient légendaire après 30 jours de visite. Les découvertes et les caps de l'album donnent de l'énergie."),
             N("5.32", "Démarrage plus rapide : dans Accélérer > Démarrage, « Lancer plus tard » démarre un programme 1, 2 ou 3 minutes après l'ouverture de ta session, au lieu de tout lancer d'un coup. Annulable depuis l'Historique.",
                 "Réseau : nouveau « Test pour les jeux ». Velox mesure ton ping au repos puis pendant un téléchargement et un envoi, et te donne une note de A+ à F : c'est ce qui fait lagger en jeu quand quelqu'un regarde une vidéo à la maison.",
                 "Pilotes : Velox compare ton pilote graphique au dernier publié par NVIDIA (et Intel quand il est connu) et te dit si une mise à jour est conseillée. Il n'installe rien lui-même : le bouton ouvre l'outil officiel.",

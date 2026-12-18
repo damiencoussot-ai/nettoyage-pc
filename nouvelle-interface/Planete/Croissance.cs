@@ -21,6 +21,16 @@ namespace NettoyagePC.Nouveau.Planete
         public string Id, Texte; public bool Faite;
     }
 
+    /// <summary>5.33 : une page de l'album des créatures (un programme vu sur la planète).</summary>
+    internal sealed class FicheCreature
+    {
+        public string Nom, Premier = "", Dernier = "", JourDore = "";
+        public int Jours, Dore; public bool Monstre;
+        /// <summary>Vue au moins 30 jours différents.</summary>
+        public bool Legendaire { get { return Jours >= Croissance.JoursLegende; } }
+        public FicheCreature Copie() { return (FicheCreature)MemberwiseClone(); }
+    }
+
     internal static class Croissance
     {
         /// <summary>20 paliers qui changent la planète, puis des paliers « de légende » sans fin (une étoile d'or de plus
@@ -58,6 +68,10 @@ namespace NettoyagePC.Nouveau.Planete
             return l.ToArray();
         }
         public const int CaressesPourApprivoiser = 5;
+        /// <summary>Album : une créature vue ce nombre de jours différents devient « légendaire ».</summary>
+        public const int JoursLegende = 30;
+        public static readonly int[] CapsAlbum = { 10, 25, 50, 100, 200 };
+        private const int AlbumMax = 400, NouvellesRecompensees = 3;
         private static readonly string[] Surnoms = { "Pixel", "Biscuit", "Nougat", "Câline", "Bulle", "Praline", "Moustique", "Caramel", "Plume", "Gribouille", "Noisette", "Zigzag", "Mochi", "Pépite", "Tapioca", "Frimousse" };
 
         /// <summary>Vrai dans la planète en fond d'écran : elle seule enregistre. Dans la page de Velox, tout est en lecture.</summary>
@@ -80,6 +94,7 @@ namespace NettoyagePC.Nouveau.Planete
             public string SemaineVue = "";
             public Dictionary<string, int> Affection = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             public Dictionary<string, string> Noms = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            public Dictionary<string, FicheCreature> Album = new Dictionary<string, FicheCreature>(StringComparer.OrdinalIgnoreCase);
         }
 
         private static string Fichier { get { return Path.Combine(Chemins.Local, "planete-progres.json"); } }
@@ -105,6 +120,12 @@ namespace NettoyagePC.Nouveau.Planete
                         p.Gains = Json.Textes(d, "gains").Where(x => !string.IsNullOrEmpty(x)).Take(8).ToList();
                         p.Journal = Json.Textes(d, "journal").Where(x => x.Split('|').Length == 4).ToList(); p.SemaineVue = Json.Texte(d, "semaineVue");
                         p.Missions = Json.Textes(d, "missions").Select(x => x.Split('|')).Where(x => x.Length == 3).Select(x => new Mission { Id = x[0], Texte = x[1], Faite = x[2] == "1" }).ToList();
+                        foreach (var x in Json.Textes(d, "album"))
+                        {
+                            var t = x.Split('|');   // nom|premier|dernier|jours|doré|jour doré|monstre
+                            if (t.Length < 7 || t[0] == "" || !int.TryParse(t[3], out int j) || !int.TryParse(t[4], out int o)) continue;
+                            p.Album[t[0]] = new FicheCreature { Nom = t[0], Premier = t[1], Dernier = t[2], Jours = Math.Max(1, j), Dore = Math.Max(0, o), JourDore = t[5], Monstre = t[6] == "1" };
+                        }
                         foreach (var x in Json.Textes(d, "affection")) { var t = x.Split('|'); if (t.Length >= 2 && int.TryParse(t[1], out int n)) { p.Affection[t[0]] = n; if (t.Length >= 3 && t[2] != "") p.Noms[t[0]] = t[2]; } }
                     }
                 }
@@ -125,6 +146,7 @@ namespace NettoyagePC.Nouveau.Planete
                 { "tenues", p.Tenues }, { "moities", p.Moities }, { "ratees", p.Ratees }, { "gains", p.Gains.Cast<object>().ToList() },
                 { "journal", p.Journal.Cast<object>().ToList() }, { "semaineVue", p.SemaineVue },
                 { "missions", p.Missions.Select(m => (object)(m.Id + "|" + m.Texte.Replace("|", " ") + "|" + (m.Faite ? "1" : "0"))).ToList() },
+                { "album", p.Album.Values.Select(f => (object)string.Join("|", f.Nom, f.Premier, f.Dernier, f.Jours, f.Dore, f.JourDore, f.Monstre ? "1" : "0")).ToList() },
                 { "affection", p.Affection.Select(a => (object)(a.Key + "|" + a.Value + "|" + (p.Noms.TryGetValue(a.Key, out var n) ? n : ""))).ToList() },
             };
             try { Directory.CreateDirectory(Chemins.Local); FichierSur.Ecrire(Fichier, Json.Ecrire(d)); sale = false; } catch (Exception ex) { JournalDemarrage.Erreur("planète : progrès", ex); }
@@ -382,6 +404,48 @@ namespace NettoyagePC.Nouveau.Planete
             }
         }
 
+        /// <summary>5.33 : une créature passe sur la planète. Elle entre dans l'album (ou y gagne un jour de plus).
+        /// Seule la planète qui écrit le note ; rien ne change si elle a déjà été notée aujourd'hui.</summary>
+        public static void Voir(string programme, bool doree, bool monstre)
+        {
+            if (string.IsNullOrWhiteSpace(programme) || programme.Contains("|")) return;
+            lock (verrou)
+            {
+                if (!Ecrivain) return;
+                var p = Lire();
+                string jour = DateTime.Today.ToString("yyyy-MM-dd");
+                bool change = false;
+                if (!p.Album.TryGetValue(programme, out var f))
+                {
+                    if (p.Album.Count >= AlbumMax)
+                    {
+                        // album plein : la page la moins vue laisse sa place
+                        var moins = p.Album.Values.Where(x => !p.Noms.ContainsKey(x.Nom)).OrderBy(x => x.Jours).ThenBy(x => x.Dernier, StringComparer.Ordinal).FirstOrDefault();
+                        if (moins == null) return;
+                        p.Album.Remove(moins.Nom);
+                    }
+                    f = new FicheCreature { Nom = programme, Premier = jour, Dernier = jour, Jours = 1 };
+                    p.Album[programme] = f; change = true;
+                    // un peu d'énergie pour les 3 premières découvertes du jour, et un bonus à chaque cap de l'album
+                    if (p.Album.Values.Count(x => x.Premier == jour) <= NouvellesRecompensees) Gagner(p, 1, "Nouvelle créature dans l'album");
+                    if (CapsAlbum.Contains(p.Album.Count)) Gagner(p, 10, "Nouveau cap de l'album des créatures");
+                }
+                else if (f.Dernier != jour)
+                {
+                    f.Dernier = jour; f.Jours = Math.Min(9999, f.Jours + 1); change = true;
+                    if (f.Jours == JoursLegende) Gagner(p, 5, "Créature légendaire dans l'album");
+                }
+                if (doree && f.JourDore != jour)
+                {
+                    if (f.Dore == 0) Gagner(p, 2, "Créature dorée dans l'album");
+                    f.Dore = Math.Min(9999, f.Dore + 1); f.JourDore = jour; change = true;
+                }
+                if (monstre && !f.Monstre) { f.Monstre = true; change = true; }
+                if (!change) return;
+                sale = true; MajPalier(p); Ecrire(p);
+            }
+        }
+
         /// <summary>Un programme fermé depuis la planète (mission « gourmand »).</summary>
         public static void ProgrammeFerme() { Transmettre("ferme"); lock (verrou) { var p = Lire(); Accomplir(p, "gourmand"); MajPalier(p); if (sale) Ecrire(p); } }
 
@@ -443,6 +507,7 @@ namespace NettoyagePC.Nouveau.Planete
                 e.Missions = p.Missions.Select(m => new Mission { Id = m.Id, Texte = m.Texte, Faite = m.Faite }).ToList();
                 e.Affection = new Dictionary<string, int>(p.Affection, StringComparer.OrdinalIgnoreCase);
                 e.Surnoms = new Dictionary<string, string>(p.Noms, StringComparer.OrdinalIgnoreCase);
+                e.Album = p.Album.Values.Select(f => f.Copie()).ToList();
             }
         }
     }

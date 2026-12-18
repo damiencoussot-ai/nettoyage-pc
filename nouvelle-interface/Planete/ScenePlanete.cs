@@ -39,6 +39,7 @@ namespace NettoyagePC.Nouveau.Planete
         public List<Mission> Missions = new List<Mission>();
         public Dictionary<string, int> Affection = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, string> Surnoms = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        public List<FicheCreature> Album = new List<FicheCreature>();   // 5.33
         public bool VisiteFaite;
         public string Theme = "classique"; public bool Premium;
         // onglet Fond d'écran
@@ -81,6 +82,9 @@ namespace NettoyagePC.Nouveau.Planete
             e.Missions.Add(new Mission { Id = "temoin", Texte = "Réponds à la question du soir du Témoin", Faite = true });
             e.Missions.Add(new Mission { Id = "caresse", Texte = "Caresse une créature (laisse ta souris dessus)" });
             e.Affection["Spotify"] = 7; e.Surnoms["Spotify"] = "Biscuit";
+            string j0 = DateTime.Today.ToString("yyyy-MM-dd");
+            foreach (var (n, jours, dore, monstre, depuis) in new[] { ("Spotify", 34, 2, false, 41), ("chrome", 38, 0, true, 40), ("Discord", 21, 1, false, 33), ("Code", 12, 0, false, 18), ("obs64", 9, 0, true, 15), ("steam", 6, 0, false, 12), ("explorer", 40, 0, false, 41), ("NettoyagePC", 40, 0, false, 41), ("vlc", 2, 0, false, 9), ("Photoshop", 1, 0, true, 3) })
+                e.Album.Add(new FicheCreature { Nom = n, Jours = jours, Dore = dore, Monstre = monstre, Premier = DateTime.Today.AddDays(-depuis).ToString("yyyy-MM-dd"), Dernier = j0 });
             return e;
         }
     }
@@ -143,6 +147,7 @@ namespace NettoyagePC.Nouveau.Planete
             public float Sx, Sy, Rayon, Caresse, Recharge;
         }
         private readonly Dictionary<string, Creature> creatures = new Dictionary<string, Creature>();
+        private readonly HashSet<string> albumNote = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private float gardienA = -1.2f, gardienDir = 1, gardienPause; private float gardienX, gardienY, gardienR;
         private readonly List<(float X, float Y, int I, int Type)> zonesFleurs = new List<(float, float, int, int)>();
         private readonly List<(float X, float Y)> zonesDechets = new List<(float, float)>();
@@ -261,6 +266,13 @@ namespace NettoyagePC.Nouveau.Planete
                 c.Mem = p.MemoireMo; c.Cpu = p.Cpu; c.Parti = false;
                 c.Ts = 6 + (float)(Math.Log(1 + p.MemoireMo / 40, 2) * 3.4);
                 c.Monstre = p.MemoireMo > 2500 || p.Cpu > 35;
+                // 5.33 : l'album des créatures (une fois par jour et par créature, ou quand elle devient dorée ou monstre)
+                if (!Demo && !Partage)
+                {
+                    string cle = c.Nom + "|" + Maintenant.ToString("yyyyMMdd") + "|" + (Rare(c.Nom) ? 1 : 0) + (c.Monstre ? 1 : 0);
+                    if (albumNote.Add(cle)) { try { Croissance.Voir(c.Nom, Rare(c.Nom), c.Monstre); } catch { } }
+                    if (albumNote.Count > 2000) albumNote.Clear();
+                }
             }
             foreach (var c in creatures.Values) if (!vus.Contains(c.Nom)) c.Parti = true;
         }
