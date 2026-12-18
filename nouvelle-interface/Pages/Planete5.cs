@@ -307,9 +307,7 @@ namespace NettoyagePC.Nouveau
             string depuis = DateTime.TryParseExact(f.Premier, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out d0) ? string.Format(Langue.T("Découverte le {0}"), d0.ToString("d", Langue.Culture)) : "";
             string conseil = rang == "Légendaire" ? Langue.T("Légendaire : vue 30 jours différents.")
                 : string.Format(Langue.T("Encore {0} jour(s) de visite pour qu'elle devienne légendaire."), Croissance.JoursLegende - f.Jours);
-            ToolTip.SetTip(sp, depuis + "
-" + conseil + (f.Monstre ? "
-" + Langue.T("A déjà été un monstre : son programme a dévoré ta mémoire ou ton processeur.") : ""));
+            ToolTip.SetTip(sp, depuis + "\n" + conseil + (f.Monstre ? "\n" + Langue.T("A déjà été un monstre : son programme a dévoré ta mémoire ou ton processeur.") : ""));
             return new Border
             {
                 Child = sp, Padding = new Thickness(8, 8), Margin = new Thickness(0, 0, 8, 8), CornerRadius = Habillage.Rayon(2),
