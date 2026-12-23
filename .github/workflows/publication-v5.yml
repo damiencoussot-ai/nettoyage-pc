@@ -84,6 +84,22 @@ jobs:
           Get-Content moteur.txt -Tail 25
           if ($p.ExitCode -ne 0) { throw "Moteur en échec (code $($p.ExitCode))" }
 
+      - name: Signature du programme (si le certificat est fourni)
+        shell: pwsh
+        env:
+          SIGNATURE_PFX: ${{ secrets.SIGNATURE_PFX }}
+          SIGNATURE_MDP: ${{ secrets.SIGNATURE_MDP }}
+        run: |
+          # Certificat de signature de code : secrets SIGNATURE_PFX (fichier .pfx en base64) et SIGNATURE_MDP (son mot de passe).
+          # Sans eux, rien n'est signé (comme avant) : Windows SmartScreen affiche « éditeur inconnu ».
+          if (-not $env:SIGNATURE_PFX) { Write-Host "Pas de certificat : programme non signé."; exit 0 }
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\velox.pfx", [Convert]::FromBase64String($env:SIGNATURE_PFX))
+          $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          & $st.FullName sign /f "$env:RUNNER_TEMP\velox.pfx" /p $env:SIGNATURE_MDP /fd sha256 /tr http://timestamp.digicert.com /td sha256 /d Velox publie\NettoyagePC.exe
+          $code = $LASTEXITCODE
+          Remove-Item "$env:RUNNER_TEMP\velox.pfx" -Force
+          if ($code -ne 0) { throw "Signature du programme en échec" }
+
       - name: LISEZMOI à la version
         shell: pwsh
         run: |
@@ -98,6 +114,9 @@ jobs:
 
       - name: Installateur
         shell: pwsh
+        env:
+          SIGNATURE_PFX: ${{ secrets.SIGNATURE_PFX }}
+          SIGNATURE_MDP: ${{ secrets.SIGNATURE_MDP }}
         run: |
           $mk = 'C:\Program Files (x86)\NSIS\makensis.exe'
           if (-not (Test-Path $mk)) { choco install nsis -y --no-progress | Out-Null }
@@ -105,6 +124,15 @@ jobs:
           & $mk /V2 /DV5 "/DVERSION=${{ steps.version.outputs.version }}" "/DVERSION4=${{ steps.version.outputs.version4 }}" installateur.nsi
           if ($LASTEXITCODE -ne 0) { throw "makensis a échoué" }
           $f = "NettoyagePC-Setup-${{ steps.version.outputs.version }}.exe"
+          # installateur signé avec le même certificat (avant le calcul de l'empreinte)
+          if ($env:SIGNATURE_PFX) {
+            [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\velox.pfx", [Convert]::FromBase64String($env:SIGNATURE_PFX))
+            $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+            & $st.FullName sign /f "$env:RUNNER_TEMP\velox.pfx" /p $env:SIGNATURE_MDP /fd sha256 /tr http://timestamp.digicert.com /td sha256 /d Velox $f
+            $code = $LASTEXITCODE
+            Remove-Item "$env:RUNNER_TEMP\velox.pfx" -Force
+            if ($code -ne 0) { throw "Signature de l'installateur en échec" }
+          }
           $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToUpper()
           Set-Content "NettoyagePC-Setup-${{ steps.version.outputs.version }}.sha256" "$h  $f" -Encoding ascii
           # même installateur sous le nom Velox (celui que donnent winget, le site et la mise à jour de la 5.9.5 et plus)

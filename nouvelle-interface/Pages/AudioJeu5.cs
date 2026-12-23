@@ -41,29 +41,46 @@ namespace NettoyagePC.Nouveau
         public MoteurSon.EtatMoteur MoteurEtat = new MoteurSon.EtatMoteur();
         /// <summary>Dernières parties jouées avec « Pas boostés » (de la plus ancienne à la plus récente).</summary>
         public List<PartieJouee> Parties = new List<PartieJouee>();
+        /// <summary>Faux pour un relevé léger de la veille (page fermée) : la page attend un relevé complet pour s'afficher.</summary>
+        public bool Complet = true;
 
-        public static ReleveAudioJeu Lire()
+        /// <summary>(relevé léger) reprend du relevé précédent ce que le relevé léger ne relit pas.</summary>
+        public void Garder(ReleveAudioJeu ancien)
         {
-            var r = new ReleveAudioJeu();
+            if (ancien == null || Complet) return;
+            Windows = ancien.Windows; Cables = ancien.Cables; MoteurEtat = ancien.MoteurEtat; Parties = ancien.Parties;
+            Configurator = ancien.Configurator; HeSuVi = ancien.HeSuVi;
+        }
+
+        /// <summary>
+        /// Relevé de l'audio. « complet » faux (page fermée, veille toutes les 5 s pendant une partie) : seulement ce que la
+        /// veille utilise (jeu, fichier d'Equalizer APO, sortie par défaut, sorties d'APO). Avant, la veille relisait tout
+        /// (sorties et entrées audio de Windows, câbles, Voicemeeter, HeSuVi, parties) toutes les 5 s pendant le jeu.
+        /// </summary>
+        public static ReleveAudioJeu Lire(bool complet = true)
+        {
+            var r = new ReleveAudioJeu { Complet = complet };
             try
             {
                 r.Dossier = AudioJeu.DossierConfig;
                 r.Etat = AudioJeu.Etat();
                 r.Jeu = AudioJeu.JeuDetecte();
-                r.Windows = AudioWindows.Lister();
                 r.Defaut = AudioJeu.SortieParDefaut();
-                r.Cables = MoteurSon.Cables(r.Windows);
                 r.Moteur = MoteurSon.Lire();
-                r.MoteurEtat = MoteurSon.LireEtat();
-                r.Parties = MoteurSon.Parties();
-                // allumé mais moteur arrêté (PC redémarré sans gardien…) : relancé
-                // relancé, ou coupé (casque remis) s'il ne démarre pas ou si Premium n'est plus actif
-                if (r.Moteur.Actif && r.Cables.Count > 0 && (!MoteurSon.EnMarche() || !Licence.Premium)) { MoteurSon.Surveiller(); r.Moteur = MoteurSon.Lire(); }
+                if (complet)
+                {
+                    r.Windows = AudioWindows.Lister();
+                    r.Cables = MoteurSon.Cables(r.Windows);
+                    r.MoteurEtat = MoteurSon.LireEtat();
+                    r.Parties = MoteurSon.Parties();
+                }
+                // allumé mais moteur arrêté (PC redémarré sans gardien…) : relancé, ou coupé (casque remis) s'il ne démarre
+                // pas ou si Premium n'est plus actif
+                if (r.Moteur.Actif && (!complet || r.Cables.Count > 0) && (!MoteurSon.EnMarche() || !Licence.Premium)) { MoteurSon.Surveiller(); r.Moteur = MoteurSon.Lire(); }
                 if (r.Etat.Present)
                 {
                     r.Sorties = AudioJeu.Sorties();
-                    r.Configurator = AudioJeu.Configurator != null;
-                    r.HeSuVi = NettoyagePC.HeSuVi.Etat();
+                    if (complet) { r.Configurator = AudioJeu.Configurator != null; r.HeSuVi = NettoyagePC.HeSuVi.Etat(); }
                 }
                 var d = r.Sorties.FirstOrDefault(s => s.Guid == r.Defaut);
                 r.NomDefaut = d != null ? d.Libelle : AudioJeu.NomSortie(r.Defaut);
@@ -160,16 +177,26 @@ namespace NettoyagePC.Nouveau
             if (enReleve || Exemple != null) return;
             enReleve = true;
             int v = version;
-            Task.Run(() => ReleveAudioJeu.Lire()).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+            bool complet = page != null;
+            Task.Run(() => ReleveAudioJeu.Lire(complet)).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
                 enReleve = false;
                 if (t.IsFaulted || t.Result == null) return;
                 if (v != version) { if (page != null && !enEcriture) Relever(); return; }   // un changement est arrivé entre-temps : relevé périmé
                 dejaReleve = true;
+                var ancien = releve;
                 releve = t.Result;
+                // relevé léger : ce qu'il n'a pas relu (sorties de Windows, câbles, état du moteur, parties, HeSuVi) reste
+                // celui du dernier relevé complet, pour qu'un affichage qui le lit avant le prochain relevé complet ne voie
+                // jamais « aucun câble » ou « aucune sortie »
+                if (!releve.Complet && ancien != null) releve.Garder(ancien);
                 try { Reagir(); } catch (Exception ex) { JournalDemarrage.Erreur("veille de l'audio jeu", ex); }
-                if (page != null) page.MettreAJour();
-                if (page != null) page.FaireActionAide();
+                // relevé léger arrivé alors que la page vient de s'ouvrir : un relevé complet suit avant de l'afficher
+                if (page != null)
+                {
+                    if (releve.Complet) { page.MettreAJour(); if (page != null) page.FaireActionAide(); }
+                    else if (!enEcriture) Relever();
+                }
             }));
         }
 
@@ -386,6 +413,12 @@ namespace NettoyagePC.Nouveau
         {
             if (f.Simulation) { f.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
             if (pasOccupeRaccourci) return;
+            if (MoteurSon.Lire().Tournoi)
+            {
+                Bip(new[] { 330, 330 });
+                BulleAudio.Montrer(Langue.T("MODE TOURNOI"), Langue.T("réglage verrouillé"), true);
+                return;
+            }
             if (quoi == 2)
             {
                 bool allumer = !MoteurSon.Lire().Actif;
@@ -805,7 +838,7 @@ namespace NettoyagePC.Nouveau
             AttachedToVisualTree += (s, e) =>
             {
                 page = this;
-                if (exemple || releve != null) MettreAJour();
+                if (exemple || (releve != null && releve.Complet)) MettreAJour();
                 if (!exemple) Relever();
                 Direct(true);
             };
@@ -2004,6 +2037,48 @@ namespace NettoyagePC.Nouveau
                     Marquer(bVoyant, voyant, Studio.Cyan);
                     if (Overlay5.VoyantDisponible) ligne.Children.Add(bVoyant);
                     zonePas.Children.Add(ligne);
+                    // mode tournoi : réglage verrouillé, raccourcis bloqués, voyant de l'overlay caché
+                    var ligneTournoi = new WrapPanel();
+                    var bTournoi = Puce(Langue.T(m.Tournoi ? "Mode tournoi : réglage verrouillé" : "Mode tournoi"), () => ReglerTournoi(!m.Tournoi));
+                    ToolTip.SetTip(bTournoi, Langue.T("Pour un match important : plus rien ne change ton réglage de Pas boostés (ni les raccourcis Ctrl+Alt+F6 / F7 / F8, ni un clic par mégarde) jusqu'à ce que tu coupes ce mode. Le voyant des pas de l'overlay est caché. Velox ne s'installe jamais tout seul : aucune mise à jour ne change rien en pleine partie."));
+                    Marquer(bTournoi, m.Tournoi, Studio.Ambre);
+                    ligneTournoi.Children.Add(bTournoi);
+                    zonePas.Children.Add(ligneTournoi);
+                    // touches de déplacement surveillées par « Mes pas plus discrets » (ESDF, flèches seules…)
+                    if (mesPasVu)
+                    {
+                        var ligneTouches = new WrapPanel();
+                        var tt = Studio.T(Langue.T("Tes touches de déplacement :"), 12.5, Studio.Texte);
+                        tt.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center; tt.Margin = new Thickness(0, 0, 8, 8);
+                        ligneTouches.Children.Add(tt);
+                        var actuelles = DeplacementJoueur.Nettoyer(m.TouchesPas) ?? DeplacementJoueur.TouchesDeBase;
+                        var lettres = new System.Text.StringBuilder();
+                        foreach (int vk in actuelles) if (vk < 0x25 || vk > 0x28) lettres.Append((char)vk);
+                        bool flechesVues = Array.IndexOf(actuelles, 0x26) >= 0;
+                        var saisie = new TextBox
+                        {
+                            Text = lettres.ToString(), Width = 120, MaxLength = 16, FontFamily = Studio.Chiffres, FontSize = 12, Margin = new Thickness(0, 0, 8, 8), Watermark = "ZQSD", Padding = new Thickness(10, 5),
+                            Background = Studio.P(Studio.Fond1, 200), Foreground = Studio.P(Studio.Texte), BorderBrush = Studio.P(Studio.Bord), CornerRadius = new CornerRadius(10),
+                        };
+                        AutomationProperties.SetName(saisie, Langue.T("Tes touches de déplacement :"));
+                        ligneTouches.Children.Add(saisie);
+                        bool fl = flechesVues;
+                        Border bFl = null;
+                        bFl = Puce(Langue.T("Flèches"), () => { fl = !fl; Marquer(bFl, fl, Studio.Cyan); });
+                        Marquer(bFl, fl, Studio.Cyan);
+                        ligneTouches.Children.Add(bFl);
+                        var bOk = Puce(Langue.T("Enregistrer"), () => ReglerTouchesPas(DeplacementJoueur.DepuisTexte(saisie.Text, fl), false));
+                        Marquer(bOk, false);
+                        ligneTouches.Children.Add(bOk);
+                        if (m.TouchesPas != null)
+                        {
+                            var bBase = Puce(Langue.T("Touches de base"), () => ReglerTouchesPas(null, true));
+                            Marquer(bBase, false);
+                            ligneTouches.Children.Add(bBase);
+                        }
+                        ToolTip.SetTip(ligneTouches, Langue.T("Les touches avec lesquelles tu te déplaces dans le jeu (lettres et chiffres), et les flèches si tu t'en sers. De base : ZQSD, WASD et flèches. La manette compte toujours."));
+                        zonePas.Children.Add(ligneTouches);
+                    }
                     // ton arme : tes propres tirs baissés, ceux des ennemis gardés
                     var ligneArme = new WrapPanel();
                     ligneArme.Children.Add(Studio.T(Langue.T("Ton arme :"), 12.5, Studio.Texte));
@@ -2057,6 +2132,10 @@ namespace NettoyagePC.Nouveau
                     bReecoute = Studio.Bouton(Langue.T("Réécouter sans / avec Velox"), true, BasculerReecoute,
                         Langue.T("Rejoue les 10 dernières secondes du jeu : d'abord sans Velox, puis avec, au même volume. Le meilleur moyen d'entendre ce que Velox change."));
                     ligneRe.Children.Add(bReecoute);
+                    var bSync = Puce(Langue.T("Partager / importer un réglage"), () => VeloxSync5.Ouvrir(F, MoteurSon.LireEtat().JeuCle));
+                    Marquer(bSync, false);
+                    ToolTip.SetTip(bSync, Langue.T("Velox Sync : ton réglage en code VLX-… à coller sur Discord, les codes des autres joueurs, et le classement des réglages les plus importés pour chaque jeu."));
+                    ligneRe.Children.Add(bSync);
                     var bExport = Puce(Langue.T("Enregistrer pour analyse"), ExporterSon);
                     Marquer(bExport, false);
                     ToolTip.SetTip(bExport, Langue.T("Enregistre les 10 dernières secondes du jeu, sans et avec Velox, en deux fichiers sur ton Bureau. Envoie-les pour un réglage fait sur ton vrai son."));
@@ -2380,6 +2459,40 @@ namespace NettoyagePC.Nouveau
                 MoteurSon.Ecrire(m);   // le moteur relit ses réglages dans les 100 ms
                 if (Releve != null) Releve.Moteur = m;
                 Confirmer(F, Langue.T("Mes pas plus discrets"), Langue.T(actif ? "activé" : "coupé"), actif);
+                signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
+            }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
+        }
+
+        private void ReglerTournoi(bool actif)
+        {
+            if (exemple) return;
+            if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
+            try
+            {
+                var m = MoteurSon.LirePourModifier();
+                m.Tournoi = actif;
+                MoteurSon.Ecrire(m);
+                if (Releve != null) Releve.Moteur = m;
+                Confirmer(F, Langue.T("Mode tournoi"), Langue.T(actif ? "réglage verrouillé" : "coupé"), actif);
+                signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
+                signatureSimple = null; MajSimple(Releve ?? new ReleveAudioJeu());
+            }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
+        }
+
+        private void ReglerTouchesPas(int[] touches, bool deBase)
+        {
+            if (exemple) return;
+            if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
+            if (touches == null && !deBase) { F.Statut(Langue.T("Tape au moins une lettre ou un chiffre, ou choisis les flèches."), true); return; }
+            try
+            {
+                var m = MoteurSon.LirePourModifier();
+                m.TouchesPas = touches;
+                MoteurSon.Ecrire(m);   // le moteur relit ses réglages dans les 100 ms
+                if (Releve != null) Releve.Moteur = m;
+                Confirmer(F, Langue.T("Tes touches de déplacement :"), DeplacementJoueur.Decrire(touches), true);
                 signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
             }
             catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }

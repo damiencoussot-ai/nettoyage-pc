@@ -141,6 +141,41 @@ namespace Velox.Tests
             Assert.False(DeplacementJoueur.Bouge);                                      // rien de lancé ici : jamais « bouge »
         }
 
+        /// <summary>Touches choisies par le joueur (ESDF, flèches seules…) : elles remplacent celles de base ; null les remet.
+        /// Dans la même classe que l'essai d'avant : les deux touchent au même réglage partagé.</summary>
+        [Fact]
+        public void Touches_choisies_par_le_joueur()
+        {
+            try
+            {
+                DeplacementJoueur.Definir(DeplacementJoueur.DepuisTexte("esdf", false));
+                Assert.True(DeplacementJoueur.EnDeplacement(vk => vk == 'E', 0, 0, 0));
+                Assert.True(DeplacementJoueur.EnDeplacement(vk => vk == 'F', 0, 0, 0));
+                Assert.False(DeplacementJoueur.EnDeplacement(vk => vk == 'Z', 0, 0, 0));     // plus ZQSD
+                Assert.False(DeplacementJoueur.EnDeplacement(vk => vk == 0x26, 0, 0, 0));    // ni les flèches
+                Assert.True(DeplacementJoueur.EnDeplacement(null, 1, 0, 20000));             // la manette compte toujours
+                Assert.Equal("ESDF", DeplacementJoueur.Decrire(DeplacementJoueur.Touches));
+                DeplacementJoueur.Definir(DeplacementJoueur.DepuisTexte("", true));
+                Assert.True(DeplacementJoueur.EnDeplacement(vk => vk == 0x28, 0, 0, 0));
+                Assert.False(DeplacementJoueur.EnDeplacement(vk => vk == 'W', 0, 0, 0));
+                DeplacementJoueur.Definir(null);
+                Assert.True(DeplacementJoueur.EnDeplacement(vk => vk == 'Z', 0, 0, 0));
+            }
+            finally { DeplacementJoueur.Definir(null); }
+            // rien que des lettres, chiffres et flèches, sans doublon, 16 au plus
+            Assert.Null(DeplacementJoueur.DepuisTexte(" ;!é", false));
+            Assert.Equal(new[] { (int)'Z', 'Q', 'S', 'D' }, DeplacementJoueur.DepuisTexte("zqsdZ", false));
+            Assert.Equal(16, DeplacementJoueur.Nettoyer(System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Range('A', 26))).Length);
+            Assert.Null(DeplacementJoueur.Nettoyer(new[] { 0x5B, 0x1B, 0x0D }));   // touche Windows, Échap, Entrée refusées
+            Assert.Equal("ZQSDWA + flèches", DeplacementJoueur.Decrire(null));
+            // enregistrées et relues avec les réglages ; un fichier d'avant n'en a pas
+            var r = new ReglagesMoteurSon { TouchesPas = DeplacementJoueur.DepuisTexte("esdf", true) };
+            var lu = ReglagesMoteurSon.Lire(r.Json());
+            Assert.Equal(r.TouchesPas, lu.TouchesPas);
+            Assert.Null(ReglagesMoteurSon.Lire(new ReglagesMoteurSon().Json()).TouchesPas);
+            Assert.Null(ReglagesMoteurSon.Lire("{\"Force\": 65}").TouchesPas);
+        }
+
         [Fact]
         public void Reglage_retenu()
         {

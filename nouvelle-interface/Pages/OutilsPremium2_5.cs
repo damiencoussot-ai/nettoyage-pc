@@ -79,14 +79,16 @@ namespace NettoyagePC.Nouveau
                 g.Children.Add(nom);
                 var cases = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
                 Func<string, bool, Action<bool>, CheckBox> cas = (texte, v, ch) => { var c = OutilsPremium2.Case(texte, v, ch); c.Margin = new Thickness(0, 0, 14, 0); return c; };
-                CheckBox cPerf = null, cPrio = null, cOd = null;
-                var cAuto = cas("Mode jeu auto", p.Auto, v => { pp.Auto = v; cPerf.IsEnabled = cPrio.IsEnabled = cOd.IsEnabled = v; garder(); });
+                CheckBox cPerf = null, cPrio = null, cOd = null, cNotif = null;
+                var cAuto = cas("Mode jeu auto", p.Auto, v => { pp.Auto = v; cPerf.IsEnabled = cPrio.IsEnabled = cOd.IsEnabled = cNotif.IsEnabled = v; garder(); });
                 cPerf = cas("Performances élevées", p.Performances, v => { pp.Performances = v; garder(); });
                 cPrio = cas("Priorité haute", p.Priorite, v => { pp.Priorite = v; garder(); });
                 cOd = cas("OneDrive en pause", p.OneDrive, v => { pp.OneDrive = v; garder(); });
+                cNotif = cas("Notifications en sourdine", p.Notifications, v => { pp.Notifications = v; garder(); });
+                ToolTip.SetTip(cNotif, Langue.T("Les notifications de Windows sont coupées pendant la partie et reviennent à la fin. Les fenêtres de Discord, elles, ne dépendent pas de Windows : coupe-les dans Discord (Paramètres > Notifications)."));
                 ToolTip.SetTip(cPrio, Langue.T("Windows donne plus de temps de processeur au jeu. Elle revient à la normale toute seule quand le jeu se ferme."));
-                cPerf.IsEnabled = cPrio.IsEnabled = cOd.IsEnabled = p.Auto;
-                cases.Children.Add(cAuto); cases.Children.Add(cPerf); cases.Children.Add(cPrio); cases.Children.Add(cOd);
+                cPerf.IsEnabled = cPrio.IsEnabled = cOd.IsEnabled = cNotif.IsEnabled = p.Auto;
+                cases.Children.Add(cAuto); cases.Children.Add(cPerf); cases.Children.Add(cPrio); cases.Children.Add(cOd); cases.Children.Add(cNotif);
                 Grid.SetColumn(cases, 1); g.Children.Add(cases);
                 zone.Children.Add(new Border { Child = g, Padding = new Thickness(14, 10), CornerRadius = Habillage.Rayon(4), Background = Habillage.Pinceau(P.Carte), BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1) });
             }
@@ -125,7 +127,7 @@ namespace NettoyagePC.Nouveau
             t.Remplir(sessions.Cast<object>(), o =>
             {
                 var x = (SessionJeu)o;
-                var faits = new List<string>(); if (x.Performances) faits.Add(Langue.T("performances élevées")); if (x.OneDrive) faits.Add(Langue.T("OneDrive en pause"));
+                var faits = new List<string>(); if (x.Performances) faits.Add(Langue.T("performances élevées")); if (x.OneDrive) faits.Add(Langue.T("OneDrive en pause")); if (x.Notifications) faits.Add(Langue.T("notifications en sourdine"));
                 return new[] { x.Jeu, x.Debut.ToString("dd/MM/yyyy HH:mm"), ModeJeuAuto.TexteDuree(x.Duree), faits.Count > 0 ? string.Join(", ", faits) : Langue.T("déjà en mode performances") };
             });
             Children.Add(OutilsPremium2.Cadre(t));

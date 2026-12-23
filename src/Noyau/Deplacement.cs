@@ -14,8 +14,50 @@ namespace NettoyagePC
 {
     internal static class DeplacementJoueur
     {
-        /// <summary>Touches de déplacement : ZQSD (AZERTY), WASD (QWERTY), flèches.</summary>
-        internal static readonly int[] Touches = { 'Z', 'Q', 'S', 'D', 'W', 'A', 0x25, 0x26, 0x27, 0x28 };
+        /// <summary>Touches de déplacement de base : ZQSD (AZERTY), WASD (QWERTY), flèches.</summary>
+        internal static readonly int[] TouchesDeBase = { 'Z', 'Q', 'S', 'D', 'W', 'A', 0x25, 0x26, 0x27, 0x28 };
+        /// <summary>Flèches (gauche, haut, droite, bas).</summary>
+        internal static readonly int[] Fleches = { 0x25, 0x26, 0x27, 0x28 };
+        private static int[] touches = TouchesDeBase;
+        /// <summary>Touches surveillées en ce moment (celles de l'utilisateur, ou celles de base).</summary>
+        internal static int[] Touches { get { return Volatile.Read(ref touches); } }
+
+        /// <summary>Choisit les touches surveillées (null ou vide : celles de base). Le moteur l'appelle à chaque relecture
+        /// de ses réglages.</summary>
+        public static void Definir(int[] choisies)
+        {
+            var n = Nettoyer(choisies);
+            Volatile.Write(ref touches, n == null ? TouchesDeBase : n);
+        }
+
+        /// <summary>Garde seulement les lettres, chiffres et flèches, sans doublon, 16 au plus ; null si rien ne reste.</summary>
+        public static int[] Nettoyer(int[] t)
+        {
+            if (t == null) return null;
+            var l = new System.Collections.Generic.List<int>();
+            foreach (int vk in t)
+                if (((vk >= 'A' && vk <= 'Z') || (vk >= '0' && vk <= '9') || (vk >= 0x25 && vk <= 0x28)) && !l.Contains(vk) && l.Count < 16) l.Add(vk);
+            return l.Count == 0 ? null : l.ToArray();
+        }
+
+        /// <summary>Touches d'un texte tapé par le joueur (« ESDF », « zqsd »…), plus les flèches si demandé ; null si aucune.</summary>
+        public static int[] DepuisTexte(string lettres, bool fleches)
+        {
+            var l = new System.Collections.Generic.List<int>();
+            foreach (char c in (lettres ?? "").ToUpperInvariant()) if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) l.Add(c);
+            if (fleches) l.AddRange(Fleches);
+            return Nettoyer(l.ToArray());
+        }
+
+        /// <summary>Texte des touches (« ZQSD + flèches ») ; null : celles de base.</summary>
+        public static string Decrire(int[] t)
+        {
+            t = Nettoyer(t) ?? TouchesDeBase;
+            var lettres = new System.Text.StringBuilder();
+            foreach (int vk in t) if (vk < 0x25 || vk > 0x28) lettres.Append((char)vk);
+            bool fl = Array.IndexOf(t, 0x25) >= 0 && Array.IndexOf(t, 0x26) >= 0 && Array.IndexOf(t, 0x27) >= 0 && Array.IndexOf(t, 0x28) >= 0;
+            return lettres.Length == 0 ? (fl ? Langue.T("flèches") : "") : fl ? lettres + " + " + Langue.T("flèches") : lettres.ToString();
+        }
         /// <summary>Tes pas continuent un peu après avoir lâché la touche (le personnage freine) : « bouge » tenu 350 ms.</summary>
         internal const int TenueMs = 350;
         /// <summary>Stick gauche : au-delà de cette valeur (sur 32 767), tu marches (zone morte de Windows : 7 849).</summary>

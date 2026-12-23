@@ -185,10 +185,11 @@ namespace NettoyagePC
                 long idle, kernel, user;
                 if (!GetSystemTimes(out idle, out kernel, out user)) return;
                 var procs = new Dictionary<int, Tuple<string, long>>();
-                foreach (var p in Process.GetProcesses())
+                foreach (var p in InstantaneProcessus.Programmes())
                 {
-                    try { if (p.Id > 4) procs[p.Id] = Tuple.Create(p.ProcessName, p.TotalProcessorTime.Ticks); } catch { }
-                    finally { p.Dispose(); }
+                    if (p.Pid <= 4) continue;
+                    long temps = InstantaneProcessus.TempsDe(p);
+                    if (temps >= 0) procs[p.Pid] = Tuple.Create(p.Nom, temps);
                 }
                 var gpu = LireGpu();
                 if (t0 != DateTime.MinValue && (t - t0).TotalSeconds >= 20 && (t - t0).TotalMinutes <= 10)

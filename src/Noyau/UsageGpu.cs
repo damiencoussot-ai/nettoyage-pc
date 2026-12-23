@@ -14,16 +14,19 @@ namespace NettoyagePC
         private static DateTime derniere = DateTime.MinValue;
         private static double valeur = -1;
         private static bool indisponible;
+        /// <summary>Les compteurs « GPU Engine » de Windows coûtent cher à lire (une ligne par programme et par moteur de la
+        /// carte) : lus au plus toutes les 3 s (1,5 s avant), l'overlay garde la dernière valeur entre deux.</summary>
+        internal const int IntervalleMs = 3000;
         private static readonly Regex Carte = new Regex(@"luid_0x[0-9a-f]+_0x[0-9a-f]+_phys_\d+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         /// <summary>Utilisation 3D de la carte graphique la plus occupée (0 à 100), ou -1 si Windows ne la donne pas.
-        /// Lue au plus une fois toutes les 1,5 s (la première lecture renvoie -1 : il faut deux relevés).</summary>
+        /// Lue au plus une fois toutes les 3 s (la première lecture renvoie -1 : il faut deux relevés).</summary>
         public static double Lire()
         {
             if (indisponible || !OperatingSystem.IsWindows()) return -1;
             lock (verrou)
             {
-                if ((DateTime.Now - derniere).TotalMilliseconds < 1500) return valeur;
+                if ((DateTime.Now - derniere).TotalMilliseconds < IntervalleMs) return valeur;
                 derniere = DateTime.Now;
                 try
                 {

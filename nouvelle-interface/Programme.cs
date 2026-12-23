@@ -39,15 +39,16 @@ namespace NettoyagePC.Nouveau
                 var f = new FenetrePrincipale(Source) { Pseudo = Pseudo };
                 if (ModeSimple) f.AppliquerModeSimple(true);
                 // premier lancement : « Faisons connaissance » (pseudo, mode simple ou complet)
-                if (!ProfilCree && FichierEssaiDemarrage == null) f.Opened += (s, e) => Bienvenue5.Ouvrir(f);
+                if (!ProfilCree && FichierEssaiDemarrage == null) f.PremiereOuverture(() => Bienvenue5.Ouvrir(f));
                 // demandes du gardien ou d'un raccourci : au lancement, puis transmises par un deuxième lancement
-                f.Opened += (s, e) =>
+                // (une seule fois : « Opened » revient aussi quand la fenêtre ressort de l'icône près de l'horloge)
+                f.PremiereOuverture(() =>
                 {
                     if (!CommandeInitiale.Vide) f.TraiterCommande(CommandeInitiale, true);
                     if (!Installation5.Apercu && FichierEssaiDemarrage == null) CommandeExterne.Ecouter(c => Dispatcher.UIThread.Post(() => f.TraiterCommande(c, false)));
                     // nouveautés après une mise à jour, puis recherche d'une nouvelle version (« Installer maintenant »)
                     if (!Installation5.Apercu && FichierEssaiDemarrage == null) Dispatcher.UIThread.Post(() => MisesAJourAuto5.AuDemarrage(f, ProfilCree), DispatcherPriority.Background);
-                };
+                });
                 bureau.MainWindow = f;
                 if (FichierEssaiDemarrage != null)
                 {
@@ -1018,7 +1019,7 @@ namespace NettoyagePC.Nouveau
                             rapport.AppendLine("Pas boostés : contraste des pas proches sur un fond faible (style Net)" + sbC);
                             verifier(okC, "pas boostés : les pas proches gardent leur contraste sur le fond (plus d'écrasement)" + sbC);
                         }
-                        verifier(ReglagesMoteurSon.Lire(new ReglagesMoteurSon { Style = 0 }.Json()).Style == 0 && new ReglagesMoteurSon().Style == 1 && ReglagesMoteurSon.Lire("{\"Style\":7}").Style == 1, "pas boostés : style (Puissant par défaut, Net) gardé et borné");
+                        verifier(ReglagesMoteurSon.Lire(new ReglagesMoteurSon { Style = 0 }.Json()).Style == 0 && new ReglagesMoteurSon().Style == 0 && new ReglagesMoteurSon().Force == 130 && ReglagesMoteurSon.Lire("{\"Style\":7}").Style == 1 && ReglagesMoteurSon.Lire("{\"Actif\":true}").Force == 65, "pas boostés : style (Net et Ultra de base, ancien fichier gardé) gardé et borné");
                         verifier(ReglagesMoteurSon.Lire(new ReglagesMoteurSon { RenommerAuRallumage = true }.Json()).RenommerAuRallumage && !new ReglagesMoteurSon().RenommerAuRallumage, "Velox Studio : le nom à remettre au rallumage est gardé dans les réglages");
                     }
                     {
@@ -1209,8 +1210,31 @@ namespace NettoyagePC.Nouveau
                     rapport.AppendLine("Extinction prévue : " + (Extinction.Prevue() == null ? "aucune" : "oui"));
                     rapport.AppendLine("Démarrages notés : " + TempsDemarrage.Lire().Count + " ; code de joueur : " + Succes.CodePartage(Succes.Exemple()));
                     // ---- 5.11
-                    double u1 = UsageGpu.Lire(); System.Threading.Thread.Sleep(1700); double u2 = UsageGpu.Lire();
+                    double u1 = UsageGpu.Lire(); System.Threading.Thread.Sleep(UsageGpu.IntervalleMs + 200); double u2 = UsageGpu.Lire();
                     rapport.AppendLine("Utilisation GPU : " + u1 + " puis " + u2 + " (−1 = pas de compteur sur cette machine)");
+                    // relevé unique des programmes : même liste que Process.GetProcesses, et son coût
+                    {
+                        long o0 = GC.GetAllocatedBytesForCurrentThread(); var ch = System.Diagnostics.Stopwatch.StartNew();
+                        for (int k = 0; k < 20; k++) foreach (var x in System.Diagnostics.Process.GetProcesses()) { var _ = x.ProcessName; x.Dispose(); }
+                        double msAvant = ch.Elapsed.TotalMilliseconds / 20; long o1 = GC.GetAllocatedBytesForCurrentThread(); ch.Restart();
+                        for (int k = 0; k < 20; k++) InstantaneProcessus.Programmes();
+                        double msApres = ch.Elapsed.TotalMilliseconds / 20; long o2 = GC.GetAllocatedBytesForCurrentThread();
+                        ch.Restart();
+                        for (int k = 0; k < 3; k++) foreach (var x in System.Diagnostics.Process.GetProcesses()) { try { var _ = x.TotalProcessorTime; } catch { } x.Dispose(); }
+                        double msOuverts = ch.Elapsed.TotalMilliseconds / 3;
+                        var releve = InstantaneProcessus.Relever(); var liste = System.Diagnostics.Process.GetProcesses();
+                        int communs = 0, memoireOk = 0;
+                        foreach (var x in liste)
+                        {
+                            int i = releve == null ? -1 : releve.FindIndex(y => y.Pid == x.Id && y.Nom == x.ProcessName);
+                            if (i >= 0) { communs++; if (Math.Abs(releve[i].Memoire - x.WorkingSet64) <= Math.Max(4 << 20, x.WorkingSet64 / 4)) memoireOk++; }
+                            x.Dispose();
+                        }
+                        rapport.AppendLine("Liste des programmes : " + liste.Length + ", retrouvés " + communs + ", mémoire égale " + memoireOk + " ; avant " + msAvant.ToString("0.00") + " ms et " + (o1 - o0) / 20 / 1024 + " Ko (" + msOuverts.ToString("0.0") + " ms en ouvrant chaque programme), maintenant " + msApres.ToString("0.00") + " ms et " + (o2 - o1) / 20 / 1024 + " Ko");
+                        if (releve == null || communs < liste.Length * 0.9 || memoireOk < communs * 0.9) { erreurs++; rapport.AppendLine("ERREUR : relevé des programmes différent de celui de Windows"); }
+                        ch.Restart(); string src; InfosPc.Temperature(out src); double t1 = ch.Elapsed.TotalMilliseconds; ch.Restart(); InfosPc.Temperature(out src);
+                        rapport.AppendLine("Température : " + t1.ToString("0.0") + " ms la première fois, " + ch.Elapsed.TotalMilliseconds.ToString("0.0") + " ms ensuite (source « " + src + " »)");
+                    }
                     var wifi = Wifi.Lire(); string vw; int nw; var cw = Wifi.Conseils(wifi, out vw, out nw);
                     rapport.AppendLine("Wi-Fi : disponible " + wifi.Disponible + ", connecté " + wifi.Connecte + ", erreur « " + wifi.Erreur + " » ; verdict : " + vw + " (" + cw.Count + " conseil(s))");
                     double bande; int canal = Wifi.CanalDepuisFrequence(5180000, out bande);
@@ -1526,6 +1550,42 @@ namespace NettoyagePC.Nouveau
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-majapplis.png", rapport, ref erreurs);
                 f.ViderCalques(); MajApplis5.Exemple = null;
+                // diagnostic jeu sur 100 : PC d'exemple (rien n'est lu)
+                DiagnosticJeu5.Exemple = new DonneesDiagJeu
+                {
+                    Ping = new ResultatPing { Moyenne = 31, Min = 24, Gigue = 3 }, RegionPing = "Paris", TemperatureGpu = 47,
+                    Wifi = new EtatWifi { Disponible = true, Connecte = true, Signal = 41 },
+                    Son = new System.Collections.Generic.List<ConstatAide> { new ConstatAide { Niveau = ConstatAide.Bon, Titre = "Le son sort sur ton casque", Detail = "Arctis Nova 7" } },
+                    Bilan = new DonneesBilan { DisqueLibre = 30e9, DisqueTotal = 500e9, RamTotal = 32e9, RamLibre = 18e9, Tache = true, MpPresent = true, MpTempsReel = true, MpAge = 1, PointConnu = true, PointDate = DateTime.Now.AddDays(-3),
+                        Demarre = DateTime.Now.AddHours(-5), DernierJournal = DateTime.Now.AddDays(-2), NomGpu = "NVIDIA GeForce RTX 4070", DatePiloteGpu = DateTime.Now.AddMonths(-7), RamPrevue = 6000, RamReelle = 4800 },
+                };
+                DiagnosticJeu5.Ouvrir(f);
+                for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(80); }
+                Capturer(f, dossier, "sombre-diagnostic-jeu.png", rapport, ref erreurs);
+                f.ViderCalques(); DiagnosticJeu5.Exemple = null;
+                // mode streamer : OBS d'exemple qui capte le casque (rien n'est lu)
+                ModeStreamer5.Exemple = new DonneesStreamer
+                {
+                    ObsInstalle = true, PasActif = true, Collection = "Warzone", Casque = "11111111-1111-1111-1111-111111111111", NomCable = "CABLE Input (VB-Audio Virtual Cable)",
+                    Cables = new System.Collections.Generic.List<string> { "22222222-2222-2222-2222-222222222222" },
+                    Noms = new System.Collections.Generic.Dictionary<string, string> { { "11111111-1111-1111-1111-111111111111", "Casque (Arctis Nova 7)" }, { "22222222-2222-2222-2222-222222222222", "CABLE Input (VB-Audio Virtual Cable)" } },
+                    Captures = new System.Collections.Generic.List<CaptureObs> { new CaptureObs { Source = "Audio du bureau", Appareil = "{0.0.0.00000000}.{11111111-1111-1111-1111-111111111111}" }, new CaptureObs { Source = "Son Discord", Appareil = "default" } },
+                };
+                ModeStreamer5.Ouvrir(f);
+                for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(80); }
+                Capturer(f, dossier, "sombre-mode-streamer.png", rapport, ref erreurs);
+                f.ViderCalques(); ModeStreamer5.Exemple = null;
+                // Velox Sync : classement d'exemple (rien n'est demandé au service)
+                VeloxSync5.Exemple = new System.Collections.Generic.List<PresetPartage>
+                {
+                    new PresetPartage { Code = VeloxSync.Coder(new ReglagePartage { Force = 130, Arme = 1, Style = 0, MesPas = true }), Nom = "Réglage de Damien", Jeu = "cod", Imports = 248 },
+                    new PresetPartage { Code = VeloxSync.Coder(new ReglagePartage { Force = 100, Arme = 2, Style = 1, MesPas = true }), Nom = "Warzone Rebirth", Jeu = "cod", Imports = 131 },
+                    new PresetPartage { Code = VeloxSync.Coder(new ReglagePartage { Force = 65, Arme = 1, Style = 0, MesPas = false }), Nom = "Calme et net", Jeu = "cod", Imports = 47 },
+                };
+                VeloxSync5.Ouvrir(f, "cod");
+                for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
+                Capturer(f, dossier, "sombre-velox-sync.png", rapport, ref erreurs);
+                f.ViderCalques(); VeloxSync5.Exemple = null;
                 Profils5.Ouvrir(f);
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-profils.png", rapport, ref erreurs);
@@ -2013,6 +2073,28 @@ namespace NettoyagePC.Nouveau
                 bool studioVu = vus.OfType<Marche5>().Count(x => x.IsEffectivelyVisible) == 1 && vus.OfType<CourbeEq5>().Count() == 5 && vus.OfType<Molette5>().Count() == 4 && vus.OfType<VuMetre5>().Count() >= 3
                     && vus.OfType<TextBlock>().Any(t => t.Text == "COMPARER") && Avalonia.Automation.AutomationProperties.GetName(vus.OfType<Molette5>().First()) == "Force";
                 Capturer(f, dossier, "sombre-audio.png", rapport, ref erreurs);
+                // fenêtre réduite (en jeu) : la page est mise de côté (écoute du spectre et direct arrêtés), puis remise telle quelle
+                {
+                    var avantReduite = f.GetVisualDescendants().OfType<AudioJeu5>().FirstOrDefault();
+                    f.WindowState = WindowState.Minimized;
+                    for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); System.Threading.Thread.Sleep(40); }
+                    bool partie = f.Endormi && !f.GetVisualDescendants().OfType<AudioJeu5>().Any();
+                    f.WindowState = WindowState.Normal;
+                    for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); System.Threading.Thread.Sleep(40); }
+                    bool revenue = !f.Endormi && ReferenceEquals(f.GetVisualDescendants().OfType<AudioJeu5>().FirstOrDefault(), avantReduite);
+                    rapport.AppendLine("Fenêtre réduite : page mise de côté " + partie + ", remise telle quelle " + revenue);
+                    if (!partie || !revenue) { erreurs++; rapport.AppendLine("ERREUR : page pas mise en veille quand la fenêtre est réduite"); }
+                }
+                // Velox mis en fond puis ramené : ce qui se fait à l'ouverture ne se refait pas (demande du lancement, mise à jour…)
+                {
+                    int faites = 0;
+                    var g = new FenetrePrincipale(new BilanExemple()) { Pseudo = "" };
+                    g.PremiereOuverture(() => faites++);
+                    g.Show(); Pomper(); g.Hide(); Pomper(); g.Show(); Pomper(); g.Close();
+                    Horloge.Fenetre = f;
+                    rapport.AppendLine("Fenêtre cachée puis remontrée : ouverture faite " + faites + " fois");
+                    if (faites != 1) { erreurs++; rapport.AppendLine("ERREUR : les actions d'ouverture sont rejouées au retour de la fenêtre"); }
+                }
                 onglet(3);
                 ongletsVus &= titreVu("SORTIES") && titreVu("TABLE DE MIXAGE") && !titreVu("PAS BOOSTÉS (BÊTA)");
                 studioVu &= f.GetVisualDescendants().OfType<Fader5>().Count() == 6 + AudioJeu5.ExempleVoicemeeter.Entrees.Count + AudioJeu5.ExempleVoicemeeter.Bus.Count;

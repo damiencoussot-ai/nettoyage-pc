@@ -20,8 +20,8 @@ namespace NettoyagePC
     internal sealed class ReglagesMoteurSon
     {
         public bool Actif;
-        /// <summary>Force de 0 à 100 (Léger 35, Fort 65, Extrême 100).</summary>
-        public int Force = 65;
+        /// <summary>Force de 0 à 130 (Léger 35, Fort 65, Extrême 100, Ultra 130). Base : Ultra (5.26).</summary>
+        public int Force = ForceDeBase;
         /// <summary>Compression seulement quand un jeu reconnu tourne (sinon le son passe tel quel).</summary>
         public bool JeuxSeulement = true;
         /// <summary>Câble capté (entrée Windows) et casque où jouer (sortie Windows) : identifiants complets.</summary>
@@ -31,8 +31,8 @@ namespace NettoyagePC
         /// <summary>« Ton arme » : 0 normale, 1 réduite, 2 très réduite (tes propres tirs baissés, ceux des ennemis gardés).</summary>
         public int Arme = 1;
         /// <summary>Style du traitement : 1 « Puissant » (tout plus fort, pas très en avant : forte compression), 0 « Net »
-        /// (les pas gardent leur relief, le fond monte peu).</summary>
-        public int Style = 1;
+        /// (les pas gardent leur relief, le fond monte peu). Base : Net (5.26).</summary>
+        public int Style = StyleDeBase;
         /// <summary>« Un réglage par jeu » : un réglage fait pendant une partie est retenu pour ce jeu (clé « cod »,
         /// « valorant »…) et repris à chaque fois qu'il tourne. Valeurs : force, arme, style, mes pas (style et mes pas à
         /// −1 : ceux du réglage général ; les fichiers d'avant la 5.25 n'ont que force et arme).</summary>
@@ -42,8 +42,21 @@ namespace NettoyagePC
         public bool RenommerAuRallumage;
         /// <summary>« Mes pas plus discrets » : pendant que tu te déplaces, un son bref au centre (tes pas) est moins remonté.</summary>
         public bool MesPas = true;
+        /// <summary>Touches de déplacement surveillées par « Mes pas plus discrets » (codes de touche Windows), ou null pour
+        /// celles de base (ZQSD, WASD, flèches). Lettres, chiffres et flèches seulement, 16 au plus.</summary>
+        public int[] TouchesPas;
+        /// <summary>« Mode tournoi » : le réglage du son est verrouillé (ni raccourci, ni bouton ne le change) jusqu'à ce que le
+        /// joueur coupe ce mode. Le voyant des pas de l'overlay est caché.</summary>
+        public bool Tournoi;
         public Dictionary<string, int[]> ParJeu = new Dictionary<string, int[]>();
         private static readonly Regex CleJeu = new Regex("^[a-z0-9]{1,24}$");
+
+        /// <summary>Réglage de base d'une nouvelle installation (5.26) : force Ultra, style Net, ton arme Réduite, seulement en
+        /// jeu, « mes pas plus discrets ». C'est le réglage que damien a retenu après ses parties sur Warzone. Avant la 5.26 la
+        /// base était Fort et Puissant : un fichier écrit par ces versions garde ce qu'il contient (voir Lire).</summary>
+        public const int ForceDeBase = 130, StyleDeBase = 0;
+        /// <summary>Base d'avant la 5.26, reprise quand un ancien fichier n'a pas la clé (les réglages déjà en place ne bougent pas).</summary>
+        public const int ForceAvant526 = 65, StyleAvant526 = 1;
 
         /// <summary>Valeur « comme le réglage général » pour le style et « mes pas » d'un réglage par jeu.</summary>
         public const int CommeGeneral = -1;
@@ -89,6 +102,7 @@ namespace NettoyagePC
                             kv.Value.Length == 4 ? Math.Max(CommeGeneral, Math.Min(1, kv.Value[2])) : CommeGeneral,
                             kv.Value.Length == 4 ? Math.Max(CommeGeneral, Math.Min(1, kv.Value[3])) : CommeGeneral };
             ParJeu = pj;
+            TouchesPas = DeplacementJoueur.Nettoyer(TouchesPas);
             if (!AudioWindows.IdValide(Destination)) Destination = "";
             if (!AudioWindows.IdEntreeValide(Source)) Source = "";
             if (!AudioWindows.IdValide(DefautAvant)) DefautAvant = "";
@@ -101,7 +115,7 @@ namespace NettoyagePC
             {
                 { "Actif", Actif }, { "Force", Force }, { "JeuxSeulement", JeuxSeulement },
                 { "Source", Source }, { "Destination", Destination }, { "DefautAvant", DefautAvant }, { "Arme", Arme }, { "Style", Style },
-                { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)kv.Value.Select(x => (object)x).ToArray()) },
+                { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "Tournoi", Tournoi }, { "TouchesPas", TouchesPas == null ? null : (object)TouchesPas.Select(x => (object)x).ToArray() }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)kv.Value.Select(x => (object)x).ToArray()) },
             });
         }
 
@@ -112,6 +126,8 @@ namespace NettoyagePC
             {
                 var d = NettoyagePC.Json.Lire(json) as Dictionary<string, object>;
                 if (d == null) return r;
+                // fichier d'une ancienne version : une clé absente reprend l'ancienne base, pas la nouvelle (Ultra + Net)
+                if (d.Count > 0) { r.Force = ForceAvant526; r.Style = StyleAvant526; }
                 object o;
                 if (d.TryGetValue("Actif", out o) && o is bool a) r.Actif = a;
                 if (d.TryGetValue("Force", out o)) r.Force = (int)Math.Round(Convert.ToDouble(o, CultureInfo.InvariantCulture));
@@ -124,6 +140,13 @@ namespace NettoyagePC
                 if (d.TryGetValue("ParJeuActif", out o) && o is bool pa) r.ParJeuActif = pa;
                 if (d.TryGetValue("RenommerAuRallumage", out o) && o is bool ra) r.RenommerAuRallumage = ra;
                 if (d.TryGetValue("MesPas", out o) && o is bool mp) r.MesPas = mp;
+                if (d.TryGetValue("Tournoi", out o) && o is bool tn) r.Tournoi = tn;
+                if (d.TryGetValue("TouchesPas", out o) && o is System.Collections.IEnumerable tp && !(o is string))
+                {
+                    var l = new List<int>();
+                    foreach (var x in tp) { try { l.Add((int)Math.Round(Convert.ToDouble(x, CultureInfo.InvariantCulture))); } catch { } }
+                    r.TouchesPas = l.ToArray();
+                }
                 if (d.TryGetValue("ParJeu", out o) && o is Dictionary<string, object> pj)
                     foreach (var kv in pj)
                     {
@@ -138,6 +161,16 @@ namespace NettoyagePC
         }
 
         public ReglagesMoteurSon Copie() { return Lire(Json()); }
+
+        /// <summary>Ce que le mode tournoi verrouille : tout ce qui change le son. Pas les sorties (Velox suit seul un casque
+        /// débranché), ni allumer / couper (Velox doit toujours pouvoir rendre le son au casque ; le raccourci Ctrl+Alt+F6,
+        /// lui, est bloqué), ni le mode tournoi lui-même.</summary>
+        public string SignatureSon()
+        {
+            var c = Copie();
+            c.Actif = false; c.Source = ""; c.Destination = ""; c.DefautAvant = ""; c.RenommerAuRallumage = false; c.Tournoi = false;
+            return c.Json();
+        }
     }
 
     /// <summary>
@@ -945,8 +978,14 @@ namespace NettoyagePC
 
         public const string ReglagesIllisibles = "Les réglages de « Pas boostés » sont retenus par un autre programme en ce moment : rien n'a été modifié, réessaie dans un instant.";
 
+        public const string TournoiVerrouille = "Mode tournoi : le réglage de « Pas boostés » est verrouillé. Coupe le mode tournoi pour le changer.";
+
         public static void Ecrire(ReglagesMoteurSon r)
         {
+            // mode tournoi : rien ne change le son tant qu'il reste allumé (le couper, lui, est toujours possible)
+            var avant = LireExact();
+            if (avant != null && avant.Tournoi && r.Tournoi && avant.SignatureSon() != r.Copie().SignatureSon())
+                throw new InvalidOperationException(TournoiVerrouille);
             FichierPartage.Remplacer(FichierReglages, r.Borner().Json());
         }
 

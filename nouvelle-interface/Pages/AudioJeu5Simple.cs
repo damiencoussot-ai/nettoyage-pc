@@ -176,7 +176,7 @@ namespace NettoyagePC.Nouveau
         /// <summary>Les quatre forces (Léger, Fort, Extrême, Ultra) en grosses touches : la force choisie est pleine.</summary>
         private Control TouchesForce(int forceVue)
         {
-            var details = new[] { "discret", "conseillé", "encore plus", "maximum" };
+            var details = new[] { "discret", "équilibré", "encore plus", "conseillé" };   // Ultra : réglage de base (5.26)
             var grille = new Grid { ColumnDefinitions = new ColumnDefinitions(string.Join(",8,", MoteurSon.Niveaux.Select(n => "*"))) };
             for (int i = 0; i < MoteurSon.Niveaux.Length; i++)
             {
@@ -208,7 +208,7 @@ namespace NettoyagePC.Nouveau
                 }
                 Grid.SetColumn(b, i * 2); grille.Children.Add(b);
             }
-            ToolTip.SetTip(grille, Langue.T("Conseil : Puissant et Fort. Monte à Extrême si tu veux encore plus de pas."));
+            ToolTip.SetTip(grille, Langue.T("Conseil : Net et Ultra, le réglage de base. Baisse à Extrême ou Fort si le fond te paraît trop présent."));
             return grille;
         }
 

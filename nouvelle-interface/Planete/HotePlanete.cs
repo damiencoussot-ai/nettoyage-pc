@@ -570,7 +570,7 @@ namespace NettoyagePC.Nouveau.Planete
         /// <summary>Retire le suivi de la souris (le fil de la souris s'arrête).</summary>
         private static void RetirerCrochet()
         {
-            uint f = filCrochet; filCrochet = 0;
+            uint f = filCrochet; filCrochet = 0; bouton = false;   // (bouton tenu au lancement d'un jeu : il restait « appuyé »)
             try { if (f != 0) Bureau.PostThreadMessage(f, 0x12, IntPtr.Zero, IntPtr.Zero); } catch { }   // WM_QUIT : le fil retire son crochet
         }
 
@@ -655,7 +655,7 @@ namespace NettoyagePC.Nouveau.Planete
                 crochet = Bureau.SetWindowsHookEx(Bureau.WH_MOUSE_LL, procCrochet, Bureau.GetModuleHandle(null), 0);
                 if (crochet == IntPtr.Zero) JournalDemarrage.Noter("Planète : souris non suivie (crochet refusé : " + Marshal.GetLastWin32Error() + ")");
                 pret.Set();
-                if (crochet == IntPtr.Zero) return;
+                if (crochet == IntPtr.Zero) { filCrochet = 0; return; }   // (refusé : retenté au prochain retour sur le bureau)
                 while (Bureau.GetMessage(out var m, IntPtr.Zero, 0, 0) > 0) { }   // WM_QUIT (envoyé par Quitter) : fin
                 Bureau.UnhookWindowsHookEx(crochet); crochet = IntPtr.Zero;
             }) { IsBackground = true, Name = "Planète : souris" }.Start();

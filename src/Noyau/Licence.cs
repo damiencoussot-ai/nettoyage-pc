@@ -125,8 +125,16 @@ namespace NettoyagePC
                 byte[] protege;
                 try { protege = ProtectedData.Protect(brut, Entropie, DataProtectionScope.CurrentUser); }
                 catch { protege = brut; }
-                File.WriteAllBytes(Fichier, protege);
-                Illisible = false;
+                // écrite à côté, jusqu'au disque, puis mise à la place d'un coup : un PC coupé ou planté pendant l'écriture
+                // laissait un fichier vide, et une clé payée disparaissait
+                string temp = Fichier + ".tmp";
+                using (var fs = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None)) { fs.Write(protege, 0, protege.Length); fs.Flush(true); }
+                for (int essai = 1; ; essai++)
+                {
+                    try { File.Move(temp, Fichier, true); break; }
+                    catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && essai < 5) { System.Threading.Thread.Sleep(40); }
+                }
+                Illisible = false; enClair = false;
             }
             catch (Exception ex) { JournalDemarrage.Erreur("enregistrement de la licence", ex); }
         }
@@ -135,23 +143,58 @@ namespace NettoyagePC
         /// Premium » n'est alors pas sûr, rien ne doit être coupé pour autant (Pas boostés).</summary>
         public static bool Illisible { get; private set; }
 
+        /// <summary>Lecture avec quelques nouveaux essais : un fichier retenu un instant (antivirus, autre processus de Velox)
+        /// faisait ouvrir Velox sans Premium.</summary>
+        private static byte[] LireOctets(string chemin)
+        {
+            for (int essai = 1; ; essai++)
+            {
+                try
+                {
+                    using (var fs = new FileStream(chemin, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                    using (var m = new MemoryStream()) { fs.CopyTo(m); return m.ToArray(); }
+                }
+                catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && essai < 5) { System.Threading.Thread.Sleep(40); }
+            }
+        }
+
         public static void Charger()
         {
             etat = new Dictionary<string, object>();
-            Illisible = false;
+            Illisible = false; enClair = false;
             try
             {
                 if (File.Exists(Fichier))
                 {
-                    byte[] o = File.ReadAllBytes(Fichier);
+                    byte[] o = LireOctets(Fichier);
                     string texte;
                     try { texte = Encoding.UTF8.GetString(ProtectedData.Unprotect(o, Entropie, DataProtectionScope.CurrentUser)); }
-                    catch { texte = Encoding.UTF8.GetString(o); }
+                    catch { texte = Encoding.UTF8.GetString(o); enClair = true; }
                     etat = Json.Lire(texte) as Dictionary<string, object> ?? new Dictionary<string, object>();
                 }
             }
             catch { etat = new Dictionary<string, object>(); Illisible = true; }
+            // en attente de la réponse du service : « pas Premium » n'est pas encore sûr (Pas boostés n'est pas coupé)
+            if (AConfirmer(etat, enClair, DateTime.UtcNow)) Illisible = true;
             Evaluer();
+        }
+
+        private static bool enClair;
+
+        /// <summary>
+        /// Licence de la boutique que le fichier seul ne prouve pas : écrite en clair (donc peut-être à la main), ou vérifiée
+        /// « dans le futur ». Avant, elle donnait Premium sans rien demander, et une date lointaine évitait toute vérification.
+        /// Premium attend alors la réponse du service de licences, demandée dès l'ouverture. Un client dont Windows n'a pas pu
+        /// protéger le fichier, ou dont l'horloge a sauté, le retrouve tout seul en quelques secondes.
+        /// (Une clé offerte n'est pas concernée : sa signature est contrôlée à chaque lecture.)
+        /// </summary>
+        internal static bool AConfirmer(Dictionary<string, object> etat, bool enClair, DateTime maintenant)
+        {
+            if (Json.Texte(etat, "type") != "boutique") return false;
+            if (enClair) return true;
+            DateTime ok;
+            return DateTime.TryParse(Json.Texte(etat, "verifiee"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out ok)
+                && ok.ToUniversalTime() > maintenant.AddDays(2);
         }
 
         private static void Evaluer()
@@ -213,7 +256,7 @@ namespace NettoyagePC
                     Fin = fin.ToLocalTime();
                     if (fin <= DateTime.UtcNow) { Remarque = "Licence Premium : cette clé offerte est arrivée à sa date de fin."; return; }
                 }
-                if ((DateTime.UtcNow - ok).TotalDays <= JoursSansInternet) Premium = true;
+                if (!AConfirmer(etat, enClair, DateTime.UtcNow) && (DateTime.UtcNow - ok).TotalDays <= JoursSansInternet) Premium = true;
                 else Remarque = "Connecte-toi à Internet : la licence doit être vérifiée de temps en temps.";
             }
         }
@@ -452,7 +495,9 @@ namespace NettoyagePC
             DateTime.TryParse(Json.Texte(etat, "verifiee"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out ok);
             DateTime fin;
             bool finie = LireFin(Json.Texte(etat, "fin"), out fin) && fin <= DateTime.UtcNow;   // clé finie : on regarde tout de suite si elle a été prolongée
-            if (!forcer && !finie && (DateTime.UtcNow - ok).TotalDays < JoursEntreVerifications) return;
+            bool aConfirmer = AConfirmer(etat, enClair, DateTime.UtcNow);
+            bool repondu = true;
+            if (!forcer && !finie && !aConfirmer && (DateTime.UtcNow - ok).TotalDays < JoursEntreVerifications) return;
             try
             {
                 int code;
@@ -466,12 +511,16 @@ namespace NettoyagePC
                     string pb = ControlerProduit(rep);
                     etat["raison"] = pb == "cette clé a été désactivée" ? "Licence Premium : cette clé a été désactivée (remboursement ou fraude)." : pb == "cette clé a expiré" ? "Licence Premium : cette clé a expiré." : pb != "" ? "Licence Premium : " + pb + "." : "Licence Premium retirée de ce PC (ou désactivée). Réactive-la avec ta clé.";
                 }
-                Enregistrer();
+                else repondu = false;   // service en panne : la question sera reposée
+                if (repondu) enClair = false;   // réponse reçue : l'état ne vient plus du fichier seul
+                if (repondu || !aConfirmer) Enregistrer();
             }
-            catch { /* pas de connexion : on réessaiera, le Premium reste actif pendant 45 jours */ }
+            catch { repondu = false; /* pas de connexion : on réessaiera, le Premium reste actif pendant 45 jours */ }
+            // licence à confirmer restée sans réponse : elle ne compte pas (bloquer Internet ne doit pas garder Pas boostés allumé)
+            if (aConfirmer) Illisible = false;
             bool avant = Premium;
             Evaluer();
-            if (avant != Premium) Signaler();
+            if (avant != Premium || aConfirmer) Signaler();
         }
 
         // ------------------------------------------------------------ Achat avec activation automatique (Stripe + service de l'éditeur)

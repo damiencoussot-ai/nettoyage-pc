@@ -91,7 +91,8 @@ namespace NettoyagePC.Nouveau
             nettoyer.Clic += () =>
             {
                 // la question habituelle s'affiche dans la fenêtre principale
-                try { F.WindowState = WindowState.Normal; F.Activate(); } catch { }
+                // (Ramener : si Velox est en fond, la fenêtre cachée est remontrée ; avant, la question restait invisible)
+                try { F.Ramener(); } catch { }
                 F.LancerAction("standard");
             };
             s.Children.Add(nettoyer);

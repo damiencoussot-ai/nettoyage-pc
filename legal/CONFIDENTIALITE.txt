@@ -62,7 +62,7 @@ L'Éditeur reçoit de Stripe le nom, l'adresse e-mail, le pays et les informatio
 - Comparaison des serveurs DNS : quelques demandes de résolution envoyées aux serveurs testés (votre fournisseur d'accès, Cloudflare, Google, Quad9).
 - Mesure du ping vers votre box et vers Internet.
 - Test pour les jeux : mesure du ping vers un serveur de Cloudflare (1.1.1.1) au repos, puis pendant un test de débit (voir ci-dessus).
-- Ping des serveurs de jeu : ouverture de connexions vers les centres de données d'Amazon Web Services (Amazon) de chaque région mesurée, qui reçoivent votre adresse IP ; rien d'autre ne leur est envoyé.
+- Ping des serveurs de jeu : ouverture de connexions vers les centres de données d'Amazon Web Services (Amazon) de chaque région mesurée, qui reçoivent votre adresse IP ; rien d'autre ne leur est envoyé. L'overlay en jeu mesure aussi ce temps de réponse vers une région toutes les 5 secondes quand il est affiché (désactivable).
 Ces tests ne transmettent aucune information personnelle en dehors de votre adresse IP.
 
 3.5 Outils de Windows lancés à votre demande
@@ -98,7 +98,10 @@ Dans la page des pilotes, Velox demande au service de l'Éditeur (hébergé par 
 
 
 3.14 Statut Discord
-Quand Velox est ouvert et que l'application Discord tourne sur le même PC, Velox lui indique ce qu'elle doit afficher sur votre profil Discord : « Optimise son PC avec Velox », le palier de votre planète, la durée d'utilisation et un bouton « Télécharger Velox ». Cet échange reste sur votre ordinateur (Velox parle seulement à l'application Discord locale) ; c'est ensuite Discord qui montre ce statut aux personnes qui voient votre profil, selon vos réglages Discord. Aucun nom de fichier, programme ou donnée de votre PC n'y figure, et le statut est retiré pendant vos jeux. Pour cela, Velox demande une fois par semaine au service de l'Éditeur l'identifiant public de son application Discord. Vous pouvez masquer ce statut à tout moment (Réglages > Statut Discord), ou dans Discord (Paramètres > Confidentialité de l'activité).
+Quand Velox est ouvert et que l'application Discord tourne sur le même PC, Velox lui indique ce qu'elle doit afficher sur votre profil Discord : « Optimise son PC avec Velox », le palier de votre planète, la durée d'utilisation et deux boutons, « Rejoindre le Discord » (lien vers le serveur Discord officiel de Velox) et « Télécharger Velox ». Cet échange reste sur votre ordinateur (Velox parle seulement à l'application Discord locale) ; c'est ensuite Discord qui montre ce statut aux personnes qui voient votre profil, selon vos réglages Discord. Aucun nom de fichier, programme ou donnée de votre PC n'y figure, et le statut est retiré pendant vos jeux. Pour cela, Velox demande une fois par semaine au service de l'Éditeur l'identifiant public de son application Discord. Vous pouvez masquer ce statut à tout moment (Réglages > Statut Discord), ou dans Discord (Paramètres > Confidentialité de l'activité).
+
+3.15 Velox Sync (réglages partagés)
+Si vous ouvrez le classement des réglages, Velox le demande au service de l'Éditeur (hébergé par Cloudflare) en indiquant le jeu choisi. Si vous publiez un réglage, son code, le jeu et le nom que vous lui donnez sont enregistrés et visibles par tous : n'y mettez pas votre vrai nom. Pour limiter les abus, le service garde une empreinte de votre adresse IP, jamais l'adresse elle-même, 2 jours après une publication et 30 jours après un import.
 
 4. DURÉE DE CONSERVATION
 

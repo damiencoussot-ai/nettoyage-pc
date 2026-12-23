@@ -223,6 +223,7 @@ namespace NettoyagePC.Nouveau
             l.Add(new EntreeCommande { Titre = Langue.T("Mon PC plante"), Detail = Langue.T("écran bleu, redémarre tout seul, se bloque : l'analyse des plantages"), Type = "Problème", Faire = () => OuvrirOutil("plantages") });
             l.Add(new EntreeCommande { Titre = Langue.T("FPS en direct dans l'overlay"), Detail = Langue.T("Premium : les images par seconde de ton jeu, en direct"), Type = "Action", Faire = () => Overlay5.BasculerFps(this, null) });
             l.Add(new EntreeCommande { Titre = Langue.T("Overlay : changer de coin"), Detail = Langue.T("Haut gauche, haut droite, bas droite, bas gauche"), Type = "Action", Faire = () => Overlay5.ChangerCoin(this) });
+            l.Add(new EntreeCommande { Titre = Langue.T("Overlay : déplacer à la souris"), Detail = Langue.T("Glisse-le où tu veux, même sur un autre écran (Ctrl+Alt+M en jeu)"), Type = "Action", Faire = () => Overlay5.Deplacer(this, false) });
             if (Overlay5.VoyantDisponible) l.Add(new EntreeCommande { Titre = Langue.T("Overlay : voyant des pas"), Detail = Langue.T("Pas boostés : gauche, centre ou droite s'allume quand un pas est remonté"), Type = "Action", Faire = () => Overlay5.ReglerVoyant(this, !Overlay5.VoyantActif) });
             l.Add(new EntreeCommande { Titre = Langue.T("Rejoindre le Discord"), Detail = Langue.T("Le serveur officiel de Velox : aide, nouveautés, concours"), Type = "Action", Faire = () => { try { Programmes.Ouvrir(Boutique.UrlDiscord); } catch { } } });
             l.Add(new EntreeCommande { Titre = Langue.T("Partager mon rang sur Discord"), Detail = Langue.T("Copie ton code de joueur pour la commande /score"), Type = "Action", Faire = () => Progression5.PartagerDiscord(this) });
@@ -522,7 +523,7 @@ namespace NettoyagePC.Nouveau
             Construire();
             Horloge.Fenetre = this;
             // profil Gamer : raccourci Ctrl+Alt+O de l'overlay en jeu, et suivi des sessions de mode jeu
-            Opened += (s, e) => { try { Overlay5.Initialiser(this); } catch (Exception ex) { JournalDemarrage.Erreur("overlay en jeu", ex); } };
+            PremiereOuverture(() => { try { Overlay5.Initialiser(this); } catch (Exception ex) { JournalDemarrage.Erreur("overlay en jeu", ex); } });
             // Audio jeu : veille de l'Auto Warzone et de la sortie par défaut (rien n'est lu tant que l'outil ne sert pas)
             Opened += (s, e) => { try { AudioJeu5.Demarrer(this); } catch (Exception ex) { JournalDemarrage.Erreur("audio jeu", ex); } };
             // BOOST automatique (Premium, par le gardien) : le bouton BOOST suit la partie, rapport de session à la fin
@@ -532,7 +533,7 @@ namespace NettoyagePC.Nouveau
             // retour dans Velox après Sécurité Windows, une page de pilote… : bilan recalculé si on est à l'accueil
             Activated += (s, e) => { if (BilanPerime && PageActive == "Accueil" && !Simulation) ActualiserBilan(); };
             Deactivated += (s, e) => Horloge.Pause(true);
-            PropertyChanged += (s, e) => { if (e.Property == WindowStateProperty) Horloge.Pause(WindowState == WindowState.Minimized); };
+            PropertyChanged += (s, e) => { if (e.Property == WindowStateProperty) { Horloge.Pause(WindowState == WindowState.Minimized); Endormir(WindowState == WindowState.Minimized || EnFond); } };
             // comme la version 4 : les durées de démarrage et la santé des disques lues par le moteur sont gardées
             // pour l'enquêteur et la santé prédictive
             Moteur.Donnees += (cle, v) =>
@@ -540,6 +541,16 @@ namespace NettoyagePC.Nouveau
                 try { if (cle == "demarrage") Enqueteur.EnregistrerDemarrages(v); else if (cle == "disques") Sante.EnregistrerDisques(v); }
                 catch (Exception ex) { JournalDemarrage.Erreur("données du moteur « " + cle + " » (version 5)", ex); }
             };
+        }
+
+        /// <summary>Fait « a » à la première ouverture de la fenêtre seulement. Avalonia redéclenche « Opened » à chaque fois que
+        /// la fenêtre cachée (Velox en fond) est remontrée : la demande du lancement était rejouée (page, outil, question d'une
+        /// action), et l'écoute des commandes et la recherche de mise à jour s'ajoutaient en double à chaque retour.</summary>
+        internal void PremiereOuverture(Action a)
+        {
+            EventHandler h = null;
+            h = (s, e) => { Opened -= h; a(); };
+            Opened += h;
         }
 
         private void DefinirRubriques()
@@ -833,6 +844,7 @@ namespace NettoyagePC.Nouveau
             MontrerIcone(true);
             Hide();
             Horloge.Pause(true);
+            Endormir(true);
             if (expliquer)
             {
                 EtatFenetre.Modifier(x => x.FondExplique = true);
@@ -850,6 +862,7 @@ namespace NettoyagePC.Nouveau
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
             Horloge.Pause(false);
+            Endormir(WindowState == WindowState.Minimized);
         }
 
         private void QuitterVraiment()
@@ -1029,7 +1042,7 @@ namespace NettoyagePC.Nouveau
                 PageActive = "Accueil";
                 titre.Text = Langue.T("Accueil"); sousTitre.Text = Langue.T("Tout ce qu'il faut, en trois boutons.");
                 if (iconeEntete != null) { iconeEntete.Cle = "Accueil"; iconeEntete.InvalidateVisual(); }
-                contenu.Content = new ScrollViewer { Content = new PageSimple5(this), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+                PoserPage(new ScrollViewer { Content = new PageSimple5(this), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
                 return;
             }
             var r = Rubriques.FirstOrDefault(x => x.Cle == cle) ?? Rubriques[0];
@@ -1042,8 +1055,32 @@ namespace NettoyagePC.Nouveau
             if (numeroRubrique != null) numeroRubrique.Text = Langue.T("MODULE") + " " + (rang >= 0 ? (rang + 1).ToString("00") : "00") + " // " + Langue.T(Habillage.Gamer && r.Cle == "Accueil" ? "QG GAMER" : Module(r.Cle)).ToUpper(Langue.Culture);
             if (iconeEntete != null) { iconeEntete.Cle = r.Cle; iconeEntete.InvalidateVisual(); }
             if (anime && change && Habillage.Animations && !Habillage.Arrondi) { Decoder(nom); Balayer(); if (balayage != null) balayage.Lancer(); } else titre.Text = nom;
-            contenu.Content = new ScrollViewer { Content = r.Page(), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            PoserPage(new ScrollViewer { Content = r.Page(), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             PlacerIndicateur(anime);
+        }
+
+        // ---- fenêtre cachée ou réduite (en jeu) : la page est mise de côté
+        // Avant, la page restait branchée : à la page Studio son, l'écoute du spectre (un 2e processus qui capte le son)
+        // et l'affichage en direct (10 images par seconde) tournaient pendant toute la partie, fenêtre cachée près de
+        // l'horloge ; à l'accueil, les mesures du PC continuaient toutes les 2 s. Détachée, chaque page arrête d'elle-même
+        // ses minuteries ; elle est remise telle quelle au retour (rien n'est reconstruit).
+        private Control pageEndormie;
+        private bool endormi;
+
+        /// <summary>Vrai tant que la page est mise de côté (fenêtre cachée ou réduite).</summary>
+        internal bool Endormi { get { return endormi; } }
+
+        internal void Endormir(bool oui)
+        {
+            if (oui == endormi || contenu == null) return;
+            endormi = oui;
+            if (oui) { pageEndormie = contenu.Content as Control; contenu.Content = null; }
+            else { var p = pageEndormie; pageEndormie = null; if (p != null) contenu.Content = p; }
+        }
+
+        private void PoserPage(Control page)
+        {
+            if (endormi) pageEndormie = page; else contenu.Content = page;
         }
 
         private void PlacerIndicateur(bool anime)

@@ -14,7 +14,7 @@ namespace NettoyagePC
     {
         public string Jeu = "";
         public DateTime Debut, Fin;
-        public bool Performances, OneDrive;
+        public bool Performances, OneDrive, Notifications;
         public TimeSpan Duree { get { return Fin > Debut ? Fin - Debut : TimeSpan.Zero; } }
     }
 
@@ -26,6 +26,7 @@ namespace NettoyagePC
         public bool Performances = true;  // mode d'alimentation « Performances élevées »
         public bool Priorite;             // priorité haute pour le jeu (rendue par Windows à la fermeture du jeu)
         public bool OneDrive = true;      // OneDrive en pause (si l'option générale du gardien est cochée)
+        public bool Notifications = true; // notifications de Windows en sourdine pendant la partie
     }
 
     internal static class ModeJeuAuto
@@ -43,7 +44,7 @@ namespace NettoyagePC
             {
                 foreach (var x in Json.Objets(Json.LireFichier(FichierProfils)))
                 {
-                    var p = new ProfilJeu { Exe = Json.Texte(x, "Exe"), Nom = Json.Texte(x, "Nom"), Auto = Json.Bool(x, "Auto"), Performances = Json.Bool(x, "Performances"), Priorite = Json.Bool(x, "Priorite"), OneDrive = Json.Bool(x, "OneDrive") };
+                    var p = new ProfilJeu { Exe = Json.Texte(x, "Exe"), Nom = Json.Texte(x, "Nom"), Auto = Json.Bool(x, "Auto"), Performances = Json.Bool(x, "Performances"), Priorite = Json.Bool(x, "Priorite"), OneDrive = Json.Bool(x, "OneDrive"), Notifications = Json.Bool(x, "Notifications", true) };
                     if (p.Exe != "") d[p.Exe] = p;
                 }
             }
@@ -59,8 +60,8 @@ namespace NettoyagePC
         public static void EnregistrerProfils(IEnumerable<ProfilJeu> l)
         {
             Directory.CreateDirectory(Chemins.Local);
-            File.WriteAllText(FichierProfils, Json.Ecrire(l.Where(p => p.Exe != "").Select(p => (object)new Dictionary<string, object>
-                { { "Exe", p.Exe }, { "Nom", p.Nom }, { "Auto", p.Auto }, { "Performances", p.Performances }, { "Priorite", p.Priorite }, { "OneDrive", p.OneDrive } }).ToList()));
+            FichierPartage.Remplacer(FichierProfils, Json.Ecrire(l.Where(p => p.Exe != "").Select(p => (object)new Dictionary<string, object>
+                { { "Exe", p.Exe }, { "Nom", p.Nom }, { "Auto", p.Auto }, { "Performances", p.Performances }, { "Priorite", p.Priorite }, { "OneDrive", p.OneDrive }, { "Notifications", p.Notifications } }).ToList()));
         }
         private static string FichierEtat { get { return Path.Combine(Chemins.Local, "modejeu-auto.json"); } }
         private static string FichierSessions { get { return Path.Combine(Chemins.Local, "modejeu-sessions.json"); } }
@@ -95,11 +96,17 @@ namespace NettoyagePC
                 exesLus = DateTime.Now;
                 lock (nonJeux) nonJeux.Clear();
             }
-            foreach (var p in Process.GetProcesses())
+            // programmes qui ont une fenêtre principale, en un seul passage sur les fenêtres (avant : .NET reparcourait
+            // toutes les fenêtres du bureau pour chacun des ~250 programmes, toutes les 5 s pendant la partie)
+            var avecFenetre = ProgrammesAvecFenetre();
+            foreach (var ligne in InstantaneProcessus.Programmes())
             {
+                if (avecFenetre != null && !avecFenetre.Contains(ligne.Pid)) continue;
+                Process p = null;   // ouvert seulement pour les quelques programmes qui ont une fenêtre
                 try
                 {
-                    if (p.MainWindowHandle == IntPtr.Zero) continue;
+                    p = Process.GetProcessById(ligne.Pid);
+                    if (avecFenetre == null && p.MainWindowHandle == IntPtr.Zero) continue;
                     string exe = p.ProcessName + ".exe";
                     // les lanceurs eux-mêmes ne sont pas des jeux
                     if (Regex.IsMatch(p.ProcessName, @"^(steam|steamwebhelper|EpicGamesLauncher|EADesktop|Origin|UbisoftConnect|upc|Battle\.net|RiotClientServices|GalaxyClient|XboxPcApp)$", RegexOptions.IgnoreCase)) continue;
@@ -117,15 +124,48 @@ namespace NettoyagePC
                     // jeu exclu par son profil : le mode jeu automatique ne se déclenche pas pour lui
                     ProfilJeu pj;
                     if (jeu && profils.TryGetValue(exe, out pj) && !pj.Auto) jeu = false;
-                    if (jeu) { DernierExe = exe; dernierPid = p.Id; string t = (p.MainWindowTitle ?? "").Trim(); return t != "" ? t : p.ProcessName; }
+                    if (jeu)
+                    {
+                        DernierExe = exe; dernierPid = p.Id;
+                        // jeu reconnu : son nom (le titre de la fenêtre peut être une question du jeu, « Lancer en mode sans échec ? »)
+                        var connu = AudioJeu.JeuDe(exe);
+                        if (connu != null && !string.IsNullOrWhiteSpace(connu.Nom)) return connu.Nom;
+                        string t = (p.MainWindowTitle ?? "").Trim(); return t != "" ? t : p.ProcessName;
+                    }
                 }
                 catch { }
-                finally { p.Dispose(); }
+                finally { if (p != null) p.Dispose(); }
             }
             return null;
         }
 
         public static bool Actif { get { return File.Exists(FichierEtat); } }
+
+        private delegate bool RappelFenetre(IntPtr h, IntPtr l);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool EnumWindows(RappelFenetre rappel, IntPtr l);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr h, uint cmd);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+
+        /// <summary>Numéros des programmes qui ont une fenêtre visible sans propriétaire (ce que .NET appelle la fenêtre
+        /// principale), lus en un seul passage. Null si Windows refuse : on revient à MainWindowHandle.</summary>
+        internal static HashSet<int> ProgrammesAvecFenetre()
+        {
+            if (!OperatingSystem.IsWindows()) return null;
+            var l = new HashSet<int>();
+            try
+            {
+                RappelFenetre rappel = (h, x) =>
+                {
+                    try { uint pid; if (IsWindowVisible(h) && GetWindow(h, 4 /* GW_OWNER */) == IntPtr.Zero && GetWindowThreadProcessId(h, out pid) != 0) l.Add((int)pid); } catch { }
+                    return true;
+                };
+                if (!EnumWindows(rappel, IntPtr.Zero)) return null;
+                GC.KeepAlive(rappel);
+            }
+            catch { return null; }
+            return l;
+        }
 
         private static string FichierCoupe { get { return Path.Combine(Chemins.Local, "modejeu-auto-coupe.txt"); } }
 
@@ -182,7 +222,7 @@ namespace NettoyagePC
         {
             if (Actif) return "";
             var faits = new List<string>();
-            string avant = "", oneDrive = "";
+            string avant = "", oneDrive = "", notifs = "";
             var profil = ProfilPour(DernierExe);
             pauseOneDrive = pauseOneDrive && profil.OneDrive;
             if (profil.Priorite && dernierPid > 0)
@@ -226,10 +266,15 @@ namespace NettoyagePC
                 }
                 catch { }
             }
+            if (profil.Notifications)
+            {
+                notifs = NotificationsJeu.Couper();
+                if (notifs != "") faits.Add(Langue.T("notifications de Windows en sourdine"));
+            }
             try
             {
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(FichierEtat, Json.Ecrire(new Dictionary<string, object> { { "Jeu", jeu ?? "" }, { "Exe", DernierExe ?? "" }, { "Debut", DateTime.Now.ToString("o") }, { "PlanAvant", avant }, { "OneDrive", oneDrive } }));
+                File.WriteAllText(FichierEtat, Json.Ecrire(new Dictionary<string, object> { { "Jeu", jeu ?? "" }, { "Exe", DernierExe ?? "" }, { "Debut", DateTime.Now.ToString("o") }, { "PlanAvant", avant }, { "OneDrive", oneDrive }, { "Notifications", notifs } }));
             }
             catch { }
             return string.Join(", ", faits);
@@ -253,6 +298,7 @@ namespace NettoyagePC
                 // seulement si personne n'a changé le mode entre-temps
                 try { if (Alimentation.PlanActif() == Alimentation.Performances) { Alimentation.Activer(avant); s.Performances = true; } } catch { }
             }
+            s.Notifications = NotificationsJeu.Remettre(Json.Texte(e, "Notifications"));
             string od = Json.Texte(e, "OneDrive");
             if (od != "" && File.Exists(od) && Path.GetFileName(od).Equals("OneDrive.exe", StringComparison.OrdinalIgnoreCase))
             {
@@ -262,7 +308,7 @@ namespace NettoyagePC
             {
                 var l = Sessions(); l.Insert(0, s);
                 File.WriteAllText(FichierSessions, Json.Ecrire(l.Take(40).Select(x => (object)new Dictionary<string, object>
-                    { { "Jeu", x.Jeu }, { "Debut", x.Debut.ToString("o") }, { "Fin", x.Fin.ToString("o") }, { "Performances", x.Performances }, { "OneDrive", x.OneDrive } }).ToList()));
+                    { { "Jeu", x.Jeu }, { "Debut", x.Debut.ToString("o") }, { "Fin", x.Fin.ToString("o") }, { "Performances", x.Performances }, { "OneDrive", x.OneDrive }, { "Notifications", x.Notifications } }).ToList()));
             }
             catch { }
             return s;
@@ -279,7 +325,7 @@ namespace NettoyagePC
                     DateTime d, f;
                     DateTime.TryParse(Json.Texte(o, "Debut"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out d);
                     DateTime.TryParse(Json.Texte(o, "Fin"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out f);
-                    l.Add(new SessionJeu { Jeu = Json.Texte(o, "Jeu"), Debut = d, Fin = f, Performances = Json.Bool(o, "Performances"), OneDrive = Json.Bool(o, "OneDrive") });
+                    l.Add(new SessionJeu { Jeu = Json.Texte(o, "Jeu"), Debut = d, Fin = f, Performances = Json.Bool(o, "Performances"), OneDrive = Json.Bool(o, "OneDrive"), Notifications = Json.Bool(o, "Notifications") });
                 }
             }
             catch { }

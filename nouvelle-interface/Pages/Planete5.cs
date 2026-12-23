@@ -27,7 +27,7 @@ namespace NettoyagePC.Nouveau
         private TextBlock tDiagnostic;
         private WrapPanel grillePaliers; private int palierMontre = -1;
         private WrapPanel grilleAlbum; private TextBlock tAlbum; private BoutonNoyau bAlbumTout; private bool albumTout; private string albumMontre;
-        private bool attachee;
+        private bool attachee; private int imagesFond;
 
         /// <summary>(captures) planète d'exemple, sans mesurer le PC ni lancer le fond d'écran.</summary>
         public static bool Exemple;
@@ -165,7 +165,12 @@ namespace NettoyagePC.Nouveau
             if (Exemple) { vue.Scene.Etat = EtatPlanete.Exemple(); vue.Scene.Demo = true; }
             else vue.Scene.Etat = donnees.Etat;
             vue.Scene.PanneauVisible = false;
-            image.Tick += (s, e) => vue.InvalidateVisual();
+            image.Tick += (s, e) =>
+            {
+                // Velox derrière une autre fenêtre : 10 images par seconde ; un jeu est ouvert : aucune (la carte graphique est à lui)
+                if (!F.IsActive && !Exemple && (DonneesPlanete.JeuOuvert || ++imagesFond % 3 != 0)) return;
+                vue.InvalidateVisual();
+            };
             mesures.Tick += (s, e) => { if (!Exemple) lock (vue.Scene) vue.Scene.Etat = donnees.Etat; MajEtat(); };
             vue.PointerPressed += (s, e) =>
             {
