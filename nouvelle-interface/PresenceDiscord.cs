@@ -1,7 +1,9 @@
 // Velox 5.33 - statut Discord (« Joue à Velox »), comme les autres logiciels de jeu.
 // Velox parle seulement à l'application Discord ouverte sur CE PC (tube nommé local « discord-ipc-N ») :
 // rien ne part vers l'éditeur. Discord affiche alors sur le profil « Optimise son PC avec Velox », le palier
-// de la planète et un bouton « Télécharger Velox ». Désactivable dans Réglages. Pendant un jeu, le statut
+// de la planète et deux boutons : « Rejoindre le Discord » (le serveur officiel, où l'on télécharge Velox) et
+// « Télécharger Velox ». Discord ne montre jamais ces boutons à la personne elle-même, seulement à ceux qui
+// regardent son profil, et un clic sur la carte « Joue à Velox » elle-même n'ouvre aucun lien. Désactivable dans Réglages. Pendant un jeu, le statut
 // est retiré pour laisser Discord afficher le jeu.
 using System;
 using System.Collections.Generic;
@@ -100,7 +102,13 @@ namespace NettoyagePC.Nouveau
                 { "state", etat },
                 { "timestamps", new Dictionary<string, object> { { "start", debut } } },
                 { "assets", new Dictionary<string, object> { { "large_image", Image }, { "large_text", "Velox " + NettoyagePC.Appli.Version } } },
-                { "buttons", new List<object> { new Dictionary<string, object> { { "label", Langue.T("Télécharger Velox") }, { "url", Lien } } } },
+                // Au plus 2 boutons, 32 caractères par texte (limite de Discord). Le serveur Discord d'abord : c'est là
+                // que les amis trouvent Velox, l'aide et la clé Premium.
+                { "buttons", new List<object>
+                    {
+                        new Dictionary<string, object> { { "label", Langue.T("Rejoindre le Discord") }, { "url", Boutique.UrlDiscord } },
+                        new Dictionary<string, object> { { "label", Langue.T("Télécharger Velox") }, { "url", Lien } },
+                    } },
             };
         }
 
