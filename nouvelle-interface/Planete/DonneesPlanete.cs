@@ -27,8 +27,8 @@ namespace NettoyagePC.Nouveau.Planete
         private EtatPlanete dernier = new EtatPlanete();
         private double tempGo = -1, tempPrecedent = -1, disquePrecedent = -1;
         private DateTime nettoyage = DateTime.MinValue;
-        private long reseauPrec = -1; private DateTime reseauT;
-        private readonly Dictionary<int, TimeSpan> cpuPrec = new Dictionary<int, TimeSpan>();
+        private long reseauPrec = -1; private DateTime reseauT = DateTime.MinValue; private double reseauKo;
+        private readonly Dictionary<int, long> cpuPrec = new Dictionary<int, long>();
         private DateTime procT = DateTime.MinValue;
         private List<ProgrammePlanete> programmes = new List<ProgrammePlanete>();
         private double vitalite = 75; private bool morte; private DateTime renaissance = DateTime.MinValue, derniereVitalite = DateTime.MinValue, dernierTick;
@@ -43,7 +43,7 @@ namespace NettoyagePC.Nouveau.Planete
             System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
         private static bool JeuProtege(string nom) { try { return Proteges2.IsMatch(nom) || AudioJeu.EstJeu(nom + ".exe"); } catch { return Proteges2.IsMatch(nom); } }
         private Timer minuteur;
-        private readonly ManualResetEventSlim arret = new ManualResetEventSlim(false);
+        private ManualResetEventSlim arret = new ManualResetEventSlim(false);   // un par mise en marche
         private long cpuInactif = -1, cpuTotal = -1;
         private readonly Stopwatch procChrono = new Stopwatch();
 
@@ -67,8 +67,10 @@ namespace NettoyagePC.Nouveau.Planete
             if (minuteur != null) return;   // déjà en marche
             LireSauvegarde();
             Processeur();   // première mesure : sert de référence
-            arret.Reset();
-            new Thread(BoucleTemp) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "Planète : fichiers temporaires" }.Start();
+            // signal neuf à chaque mise en marche : remis à zéro trop vite (page quittée puis rouverte), l'ancien fil de comptage
+            // ne voyait pas l'arrêt et restait en marche à côté du nouveau
+            var stop = arret = new ManualResetEventSlim(false);
+            new Thread(() => BoucleTemp(stop)) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "Planète : fichiers temporaires" }.Start();
             minuteur = new Timer(_ =>
             {
                 // une mesure lente (PC chargé) ne se superpose jamais à la suivante
@@ -193,7 +195,9 @@ namespace NettoyagePC.Nouveau.Planete
             }
             catch { }
             e.JoursAllume = Math.Round(Environment.TickCount64 / 86400000.0, 2);
-            e.ReseauKo = Reseau();
+            // liste des cartes réseau : assez lourde à demander à Windows, et la planète lisse la valeur ; toutes les 6 s suffisent
+            if ((DateTime.Now - reseauT).TotalSeconds >= (Discret ? 30 : 5.5)) reseauKo = Reseau();
+            e.ReseauKo = reseauKo;
             if ((DateTime.Now - procT).TotalSeconds >= (Discret ? 30 : 6)) { procT = DateTime.Now; programmes = Programmes(); }   // nouvelle liste : la scène refait ses créatures
             e.Programmes = programmes;
             lock (verrou)
@@ -231,7 +235,7 @@ namespace NettoyagePC.Nouveau.Planete
                 reseauPrec = somme; reseauT = t;
                 return Math.Round(r);
             }
-            catch { return 0; }
+            catch { reseauT = DateTime.Now; return 0; }
         }
 
         private List<ProgrammePlanete> Programmes()
@@ -241,29 +245,27 @@ namespace NettoyagePC.Nouveau.Planete
             // temps réellement écoulé depuis le dernier relevé (pas un 6 s supposé : un minuteur peut prendre du retard)
             double coeurs = Math.Max(1, Environment.ProcessorCount), ecart = procChrono.IsRunning ? Math.Max(500, procChrono.Elapsed.TotalMilliseconds) : 6000;
             procChrono.Restart();
-            foreach (var p in Process.GetProcesses())
+            // un seul relevé de Windows, sans ouvrir aucun programme (avant : chacun des ~250 programmes était ouvert toutes les 6 s)
+            foreach (var p in InstantaneProcessus.Programmes())
             {
-                try
+                string nom = p.Nom;
+                if (p.Pid == 0 || Ignores.Contains(nom)) continue;
+                vus.Add(p.Pid);
+                double cpu = 0;
+                // un jeu (et son anti-triche) : seulement la mémoire
+                if (JeuProtege(nom)) jeu = true;
+                else
                 {
-                    string nom = p.ProcessName;
-                    if (p.Id == 0 || Ignores.Contains(nom)) continue;
-                    vus.Add(p.Id);
-                    double cpu = 0;
-                    // un jeu (et son anti-triche) : seulement la mémoire, lue sans ouvrir le processus
-                    if (JeuProtege(nom)) { jeu = true; if (!groupes.TryGetValue(nom, out var gj)) groupes[nom] = gj = new ProgrammePlanete { Nom = nom }; gj.MemoireMo += p.WorkingSet64 / 1048576.0; continue; }
-                    try
+                    long t = InstantaneProcessus.TempsDe(p);
+                    if (t >= 0)
                     {
-                        var t = p.TotalProcessorTime;
-                        if (cpuPrec.TryGetValue(p.Id, out var avant)) cpu = Math.Max(0, (t - avant).TotalMilliseconds / ecart / coeurs * 100);
-                        cpuPrec[p.Id] = t;
+                        if (cpuPrec.TryGetValue(p.Pid, out var avant)) cpu = Math.Max(0, (t - avant) / 10000.0 / ecart / coeurs * 100);
+                        cpuPrec[p.Pid] = t;
                     }
-                    catch { }
-                    if (!groupes.TryGetValue(nom, out var g)) groupes[nom] = g = new ProgrammePlanete { Nom = nom };
-                    g.MemoireMo += p.WorkingSet64 / 1048576.0;
-                    g.Cpu += cpu;
                 }
-                catch { }
-                finally { p.Dispose(); }
+                if (!groupes.TryGetValue(nom, out var g)) groupes[nom] = g = new ProgrammePlanete { Nom = nom };
+                g.MemoireMo += p.Memoire / 1048576.0;
+                g.Cpu += cpu;
             }
             foreach (var id in cpuPrec.Keys.Where(k => !vus.Contains(k)).ToList()) cpuPrec.Remove(id);
             JeuOuvert = jeu;
@@ -271,7 +273,7 @@ namespace NettoyagePC.Nouveau.Planete
                 .Select(g => new ProgrammePlanete { Nom = g.Nom, MemoireMo = Math.Round(g.MemoireMo), Cpu = Math.Round(g.Cpu, 1) }).ToList();
         }
 
-        private void BoucleTemp()
+        private void BoucleTemp(ManualResetEventSlim arret)
         {
             if (arret.Wait(DelaiComptage)) return;
             while (!arret.IsSet)

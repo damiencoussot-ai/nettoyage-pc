@@ -55,7 +55,8 @@ namespace NettoyagePC
             try
             {
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(Fichier, Json.Ecrire(new Dictionary<string, object>
+                // (remplacé d'un coup : un PC coupé pendant l'écriture laissait un fichier vide, et le gardien oubliait ses réglages)
+                FichierPartage.Remplacer(Fichier, Json.Ecrire(new Dictionary<string, object>
                 {
                     { "Actif", Actif }, { "Demarrage", Demarrage }, { "Disque", Disque }, { "NettoyageAuto", NettoyageAuto }, { "Antivirus", Antivirus },
                     { "Memoire", Memoire }, { "Temperature", Temperature }, { "Arnaque", Arnaque }, { "Sante", Sante }, { "Energie", Energie }, { "RappelMensuel", RappelMensuel }, { "Bulletin", Bulletin }, { "NouveauxAppareils", NouveauxAppareils }, { "ResumeSemaine", ResumeSemaine }, { "ModeJeuAuto", ModeJeuAuto }, { "PauseOneDrive", PauseOneDrive }, { "SeuilDisque", SeuilDisque }, { "SauvegardeAuto", SauvegardeAuto },

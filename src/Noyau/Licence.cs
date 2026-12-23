@@ -125,7 +125,15 @@ namespace NettoyagePC
                 byte[] protege;
                 try { protege = ProtectedData.Protect(brut, Entropie, DataProtectionScope.CurrentUser); }
                 catch { protege = brut; }
-                File.WriteAllBytes(Fichier, protege);
+                // écrite à côté, jusqu'au disque, puis mise à la place d'un coup : un PC coupé ou planté pendant l'écriture
+                // laissait un fichier vide, et une clé payée disparaissait
+                string temp = Fichier + ".tmp";
+                using (var fs = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None)) { fs.Write(protege, 0, protege.Length); fs.Flush(true); }
+                for (int essai = 1; ; essai++)
+                {
+                    try { File.Move(temp, Fichier, true); break; }
+                    catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && essai < 5) { System.Threading.Thread.Sleep(40); }
+                }
                 Illisible = false;
             }
             catch (Exception ex) { JournalDemarrage.Erreur("enregistrement de la licence", ex); }
@@ -135,6 +143,21 @@ namespace NettoyagePC
         /// Premium » n'est alors pas sûr, rien ne doit être coupé pour autant (Pas boostés).</summary>
         public static bool Illisible { get; private set; }
 
+        /// <summary>Lecture avec quelques nouveaux essais : un fichier retenu un instant (antivirus, autre processus de Velox)
+        /// faisait ouvrir Velox sans Premium.</summary>
+        private static byte[] LireOctets(string chemin)
+        {
+            for (int essai = 1; ; essai++)
+            {
+                try
+                {
+                    using (var fs = new FileStream(chemin, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                    using (var m = new MemoryStream()) { fs.CopyTo(m); return m.ToArray(); }
+                }
+                catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && essai < 5) { System.Threading.Thread.Sleep(40); }
+            }
+        }
+
         public static void Charger()
         {
             etat = new Dictionary<string, object>();
@@ -143,7 +166,7 @@ namespace NettoyagePC
             {
                 if (File.Exists(Fichier))
                 {
-                    byte[] o = File.ReadAllBytes(Fichier);
+                    byte[] o = LireOctets(Fichier);
                     string texte;
                     try { texte = Encoding.UTF8.GetString(ProtectedData.Unprotect(o, Entropie, DataProtectionScope.CurrentUser)); }
                     catch { texte = Encoding.UTF8.GetString(o); }

@@ -522,7 +522,7 @@ namespace NettoyagePC.Nouveau
             Construire();
             Horloge.Fenetre = this;
             // profil Gamer : raccourci Ctrl+Alt+O de l'overlay en jeu, et suivi des sessions de mode jeu
-            Opened += (s, e) => { try { Overlay5.Initialiser(this); } catch (Exception ex) { JournalDemarrage.Erreur("overlay en jeu", ex); } };
+            PremiereOuverture(() => { try { Overlay5.Initialiser(this); } catch (Exception ex) { JournalDemarrage.Erreur("overlay en jeu", ex); } });
             // Audio jeu : veille de l'Auto Warzone et de la sortie par défaut (rien n'est lu tant que l'outil ne sert pas)
             Opened += (s, e) => { try { AudioJeu5.Demarrer(this); } catch (Exception ex) { JournalDemarrage.Erreur("audio jeu", ex); } };
             // BOOST automatique (Premium, par le gardien) : le bouton BOOST suit la partie, rapport de session à la fin
@@ -540,6 +540,16 @@ namespace NettoyagePC.Nouveau
                 try { if (cle == "demarrage") Enqueteur.EnregistrerDemarrages(v); else if (cle == "disques") Sante.EnregistrerDisques(v); }
                 catch (Exception ex) { JournalDemarrage.Erreur("données du moteur « " + cle + " » (version 5)", ex); }
             };
+        }
+
+        /// <summary>Fait « a » à la première ouverture de la fenêtre seulement. Avalonia redéclenche « Opened » à chaque fois que
+        /// la fenêtre cachée (Velox en fond) est remontrée : la demande du lancement était rejouée (page, outil, question d'une
+        /// action), et l'écoute des commandes et la recherche de mise à jour s'ajoutaient en double à chaque retour.</summary>
+        internal void PremiereOuverture(Action a)
+        {
+            EventHandler h = null;
+            h = (s, e) => { Opened -= h; a(); };
+            Opened += h;
         }
 
         private void DefinirRubriques()

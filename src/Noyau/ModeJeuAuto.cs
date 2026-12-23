@@ -59,7 +59,7 @@ namespace NettoyagePC
         public static void EnregistrerProfils(IEnumerable<ProfilJeu> l)
         {
             Directory.CreateDirectory(Chemins.Local);
-            File.WriteAllText(FichierProfils, Json.Ecrire(l.Where(p => p.Exe != "").Select(p => (object)new Dictionary<string, object>
+            FichierPartage.Remplacer(FichierProfils, Json.Ecrire(l.Where(p => p.Exe != "").Select(p => (object)new Dictionary<string, object>
                 { { "Exe", p.Exe }, { "Nom", p.Nom }, { "Auto", p.Auto }, { "Performances", p.Performances }, { "Priorite", p.Priorite }, { "OneDrive", p.OneDrive } }).ToList()));
         }
         private static string FichierEtat { get { return Path.Combine(Chemins.Local, "modejeu-auto.json"); } }
@@ -98,11 +98,14 @@ namespace NettoyagePC
             // programmes qui ont une fenêtre principale, en un seul passage sur les fenêtres (avant : .NET reparcourait
             // toutes les fenêtres du bureau pour chacun des ~250 programmes, toutes les 5 s pendant la partie)
             var avecFenetre = ProgrammesAvecFenetre();
-            foreach (var p in Process.GetProcesses())
+            foreach (var ligne in InstantaneProcessus.Programmes())
             {
+                if (avecFenetre != null && !avecFenetre.Contains(ligne.Pid)) continue;
+                Process p = null;   // ouvert seulement pour les quelques programmes qui ont une fenêtre
                 try
                 {
-                    if (avecFenetre != null ? !avecFenetre.Contains(p.Id) : p.MainWindowHandle == IntPtr.Zero) continue;
+                    p = Process.GetProcessById(ligne.Pid);
+                    if (avecFenetre == null && p.MainWindowHandle == IntPtr.Zero) continue;
                     string exe = p.ProcessName + ".exe";
                     // les lanceurs eux-mêmes ne sont pas des jeux
                     if (Regex.IsMatch(p.ProcessName, @"^(steam|steamwebhelper|EpicGamesLauncher|EADesktop|Origin|UbisoftConnect|upc|Battle\.net|RiotClientServices|GalaxyClient|XboxPcApp)$", RegexOptions.IgnoreCase)) continue;
@@ -130,7 +133,7 @@ namespace NettoyagePC
                     }
                 }
                 catch { }
-                finally { p.Dispose(); }
+                finally { if (p != null) p.Dispose(); }
             }
             return null;
         }

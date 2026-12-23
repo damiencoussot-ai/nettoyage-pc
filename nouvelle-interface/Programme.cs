@@ -39,15 +39,16 @@ namespace NettoyagePC.Nouveau
                 var f = new FenetrePrincipale(Source) { Pseudo = Pseudo };
                 if (ModeSimple) f.AppliquerModeSimple(true);
                 // premier lancement : « Faisons connaissance » (pseudo, mode simple ou complet)
-                if (!ProfilCree && FichierEssaiDemarrage == null) f.Opened += (s, e) => Bienvenue5.Ouvrir(f);
+                if (!ProfilCree && FichierEssaiDemarrage == null) f.PremiereOuverture(() => Bienvenue5.Ouvrir(f));
                 // demandes du gardien ou d'un raccourci : au lancement, puis transmises par un deuxième lancement
-                f.Opened += (s, e) =>
+                // (une seule fois : « Opened » revient aussi quand la fenêtre ressort de l'icône près de l'horloge)
+                f.PremiereOuverture(() =>
                 {
                     if (!CommandeInitiale.Vide) f.TraiterCommande(CommandeInitiale, true);
                     if (!Installation5.Apercu && FichierEssaiDemarrage == null) CommandeExterne.Ecouter(c => Dispatcher.UIThread.Post(() => f.TraiterCommande(c, false)));
                     // nouveautés après une mise à jour, puis recherche d'une nouvelle version (« Installer maintenant »)
                     if (!Installation5.Apercu && FichierEssaiDemarrage == null) Dispatcher.UIThread.Post(() => MisesAJourAuto5.AuDemarrage(f, ProfilCree), DispatcherPriority.Background);
-                };
+                });
                 bureau.MainWindow = f;
                 if (FichierEssaiDemarrage != null)
                 {
@@ -1211,6 +1212,29 @@ namespace NettoyagePC.Nouveau
                     // ---- 5.11
                     double u1 = UsageGpu.Lire(); System.Threading.Thread.Sleep(UsageGpu.IntervalleMs + 200); double u2 = UsageGpu.Lire();
                     rapport.AppendLine("Utilisation GPU : " + u1 + " puis " + u2 + " (−1 = pas de compteur sur cette machine)");
+                    // relevé unique des programmes : même liste que Process.GetProcesses, et son coût
+                    {
+                        long o0 = GC.GetAllocatedBytesForCurrentThread(); var ch = System.Diagnostics.Stopwatch.StartNew();
+                        for (int k = 0; k < 20; k++) foreach (var x in System.Diagnostics.Process.GetProcesses()) { var _ = x.ProcessName; x.Dispose(); }
+                        double msAvant = ch.Elapsed.TotalMilliseconds / 20; long o1 = GC.GetAllocatedBytesForCurrentThread(); ch.Restart();
+                        for (int k = 0; k < 20; k++) InstantaneProcessus.Programmes();
+                        double msApres = ch.Elapsed.TotalMilliseconds / 20; long o2 = GC.GetAllocatedBytesForCurrentThread();
+                        ch.Restart();
+                        for (int k = 0; k < 3; k++) foreach (var x in System.Diagnostics.Process.GetProcesses()) { try { var _ = x.TotalProcessorTime; } catch { } x.Dispose(); }
+                        double msOuverts = ch.Elapsed.TotalMilliseconds / 3;
+                        var releve = InstantaneProcessus.Relever(); var liste = System.Diagnostics.Process.GetProcesses();
+                        int communs = 0, memoireOk = 0;
+                        foreach (var x in liste)
+                        {
+                            int i = releve == null ? -1 : releve.FindIndex(y => y.Pid == x.Id && y.Nom == x.ProcessName);
+                            if (i >= 0) { communs++; if (Math.Abs(releve[i].Memoire - x.WorkingSet64) <= Math.Max(4 << 20, x.WorkingSet64 / 4)) memoireOk++; }
+                            x.Dispose();
+                        }
+                        rapport.AppendLine("Liste des programmes : " + liste.Length + ", retrouvés " + communs + ", mémoire égale " + memoireOk + " ; avant " + msAvant.ToString("0.00") + " ms et " + (o1 - o0) / 20 / 1024 + " Ko (" + msOuverts.ToString("0.0") + " ms en ouvrant chaque programme), maintenant " + msApres.ToString("0.00") + " ms et " + (o2 - o1) / 20 / 1024 + " Ko");
+                        if (releve == null || communs < liste.Length * 0.9 || memoireOk < communs * 0.9) { erreurs++; rapport.AppendLine("ERREUR : relevé des programmes différent de celui de Windows"); }
+                        ch.Restart(); string src; InfosPc.Temperature(out src); double t1 = ch.Elapsed.TotalMilliseconds; ch.Restart(); InfosPc.Temperature(out src);
+                        rapport.AppendLine("Température : " + t1.ToString("0.0") + " ms la première fois, " + ch.Elapsed.TotalMilliseconds.ToString("0.0") + " ms ensuite (source « " + src + " »)");
+                    }
                     var wifi = Wifi.Lire(); string vw; int nw; var cw = Wifi.Conseils(wifi, out vw, out nw);
                     rapport.AppendLine("Wi-Fi : disponible " + wifi.Disponible + ", connecté " + wifi.Connecte + ", erreur « " + wifi.Erreur + " » ; verdict : " + vw + " (" + cw.Count + " conseil(s))");
                     double bande; int canal = Wifi.CanalDepuisFrequence(5180000, out bande);
@@ -2024,6 +2048,16 @@ namespace NettoyagePC.Nouveau
                     bool revenue = !f.Endormi && ReferenceEquals(f.GetVisualDescendants().OfType<AudioJeu5>().FirstOrDefault(), avantReduite);
                     rapport.AppendLine("Fenêtre réduite : page mise de côté " + partie + ", remise telle quelle " + revenue);
                     if (!partie || !revenue) { erreurs++; rapport.AppendLine("ERREUR : page pas mise en veille quand la fenêtre est réduite"); }
+                }
+                // Velox mis en fond puis ramené : ce qui se fait à l'ouverture ne se refait pas (demande du lancement, mise à jour…)
+                {
+                    int faites = 0;
+                    var g = new FenetrePrincipale(new BilanExemple()) { Pseudo = "" };
+                    g.PremiereOuverture(() => faites++);
+                    g.Show(); Pomper(); g.Hide(); Pomper(); g.Show(); Pomper(); g.Close();
+                    Horloge.Fenetre = f;
+                    rapport.AppendLine("Fenêtre cachée puis remontrée : ouverture faite " + faites + " fois");
+                    if (faites != 1) { erreurs++; rapport.AppendLine("ERREUR : les actions d'ouverture sont rejouées au retour de la fenêtre"); }
                 }
                 onglet(3);
                 ongletsVus &= titreVu("SORTIES") && titreVu("TABLE DE MIXAGE") && !titreVu("PAS BOOSTÉS (BÊTA)");

@@ -78,6 +78,7 @@ namespace Velox.Tests
                 Marshal.WriteIntPtr(e, InstantaneProcessus.OffPid, new IntPtr(p[k].pid));
                 Marshal.WriteInt64(e, InstantaneProcessus.OffLus, p[k].lus);
                 Marshal.WriteInt64(e, InstantaneProcessus.OffEcrits, p[k].ecrits);
+                Marshal.WriteInt64(e, InstantaneProcessus.OffMemoire, (k + 1) * 1048576L);
             }
             return t;
         }
@@ -93,6 +94,7 @@ namespace Velox.Tests
                 Assert.Equal("Idle", l[0].Nom);
                 Assert.Equal("System", l[1].Nom);
                 Assert.Equal("cod", l[2].Nom); Assert.Equal(1234, l[2].Pid); Assert.Equal(9_000_000, l[2].Temps); Assert.Equal(30, l[2].Octets);
+                Assert.Equal(3 * 1048576L, l[2].Memoire);
                 // tampon annoncé plus court : on s'arrête avant d'en sortir
                 Assert.Equal(2, InstantaneProcessus.Analyser(t, 512 * 2 + 100).Count);
             }
@@ -126,6 +128,29 @@ namespace Velox.Tests
             Assert.Equal(8.0 * 1048576, av.Disque, 3);
             Assert.Empty(InstantaneProcessus.Comparer(null, apres, 1000));
         }
+
+        [Fact]
+        public void Liste_des_programmes_jamais_vide()
+        {
+            // (hors Windows : la méthode de repli) ce programme de test y est, avec sa mémoire et son temps de processeur
+            var moi = InstantaneProcessus.Programmes().Find(x => x.Pid == System.Environment.ProcessId);
+            Assert.False(string.IsNullOrEmpty(moi.Nom));
+            Assert.True(moi.Memoire > 0);
+            Assert.True(InstantaneProcessus.TempsDe(moi) > 0);
+        }
+
+        [Fact]
+        public void Jeu_reconnu_pareil_la_deuxieme_fois()
+        {
+            for (int k = 0; k < 2; k++)
+            {
+                Assert.Equal("cod", AudioJeu.JeuDe("cod.exe").Cle);
+                Assert.Equal("cod", AudioJeu.JeuDe("COD.EXE").Cle);
+                Assert.Null(AudioJeu.JeuDe("chrome.exe"));
+                Assert.Null(AudioJeu.JeuDe(null));
+            }
+        }
+
             // ---- Studio son : le relevé léger de la veille garde ce qu'il ne relit pas
 
         [Fact]

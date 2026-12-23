@@ -81,12 +81,32 @@ namespace NettoyagePC
             source = "";
             double t = Natif.TemperatureCarteGraphique();
             if (t > 0) { source = "gpu"; return t; }
+            // carte graphique sans capteur lisible : la question passe par le service WMI de Windows, lent et coûteux. L'overlay la
+            // posait chaque seconde pendant la partie : relue au plus toutes les 10 s (toutes les 2 minutes si le PC ne la donne pas)
+            lock (verrouZones)
+            {
+                if (zonesLues == 0 || Environment.TickCount64 - zonesLues >= (temperatureZones > 0 ? 10000 : 120000))
+                {
+                    temperatureZones = LireZones();
+                    zonesLues = Math.Max(1, Environment.TickCount64);
+                }
+                if (temperatureZones > 0) source = "systeme";
+                return temperatureZones;
+            }
+        }
+
+        private static readonly object verrouZones = new object();
+        private static long zonesLues;
+        private static double temperatureZones = -1;
+
+        private static double LireZones()
+        {
             try
             {
                 var z = Wmi.Requete("SELECT HighPrecisionTemperature, Temperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation", @"root\cimv2", 5)
                     .Select(o => { long h = Wmi.Long(o, "HighPrecisionTemperature"); return h > 0 ? h / 10.0 - 273.15 : Wmi.Long(o, "Temperature") - 273.15; })
                     .Where(x => x > 15 && x < 120).ToList();
-                if (z.Count > 0) { source = "systeme"; return z.Max(); }
+                if (z.Count > 0) return z.Max();
             }
             catch { }
             return -1;

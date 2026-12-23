@@ -1069,11 +1069,10 @@ namespace NettoyagePC
             string cle = "";
             try
             {
-                foreach (var p in Process.GetProcesses())
+                foreach (var p in InstantaneProcessus.Programmes())
                 {
-                    try { if (cle == "") { var j = AudioJeu.JeuDe(p.ProcessName + ".exe"); if (j != null) cle = j.Cle; } }
-                    catch { }
-                    finally { p.Dispose(); }
+                    var j = AudioJeu.JeuDe(p.Nom + ".exe");
+                    if (j != null) { cle = j.Cle; break; }
                 }
             }
             catch { }

@@ -602,7 +602,18 @@ namespace NettoyagePC
         };
 
         /// <summary>Le jeu reconnu pour ce programme, ou null.</summary>
-        public static JeuAudio JeuDe(string exe) { return exe == null ? null : Jeux.FirstOrDefault(j => j.Exe.IsMatch(exe)); }
+        public static JeuAudio JeuDe(string exe)
+        {
+            if (exe == null) return null;
+            // réponse gardée par nom : tous les programmes ouverts sont comparés à tous les jeux toutes les 2 à 6 secondes
+            JeuAudio j;
+            if (jeuxConnus.TryGetValue(exe, out j)) return j;
+            j = Jeux.FirstOrDefault(x => x.Exe.IsMatch(exe));
+            if (jeuxConnus.Count >= 4000) jeuxConnus.Clear();
+            jeuxConnus[exe] = j;
+            return j;
+        }
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, JeuAudio> jeuxConnus = new System.Collections.Concurrent.ConcurrentDictionary<string, JeuAudio>();
 
         /// <summary>Vrai si ce programme est un jeu reconnu (Call of Duty / Warzone, Valorant, CS2…).</summary>
         public static bool EstJeu(string exe) { return JeuDe(exe) != null; }
@@ -641,12 +652,8 @@ namespace NettoyagePC
             string trouve = null;
             try
             {
-                foreach (var p in Process.GetProcesses())
-                {
-                    try { if (trouve == null && EstJeu(p.ProcessName + ".exe")) trouve = p.ProcessName + ".exe"; }
-                    catch { }
-                    finally { p.Dispose(); }
-                }
+                foreach (var p in InstantaneProcessus.Programmes())
+                    if (EstJeu(p.Nom + ".exe")) { trouve = p.Nom + ".exe"; break; }
             }
             catch { }
             return trouve;

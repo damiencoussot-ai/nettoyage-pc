@@ -13,12 +13,12 @@ namespace NettoyagePC
     internal static class InstantaneProcessus
     {
         /// <summary>Un programme à l'instant du relevé : temps de processeur cumulé (unités de 100 ns), octets
-        /// lus + écrits + autres cumulés.</summary>
-        internal struct Ligne { public int Pid; public string Nom; public long Temps; public long Octets; }
+        /// lus + écrits + autres cumulés, mémoire vive occupée (octets).</summary>
+        internal struct Ligne { public int Pid; public string Nom; public long Temps; public long Octets; public long Memoire; }
 
         // SYSTEM_PROCESS_INFORMATION (64 bits) : décalages des champs utiles
         internal const int OffSuivant = 0, OffTempsUtilisateur = 40, OffTempsNoyau = 48, OffNomLongueur = 56, OffNomTampon = 64,
-            OffPid = 80, OffLus = 232, OffEcrits = 240, OffAutres = 248, TailleMin = 256;
+            OffPid = 80, OffMemoire = 144, OffLus = 232, OffEcrits = 240, OffAutres = 248, TailleMin = 256;
 
         [DllImport("ntdll.dll")]
         private static extern int NtQuerySystemInformation(int classe, IntPtr tampon, int taille, out int requis);
@@ -56,6 +56,33 @@ namespace NettoyagePC
             }
         }
 
+        /// <summary>
+        /// Programmes ouverts (numéro, nom sans « .exe », mémoire). Toujours une liste : si Windows refuse le relevé unique,
+        /// l'ancienne méthode sert de repli. Process.GetProcesses décrit aussi chaque fil d'exécution de chaque programme
+        /// (plusieurs milliers d'objets à chaque appel) ; appelé toutes les 2 à 6 secondes par le moteur du son, la planète et
+        /// le gardien, il usait le processeur et la mémoire pour ne garder que des noms.
+        /// </summary>
+        public static List<Ligne> Programmes()
+        {
+            var l = Relever();
+            if (l != null) return l;
+            l = new List<Ligne>();
+            foreach (var p in System.Diagnostics.Process.GetProcesses())
+            {
+                try { l.Add(new Ligne { Pid = p.Id, Nom = p.ProcessName, Memoire = p.WorkingSet64, Temps = -1 }); }
+                catch { }
+                finally { p.Dispose(); }
+            }
+            return l;
+        }
+
+        /// <summary>Temps de processeur (100 ns) d'un programme : celui du relevé, sinon (repli) demandé à Windows ; -1 inconnu.</summary>
+        public static long TempsDe(Ligne x)
+        {
+            if (x.Temps >= 0) return x.Temps;
+            try { using (var p = System.Diagnostics.Process.GetProcessById(x.Pid)) return p.TotalProcessorTime.Ticks; } catch { return -1; }
+        }
+
         /// <summary>Lit la liste chaînée renvoyée par Windows (vérifiée : jamais de lecture hors du tampon).</summary>
         internal static List<Ligne> Analyser(IntPtr t, int taille)
         {
@@ -76,6 +103,7 @@ namespace NettoyagePC
                     Nom = SansExe(nom),
                     Temps = Marshal.ReadInt64(e, OffTempsUtilisateur) + Marshal.ReadInt64(e, OffTempsNoyau),
                     Octets = Marshal.ReadInt64(e, OffLus) + Marshal.ReadInt64(e, OffEcrits) + Marshal.ReadInt64(e, OffAutres),
+                    Memoire = Marshal.ReadInt64(e, OffMemoire),
                 });
                 if (suivant <= 0) break;
                 pos += suivant;
