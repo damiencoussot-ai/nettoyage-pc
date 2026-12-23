@@ -134,7 +134,7 @@ namespace NettoyagePC
                     try { File.Move(temp, Fichier, true); break; }
                     catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && essai < 5) { System.Threading.Thread.Sleep(40); }
                 }
-                Illisible = false;
+                Illisible = false; enClair = false;
             }
             catch (Exception ex) { JournalDemarrage.Erreur("enregistrement de la licence", ex); }
         }
@@ -161,7 +161,7 @@ namespace NettoyagePC
         public static void Charger()
         {
             etat = new Dictionary<string, object>();
-            Illisible = false;
+            Illisible = false; enClair = false;
             try
             {
                 if (File.Exists(Fichier))
@@ -169,12 +169,32 @@ namespace NettoyagePC
                     byte[] o = LireOctets(Fichier);
                     string texte;
                     try { texte = Encoding.UTF8.GetString(ProtectedData.Unprotect(o, Entropie, DataProtectionScope.CurrentUser)); }
-                    catch { texte = Encoding.UTF8.GetString(o); }
+                    catch { texte = Encoding.UTF8.GetString(o); enClair = true; }
                     etat = Json.Lire(texte) as Dictionary<string, object> ?? new Dictionary<string, object>();
                 }
             }
             catch { etat = new Dictionary<string, object>(); Illisible = true; }
+            // en attente de la réponse du service : « pas Premium » n'est pas encore sûr (Pas boostés n'est pas coupé)
+            if (AConfirmer(etat, enClair, DateTime.UtcNow)) Illisible = true;
             Evaluer();
+        }
+
+        private static bool enClair;
+
+        /// <summary>
+        /// Licence de la boutique que le fichier seul ne prouve pas : écrite en clair (donc peut-être à la main), ou vérifiée
+        /// « dans le futur ». Avant, elle donnait Premium sans rien demander, et une date lointaine évitait toute vérification.
+        /// Premium attend alors la réponse du service de licences, demandée dès l'ouverture. Un client dont Windows n'a pas pu
+        /// protéger le fichier, ou dont l'horloge a sauté, le retrouve tout seul en quelques secondes.
+        /// (Une clé offerte n'est pas concernée : sa signature est contrôlée à chaque lecture.)
+        /// </summary>
+        internal static bool AConfirmer(Dictionary<string, object> etat, bool enClair, DateTime maintenant)
+        {
+            if (Json.Texte(etat, "type") != "boutique") return false;
+            if (enClair) return true;
+            DateTime ok;
+            return DateTime.TryParse(Json.Texte(etat, "verifiee"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out ok)
+                && ok.ToUniversalTime() > maintenant.AddDays(2);
         }
 
         private static void Evaluer()
@@ -236,7 +256,7 @@ namespace NettoyagePC
                     Fin = fin.ToLocalTime();
                     if (fin <= DateTime.UtcNow) { Remarque = "Licence Premium : cette clé offerte est arrivée à sa date de fin."; return; }
                 }
-                if ((DateTime.UtcNow - ok).TotalDays <= JoursSansInternet) Premium = true;
+                if (!AConfirmer(etat, enClair, DateTime.UtcNow) && (DateTime.UtcNow - ok).TotalDays <= JoursSansInternet) Premium = true;
                 else Remarque = "Connecte-toi à Internet : la licence doit être vérifiée de temps en temps.";
             }
         }
@@ -475,7 +495,8 @@ namespace NettoyagePC
             DateTime.TryParse(Json.Texte(etat, "verifiee"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out ok);
             DateTime fin;
             bool finie = LireFin(Json.Texte(etat, "fin"), out fin) && fin <= DateTime.UtcNow;   // clé finie : on regarde tout de suite si elle a été prolongée
-            if (!forcer && !finie && (DateTime.UtcNow - ok).TotalDays < JoursEntreVerifications) return;
+            bool aConfirmer = AConfirmer(etat, enClair, DateTime.UtcNow);
+            if (!forcer && !finie && !aConfirmer && (DateTime.UtcNow - ok).TotalDays < JoursEntreVerifications) return;
             try
             {
                 int code;
@@ -489,6 +510,7 @@ namespace NettoyagePC
                     string pb = ControlerProduit(rep);
                     etat["raison"] = pb == "cette clé a été désactivée" ? "Licence Premium : cette clé a été désactivée (remboursement ou fraude)." : pb == "cette clé a expiré" ? "Licence Premium : cette clé a expiré." : pb != "" ? "Licence Premium : " + pb + "." : "Licence Premium retirée de ce PC (ou désactivée). Réactive-la avec ta clé.";
                 }
+                else if (aConfirmer) return;   // service en panne : rien d'enregistré, la question sera reposée
                 Enregistrer();
             }
             catch { /* pas de connexion : on réessaiera, le Premium reste actif pendant 45 jours */ }
