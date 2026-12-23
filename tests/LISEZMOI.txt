@@ -29,6 +29,8 @@ Ce qui est vérifié
   marqueurs F9 / F10 au bon instant (format Audacity), arrêt seul à la durée prévue, ligne d'état du moteur.
 - Confort.cs : réglage par jeu complet (force, arme, style, mes pas ; ancien format relu), crans de force des
   raccourcis Ctrl+Alt+F7 / F8, fenêtre retenue (fenetre.json, position reprise seulement sur un écran branché).
+- Overlay.cs : overlay en jeu déplacé à la souris (Ctrl+Alt+M) : coin d'accroche le plus proche, overlay qui grandit
+  du bon côté, jamais hors de l'écran (deuxième écran débranché), position retenue dans parametres.json.
 - Reglages.cs : fichier moteur-son.json (aller-retour, bornes, fichier abîmé, réglage par jeu) et réécoute
   « avant / après » au même volume.
 
