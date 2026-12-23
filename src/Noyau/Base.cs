@@ -582,6 +582,9 @@ namespace NettoyagePC
         public bool RapportErreurs;               // 5.32 : proposer d'envoyer un rapport d'erreurs anonyme (désactivé par défaut, contenu montré avant chaque envoi)
         public bool ViderCorbeille;               // 5.11 : le nettoyage vide aussi la Corbeille (désactivé par défaut : rien n'y est supprimé sans ton accord)
         public bool OverlayVoyantPas = true;      // 5.25 : voyant gauche / centre / droite des pas remontés dans l'overlay (désactivable : interdit dans certains tournois)
+        public bool OverlayPing = true;           // 5.27 : ping (temps de réponse) vers la région de jeu dans l'overlay
+        public bool OverlayCacheStream = false;   // 5.27 : mode streamer, l'overlay Velox n'apparaît pas dans la capture d'écran (OBS, Discord)
+        public string OverlayRegionPing = "";     // 5.27 : région du ping de l'overlay ("" : la plus rapide mesurée, sinon Paris)
         public int OverlayCoin;                   // 5.10 : coin de l'overlay en jeu (0 haut gauche, 1 haut droite, 2 bas droite, 3 bas gauche)
         public bool OverlayLibre;                 // 5.26 : overlay placé à la souris (Ctrl+Alt+M) : OverlayX / OverlayY, accroché au coin OverlayCoin
         public int OverlayX, OverlayY;            // 5.26 : point de l'overlay posé sur ce coin, en pixels de l'écran (bureau virtuel)
@@ -633,6 +636,9 @@ namespace NettoyagePC
                 p.OverlayX = (int)Math.Max(-100000, Math.Min(100000, Json.Long(d, "OverlayX")));
                 p.OverlayY = (int)Math.Max(-100000, Math.Min(100000, Json.Long(d, "OverlayY")));
                 p.OverlayVoyantPas = Json.Bool(d, "OverlayVoyantPas", true);
+                p.OverlayPing = Json.Bool(d, "OverlayPing", true);
+                p.OverlayRegionPing = Json.Texte(d, "OverlayRegionPing");
+                p.OverlayCacheStream = Json.Bool(d, "OverlayCacheStream", false);
                 p.AvisDemande = Json.Bool(d, "AvisDemande");
                 string pu = Json.Texte(d, "PremiereUtilisation"); if (System.Text.RegularExpressions.Regex.IsMatch(pu, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) p.PremiereUtilisation = pu;
             }
@@ -650,7 +656,7 @@ namespace NettoyagePC
                 d["Style"] = Style; d["StyleChoisi"] = StyleChoisi; d["AnnonceHudVue"] = AnnonceHudVue; d["AnnonceArrondiVue"] = AnnonceArrondiVue; d["AnnonceVeloxVue"] = AnnonceVeloxVue; d["Profil"] = ProfilUsage; d["ResumeSemaine"] = ResumeSemaine;
                 d["SonsGamer"] = SonsGamer; d["OverlayJeu"] = OverlayJeu;
                 if (SuccesVus != null) d["SuccesVus"] = SuccesVus;
-                d["SansStatutDiscord"] = SansStatutDiscord; d["RapportErreurs"] = RapportErreurs; d["ViderCorbeille"] = ViderCorbeille; d["Autopilote"] = Autopilote; d["OverlayCoin"] = OverlayCoin; d["OverlayLibre"] = OverlayLibre; d["OverlayX"] = OverlayX; d["OverlayY"] = OverlayY; d["OverlayVoyantPas"] = OverlayVoyantPas; d["AvisDemande"] = AvisDemande; d["PremiereUtilisation"] = PremiereUtilisation ?? "";
+                d["SansStatutDiscord"] = SansStatutDiscord; d["RapportErreurs"] = RapportErreurs; d["ViderCorbeille"] = ViderCorbeille; d["Autopilote"] = Autopilote; d["OverlayCoin"] = OverlayCoin; d["OverlayLibre"] = OverlayLibre; d["OverlayX"] = OverlayX; d["OverlayY"] = OverlayY; d["OverlayVoyantPas"] = OverlayVoyantPas; d["OverlayPing"] = OverlayPing; d["OverlayRegionPing"] = OverlayRegionPing ?? ""; d["OverlayCacheStream"] = OverlayCacheStream; d["AvisDemande"] = AvisDemande; d["PremiereUtilisation"] = PremiereUtilisation ?? "";
                 FichierSur.EcrireInterface(Fichier, Json.Ecrire(d));
             }
             catch { }

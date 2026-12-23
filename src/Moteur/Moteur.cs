@@ -12,7 +12,7 @@ namespace NettoyagePC
     internal class OptionsMoteur
     {
         public bool Simulation, Profond, Disques, DisquesSeuls, Verifier, LibererRam, RamSeule, TesterRam, SansRapport, RapportSeul;
-        public bool Planifier, Deplanifier, PlanifierApps, DeplanifierApps, TacheApps, PointRestauration, Optimiser, MajApps, Securite, Antivirus, Reparer, Seul, Compat;
+        public bool Planifier, Deplanifier, PlanifierApps, DeplanifierApps, TacheApps, TachePlanifiee, PointRestauration, Optimiser, MajApps, Securite, Antivirus, Reparer, Seul, Compat;
         public bool Notifier, Surveillance, Sauvegarde, ModeJeu, FinModeJeu, MajWindows, Progression, AnciensPilotes, SanteDisques, AnalyseDemarrage, Kit, Wifi;
         public bool Plantages, Leger, Incrementale;
         public int JoursTelechargements = 90, JoursTemp = 2, SeuilMo = 10;
@@ -80,8 +80,8 @@ namespace NettoyagePC
                     case "--tache":
                         switch (suivant().ToLowerInvariant())
                         {
-                            case "hebdo": o.SansRapport = true; o.Notifier = true; break;
-                            case "complet": o.Profond = true; o.Disques = true; o.Securite = true; o.Notifier = true; break;
+                            case "hebdo": o.SansRapport = true; o.Notifier = true; o.TachePlanifiee = true; break;
+                            case "complet": o.Profond = true; o.Disques = true; o.Securite = true; o.Notifier = true; o.TachePlanifiee = true; break;
                             case "surveillance": o.Surveillance = true; break;
                             case "applications": o.MajApps = true; o.Seul = true; o.SansRapport = true; o.TacheApps = true; break;
                         }
@@ -219,6 +219,14 @@ namespace NettoyagePC
                 // tâche Premium : ne fait rien si Premium n'est plus actif sur ce PC
                 try { Licence.Charger(); } catch { }
                 if (!Licence.Premium) { Ecrire("Mises à jour automatiques des applications : Premium n'est plus actif sur ce PC, rien n'est fait."); return; }
+            }
+
+            // entretien planifié (dimanche) : jamais pendant une partie. Il attend la fin du jeu (5 min entre deux regards,
+            // 2 h 30 au plus : la tâche est arrêtée par Windows à 3 h), sinon il est reporté à la semaine suivante.
+            if ((O.TachePlanifiee || O.TacheApps) && !AttendreFinDuJeu(TimeSpan.FromMinutes(150), TimeSpan.FromMinutes(5)))
+            {
+                Ecrire("Entretien automatique reporté : une partie est en cours depuis plus de 2 h 30. Il repassera la semaine prochaine.");
+                return;
             }
 
             bool besoinAdmin = O.Profond || faireDisques || O.LibererRam || fairePoint || O.ModeAlim != "" || O.MajApps || faireSecurite || O.Reparer || O.Optimiser || O.ModeJeu || O.MajWindows || O.AnciensPilotes;
