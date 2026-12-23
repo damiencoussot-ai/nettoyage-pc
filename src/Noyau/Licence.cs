@@ -496,6 +496,7 @@ namespace NettoyagePC
             DateTime fin;
             bool finie = LireFin(Json.Texte(etat, "fin"), out fin) && fin <= DateTime.UtcNow;   // clé finie : on regarde tout de suite si elle a été prolongée
             bool aConfirmer = AConfirmer(etat, enClair, DateTime.UtcNow);
+            bool repondu = true;
             if (!forcer && !finie && !aConfirmer && (DateTime.UtcNow - ok).TotalDays < JoursEntreVerifications) return;
             try
             {
@@ -510,13 +511,16 @@ namespace NettoyagePC
                     string pb = ControlerProduit(rep);
                     etat["raison"] = pb == "cette clé a été désactivée" ? "Licence Premium : cette clé a été désactivée (remboursement ou fraude)." : pb == "cette clé a expiré" ? "Licence Premium : cette clé a expiré." : pb != "" ? "Licence Premium : " + pb + "." : "Licence Premium retirée de ce PC (ou désactivée). Réactive-la avec ta clé.";
                 }
-                else if (aConfirmer) return;   // service en panne : rien d'enregistré, la question sera reposée
-                Enregistrer();
+                else repondu = false;   // service en panne : la question sera reposée
+                if (repondu) enClair = false;   // réponse reçue : l'état ne vient plus du fichier seul
+                if (repondu || !aConfirmer) Enregistrer();
             }
-            catch { /* pas de connexion : on réessaiera, le Premium reste actif pendant 45 jours */ }
+            catch { repondu = false; /* pas de connexion : on réessaiera, le Premium reste actif pendant 45 jours */ }
+            // licence à confirmer restée sans réponse : elle ne compte pas (bloquer Internet ne doit pas garder Pas boostés allumé)
+            if (aConfirmer) Illisible = false;
             bool avant = Premium;
             Evaluer();
-            if (avant != Premium) Signaler();
+            if (avant != Premium || aConfirmer) Signaler();
         }
 
         // ------------------------------------------------------------ Achat avec activation automatique (Stripe + service de l'éditeur)
