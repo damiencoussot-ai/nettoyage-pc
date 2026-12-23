@@ -95,11 +95,14 @@ namespace NettoyagePC
                 exesLus = DateTime.Now;
                 lock (nonJeux) nonJeux.Clear();
             }
+            // programmes qui ont une fenêtre principale, en un seul passage sur les fenêtres (avant : .NET reparcourait
+            // toutes les fenêtres du bureau pour chacun des ~250 programmes, toutes les 5 s pendant la partie)
+            var avecFenetre = ProgrammesAvecFenetre();
             foreach (var p in Process.GetProcesses())
             {
                 try
                 {
-                    if (p.MainWindowHandle == IntPtr.Zero) continue;
+                    if (avecFenetre != null ? !avecFenetre.Contains(p.Id) : p.MainWindowHandle == IntPtr.Zero) continue;
                     string exe = p.ProcessName + ".exe";
                     // les lanceurs eux-mêmes ne sont pas des jeux
                     if (Regex.IsMatch(p.ProcessName, @"^(steam|steamwebhelper|EpicGamesLauncher|EADesktop|Origin|UbisoftConnect|upc|Battle\.net|RiotClientServices|GalaxyClient|XboxPcApp)$", RegexOptions.IgnoreCase)) continue;
@@ -117,7 +120,14 @@ namespace NettoyagePC
                     // jeu exclu par son profil : le mode jeu automatique ne se déclenche pas pour lui
                     ProfilJeu pj;
                     if (jeu && profils.TryGetValue(exe, out pj) && !pj.Auto) jeu = false;
-                    if (jeu) { DernierExe = exe; dernierPid = p.Id; string t = (p.MainWindowTitle ?? "").Trim(); return t != "" ? t : p.ProcessName; }
+                    if (jeu)
+                    {
+                        DernierExe = exe; dernierPid = p.Id;
+                        // jeu reconnu : son nom (le titre de la fenêtre peut être une question du jeu, « Lancer en mode sans échec ? »)
+                        var connu = AudioJeu.JeuDe(exe);
+                        if (connu != null && !string.IsNullOrWhiteSpace(connu.Nom)) return connu.Nom;
+                        string t = (p.MainWindowTitle ?? "").Trim(); return t != "" ? t : p.ProcessName;
+                    }
                 }
                 catch { }
                 finally { p.Dispose(); }
@@ -126,6 +136,32 @@ namespace NettoyagePC
         }
 
         public static bool Actif { get { return File.Exists(FichierEtat); } }
+
+        private delegate bool RappelFenetre(IntPtr h, IntPtr l);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool EnumWindows(RappelFenetre rappel, IntPtr l);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr h, uint cmd);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+
+        /// <summary>Numéros des programmes qui ont une fenêtre visible sans propriétaire (ce que .NET appelle la fenêtre
+        /// principale), lus en un seul passage. Null si Windows refuse : on revient à MainWindowHandle.</summary>
+        internal static HashSet<int> ProgrammesAvecFenetre()
+        {
+            if (!OperatingSystem.IsWindows()) return null;
+            var l = new HashSet<int>();
+            try
+            {
+                RappelFenetre rappel = (h, x) =>
+                {
+                    try { uint pid; if (IsWindowVisible(h) && GetWindow(h, 4 /* GW_OWNER */) == IntPtr.Zero && GetWindowThreadProcessId(h, out pid) != 0) l.Add((int)pid); } catch { }
+                    return true;
+                };
+                if (!EnumWindows(rappel, IntPtr.Zero)) return null;
+                GC.KeepAlive(rappel);
+            }
+            catch { return null; }
+            return l;
+        }
 
         private static string FichierCoupe { get { return Path.Combine(Chemins.Local, "modejeu-auto-coupe.txt"); } }
 
