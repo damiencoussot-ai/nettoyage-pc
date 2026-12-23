@@ -38,6 +38,34 @@ namespace Velox.Tests
             Assert.False(l.ParJeu.ContainsKey("PAS VALIDE")); Assert.False(l.ParJeu.ContainsKey("bf"));
         }
 
+        [Fact]
+        public void Reglage_de_base_net_ultra()
+        {
+            // nouvelle installation (pas de fichier) : le réglage retenu par damien sur Warzone
+            var d = new ReglagesMoteurSon();
+            Assert.Equal(130, d.Force); Assert.Equal(CompresseurPas.StyleNet, d.Style); Assert.Equal(1, d.Arme);
+            Assert.True(d.JeuxSeulement); Assert.True(d.MesPas); Assert.False(d.Actif);
+            Assert.Equal("Ultra", MoteurSon.Niveaux[MoteurSon.Niveaux.Length - 1].Item1);
+            Assert.Equal(130, MoteurSon.Niveaux[MoteurSon.Niveaux.Length - 1].Item2);
+            Assert.True(new Parametres().OverlayVoyantPas);
+            // le réglage de base est écrit tel quel dans le fichier et relu
+            var l = ReglagesMoteurSon.Lire(d.Json());
+            Assert.Equal((130, CompresseurPas.StyleNet, 1), (l.Force, l.Style, l.Arme));
+        }
+
+        [Fact]
+        public void Ancien_fichier_garde_son_reglage()
+        {
+            // un réglage déjà choisi n'est jamais remplacé par la nouvelle base
+            var choisi = ReglagesMoteurSon.Lire(new ReglagesMoteurSon { Force = 65, Style = CompresseurPas.StylePuissant, Actif = true }.Json());
+            Assert.Equal((65, CompresseurPas.StylePuissant), (choisi.Force, choisi.Style));
+            // fichier d'une très vieille version sans « Style » ni « Force » : l'ancienne base (Fort, Puissant), pas Ultra + Net
+            var vieux = ReglagesMoteurSon.Lire("{\"Actif\": true, \"Arme\": 2}");
+            Assert.Equal((65, CompresseurPas.StylePuissant, 2), (vieux.Force, vieux.Style, vieux.Arme));
+            var sansStyle = ReglagesMoteurSon.Lire("{\"Force\": 100}");
+            Assert.Equal((100, CompresseurPas.StylePuissant), (sansStyle.Force, sansStyle.Style));
+        }
+
         [Theory]
         [InlineData("")] [InlineData("pas du json")] [InlineData("[1, 2]")] [InlineData("{\"Force\": \"abc\"}")]
         public void Fichier_abime_donne_les_reglages_par_defaut(string json)

@@ -98,7 +98,7 @@ namespace Velox.Tests
         {
             try { File.Delete(MoteurSon.FichierReglages); } catch { }
             var d = MoteurSon.LireExact();
-            Assert.NotNull(d); Assert.False(d.Actif); Assert.Equal(65, d.Force);
+            Assert.NotNull(d); Assert.False(d.Actif); Assert.Equal(130, d.Force); Assert.Equal(CompresseurPas.StyleNet, d.Style);   // base 5.26 : Ultra + Net
             File.WriteAllText(MoteurSon.FichierReglages, "");   // vide (coupure de courant…) : par défaut, comme avant, pas bloqué
             Assert.NotNull(MoteurSon.LireExact());
             File.WriteAllText(MoteurSon.FichierReglages, "{ pas du json");
