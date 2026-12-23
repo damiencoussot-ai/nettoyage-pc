@@ -1,0 +1,7 @@
+etat : code 0 (attendu 0), 509 ms
+verifier-cle : code 1 (attendu 1), 197 ms
+planete : code 0 (attendu 0), 28316 ms
+analyse : code 0 (attendu 0), 465514 ms
+captures : code 0 (attendu 0), 85194 ms
+demarrage : code 0 (attendu 0), 3476 ms
+demarrage2 : code 0 (attendu 0), 3506 ms
