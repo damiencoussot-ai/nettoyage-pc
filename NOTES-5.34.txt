@@ -1,0 +1,13 @@
+Velox 5.34 — prêt pour jouer : diagnostic, overlay et mode streamer
+
+Les nouveautés
+- [Gratuit] Diagnostic sur 100, dans le QG Gamer : Windows, disque, pilotes, réseau, son et chaleur. Velox te donne une note pour jouer et un bouton pour chaque correction.
+- [Gratuit] Overlay en jeu : glisse-le où tu veux à la souris avec Ctrl+Alt+M, Velox retient sa place. Il affiche aussi ton ping (désactivable dans le ping des serveurs de jeu).
+- [Premium] Velox Sync : partage ton réglage de Pas boostés en un code à coller sur Discord, et importe celui d'un ami.
+- [Premium] Mode streamer : tu entends les pas remontés, tes viewers entendent le son normal du jeu. Velox vérifie ce que capte OBS et peut cacher l'overlay au stream.
+- [Premium] Pas boostés : mode tournoi (ton réglage est verrouillé), calibration à l'oreille pour trouver ta force, et choix de tes touches de déplacement pour « Mes pas plus discrets ». Nouvelle installation : style Net et force Ultra dès le départ ; ton réglage actuel ne change pas.
+- [Premium] Mode jeu automatique : les notifications de Windows sont en sourdine pendant ta partie et reviennent à la fin.
+- Plus léger pendant le jeu : la page de Velox se met en veille quand la fenêtre est cachée, et la surveillance des programmes demande moins de travail au PC. L'entretien automatique attend la fin de ta partie.
+- Corrigé : quand Velox revenait de l'arrière-plan, des actions d'ouverture se répétaient. Une coupure de courant n'abîme plus ta licence ni tes réglages de jeux. La licence Premium est aussi mieux protégée.
+
+Tes réglages, ton historique, ta planète et Premium sont conservés.
