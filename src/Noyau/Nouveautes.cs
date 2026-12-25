@@ -7,6 +7,14 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.34", "Diagnostic sur 100, dans le QG Gamer : Windows, disque, pilotes, réseau, son et chaleur. Velox te donne une note pour jouer et un bouton pour chaque correction.",
+                "Overlay en jeu : glisse-le où tu veux à la souris avec Ctrl+Alt+M, Velox retient sa place. Il affiche aussi ton ping (désactivable dans le ping des serveurs de jeu).",
+                "Velox Sync : partage ton réglage de Pas boostés en un code à coller sur Discord, et importe celui d'un ami.",
+                "Mode streamer : tu entends les pas remontés, tes viewers entendent le son normal du jeu. Velox vérifie ce que capte OBS et peut cacher l'overlay au stream.",
+                "Pas boostés : mode tournoi (ton réglage est verrouillé), calibration à l'oreille pour trouver ta force, et choix de tes touches de déplacement pour « Mes pas plus discrets ». Nouvelle installation : style Net et force Ultra dès le départ ; ton réglage actuel ne change pas.",
+                "Mode jeu automatique : les notifications de Windows sont en sourdine pendant ta partie et reviennent à la fin.",
+                "Plus léger pendant le jeu : la page de Velox se met en veille quand la fenêtre est cachée, et la surveillance des programmes demande moins de travail au PC. L'entretien automatique attend la fin de ta partie.",
+                "Corrigé : quand Velox revenait de l'arrière-plan, des actions d'ouverture se répétaient. Une coupure de courant n'abîme plus ta licence ni tes réglages de jeux. La licence Premium est aussi mieux protégée."),
             N("5.33", "Statut Discord : quand Velox est ouvert, ton profil Discord affiche « Joue à Velox », le palier de ta planète et un bouton « Télécharger Velox » pour tes amis. Il disparaît pendant tes jeux. Masquable dans Réglages.",
                 "Album de créatures : chaque programme qui passe sur ta planète a sa page, comme un pokédex. Il monte en rang (fidèle, apprivoisé, doré) et devient légendaire après 30 jours de visite. Les découvertes et les caps de l'album donnent de l'énergie."),
             N("5.32", "Démarrage plus rapide : dans Accélérer > Démarrage, « Lancer plus tard » démarre un programme 1, 2 ou 3 minutes après l'ouverture de ta session, au lieu de tout lancer d'un coup. Annulable depuis l'Historique.",
