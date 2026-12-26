@@ -4,6 +4,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 
 namespace NettoyagePC.Nouveau
@@ -16,12 +17,44 @@ namespace NettoyagePC.Nouveau
         public event Action<ElementMenu> Clic;
         private bool actif;
         private double survol, vActif;
+        private const double TourComete = 3000;   // durée d'un tour, en millisecondes
+        private double angleComete = 60;          // position de la lumière sur le contour (fixe si les animations sont coupées)
+        private long derniereImage;
+        private bool attache, cometeEnMarche, focusClavier;
 
         public ElementMenu(string cle, string nom, int numero, double hauteur)
         {
             Cle = cle; Nom = nom; Numero = numero; Height = hauteur;
             Focusable = true; Cursor = new Cursor(StandardCursorType.Hand);
+            AttachedToVisualTree += (s, e) => { attache = true; ReglerComete(); };
+            DetachedFromVisualTree += (s, e) => { attache = false; ReglerComete(); };
         }
+
+        /// <summary>La lumière ne tourne que sur la rubrique active, en style arrondi ; l'horloge l'arrête en arrière-plan.</summary>
+        private void ReglerComete()
+        {
+            bool voulu = attache && actif && Habillage.Arrondi;
+            if (voulu == cometeEnMarche) return;
+            cometeEnMarche = voulu;
+            if (voulu) Horloge.Ambiance(TournerComete); else Horloge.RetirerAmbiance(TournerComete);
+        }
+
+        private void TournerComete(long t)
+        {
+            if (t - derniereImage < 15) return;   // 60 images par seconde au plus, même sur un écran 144 Hz
+            derniereImage = t;
+            angleComete = t % (long)TourComete / TourComete * 360;
+            InvalidateVisual();
+        }
+
+        // repère de sélection : seulement quand on arrive au clavier (avant : aussi après un clic, par-dessus la pastille)
+        protected override void OnGotFocus(GotFocusEventArgs e)
+        {
+            base.OnGotFocus(e);
+            focusClavier = e.NavigationMethod == NavigationMethod.Tab || e.NavigationMethod == NavigationMethod.Directional;
+            InvalidateVisual();
+        }
+        protected override void OnLostFocus(RoutedEventArgs e) { base.OnLostFocus(e); focusClavier = false; InvalidateVisual(); }
 
         public bool Actif
         {
@@ -30,6 +63,7 @@ namespace NettoyagePC.Nouveau
             {
                 if (actif == value) return;
                 actif = value;
+                ReglerComete();
                 Glisser(v => vActif = v, vActif, value ? 1 : 0, 200);
             }
         }
@@ -98,11 +132,27 @@ namespace NettoyagePC.Nouveau
                 else ctx.DrawRectangle(Habillage.Pinceau(hud ? Color.FromRgb(4, 7, 12) : A), null, new RoundedRect(rp, 2));
                 ctx.DrawText(p, new Point(rp.X + (lp - p.Width) / 2, rp.Y + (20 - p.Height) / 2));
             }
-            if (IsFocused) ctx.DrawRectangle(null, new Pen(Habillage.Pinceau(A, 150), 1, new DashStyle(new double[] { 2, 2 }, 0)), new RoundedRect(r.Deflate(2), 2));
+            if (focusClavier) ctx.DrawRectangle(null, new Pen(Habillage.Pinceau(A, 150), 1), new RoundedRect(r.Deflate(2), 2));
         }
 
-        /// <summary>Style arrondi : icône dans une petite case, nom en minuscules ; la rubrique active est une pastille au
-        /// dégradé violet-rose, avec un léger halo. Le groupe du bas (Mises à jour, Historique, Réglages) est plus discret.</summary>
+        /// <summary>Dégradé tournant du contour : traînée accent 1 vers accent 2, tête blanche, le reste à peine visible.</summary>
+        private IBrush Comete(Color a1, Color a2, double force, bool trait)
+        {
+            Color repos = Habillage.Alpha(Color.FromRgb(74, 66, 150), trait ? (int)(255 * force) : 0);
+            Func<Color, Color> c = x => Habillage.Alpha(x, (int)(255 * force));
+            return new ConicGradientBrush
+            {
+                Center = RelativePoint.Center, Angle = angleComete,
+                GradientStops =
+                {
+                    new GradientStop(repos, 0), new GradientStop(repos, 0.5), new GradientStop(c(a1), 0.7),
+                    new GradientStop(c(a2), 0.86), new GradientStop(c(Colors.White), 0.97), new GradientStop(repos, 1),
+                },
+            };
+        }
+
+        /// <summary>Style arrondi : icône dans une petite case, nom en minuscules ; la rubrique active a le contour « Comète »
+        /// (un trait de lumière violet-rose qui tourne). Le groupe du bas (Mises à jour, Historique, Réglages) est plus discret.</summary>
         private void RenderArrondi(DrawingContext ctx)
         {
             var P = Habillage.P;
@@ -113,15 +163,10 @@ namespace NettoyagePC.Nouveau
             if (survol > 0.01 && vActif < 0.99) ctx.DrawRectangle(Habillage.Pinceau(Colors.White, (int)(14 * survol * (1 - vActif))), null, new RoundedRect(r, rayon));
             if (vActif > 0.01)
             {
-                // halo : deux contours translucides, puis la pastille en dégradé
-                ctx.DrawRectangle(Habillage.Pinceau(a1, (int)(22 * vActif)), null, new RoundedRect(r.Inflate(4), rayon + 4));
-                ctx.DrawRectangle(Habillage.Pinceau(a1, (int)(34 * vActif)), null, new RoundedRect(r.Inflate(2), rayon + 2));
-                var fond = new LinearGradientBrush
-                {
-                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
-                    GradientStops = { new GradientStop(Habillage.Alpha(a1, (int)(255 * vActif)), 0), new GradientStop(Habillage.Alpha(a2, (int)(255 * vActif)), 1) },
-                };
-                ctx.DrawRectangle(fond, null, new RoundedRect(r, rayon));
+                // « Comète » : fond sombre et un trait de lumière qui fait le tour du bouton, avec un halo léger
+                ctx.DrawRectangle(Habillage.Pinceau(Color.FromRgb(27, 22, 72), (int)(255 * vActif)), null, new RoundedRect(r, rayon));
+                ctx.DrawRectangle(null, new Pen(Comete(a1, a2, 0.22 * vActif, false), 7), new RoundedRect(r.Deflate(1), rayon - 1));
+                ctx.DrawRectangle(null, new Pen(Comete(a1, a2, vActif, true), 2), new RoundedRect(r.Deflate(1), rayon - 1));
             }
             Color texte = Habillage.Melanger(Habillage.Melanger(Color.FromRgb(198, 193, 238), Colors.White, survol * 0.6), Colors.White, vActif);
             double x = r.X + 12;
@@ -152,7 +197,7 @@ namespace NettoyagePC.Nouveau
                 ctx.DrawRectangle(actif ? Habillage.Pinceau(Colors.White, 55) : Habillage.Pinceau(Color.FromRgb(42, 31, 85)), null, new RoundedRect(rp, 7));
                 ctx.DrawText(p, new Point(rp.X + (lp - p.Width) / 2, rp.Y + (19 - p.Height) / 2));
             }
-            if (IsFocused) ctx.DrawRectangle(null, new Pen(Habillage.Pinceau(Colors.White, 150), 1, new DashStyle(new double[] { 2, 2 }, 0)), new RoundedRect(r.Deflate(2), rayon - 2));
+            if (focusClavier) ctx.DrawRectangle(null, new Pen(Habillage.Pinceau(Colors.White, 150), 1), new RoundedRect(r.Deflate(4), rayon - 4));
         }
     }
 }
