@@ -891,6 +891,7 @@ namespace NettoyagePC.Nouveau
         {
             if (F.WindowState == WindowState.Minimized) return;
             if (!F.IsActive && ++imagesFond % 3 != 0) return;
+            ImageOnde();
             if (courbe != null) courbe.DefinirSpectre(EcouteDirecte.Spectre);
             if (vu != null) vu.Definir(EcouteDirecte.CreteG, EcouteDirecte.CreteD);
             if (tEcoute != null) { string err = EcouteDirecte.Erreur == "" ? "" : Langue.T(EcouteDirecte.Erreur); if (tEcoute.Text != err) { tEcoute.Text = err; tEcoute.IsVisible = err != ""; } }
@@ -1027,7 +1028,9 @@ namespace NettoyagePC.Nouveau
             zoneNom = new StackPanel { Spacing = 8 };
             var moduleNom = Onglet(0, Expert(Studio.Module("Velox Studio dans tes jeux", zoneNom)));
             zonePas = new StackPanel { Spacing = 10 };
-            g.Children.Add(Onglet(0, Expert(Studio.Module("Pas boostés (bêta)", zonePas))));
+            ondeExpert = NouvelleOnde(); tOndeExpert = TexteOnde();   // le relief du son, en tête du premier onglet
+            var cadreOnde = CadreOnde(ondeExpert, tOndeExpert, 170); cadreOnde.Margin = new Thickness(0, 0, 0, 14);
+            g.Children.Add(Onglet(0, Expert(new StackPanel { Children = { cadreOnde, Studio.Module("Pas boostés (bêta)", zonePas) } })));
             g.Children.Add(moduleNom);   // onglet Pas boostés : le module Pas boostés en premier
             zoneCasque = new StackPanel { Spacing = 10 };
             moduleCasque = SurDemande(Studio.Module("Calibration du casque", zoneCasque));

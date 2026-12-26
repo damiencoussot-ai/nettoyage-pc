@@ -4934,6 +4934,14 @@ namespace NettoyagePC
             "Son traité en direct", "Sound processed live", "Sonido procesado en directo",
             "En jeu : Ctrl+Alt+F6 allume ou coupe Pas boostés, Ctrl+Alt+F7 et F8 changent la force.", "In game: Ctrl+Alt+F6 turns Boosted footsteps on or off, Ctrl+Alt+F7 and F8 change the strength.", "En el juego: Ctrl+Alt+F6 activa o desactiva Pasos potenciados, Ctrl+Alt+F7 y F8 cambian la fuerza.",
             "Tes propres pas sont moins remontés pendant que tu te déplaces. Arrête-toi pour écouter : tout est de nouveau remonté en plein.", "Your own footsteps are boosted less while you move. Stop to listen: everything is fully boosted again.", "Tus propios pasos se realzan menos mientras te mueves. Párate a escuchar: todo vuelve a realzarse por completo.",
+            "Explosions", "Explosions", "Explosiones",
+            "Plafond", "Ceiling", "Techo",
+            "Plafond coupé", "Ceiling off", "Techo desactivado",
+            "Sans Velox", "Without Velox", "Sin Velox",
+            "Avec Velox", "With Velox", "Con Velox",
+            "Son du jeu en direct", "Live game sound", "Sonido del juego en directo",
+            "Relief du son", "Sound landscape", "Relieve del sonido",
+            "Le son que tu entends, en direct : les graves à gauche, les aigus à droite. Le trait est le plafond des explosions, il s'éclaire quand Velox en retient une.", "The sound you hear, live: low sounds on the left, high sounds on the right. The line is the explosion ceiling; it lights up when Velox holds one back.", "El sonido que oyes, en directo: los graves a la izquierda, los agudos a la derecha. La línea es el techo de las explosiones; se ilumina cuando Velox retiene una.",
         };
         private static readonly string[] Prefixes =
         {

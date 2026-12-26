@@ -1663,9 +1663,12 @@ namespace NettoyagePC.Nouveau
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-gamer-session.png", rapport, ref erreurs);
                 f.ChangerTheme(true); f.Afficher("Accueil", false);
+                ExempleAudioJeu(out AudioJeu5.Exemple, true);   // carte Pas boostés allumée, avec son relief
                 f.Ouvrir("QG GAMER", new QgGamer5(f), 1120);
                 for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-gamer-qg.png", rapport, ref erreurs);
+                if (!f.GetVisualDescendants().OfType<Onde5>().Any(x => x.IsEffectivelyVisible)) { erreurs++; rapport.AppendLine("ERREUR : QG Gamer : relief du son absent de la carte Pas boostés"); }
+                AudioJeu5.Exemple = null;
                 f.ChangerTheme(true); f.Afficher("Accueil", false);
                 Progression5.OuvrirCarte(f);
                 for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
@@ -2156,11 +2159,38 @@ namespace NettoyagePC.Nouveau
                     var visibles = f.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToList();
                     var vusSimple = f.GetVisualDescendants().Where(x => x.IsEffectivelyVisible).ToList();
                     bool simpleOk = visibles.Contains("ACTIF") && visibles.Contains("▶ Réécouter sans / avec") && visibles.Contains("Tout fonctionne") && visibles.Contains("Compétitif")
-                        && visibles.Contains("Call of Duty / Warzone détecté") && visibles.Contains("conseillé") && visibles.Contains("Ultra") && visibles.Contains("EN DIRECT") && visibles.Contains("Retard ajouté") && vusSimple.OfType<Marche5>().Count() == 1
+                        && visibles.Contains("Call of Duty / Warzone détecté") && visibles.Contains("conseillé") && visibles.Contains("Ultra") && visibles.Contains("EN DIRECT") && visibles.Contains("Retard ajouté") && vusSimple.OfType<Marche5>().Count() == 1 && vusSimple.OfType<Onde5>().Count() == 1 && visibles.Contains("Son du jeu en direct")
                         && !visibles.Contains("COMPARER") && !visibles.Contains("Pas boostés : actif") && !visibles.Contains("Inversion gauche / droite") && !visibles.Contains("Voir le fichier écrit") && visibles.Contains("Tous les réglages (Expert) ›")
                         && !visibles.Contains("Affichage :") && !visibles.Any(t => t.StartsWith("D'autres traitements sont actifs", StringComparison.Ordinal));
                     if (!simpleOk) { erreurs++; rapport.AppendLine("ERREUR : audio : mode Simple (modules experts encore visibles, ou essentiels cachés)"); }
                     Capturer(f, dossier, "sombre-audio-simple.png", rapport, ref erreurs);
+                    // l'Onde et les réglages animés : la force change, l'animation se joue, et tout finit comme sans animation ;
+                    // le coût d'une image du relief est noté
+                    try
+                    {
+                        Habillage.Animations = true;
+                        var m5 = AudioJeu5.Exemple.Moteur; string cle5 = AudioJeu5.Exemple.MoteurEtat.JeuCle; int forceAvant, armeAvant, styleAvant; bool mesAvant; m5.Effectifs(cle5, out forceAvant, out armeAvant, out styleAvant, out mesAvant);
+                        AudioJeu5.AppliquerReglagePas(m5, cle5, 35, null, 1 - styleAvant);
+                        f.GetVisualDescendants().OfType<AudioJeu5>().First().MettreAJour();
+                        var fin = System.Diagnostics.Stopwatch.StartNew();
+                        bool milieu = false;
+                        while (fin.ElapsedMilliseconds < 900) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); milieu |= f.GetVisualDescendants().OfType<Border>().Any(x => x.IsEffectivelyVisible && x.Opacity > 0.3 && x.Opacity < 0.95 && x.Child is StackPanel); System.Threading.Thread.Sleep(5); }
+                        var textes = f.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).ToList();
+                        Func<string, bool> plein = nom => textes.Any(t => t.Text == nom && t.GetVisualAncestors().OfType<Border>().Take(2).Any(x => x.Opacity == 1 && x.Background != null && x.Background != Avalonia.Media.Brushes.Transparent) && t.FontWeight == Avalonia.Media.FontWeight.Bold);
+                        bool finie = plein("Léger") && plein(1 - styleAvant == 1 ? "Puissant" : "Net");
+                        if (!milieu || !finie) { erreurs++; rapport.AppendLine("ERREUR : audio : réglages animés (animation vue " + milieu + ", état final " + finie + ")"); }
+                        var onde = f.GetVisualDescendants().OfType<Onde5>().First(x => x.IsEffectivelyVisible);
+                        var son = Enumerable.Range(0, 8192).Select(i => (float)(0.3 * Math.Sin(i * 0.26) + 0.2 * Math.Sin(i * 0.012))).ToArray();
+                        onde.Source = () => AnalyseurSpectre.Analyser(son, 48000);
+                        var cible = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize((int)onde.Bounds.Width, (int)onde.Bounds.Height));
+                        for (int k = 0; k < 30; k++) { onde.Image(k * 33); cible.Render(onde); }
+                        var montre = System.Diagnostics.Stopwatch.StartNew();
+                        for (int k = 30; k < 150; k++) { onde.Image(k * 33); cible.Render(onde); }
+                        rapport.AppendLine("Onde : " + (montre.Elapsed.TotalMilliseconds / 120).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " ms par image (calcul et dessin par le processeur)");
+                        cible.Dispose();
+                        AudioJeu5.AppliquerReglagePas(m5, cle5, forceAvant, null, styleAvant);
+                    }
+                    finally { Habillage.Animations = false; }
                     // dernières parties remplies, « Changer » du casque (le module s'ouvre), puis petite fenêtre et thème clair
                     var hier = DateTime.Now.Date.AddDays(-1);
                     AudioJeu5.Exemple.Parties = new System.Collections.Generic.List<PartieJouee>
