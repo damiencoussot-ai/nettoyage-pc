@@ -357,6 +357,8 @@ namespace NettoyagePC.Nouveau
             if (Licence.AchatEnAttente && !(Licence.Premium && !Licence.EnEssai)) a.SuivreAchat();   // paiement lancé puis fenêtre fermée : la clé est encore demandée
         }
 
+        private static bool essaiEnCours;
+
         /// <summary>Essai gratuit de 7 jours (avec question).</summary>
         public static void LancerEssai(FenetrePrincipale f, Action apres = null)
         {
@@ -365,9 +367,19 @@ namespace NettoyagePC.Nouveau
                 "Lancer l'essai", "Annuler", oui =>
                 {
                     if (!oui) return;
-                    string r; try { r = Licence.DemarrerEssai(); } catch (Exception ex) { r = ex.Message; }
-                    if (r == "") { f.Demander("Essai gratuit activé ✔", "Tu as 7 jours pour tout essayer. Commence par le gardien en temps réel ou l'analyse des plantages.", "C'est parti", null, x => { }); if (apres != null) apres(); }
-                    else f.Demander("L'essai gratuit n'a pas pu démarrer", Langue.T(r) + ".", "Compris", null, x => { }, true);
+                    // le service de licences est interrogé (essai déjà fait sur ce PC ?) : la fenêtre ne doit pas se figer pendant ce temps
+                    if (essaiEnCours) return;
+                    essaiEnCours = true;
+                    Task.Run(() => { try { return Licence.DemarrerEssai(); } catch (Exception ex) { return ex.Message; } }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+                    {
+                        essaiEnCours = false;
+                        string r = t.Result;
+                        if (r != "") { f.Demander("L'essai gratuit n'a pas pu démarrer", Langue.T(r) + ".", "Compris", null, x => { }, true); return; }
+                        if (Licence.JoursEssaiRestants < Licence.JoursEssai)
+                            f.Demander("Essai gratuit repris ✔", Langue.F("L'essai avait déjà commencé sur ce PC : il te reste {0} jour(s).", Licence.JoursEssaiRestants), "C'est parti", null, x => { });
+                        else f.Demander("Essai gratuit activé ✔", "Tu as 7 jours pour tout essayer. Commence par le gardien en temps réel ou l'analyse des plantages.", "C'est parti", null, x => { });
+                        if (apres != null) apres();
+                    }));
                 });
         }
 

@@ -270,7 +270,8 @@ namespace NettoyagePC
         /// <summary>Date de fin donnée par le service de licences (« expires_at », vide si la clé n'a pas de fin).</summary>
         private static string FinDe(Dictionary<string, object> rep) { return Json.Texte(Json.Dict(rep, "license_key"), "expires_at"); }
 
-        // ------------------------------------------------------------ Essai gratuit (une fois par PC et par compte)
+        // ------------------------------------------------------------ Essai gratuit (une fois par PC)
+        // Le début est gardé sur le PC, et le service de licences le retient aussi : effacer les traces du PC ne relance plus l'essai.
         private const string CleRegistreEssai = @"Software\NettoyagePC";
         private static string FichierEssai { get { return Path.Combine(Chemins.Local, "essai.dat"); } }
         private static readonly byte[] EntropieEssai = Encoding.UTF8.GetBytes("NettoyagePC-essai-v1");
@@ -324,17 +325,113 @@ namespace NettoyagePC
         /// <summary>L'essai gratuit n'a encore jamais été lancé sur ce PC (pour ce compte).</summary>
         public static bool EssaiDisponible { get { return DebutEssai() == DateTime.MinValue; } }
 
-        /// <summary>Lance l'essai gratuit de 7 jours. Renvoie "" si c'est réussi.</summary>
+        private static bool EcrireDebutEssai(DateTime debut)
+        {
+            string texte = Proteger(debut.ToString("o"));
+            bool ok = false;
+            try { using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(CleRegistreEssai)) { k.SetValue("EssaiPremium", texte); ok = true; } } catch { }
+            try { Directory.CreateDirectory(Chemins.Local); File.WriteAllText(FichierEssai, texte); ok = true; } catch { }
+            return ok;
+        }
+
+        /// <summary>Lance l'essai gratuit de 7 jours, ou reprend celui que ce PC a déjà commencé (JoursEssaiRestants le dit).
+        /// Interroge le service de licences : à appeler hors du fil de l'interface. Renvoie "" si c'est réussi.</summary>
         public static string DemarrerEssai()
         {
-            if (!EssaiDisponible) return "l'essai gratuit a déjà été utilisé sur ce PC";
-            string maintenant = DateTime.UtcNow.ToString("o");
-            bool ok = false;
-            try { using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(CleRegistreEssai)) { k.SetValue("EssaiPremium", Proteger(maintenant)); ok = true; } } catch { }
-            try { Directory.CreateDirectory(Chemins.Local); File.WriteAllText(FichierEssai, Proteger(maintenant)); ok = true; } catch { }
-            if (!ok) return "impossible d'enregistrer le début de l'essai";
+            const string dejaUtilise = "l'essai gratuit a déjà été utilisé sur ce PC";
+            if (!EssaiDisponible) return dejaUtilise;
+            TimeSpan ecoule;
+            string refus = DemanderEssai(TimeSpan.Zero, out ecoule);
+            if (refus != "") return refus;
+            if (!EcrireDebutEssai(DateTime.UtcNow - ecoule)) return "impossible d'enregistrer le début de l'essai";
             Evaluer(); Signaler();
-            return "";
+            return ecoule.TotalDays >= JoursEssai ? dejaUtilise : "";
+        }
+
+        /// <summary>Demande au service depuis combien de temps l'essai de ce PC a commencé (zéro : il commence maintenant).
+        /// « dejaEcoule » : temps déjà passé d'après le PC. Renvoie "" si l'essai peut suivre son cours, sinon la raison.</summary>
+        private static string DemanderEssai(TimeSpan dejaEcoule, out TimeSpan ecoule)
+        {
+            ecoule = dejaEcoule;
+            if (Boutique.ServeurLicences == "") return "";
+            int code = 0;
+            Dictionary<string, object> rep = null;
+            try
+            {
+                rep = Appeler(Boutique.ServeurLicences + "/v1/essai", new Dictionary<string, string>
+                {
+                    { "pc", string.Join(",", EmpreintesPc()) },
+                    { "ecoule", ((long)Math.Max(0, dejaEcoule.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture) }
+                }, out code);
+            }
+            catch { if (code == 0) return "connexion à Internet nécessaire pour lancer l'essai (vérifie ta connexion, puis réessaie)"; }
+            return LireReponseEssai(code, rep, dejaEcoule, out ecoule);
+        }
+
+        /// <summary>
+        /// Réponse du service à une demande d'essai. Une panne du service (404 : version du service sans les essais, 5xx, limite
+        /// de Cloudflare) ne prive personne de l'essai : il démarre alors comme avant, sur la seule foi du PC, et sera
+        /// contrôlé à la prochaine ouverture (VerifierEssai).
+        /// </summary>
+        internal static string LireReponseEssai(int code, Dictionary<string, object> rep, TimeSpan dejaEcoule, out TimeSpan ecoule)
+        {
+            ecoule = dejaEcoule;
+            if (code == 200 && rep != null && rep.ContainsKey("ecoule"))
+            {
+                ecoule = TimeSpan.FromSeconds(Math.Min(Math.Max(0, Json.Long(rep, "ecoule")), 3650L * 86400));
+                return "";
+            }
+            if (code == 429 && Json.Texte(rep, "error") == "too many trials") return "trop d'essais ont été lancés aujourd'hui depuis cette connexion : réessaie demain";
+            if (code == 404 || code == 429 || code >= 500) return "";
+            return "réponse inattendue du service de licences";
+        }
+
+        private static DateTime essaiVerifie = DateTime.MinValue;
+
+        /// <summary>Essai en cours : remis à sa vraie date de début si le service en connaît une plus ancienne (au plus une fois
+        /// par jour). Sans réponse, rien ne change.</summary>
+        private static void VerifierEssai()
+        {
+            if (!EnEssai || (DateTime.UtcNow - essaiVerifie).Duration().TotalHours < 24) return;
+            TimeSpan local = DateTime.UtcNow - DebutEssai(), ecoule;
+            if (DemanderEssai(local, out ecoule) != "") return;
+            essaiVerifie = DateTime.UtcNow;
+            if (ecoule <= local + TimeSpan.FromMinutes(10) || !EcrireDebutEssai(DateTime.UtcNow - ecoule)) return;
+            Evaluer(); Signaler();
+        }
+
+        /// <summary>
+        /// Empreintes de ce PC pour l'essai gratuit : celle de Windows et, si elle est fiable, celle de la carte mère (elle survit à
+        /// une réinstallation de Windows). Ce sont des empreintes SHA-256 : ni nom, ni numéro de série ne quittent le PC, et
+        /// elles ne correspondent pas à l'identifiant « PC-… » envoyé avec une clé.
+        /// </summary>
+        private static List<string> EmpreintesPc()
+        {
+            var l = new List<string> { Empreinte("windows|" + IdentifiantWindows()) };
+            try
+            {
+                var pc = Wmi.Requete("SELECT UUID FROM Win32_ComputerSystemProduct", delaiSecondes: 10).FirstOrDefault();
+                var carte = Wmi.Requete("SELECT Product, SerialNumber FROM Win32_BaseBoard", delaiSecondes: 10).FirstOrDefault();
+                string materiel = IdentifiantMateriel(pc == null ? "" : Wmi.Texte(pc, "UUID"), carte == null ? "" : Wmi.Texte(carte, "Product"), carte == null ? "" : Wmi.Texte(carte, "SerialNumber"));
+                if (materiel != "") l.Add(Empreinte("materiel|" + materiel));
+            }
+            catch { }
+            return l;
+        }
+
+        private static string Empreinte(string texte)
+        {
+            using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes("Velox-essai|" + texte)), 0, 16).Replace("-", "").ToLowerInvariant();
+        }
+
+        /// <summary>Identifiant de la carte mère, ou "" si le fabricant ne l'a pas rempli : des milliers de PC portent alors le même,
+        /// et l'essai de l'un bloquerait tous les autres.</summary>
+        internal static string IdentifiantMateriel(string uuid, string carte, string serie)
+        {
+            string u = Regex.Replace(uuid ?? "", "[^0-9A-Fa-f]", "").ToUpperInvariant();
+            if (u.Length != 32 || u.Distinct().Count() < 6) return "";
+            if (u == "03000200040005000006000700080009" || u == "00020003000400050006000700080009" || u.StartsWith("12345678")) return "";
+            return u + "|" + (carte ?? "").Trim().ToUpperInvariant() + "|" + (serie ?? "").Trim().ToUpperInvariant();
         }
 
         // ------------------------------------------------------------ Clés offertes (NPC-<données>.<signature>)
@@ -390,12 +487,16 @@ namespace NettoyagePC
         }
 
         // ------------------------------------------------------------ Vérifications en ligne (API des licences de Lemon Squeezy, ou service de l'éditeur au même format)
-        private static Dictionary<string, object> Appeler(string action, Dictionary<string, string> champs, out int code)
+        private static Dictionary<string, object> AppelerLicences(string action, Dictionary<string, string> champs, out int code)
+        {
+            return Appeler((Boutique.ServeurLicences != "" ? Boutique.ServeurLicences + "/v1/licenses/" : "https://api.lemonsqueezy.com/v1/licenses/") + action, champs, out code);
+        }
+
+        private static Dictionary<string, object> Appeler(string adresse, Dictionary<string, string> champs, out int code)
         {
             code = 0;
             try { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; } catch { }
-            string serveur = Boutique.ServeurLicences != "" ? Boutique.ServeurLicences + "/v1/licenses/" : "https://api.lemonsqueezy.com/v1/licenses/";
-            var req = (HttpWebRequest)WebRequest.Create(serveur + action);
+            var req = (HttpWebRequest)WebRequest.Create(adresse);
             req.Method = "POST"; req.Accept = "application/json"; req.ContentType = "application/x-www-form-urlencoded";
             req.UserAgent = "NettoyagePC/" + Appli.Version; req.Timeout = 20000; req.ReadWriteTimeout = 20000;
             byte[] corps = Encoding.UTF8.GetBytes(string.Join("&", champs.Select(c => c.Key + "=" + Uri.EscapeDataString(c.Value))));
@@ -424,15 +525,20 @@ namespace NettoyagePC
             return "";
         }
 
-        /// <summary>Identifiant pseudonyme de l'ordinateur envoyé à la boutique (« PC-1A2B3C4D ») : ni nom de personne, ni nom du PC.</summary>
-        public static string NomInstance()
+        /// <summary>Identifiant de cette installation de Windows (reste sur le PC : seules des empreintes en sont envoyées).</summary>
+        private static string IdentifiantWindows()
         {
             string id = "";
             try { id = Registre.Texte(@"HKLM\SOFTWARE\Microsoft\Cryptography", "MachineGuid"); } catch { }
-            if (id == "") id = Environment.MachineName + "|" + Environment.UserName;
+            return id != "" ? id : Environment.MachineName + "|" + Environment.UserName;
+        }
+
+        /// <summary>Identifiant pseudonyme de l'ordinateur envoyé à la boutique (« PC-1A2B3C4D ») : ni nom de personne, ni nom du PC.</summary>
+        public static string NomInstance()
+        {
             using (var h = SHA256.Create())
             {
-                byte[] o = h.ComputeHash(Encoding.UTF8.GetBytes("NettoyagePC|" + id));
+                byte[] o = h.ComputeHash(Encoding.UTF8.GetBytes("NettoyagePC|" + IdentifiantWindows()));
                 return "PC-" + BitConverter.ToString(o, 0, 4).Replace("-", "");
             }
         }
@@ -455,7 +561,7 @@ namespace NettoyagePC
             try
             {
                 int code;
-                var rep = Appeler("activate", new Dictionary<string, string> { { "license_key", cle }, { "instance_name", NomInstance() } }, out code);
+                var rep = AppelerLicences("activate", new Dictionary<string, string> { { "license_key", cle }, { "instance_name", NomInstance() } }, out code);
                 if (!Json.Bool(rep, "activated"))
                 {
                     string err = Json.Texte(rep, "error");
@@ -471,7 +577,7 @@ namespace NettoyagePC
                 {
                     // clé d'un autre produit : on libère tout de suite l'activation créée
                     var inst0 = Json.Dict(rep, "instance");
-                    if (inst0 != null) try { int c2; Appeler("deactivate", new Dictionary<string, string> { { "license_key", cle }, { "instance_id", Json.Texte(inst0, "id") } }, out c2); } catch { }
+                    if (inst0 != null) try { int c2; AppelerLicences("deactivate", new Dictionary<string, string> { { "license_key", cle }, { "instance_id", Json.Texte(inst0, "id") } }, out c2); } catch { }
                     return pb;
                 }
                 var meta = Json.Dict(rep, "meta"); var inst = Json.Dict(rep, "instance");
@@ -487,9 +593,10 @@ namespace NettoyagePC
             catch (Exception ex) { return "impossible de joindre la boutique (connexion Internet ?) : " + ex.Message; }
         }
 
-        /// <summary>Revérifie de temps en temps une clé achetée (en arrière-plan). Sans Internet, le Premium reste actif 45 jours.</summary>
+        /// <summary>Revérifie de temps en temps une clé achetée ou l'essai en cours (en arrière-plan). Sans Internet, le Premium reste actif 45 jours.</summary>
         public static void VerifierSiBesoin(bool forcer = false)
         {
+            VerifierEssai();
             if (Json.Texte(etat, "type") != "boutique" || !Boutique.Ouverte) return;
             DateTime ok;
             DateTime.TryParse(Json.Texte(etat, "verifiee"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out ok);
@@ -501,7 +608,7 @@ namespace NettoyagePC
             try
             {
                 int code;
-                var rep = Appeler("validate", new Dictionary<string, string> { { "license_key", Json.Texte(etat, "cle") }, { "instance_id", Json.Texte(etat, "instance") } }, out code);
+                var rep = AppelerLicences("validate", new Dictionary<string, string> { { "license_key", Json.Texte(etat, "cle") }, { "instance_id", Json.Texte(etat, "instance") } }, out code);
                 bool valide = Json.Bool(rep, "valid") && ControlerProduit(rep) == "";
                 if (valide) { etat["verifiee"] = DateTime.UtcNow.ToString("o"); etat.Remove("revoquee"); etat.Remove("raison"); if (FinDe(rep) != "") etat["fin"] = FinDe(rep); else etat.Remove("fin"); }
                 else if (code != 429 && code < 500 && rep.ContainsKey("valid"))
@@ -604,7 +711,7 @@ namespace NettoyagePC
                 try
                 {
                     int code;
-                    var rep = Appeler("deactivate", new Dictionary<string, string> { { "license_key", Json.Texte(etat, "cle") }, { "instance_id", Json.Texte(etat, "instance") } }, out code);
+                    var rep = AppelerLicences("deactivate", new Dictionary<string, string> { { "license_key", Json.Texte(etat, "cle") }, { "instance_id", Json.Texte(etat, "instance") } }, out code);
                     if (!Json.Bool(rep, "deactivated") && code != 404) erreur = Json.Texte(rep, "error");
                 }
                 catch (Exception ex) { erreur = "boutique injoignable (" + ex.Message + ")"; }
