@@ -1152,6 +1152,26 @@ namespace NettoyagePC.Nouveau
             return b;
         }
 
+        /// <summary>Nom au début d'une ligne de choix, à la hauteur des boutons.</summary>
+        private static Control NomLigne(string nom)
+        {
+            var t = Studio.T(Langue.T(nom), 12.5, Studio.Texte);
+            t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 10, 8); t.MinWidth = 66;
+            return t;
+        }
+
+        /// <summary>Bloc titré de « Pas boostés » (Expert) : ajouté à la zone, son contenu est rendu.</summary>
+        private StackPanel Bloc(string titre)
+        {
+            var contenu = new StackPanel { Spacing = 6, Children = { Etiquette(titre) } };
+            zonePas.Children.Add(new Border
+            {
+                Child = contenu, Padding = new Thickness(16, 14, 16, 8), CornerRadius = new CornerRadius(14), Margin = new Thickness(0, 4, 0, 4),
+                Background = Studio.P(Studio.Fond1, 150), BorderBrush = Studio.P(Studio.Bord), BorderThickness = new Thickness(1),
+            });
+            return contenu;
+        }
+
         private static void Marquer(Border b, bool choisi, Color? c = null)
         {
             var k = c ?? Studio.Ambre;
@@ -2011,6 +2031,8 @@ namespace NettoyagePC.Nouveau
                 }
                 else
                 {
+                    // trois blocs : ce que tu entends, tes touches, tes enregistrements
+                    var blocReglages = Bloc("Réglages"); var blocTouches = Bloc("Tes touches"); var blocEnreg = Bloc("Écoute et enregistrements");
                     var ligne = new WrapPanel();
                     var bOn = Puce(Langue.T(m.Actif ? "Pas boostés : actif" : "Pas boostés : coupé"), () => BasculerPas(!m.Actif));
                     Marquer(bOn, m.Actif, Studio.Vert);
@@ -2022,28 +2044,82 @@ namespace NettoyagePC.Nouveau
                         Marquer(b, forceVue == n.Item2, Studio.Magenta);
                         ligne.Children.Add(b);
                     }
+                    blocReglages.Children.Add(ligne);
+                    // style : Puissant (tout plus fort) ou Net (relief gardé)
+                    var ligneStyle = new WrapPanel();
+                    ligneStyle.Children.Add(NomLigne("Style :"));
+                    foreach (var st in new[] { Tuple.Create(1, "Puissant"), Tuple.Create(0, "Net") })
+                    {
+                        var sst = st;
+                        var b = Puce(Langue.T(st.Item2), () => ReglerStyle(sst.Item1));
+                        Marquer(b, styleVu == st.Item1, Studio.Magenta);
+                        ligneStyle.Children.Add(b);
+                    }
+                    ToolTip.SetTip(ligneStyle, Langue.T("Puissant : tout est plus fort, les pas très en avant (le fond monte aussi). Net : les pas gardent leur relief, le fond monte peu. Change en pleine partie et garde celui où tu entends le mieux les ennemis."));
+                    blocReglages.Children.Add(ligneStyle);
+                    // ton arme : tes propres tirs baissés, ceux des ennemis gardés
+                    var ligneArme = new WrapPanel();
+                    ligneArme.Children.Add(NomLigne("Ton arme :"));
+                    string[] niveauxArme = { "Normale", "Réduite", "Très réduite" };
+                    for (int i = 0; i < niveauxArme.Length; i++)
+                    {
+                        int ia = i;
+                        var b = Puce(Langue.T(niveauxArme[i]), () => ReglerArme(ia));
+                        Marquer(b, armeVue == i, Studio.Magenta);
+                        ligneArme.Children.Add(b);
+                    }
+                    ToolTip.SetTip(ligneArme, Langue.T("Tes tirs sont joués au centre du son, ceux des ennemis viennent d'une direction. Velox baisse seulement tes rafales : un ennemi qui marche sur le côté pendant que tu tires reste audible. Un son faible devant toi n'est pas touché."));
+                    blocReglages.Children.Add(ligneArme);
+                    var ligneOptions = new WrapPanel();
                     var bJeux = Puce(Langue.T("Seulement en jeu"), () => ReglerPas(null, !m.JeuxSeulement));
                     ToolTip.SetTip(bJeux, Langue.T("Le son est traité seulement quand un jeu reconnu tourne (Warzone, Valorant, CS2…) : musique et vidéos restent intactes."));
                     Marquer(bJeux, m.JeuxSeulement, Studio.Cyan);
-                    ligne.Children.Add(bJeux);
+                    ligneOptions.Children.Add(bJeux);
                     var bMesPas = Puce(Langue.T("Mes pas plus discrets"), () => ReglerMesPas(!mesPasVu));
                     ToolTip.SetTip(bMesPas, Langue.T("Tes pas et ceux d'un ennemi juste devant ou derrière toi arrivent au même endroit du son : Velox ne peut pas les séparer à l'oreille. Il regarde donc si tu te déplaces (ZQSD, WASD, flèches ou stick de la manette) : pendant que tu bouges, les pas au centre sont moins remontés. Arrête-toi pour écouter : tout est de nouveau remonté en plein. Les ennemis sur les côtés ne changent pas."));
                     Marquer(bMesPas, mesPasVu, Studio.Cyan);
-                    ligne.Children.Add(bMesPas);
+                    ligneOptions.Children.Add(bMesPas);
                     // voyant des pas dans l'overlay en jeu (Ctrl+Alt+O) : gauche, centre ou droite
                     bool voyant = Overlay5.VoyantActif;
                     var bVoyant = Puce(Langue.T("Voyant dans l'overlay"), () => { Overlay5.ReglerVoyant(F, !voyant); signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu()); });
                     ToolTip.SetTip(bVoyant, Langue.T("Dans l'overlay en jeu (Ctrl+Alt+O, profil Gamer) : un voyant gauche, centre ou droite s'allume quand Velox remonte un pas. En stéréo, devant et derrière arrivent tous les deux au centre. Certains tournois interdisent ce genre de radar : coupe-le avant d'y jouer."));
                     Marquer(bVoyant, voyant, Studio.Cyan);
-                    if (Overlay5.VoyantDisponible) ligne.Children.Add(bVoyant);
-                    zonePas.Children.Add(ligne);
+                    if (Overlay5.VoyantDisponible) ligneOptions.Children.Add(bVoyant);
                     // mode tournoi : réglage verrouillé, raccourcis bloqués, voyant de l'overlay caché
-                    var ligneTournoi = new WrapPanel();
                     var bTournoi = Puce(Langue.T(m.Tournoi ? "Mode tournoi : réglage verrouillé" : "Mode tournoi"), () => ReglerTournoi(!m.Tournoi));
                     ToolTip.SetTip(bTournoi, Langue.T("Pour un match important : plus rien ne change ton réglage de Pas boostés (ni les raccourcis Ctrl+Alt+F6 / F7 / F8, ni un clic par mégarde) jusqu'à ce que tu coupes ce mode. Le voyant des pas de l'overlay est caché. Velox ne s'installe jamais tout seul : aucune mise à jour ne change rien en pleine partie."));
                     Marquer(bTournoi, m.Tournoi, Studio.Ambre);
-                    ligneTournoi.Children.Add(bTournoi);
-                    zonePas.Children.Add(ligneTournoi);
+                    ligneOptions.Children.Add(bTournoi);
+                    blocReglages.Children.Add(ligneOptions);
+                    // un réglage par jeu
+                    var ligneJeu = new WrapPanel();
+                    var bParJeu = Puce(Langue.T("Un réglage par jeu"), () => ReglerParJeu(!m.ParJeuActif));
+                    ToolTip.SetTip(bParJeu, Langue.T("Change la force, « Ton arme », le style ou « Mes pas plus discrets » pendant une partie : Velox retient ce réglage pour ce jeu et le reprend à chaque fois qu'il tourne. Hors jeu, tu règles le réglage général."));
+                    Marquer(bParJeu, m.ParJeuActif, Studio.Cyan);
+                    ligneJeu.Children.Add(bParJeu);
+                    string nomJeu = NomJeuCle(et.JeuCle);
+                    int[] retenu;
+                    string txtJeu = !m.ParJeuActif ? Langue.T("Même réglage pour tous les jeux.")
+                        : nomJeu == "" ? Langue.T("Aucun jeu en cours : tu règles le réglage général.")
+                        : m.ParJeu.TryGetValue(et.JeuCle, out retenu) ? Langue.F("Réglage retenu pour {0}.", nomJeu)
+                        : Langue.F("{0} en cours : ton prochain changement sera retenu pour ce jeu.", nomJeu);
+                    tParJeu = Studio.T(txtJeu, 12, Studio.Discret);
+                    tParJeu.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+                    tParJeu.Margin = new Thickness(8, 0, 0, 0);
+                    ligneJeu.Children.Add(tParJeu);
+                    if (m.ParJeuActif && m.ParJeu.Count > 0)
+                    {
+                        var bOublier = Puce(Langue.T("Oublier les réglages par jeu"), () => OublierParJeu());
+                        Marquer(bOublier, false);
+                        ligneJeu.Children.Add(bOublier);
+                    }
+                    var bSync = Puce(Langue.T("Partager / importer un réglage"), () => VeloxSync5.Ouvrir(F, MoteurSon.LireEtat().JeuCle));
+                    Marquer(bSync, false);
+                    ToolTip.SetTip(bSync, Langue.T("Velox Sync : ton réglage en code VLX-… à coller sur Discord, les codes des autres joueurs, et le classement des réglages les plus importés pour chaque jeu."));
+                    ligneJeu.Children.Add(bSync);
+                    blocReglages.Children.Add(ligneJeu);
+                    tPasDirect = Studio.T("", 12, Studio.Texte);
+                    blocReglages.Children.Add(tPasDirect);
                     // touches de déplacement surveillées par « Mes pas plus discrets » (ESDF, flèches seules…)
                     if (mesPasVu)
                     {
@@ -2077,65 +2153,14 @@ namespace NettoyagePC.Nouveau
                             ligneTouches.Children.Add(bBase);
                         }
                         ToolTip.SetTip(ligneTouches, Langue.T("Les touches avec lesquelles tu te déplaces dans le jeu (lettres et chiffres), et les flèches si tu t'en sers. De base : ZQSD, WASD et flèches. La manette compte toujours."));
-                        zonePas.Children.Add(ligneTouches);
+                        blocTouches.Children.Add(ligneTouches);
                     }
-                    // ton arme : tes propres tirs baissés, ceux des ennemis gardés
-                    var ligneArme = new WrapPanel();
-                    ligneArme.Children.Add(Studio.T(Langue.T("Ton arme :"), 12.5, Studio.Texte));
-                    string[] niveauxArme = { "Normale", "Réduite", "Très réduite" };
-                    for (int i = 0; i < niveauxArme.Length; i++)
-                    {
-                        int ia = i;
-                        var b = Puce(Langue.T(niveauxArme[i]), () => ReglerArme(ia));
-                        Marquer(b, armeVue == i, Studio.Magenta);
-                        ligneArme.Children.Add(b);
-                    }
-                    ToolTip.SetTip(ligneArme, Langue.T("Tes tirs sont joués au centre du son, ceux des ennemis viennent d'une direction. Velox baisse seulement tes rafales : un ennemi qui marche sur le côté pendant que tu tires reste audible. Un son faible devant toi n'est pas touché."));
-                    zonePas.Children.Add(ligneArme);
-                    // style : Puissant (tout plus fort) ou Net (relief gardé)
-                    var ligneStyle = new WrapPanel();
-                    ligneStyle.Children.Add(Studio.T(Langue.T("Style :"), 12.5, Studio.Texte));
-                    foreach (var st in new[] { Tuple.Create(1, "Puissant"), Tuple.Create(0, "Net") })
-                    {
-                        var sst = st;
-                        var b = Puce(Langue.T(st.Item2), () => ReglerStyle(sst.Item1));
-                        Marquer(b, styleVu == st.Item1, Studio.Magenta);
-                        ligneStyle.Children.Add(b);
-                    }
-                    ToolTip.SetTip(ligneStyle, Langue.T("Puissant : tout est plus fort, les pas très en avant (le fond monte aussi). Net : les pas gardent leur relief, le fond monte peu. Change en pleine partie et garde celui où tu entends le mieux les ennemis."));
-                    zonePas.Children.Add(ligneStyle);
-                    // un réglage par jeu
-                    var ligneJeu = new WrapPanel();
-                    var bParJeu = Puce(Langue.T("Un réglage par jeu"), () => ReglerParJeu(!m.ParJeuActif));
-                    ToolTip.SetTip(bParJeu, Langue.T("Change la force, « Ton arme », le style ou « Mes pas plus discrets » pendant une partie : Velox retient ce réglage pour ce jeu et le reprend à chaque fois qu'il tourne. Hors jeu, tu règles le réglage général."));
-                    Marquer(bParJeu, m.ParJeuActif, Studio.Cyan);
-                    ligneJeu.Children.Add(bParJeu);
-                    string nomJeu = NomJeuCle(et.JeuCle);
-                    int[] retenu;
-                    string txtJeu = !m.ParJeuActif ? Langue.T("Même réglage pour tous les jeux.")
-                        : nomJeu == "" ? Langue.T("Aucun jeu en cours : tu règles le réglage général.")
-                        : m.ParJeu.TryGetValue(et.JeuCle, out retenu) ? Langue.F("Réglage retenu pour {0}.", nomJeu)
-                        : Langue.F("{0} en cours : ton prochain changement sera retenu pour ce jeu.", nomJeu);
-                    tParJeu = Studio.T(txtJeu, 12, Studio.Discret);
-                    tParJeu.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
-                    tParJeu.Margin = new Thickness(8, 0, 0, 0);
-                    ligneJeu.Children.Add(tParJeu);
-                    if (m.ParJeuActif && m.ParJeu.Count > 0)
-                    {
-                        var bOublier = Puce(Langue.T("Oublier les réglages par jeu"), () => OublierParJeu());
-                        Marquer(bOublier, false);
-                        ligneJeu.Children.Add(bOublier);
-                    }
-                    zonePas.Children.Add(ligneJeu);
+                    blocTouches.Children.Add(Studio.T(Langue.T("En jeu : Ctrl+Alt+F6 allume ou coupe Pas boostés, Ctrl+Alt+F7 et F8 changent la force."), 12, Studio.Discret));
                     // réécoute avant / après
                     var ligneRe = new WrapPanel();
                     bReecoute = Studio.Bouton(Langue.T("Réécouter sans / avec Velox"), true, BasculerReecoute,
                         Langue.T("Rejoue les 10 dernières secondes du jeu : d'abord sans Velox, puis avec, au même volume. Le meilleur moyen d'entendre ce que Velox change."));
                     ligneRe.Children.Add(bReecoute);
-                    var bSync = Puce(Langue.T("Partager / importer un réglage"), () => VeloxSync5.Ouvrir(F, MoteurSon.LireEtat().JeuCle));
-                    Marquer(bSync, false);
-                    ToolTip.SetTip(bSync, Langue.T("Velox Sync : ton réglage en code VLX-… à coller sur Discord, les codes des autres joueurs, et le classement des réglages les plus importés pour chaque jeu."));
-                    ligneRe.Children.Add(bSync);
                     var bExport = Puce(Langue.T("Enregistrer pour analyse"), ExporterSon);
                     Marquer(bExport, false);
                     ToolTip.SetTip(bExport, Langue.T("Enregistre les 10 dernières secondes du jeu, sans et avec Velox, en deux fichiers sur ton Bureau. Envoie-les pour un réglage fait sur ton vrai son."));
@@ -2144,7 +2169,7 @@ namespace NettoyagePC.Nouveau
                     tReecoute.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
                     tReecoute.Margin = new Thickness(10, 0, 0, 0);
                     ligneRe.Children.Add(tReecoute);
-                    zonePas.Children.Add(ligneRe);
+                    blocEnreg.Children.Add(ligneRe);
                     // enregistrement long avec marqueurs (F9 / F10 en plein jeu)
                     var ligneLong = new WrapPanel();
                     bLong = Puce(Langue.T("Enregistrement long avec marqueurs (5 min)"), BasculerLong);
@@ -2156,10 +2181,8 @@ namespace NettoyagePC.Nouveau
                     tLong.Margin = new Thickness(10, 0, 0, 0);
                     tLong.TextWrapping = TextWrapping.Wrap;
                     ligneLong.Children.Add(tLong);
-                    zonePas.Children.Add(ligneLong);
-                    tPasDirect = Studio.T("", 12, Studio.Texte);
-                    zonePas.Children.Add(tPasDirect);
-                    zonePas.Children.Add(Studio.T(Langue.T("Style Puissant : tout est remonté fort, les pas lointains gagnent jusqu'à +25 dB face aux explosions (Fort). Style Net : les pas proches gardent leur relief et le fond monte peu. Dans les deux, le renforceur remonte les pas brefs qui viennent d'un côté (les ennemis) plutôt que tes propres sons au centre, sans remonter les tirs. Le son passe par VB-Cable, puis Velox le joue sur ton casque : de 20 à 40 ms de retard en plus selon le PC (affiché en direct). Dans le jeu, laisse la sortie audio sur « Par défaut »."), 11.5, Studio.Faible));
+                    blocEnreg.Children.Add(ligneLong);
+                    zonePas.Children.Add(Studio.T(Langue.T("Style Puissant : tout est remonté fort, les pas lointains gagnent jusqu'à +25 dB face aux explosions (Fort). Style Net : les pas proches gardent leur relief et le fond monte peu. Dans les deux, le renforceur remonte les pas brefs, sur les côtés comme devant et derrière toi, sans remonter les tirs. Le son passe par VB-Cable, puis Velox le joue sur ton casque : de 20 à 40 ms de retard en plus selon le PC (affiché en direct). Dans le jeu, laisse la sortie audio sur « Par défaut »."), 11.5, Studio.Faible));
                     zonePas.Children.Add(Studio.T(Langue.T("Encore mieux en 7.1 : Panneau de configuration > Son > CABLE Input > Configurer > 7.1. Tes tirs arrivent alors sur leur propre voie (le centre) : Velox les baisse sans toucher aux ennemis autour de toi."), 11.5, Studio.Faible));
                 }
             }
@@ -2460,6 +2483,7 @@ namespace NettoyagePC.Nouveau
                 if (Releve != null) Releve.Moteur = m;
                 Confirmer(F, Langue.T("Mes pas plus discrets"), Langue.T(actif ? "activé" : "coupé"), actif);
                 signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
+                signatureSimple = null; MajSimple(Releve ?? new ReleveAudioJeu());
             }
             catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
         }
@@ -2510,6 +2534,7 @@ namespace NettoyagePC.Nouveau
                 if (Releve != null) Releve.Moteur = m;
                 Confirmer(F, Langue.T("Ton arme"), Langue.T(arme == 0 ? "Normale" : arme == 1 ? "Réduite" : "Très réduite"), true);
                 signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
+                signatureSimple = null; MajSimple(Releve ?? new ReleveAudioJeu());
             }
             catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
         }

@@ -124,6 +124,14 @@ namespace NettoyagePC.Nouveau
             return new Border { Child = s, Padding = new Thickness(3), CornerRadius = new CornerRadius(12), Background = Studio.P(Studio.Fond1, 220), BorderBrush = Studio.P(Studio.Bord), BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 12, 8), VerticalAlignment = VerticalAlignment.Center };
         }
 
+        /// <summary>Un nom devant un choix segmenté (« Ton arme » puis Normale, Réduite, Très réduite).</summary>
+        private static Control AvecNom(string nom, Control choix)
+        {
+            var t = Studio.T(Langue.T(nom), 13, Studio.Texte, false, Studio.Titre);
+            t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 10, 8);
+            return new StackPanel { Orientation = Orientation.Horizontal, Children = { t, choix } };
+        }
+
         /// <summary>Jauge du direct : nom et valeur, puis une barre remplie de 0 à 1 (voir <see cref="RemplirJauge"/>).</summary>
         private static Control Jauge(string titre, Color couleur, out TextBlock valeur, out Grid barre)
         {
@@ -260,14 +268,14 @@ namespace NettoyagePC.Nouveau
             string probleme = diag.Where(x => !x.Item1).Select(x => x.Item2).FirstOrDefault() ?? "";
             var p = AudioJeu.ProfilDe(r.Gains);
             var parties = (v.Parties ?? new List<PartieJouee>()).AsEnumerable().Reverse().Take(5).ToList();
-            string sig = string.Join("|", cable, m.Actif, forceVue, armeVue, styleVu, pasOccupe, et.Marche, et.Erreur, guideComplet, jeu, r.Actif, r.CalibActive, r.CalibNom, r.CalibSource,
+            string sig = string.Join("|", cable, m.Actif, forceVue, armeVue, styleVu, mesPasVu, pasOccupe, et.Marche, et.Erreur, guideComplet, jeu, r.Actif, r.CalibActive, r.CalibNom, r.CalibSource,
                 AudioJeu.NomProfil(r), ok, probleme, string.Join(";", parties.Select(x => x.Ligne())), DateTime.Now.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
             if (sig != signatureSimple)
             {
                 signatureSimple = sig;
                 zoneSimple.Children.Clear();
                 zoneSimple.Children.Add(EnTeteSimple(jeu));
-                zoneSimple.Children.Add(Heros(m, et, cable, forceVue, styleVu));
+                zoneSimple.Children.Add(Heros(m, et, cable, forceVue, styleVu, armeVue, mesPasVu));
                 zoneSimple.Children.Add(Cartes(p, ok, probleme));
                 zoneSimple.Children.Add(DernieresParties(parties));
                 AjusterSimple(zoneSimple.Bounds.Width > 0 ? zoneSimple.Bounds.Width : 1000);
@@ -335,7 +343,7 @@ namespace NettoyagePC.Nouveau
             return g;
         }
 
-        private Control Heros(ReglagesMoteurSon m, MoteurSon.EtatMoteur et, bool cable, int forceVue, int styleVu)
+        private Control Heros(ReglagesMoteurSon m, MoteurSon.EtatMoteur et, bool cable, int forceVue, int styleVu, int armeVue, bool mesPasVu)
         {
             grilleHeros = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto") };
             // le gros bouton : Pas boostés
@@ -384,6 +392,18 @@ namespace NettoyagePC.Nouveau
                 reecoute.Opacity = reecoute.IsEnabled ? 1 : 0.5;
                 ligne.Children.Add(reecoute);
                 centre.Children.Add(ligne);
+                // ton arme et tes propres pas (avant : seulement dans Expert)
+                centre.Children.Add(Etiquette("Tes propres sons"));
+                var ligneMoi = new WrapPanel();
+                string[] niveauxArme = { "Normale", "Réduite", "Très réduite" };
+                ligneMoi.Children.Add(AvecNom("Ton arme", Segment(niveauxArme.Select((n, i) => Tuple.Create(n, armeVue == i, (Action)(() => ReglerArme(i)),
+                    Langue.T("Tes tirs sont joués au centre du son, ceux des ennemis viennent d'une direction. Velox baisse seulement tes rafales : un ennemi qui marche sur le côté pendant que tu tires reste audible. Un son faible devant toi n'est pas touché."))))));
+                var bMesPas = Pastille(Langue.T("Mes pas plus discrets"), Studio.Violet, false, Interrupteur(mesPasVu), () => ReglerMesPas(!mesPasVu));
+                bMesPas.Margin = new Thickness(0, 0, 0, 8);
+                ToolTip.SetTip(bMesPas, Langue.T("Tes propres pas sont moins remontés pendant que tu te déplaces. Arrête-toi pour écouter : tout est de nouveau remonté en plein."));
+                AutomationProperties.SetName(bMesPas, Langue.T("Mes pas plus discrets") + " : " + Langue.T(mesPasVu ? "activé" : "coupé"));
+                ligneMoi.Children.Add(bMesPas);
+                centre.Children.Add(ligneMoi);
                 tSimpleReecoute = Studio.T("", 12, Studio.Discret);
                 centre.Children.Add(tSimpleReecoute);
             }

@@ -2472,6 +2472,16 @@ namespace NettoyagePC.Nouveau
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
                 var image = f.CaptureRenderedFrame();
                 if (image != null) { using (image) image.Save(Path.Combine(dossier, "petit-Accueil.png")); rapport.AppendLine("OK : petit-Accueil.png"); }
+                // la plus petite taille permise : les rubriques restent au-dessus des profils, le titre à gauche de la recherche
+                f.Width = 980; f.Height = 640; f.Afficher("Audio", false);
+                for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+                Capturer(f, dossier, "mini-audio.png", rapport, ref erreurs);
+                var rubriques = f.GetVisualDescendants().OfType<ElementMenu>().ToList();
+                double basMenu = rubriques.Where(x => x.Numero > 0).Max(x => x.TranslatePoint(new Point(0, x.Bounds.Height), f).Value.Y);
+                double hautProfils = f.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Text == Langue.T("PROFIL")).Select(t => t.TranslatePoint(new Point(0, 0), f).Value.Y).DefaultIfEmpty(double.MaxValue).Min();
+                double gaucheRecherche = f.ZoneRecherche.TranslatePoint(new Point(0, 0), f).Value.X;
+                double droiteTitre = f.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Text == "Studio son : entends chaque pas dans tes jeux.").Select(t => t.TranslatePoint(new Point(t.Bounds.Width, 0), f).Value.X).DefaultIfEmpty(0).Max();
+                if (basMenu > hautProfils || hautProfils == double.MaxValue || droiteTitre > gaucheRecherche || droiteTitre == 0) { erreurs++; rapport.AppendLine("ERREUR : petite fenêtre : menu " + basMenu + " / profils " + hautProfils + ", titre " + droiteTitre + " / recherche " + gaucheRecherche); }
             }
             catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : petite fenêtre : " + ex); }
 

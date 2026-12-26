@@ -87,6 +87,47 @@ namespace Velox.Tests
             }
         }
 
+        /// <summary>Un moment chargé fait monter la réserve ; au calme (tampon jamais près du vide), elle redescend par
+        /// petits pas jusqu'au départ, jamais dessous.</summary>
+        [Fact]
+        public void Reserve_redescend_au_calme()
+        {
+            var r = new MoteurSon.ReserveAdaptative(Fe);
+            for (int k = 0; k < 20; k++) r.Manque();
+            Assert.Equal(40 * Fe / 1000, r.Images);
+            int avant = r.Images;
+            for (int s = 0; s < 30 * 60; s++)
+                for (int p = 0; p < 100; p++)
+                {
+                    r.Suivre(r.Images, Paquet);
+                    Assert.True(avant - r.Images <= 2 * Fe / 1000 && r.Images <= avant); avant = r.Images;
+                }
+            Assert.Equal(12 * Fe / 1000, r.Images);
+        }
+
+        /// <summary>Un tampon qui frôle le vide une fois par minute a besoin de sa réserve : elle ne bouge pas.</summary>
+        [Fact]
+        public void Reserve_gardee_si_elle_sert()
+        {
+            var r = new MoteurSon.ReserveAdaptative(Fe); r.Manque(); r.Manque();
+            int voulue = r.Images;
+            for (int i = 0; i < 100 * 60 * 20; i++) r.Suivre(i % 3000 == 0 ? 3 * Fe / 1000 : r.Images, Paquet);
+            Assert.Equal(voulue, r.Images);
+        }
+
+        /// <summary>Un manque juste après une baisse : l'attente double, pour ne pas craquer à chaque essai.</summary>
+        [Fact]
+        public void Reserve_plus_prudente_apres_un_echec()
+        {
+            var r = new MoteurSon.ReserveAdaptative(Fe); r.Manque(); r.Manque();
+            int haut = r.Images;
+            for (int i = 0; i < 60 * 100; i++) r.Suivre(haut, Paquet);
+            Assert.Equal(haut - 2 * Fe / 1000, r.Images);
+            r.Manque(); Assert.Equal(120, r.Attente);
+            for (int k = 0; k < 10; k++) { while (r.Attente > 0 && r.Images >= haut) r.Suivre(haut, Paquet); r.Manque(); }
+            Assert.Equal(960, r.Attente);
+        }
+
         /// <summary>Le ré-échantillonnage garde la forme du son (erreur infime sur un 1 kHz) et ne crée aucun saut entre
         /// deux paquets.</summary>
         [Theory]
