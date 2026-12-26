@@ -27,6 +27,7 @@
 //   DELETE /v1/presets?jeu=&code=   Velox Sync : retirer un réglage (en-tête Authorization: Bearer ADMIN_TOKEN)
 //   POST /discord                   commandes Discord (/premium, /ma-cle, /telecharger, /essai, /score, /planete, /classement-planetes, /avis, /cle-offerte)
 //                                   Le lundi, le déclencheur Cron publie le classement des planètes de la semaine dans #tes-captures
+//   POST /v1/essai                  essai gratuit de 7 jours, une fois par PC {pc=empreintes, ecoule=secondes déjà passées} (essais-essai.mjs)
 //   POST /v1/ia                     relais IA du Témoin (Velox Premium) : vérifie la clé, puis transmet à l'IA
 //   GET  /v1/pilotes                dernier pilote graphique publié (NVIDIA lu chez NVIDIA, Intel/AMD si renseignés ; 6 h en cache)
 //                                   Variables facultatives : PILOTE_INTEL et PILOTE_AMD au format « version|AAAA-MM-JJ|lien https »
@@ -77,6 +78,7 @@ export default {
       if (chemin.startsWith('/v1/achats/') && requete.method === 'GET') return await achat(decodeURIComponent(chemin.slice(11)), env);
       if (chemin.startsWith('/v1/licenses/') && requete.method === 'POST') return await licences(chemin.slice(13), requete, env);
       if (chemin === '/v1/presets' || chemin === '/v1/presets/import') return await presets(chemin, url, requete, env);
+      if (chemin === '/v1/essai' && requete.method === 'POST') return await essaiGratuit(requete, env);
       if (chemin === '/admin') return await admin(requete, env);
       if (chemin === '/discord' && requete.method === 'POST') return await discord(requete, env, ctx);
       if (chemin === '/v1/ia' && requete.method === 'POST') return await relaisIa(requete, env);
@@ -513,6 +515,41 @@ async function licences(action, requete, env) {
   lic.activations = lic.activations.filter((a) => a.id !== id);
   await ecrire(env, lic);
   return json({ deactivated: true, error: null, license_key: infoCle(lic), meta: m });
+}
+
+// ------------------------------------------------------------ essai gratuit : une fois par PC
+// L'application envoie une ou deux empreintes du PC (Windows, carte mère) : illisibles, sans nom ni numéro de série.
+// Une empreinte déjà connue rend le temps écoulé depuis le PREMIER lancement : effacer les traces de l'essai sur le PC
+// ne le relance plus, et un client qui réinstalle Windows au 3e jour retrouve les jours qui lui restent.
+// Seule la date de début est gardée, 3 ans. L'adresse IP ne sert qu'à limiter les nouveaux essais (empreinte du jour, effacée seule).
+const ESSAI_GARDE = 3 * 365 * JOUR, ESSAIS_PAR_JOUR = 10;
+
+async function essaiGratuit(requete, env) {
+  const brut = await requete.text();
+  if (brut.length > 1000) return json({ error: 'too long' }, 413);
+  const champs = new URLSearchParams(brut);
+  const pc = [...new Set(String(champs.get('pc') || '').split(','))];
+  if (pc.length > 2 || !pc.every((p) => /^[0-9a-f]{32}$/.test(p))) return json({ error: 'bad request' }, 400);
+  // essai déjà commencé sur le PC avant que le service les retienne : son début est repris
+  const declare = Number(champs.get('ecoule') || 0);
+  if (!Number.isFinite(declare) || declare < 0) return json({ error: 'bad request' }, 400);
+
+  const maintenant = Date.now();
+  const connus = await Promise.all(pc.map(async (p) => Date.parse(await env.LICENCES.get('essai:' + p) || '')));
+  const dates = connus.filter((d) => !Number.isNaN(d));
+  const debut = Math.min(maintenant, maintenant - Math.min(declare * 1000, 30 * JOUR), ...dates);
+  const reponseEssai = () => json({ ecoule: Math.floor((maintenant - debut) / 1000), nouveau: dates.length === 0 });
+
+  const aEcrire = pc.filter((p, i) => !(connus[i] <= debut));   // empreinte inconnue, ou début plus ancien
+  if (!aEcrire.length) return reponseEssai();
+  const jour = new Date(maintenant).toISOString().slice(0, 10);
+  const limite = 'essaiip:' + await empreinte((requete.headers.get('CF-Connecting-IP') || '?') + jour + (env.ADMIN_TOKEN || ''));
+  const n = Number(await env.LICENCES.get(limite)) || 0;
+  if (n >= ESSAIS_PAR_JOUR) return dates.length ? reponseEssai() : json({ error: 'too many trials' }, 429);
+  const fin = Math.max(Math.floor((debut + ESSAI_GARDE) / 1000), Math.floor(maintenant / 1000) + 3600);
+  for (const p of aEcrire) await env.LICENCES.put('essai:' + p, new Date(debut).toISOString(), { expiration: fin });
+  await env.LICENCES.put(limite, String(n + 1), { expirationTtl: 90000 });
+  return reponseEssai();
 }
 
 // ------------------------------------------------------------ relais IA du Témoin (Velox Premium)

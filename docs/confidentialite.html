@@ -84,14 +84,21 @@ mark.a-completer { background: var(--orange); color: var(--sur-accent); padding:
 <h3 id="article-3-1">3.1 Vérification des mises à jour</h3>
 <p>Le logiciel interroge le service GitHub (GitHub, Inc.), qui héberge Velox, pour savoir s'il existe une nouvelle version, et télécharge celle-ci si vous l'acceptez. GitHub reçoit, comme pour tout site web, votre adresse IP et le nom du logiciel. Base légale : l'intérêt légitime de vous proposer des mises à jour de sécurité et de correction (vous pouvez ne pas les installer). Politique de GitHub : <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement</a></p>
 <p>Si vous utilisez la « Preuve en FPS », le logiciel télécharge aussi, au premier usage, l'outil libre PresentMon d'Intel depuis sa page officielle sur GitHub (github.com/GameTechDev/PresentMon), selon les mêmes règles.</p>
-<h3 id="article-3-2">3.2 Licence Premium achetée</h3>
+<h3 id="article-3-2">3.2 Licence Premium achetée et essai gratuit</h3>
 <p>À l'activation d'une clé, puis environ une fois par semaine, le logiciel envoie au service de licences de l'Éditeur (hébergé par Cloudflare, Inc.) :</p>
 <ul>
 <li>votre clé de licence ;</li>
 <li>un identifiant d'ordinateur pseudonyme (du type « PC-1A2B3C4D », calculé à partir de Windows, sans votre nom ni le nom de l'ordinateur) ;</li>
 <li>et, comme pour toute connexion, votre adresse IP.</li>
 </ul>
-<p>En retour, il reçoit l'état de la licence, ainsi que le nom et l'adresse e-mail de l'acheteur, affichés dans l'onglet Premium. Le service de licences conserve, pour chaque clé : le nom et l'adresse e-mail de l'acheteur, le numéro de la commande, la date, l'état de la clé (active, remboursée...) et la liste des ordinateurs activés (identifiants pseudonymes). Base légale : l'exécution du contrat de licence (vérifier que la clé est valide et respecter la limite de 3 ordinateurs). Les clés offertes et l'essai gratuit sont vérifiés sur votre ordinateur, sans Internet.</p>
+<p>En retour, il reçoit l'état de la licence, ainsi que le nom et l'adresse e-mail de l'acheteur, affichés dans l'onglet Premium. Le service de licences conserve, pour chaque clé : le nom et l'adresse e-mail de l'acheteur, le numéro de la commande, la date, l'état de la clé (active, remboursée...) et la liste des ordinateurs activés (identifiants pseudonymes). Base légale : l'exécution du contrat de licence (vérifier que la clé est valide et respecter la limite de 3 ordinateurs). Les clés offertes sont vérifiées sur votre ordinateur, sans Internet.</p>
+<p>Essai gratuit de Premium : au lancement de l'essai gratuit, puis au plus une fois par jour et à chaque ouverture du logiciel pendant les 7 jours de l'essai, le logiciel envoie au même service de licences :</p>
+<ul>
+<li>une ou deux empreintes de votre ordinateur, calculées à partir de l'identifiant de Windows et de celui de la carte mère : ces identifiants et le numéro de série ne sont jamais envoyés, et l'empreinte ne contient ni votre nom ni le nom de l'ordinateur ;</li>
+<li>le temps écoulé depuis le début de l'essai ;</li>
+<li>et, comme pour toute connexion, votre adresse IP.</li>
+</ul>
+<p>Le service conserve uniquement ces empreintes et la date de début de l'essai, pendant 3 ans, pour que l'essai ne soit lancé qu'une fois par ordinateur. L'adresse IP n'est pas conservée : elle sert, sous forme d'empreinte effacée au bout d'environ une journée, à limiter le nombre d'essais lancés depuis une même connexion. Base légale : l'intérêt légitime de l'Éditeur à éviter les essais répétés. Si vous ne lancez pas l'essai, rien de tout cela n'est envoyé.</p>
 <h3 id="article-3-3">3.3 Achat</h3>
 <p>L'achat se fait sur la page de paiement de Stripe (service Managed Payments). La vente est faite par Sold through Link, LLC (service « Link » du groupe Stripe), revendeur de l'Éditeur, qui collecte les données nécessaires au paiement et à la facture (nom, adresse e-mail, pays, moyen de paiement) et en est responsable pour le paiement, selon sa propre politique : <a href="https://link.com/privacy-center">https://link.com/privacy-center</a></p>
 <p>Quand l'achat est lancé depuis Velox, le logiciel ajoute à la page de paiement une référence tirée au hasard (sans lien avec votre identité ni avec votre ordinateur) : elle permet au logiciel de récupérer votre clé et d'activer Premium tout seul après le paiement. Elle est effacée de votre ordinateur dès que la clé est activée, et du service de licences au bout de 90 jours.</p>

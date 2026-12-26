@@ -45,12 +45,18 @@ Le logiciel interroge le service GitHub (GitHub, Inc.), qui héberge Velox, pour
 
 Si vous utilisez la « Preuve en FPS », le logiciel télécharge aussi, au premier usage, l'outil libre PresentMon d'Intel depuis sa page officielle sur GitHub (github.com/GameTechDev/PresentMon), selon les mêmes règles.
 
-3.2 Licence Premium achetée
+3.2 Licence Premium achetée et essai gratuit
 À l'activation d'une clé, puis environ une fois par semaine, le logiciel envoie au service de licences de l'Éditeur (hébergé par Cloudflare, Inc.) :
 - votre clé de licence ;
 - un identifiant d'ordinateur pseudonyme (du type « PC-1A2B3C4D », calculé à partir de Windows, sans votre nom ni le nom de l'ordinateur) ;
 - et, comme pour toute connexion, votre adresse IP.
-En retour, il reçoit l'état de la licence, ainsi que le nom et l'adresse e-mail de l'acheteur, affichés dans l'onglet Premium. Le service de licences conserve, pour chaque clé : le nom et l'adresse e-mail de l'acheteur, le numéro de la commande, la date, l'état de la clé (active, remboursée...) et la liste des ordinateurs activés (identifiants pseudonymes). Base légale : l'exécution du contrat de licence (vérifier que la clé est valide et respecter la limite de 3 ordinateurs). Les clés offertes et l'essai gratuit sont vérifiés sur votre ordinateur, sans Internet.
+En retour, il reçoit l'état de la licence, ainsi que le nom et l'adresse e-mail de l'acheteur, affichés dans l'onglet Premium. Le service de licences conserve, pour chaque clé : le nom et l'adresse e-mail de l'acheteur, le numéro de la commande, la date, l'état de la clé (active, remboursée...) et la liste des ordinateurs activés (identifiants pseudonymes). Base légale : l'exécution du contrat de licence (vérifier que la clé est valide et respecter la limite de 3 ordinateurs). Les clés offertes sont vérifiées sur votre ordinateur, sans Internet.
+
+Essai gratuit de Premium : au lancement de l'essai gratuit, puis au plus une fois par jour et à chaque ouverture du logiciel pendant les 7 jours de l'essai, le logiciel envoie au même service de licences :
+- une ou deux empreintes de votre ordinateur, calculées à partir de l'identifiant de Windows et de celui de la carte mère : ces identifiants et le numéro de série ne sont jamais envoyés, et l'empreinte ne contient ni votre nom ni le nom de l'ordinateur ;
+- le temps écoulé depuis le début de l'essai ;
+- et, comme pour toute connexion, votre adresse IP.
+Le service conserve uniquement ces empreintes et la date de début de l'essai, pendant 3 ans, pour que l'essai ne soit lancé qu'une fois par ordinateur. L'adresse IP n'est pas conservée : elle sert, sous forme d'empreinte effacée au bout d'environ une journée, à limiter le nombre d'essais lancés depuis une même connexion. Base légale : l'intérêt légitime de l'Éditeur à éviter les essais répétés. Si vous ne lancez pas l'essai, rien de tout cela n'est envoyé.
 
 3.3 Achat
 L'achat se fait sur la page de paiement de Stripe (service Managed Payments). La vente est faite par Sold through Link, LLC (service « Link » du groupe Stripe), revendeur de l'Éditeur, qui collecte les données nécessaires au paiement et à la facture (nom, adresse e-mail, pays, moyen de paiement) et en est responsable pour le paiement, selon sa propre politique : https://link.com/privacy-center
