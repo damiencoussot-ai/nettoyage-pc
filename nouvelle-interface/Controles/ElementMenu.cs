@@ -26,6 +26,7 @@ namespace NettoyagePC.Nouveau
         {
             Cle = cle; Nom = nom; Numero = numero; Height = hauteur;
             Focusable = true; Cursor = new Cursor(StandardCursorType.Hand);
+            FocusAdorner = null;   // le repère clavier est dessiné ici ; sans cela, Avalonia ajoute un second cadre blanc autour
             AttachedToVisualTree += (s, e) => { attache = true; ReglerComete(); };
             DetachedFromVisualTree += (s, e) => { attache = false; ReglerComete(); };
         }
