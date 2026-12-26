@@ -80,7 +80,8 @@ jobs:
           $journal = "$env:LOCALAPPDATA\NettoyagePC\demarrage.log"
           Start-Process avec\NettoyagePC.exe; Start-Sleep 15
           Add-Type -AssemblyName System.Windows.Forms
-          Add-Type 'using System; using System.Runtime.InteropServices; public static class U { [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern void keybd_event(byte a, byte b, uint c, UIntPtr d); }'
+          Add-Type 'using System; using System.Runtime.InteropServices; public static class U { [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern void keybd_event(byte a, byte b, uint c, UIntPtr d); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); public struct R { public int G, H, D, B; } }'
+          Get-Process NettoyagePC | Where-Object MainWindowHandle -ne 0 | ForEach-Object { $r = New-Object U+R; [void][U]::GetWindowRect($_.MainWindowHandle, [ref]$r); "Velox « $($_.MainWindowTitle) » : $($r.G),$($r.H) à $($r.D),$($r.B)" }
           $j = New-Object System.Windows.Forms.Form
           $j.FormBorderStyle = 'None'; $j.StartPosition = 'Manual'; $j.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $j.TopMost = $true
           $j.Show(); [U]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [U]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)

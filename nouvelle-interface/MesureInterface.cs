@@ -67,7 +67,7 @@ namespace NettoyagePC.Nouveau
                 f.Afficher("Accueil", false);
                 f.ChangerTheme(true);   // reconstruite avec les animations
                 sortie.AppendLine("processeur au repos, page affichée (% d'un cœur, dessin compris) :");
-                Repos(3000);   // le compilateur de .NET finit son travail avant les mesures
+                Repos(reel ? 15000 : 3000);   // le compilateur de .NET et les lectures du PC lancées par les rubriques finissent avant les mesures
                 foreach (var cle in new[] { "Nettoyer", "Audio", "Accueil" })
                 {
                     f.Afficher(cle, false); Repos(1500);   // fin des animations d'arrivée

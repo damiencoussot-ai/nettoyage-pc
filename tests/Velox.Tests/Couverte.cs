@@ -13,9 +13,20 @@ namespace Velox.Tests
         public void Un_jeu_plein_ecran_recouvre_seulement_son_ecran()
         {
             var jeu = R(0, 0, 2560, 1440);
-            Assert.True(FenetreCouverte5.Contient(jeu, R(600, 300, 1840, 1100)));
-            Assert.False(FenetreCouverte5.Contient(jeu, R(2600, 300, 3800, 1100)));   // Velox sur le deuxième écran
-            Assert.False(FenetreCouverte5.Contient(jeu, R(2000, 300, 3240, 1100)));   // à cheval : encore visible
+            var ecrans = new[] { R(0, 0, 2560, 1440), R(2560, 0, 4480, 1080) };
+            Assert.True(FenetreCouverte5.Recouverte(jeu, R(600, 300, 1840, 1100), ecrans));
+            Assert.False(FenetreCouverte5.Recouverte(jeu, R(2600, 200, 3800, 1000), ecrans));   // Velox sur le deuxième écran
+            Assert.False(FenetreCouverte5.Recouverte(jeu, R(2000, 200, 3240, 1000), ecrans));   // à cheval : encore visible
+            Assert.False(FenetreCouverte5.Recouverte(R(100, 100, 2000, 1300), R(600, 300, 1840, 1100), ecrans));   // jeu en fenêtre
+            Assert.False(FenetreCouverte5.Recouverte(jeu, R(-32000, -32000, -31840, -31972), ecrans));   // fenêtre réduite
+        }
+
+        [Fact]
+        public void Velox_agrandi_ou_plus_grand_que_l_ecran_est_bien_recouvert()
+        {
+            var ecrans = new[] { R(0, 0, 2560, 1440), R(2560, 0, 4480, 1080) };
+            Assert.True(FenetreCouverte5.Recouverte(R(0, 0, 2560, 1440), R(-8, -8, 2568, 1448), ecrans));   // agrandi : 8 pixels de débord
+            Assert.True(FenetreCouverte5.Recouverte(R(0, 0, 1024, 768), R(-108, -16, 1132, 784), new[] { R(0, 0, 1024, 768) }));   // petit écran
         }
 
         [Theory]

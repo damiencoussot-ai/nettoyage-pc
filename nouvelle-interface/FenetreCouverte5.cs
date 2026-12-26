@@ -2,6 +2,7 @@
 // fenêtre était réduite (avant, le Studio son gardait l'écoute du spectre et son dessin pendant toute la partie).
 // Windows prévient à chaque changement de fenêtre au premier plan : le retour est immédiat.
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Controls;
@@ -21,9 +22,11 @@ namespace NettoyagePC.Nouveau
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr h, StringBuilder s, int n);
         [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-        [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr h, uint options);
         [StructLayout(LayoutKind.Sequential)] private struct MONITORINFO { public int Taille; public RECT Ecran, Travail; public uint Options; }
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO i);
+
+        private delegate bool ParEcran(IntPtr ecran, IntPtr dc, IntPtr zone, IntPtr donnees);
+        [DllImport("user32.dll")] private static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr zone, ParEcran rappel, IntPtr donnees);
 
         private const uint PremierPlan = 3;   // EVENT_SYSTEM_FOREGROUND
         private const int StyleEtendu = -20, Transparente = 0x20, EnCouches = 0x80000;
@@ -79,9 +82,34 @@ namespace NettoyagePC.Nouveau
             if ((style & (Transparente | EnCouches)) != 0) return false;
             var classe = new StringBuilder(128); GetClassName(devant, classe, 128);
             if (Bureau(classe.ToString())) return false;
-            RECT jeu, velox; var ecran = new MONITORINFO { Taille = Marshal.SizeOf<MONITORINFO>() };
-            if (!GetWindowRect(devant, out jeu) || !GetWindowRect(p.Handle, out velox) || !GetMonitorInfo(MonitorFromWindow(p.Handle, 2), ref ecran)) return false;
-            return Contient(jeu, ecran.Ecran) && Contient(jeu, velox);
+            RECT jeu, velox;
+            if (!GetWindowRect(devant, out jeu) || !GetWindowRect(p.Handle, out velox)) return false;
+            var ecrans = new List<RECT>();
+            EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (m, dc, z, d) =>
+            {
+                var i = new MONITORINFO { Taille = Marshal.SizeOf<MONITORINFO>() };
+                if (GetMonitorInfo(m, ref i)) ecrans.Add(i.Ecran);
+                return true;
+            }, IntPtr.Zero);
+            return Recouverte(jeu, velox, ecrans);
+        }
+
+        /// <summary>Une fenêtre agrandie déborde de quelques pixels de son écran : ce liseré ne compte pas comme visible à côté.</summary>
+        private const int Lisere = 24;
+
+        /// <summary>Le jeu remplit chaque écran où l'on verrait Velox. Ce qui dépasse hors des écrans (fenêtre agrandie, ou plus
+        /// grande que l'écran) ne se voit pas : sans cela, Velox agrandi ne se mettait jamais au repos.</summary>
+        internal static bool Recouverte(RECT jeu, RECT velox, IEnumerable<RECT> ecrans)
+        {
+            bool vu = false;
+            foreach (var e in ecrans)
+            {
+                int large = Math.Min(e.Right, velox.Right) - Math.Max(e.Left, velox.Left), haut = Math.Min(e.Bottom, velox.Bottom) - Math.Max(e.Top, velox.Top);
+                if (large <= Lisere || haut <= Lisere) continue;
+                if (!Contient(jeu, e)) return false;
+                vu = true;
+            }
+            return vu;
         }
 
         /// <summary>Le bureau, la barre des tâches et les écrans de Windows (Alt+Tab, vue des tâches, capture) ne sont pas un jeu.</summary>
