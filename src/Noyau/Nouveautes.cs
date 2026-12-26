@@ -7,6 +7,13 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.35", "Plus fluide : Velox et ses rubriques s'ouvrent plus vite, surtout la première fois. Laissé ouvert sous un jeu en plein écran, le Studio son se met au repos tout seul, et revient dès que tu quittes le jeu.",
+                "L'Onde, dans le Studio son : ton son en direct devient un relief animé, avec les explosions à gauche et les pas à droite. Les réglages glissent et les jauges bougent en direct.",
+                "Pas boostés, style Net : un pas juste devant ou derrière toi est remonté autant qu'un pas sur le côté. En 5.1 et 7.1, la remontée vise les enceintes qui portent le pas.",
+                "Pas boostés : le retard ajouté baisse petit à petit quand le son est stable, et remonte au premier signe de craquement.",
+                "Studio son plus simple : « Ton arme » et « Mes pas plus discrets » sont dans l'écran Simple, le mode Expert est rangé en trois blocs, et l'accueil Gamer montre l'état de Pas boostés.",
+                "Menu : la rubrique ouverte est entourée d'un trait de lumière qui tourne. Le pointillé après un clic a disparu, et plus rien ne se chevauche dans une petite fenêtre.",
+                "Essai Premium de 7 jours : une fois par PC, et il demande Internet au lancement."),
             N("5.34", "Diagnostic sur 100, dans le QG Gamer : Windows, disque, pilotes, réseau, son et chaleur. Velox te donne une note pour jouer et un bouton pour chaque correction.",
                 "Overlay en jeu : glisse-le où tu veux à la souris avec Ctrl+Alt+M, Velox retient sa place. Il affiche aussi ton ping (désactivable dans le ping des serveurs de jeu).",
                 "Velox Sync : partage ton réglage de Pas boostés en un code à coller sur Discord, et importe celui d'un ami.",

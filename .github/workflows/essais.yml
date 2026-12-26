@@ -37,3 +37,58 @@ jobs:
           name: resultats-essais
           path: tests/Velox.Tests/TestResults/
           if-no-files-found: ignore
+
+  # Fluidité sur un vrai Windows (à la main : « Run workflow » sur la branche voulue) : ouverture de Velox avec et sans
+  # code déjà compilé, ouverture de chaque rubrique avec les vraies lectures du PC, et repos sous un jeu en plein écran.
+  fluidite:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Programme, avec et sans code déjà compilé
+        shell: pwsh
+        run: |
+          foreach ($c in @(@('avec', 'true'), @('sans', 'false'))) {
+            dotnet publish nouvelle-interface/NettoyagePC.Nouveau.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "-p:PublishReadyToRun=$($c[1])" -p:InformationalVersion=5.35 -p:IncludeSourceRevisionInInformationalVersion=false -o $c[0]
+            if ($LASTEXITCODE -ne 0) { throw "Compilation en échec" }
+            "{0} : {1:N1} Mo" -f $c[0], ((Get-Item "$($c[0])\NettoyagePC.exe").Length / 1MB)
+          }
+
+      - name: Mesures
+        shell: pwsh
+        run: |
+          foreach ($i in 1..4) { foreach ($c in 'sans', 'avec') {
+            $f = "$PWD\demarrage-$c-$i.txt"
+            $p = Start-Process "$c\NettoyagePC.exe" -ArgumentList '--essai-demarrage', $f -Wait -PassThru
+            "$c, lancement $i (code $($p.ExitCode)) : " + ((Get-Content $f) -join ' ; ')
+          } }
+          foreach ($c in 'sans', 'avec') {
+            $p = Start-Process "$c\NettoyagePC.exe" -ArgumentList '--mesurer-interface', "$PWD\interface-$c.txt", '--reel' -Wait -PassThru
+            "== $c (code $($p.ExitCode))"; Get-Content "interface-$c.txt" -Encoding utf8
+            if ($p.ExitCode -ne 0) { throw 'Mesure de l''interface en échec' }
+          }
+
+      - name: Velox sous un jeu en plein écran
+        shell: pwsh
+        run: |
+          $journal = "$env:LOCALAPPDATA\NettoyagePC\demarrage.log"
+          Start-Process avec\NettoyagePC.exe; Start-Sleep 15
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type 'using System; using System.Runtime.InteropServices; public static class U { [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern void keybd_event(byte a, byte b, uint c, UIntPtr d); }'
+          $j = New-Object System.Windows.Forms.Form
+          $j.FormBorderStyle = 'None'; $j.StartPosition = 'Manual'; $j.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $j.TopMost = $true
+          $j.Show(); [U]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [U]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+          [void][U]::SetForegroundWindow($j.Handle)
+          $fin = (Get-Date).AddSeconds(9); while ((Get-Date) -lt $fin) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
+          "au premier plan : " + ([U]::GetForegroundWindow() -eq $j.Handle)
+          $j.Close(); [System.Windows.Forms.Application]::DoEvents(); Start-Sleep 5
+          Get-Process NettoyagePC -ErrorAction SilentlyContinue | Stop-Process -Force
+          $l = Get-Content $journal -Encoding utf8; $l | Select-Object -Last 25
+          if (-not ($l -match 'sous un jeu en plein écran')) { throw 'La page ne s''est pas mise au repos' }
+          if (-not ($l -match 'de nouveau visible')) { throw 'La page n''est pas revenue' }

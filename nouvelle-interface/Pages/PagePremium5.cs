@@ -114,12 +114,12 @@ namespace NettoyagePC.Nouveau
             ligne.Children.Add(tDemoPhase);
             s.Children.Add(ligne);
             var m = MoteurSon.Lire();
-            var r = DemoPas.Preparer(m.Force, m.Arme, m.Style);
-            s.Children.Add(new TextBlock
-            {
-                Text = Langue.F("Mesuré sur cette scène, au même volume : pas ennemis {0:+0;-0} dB, explosion {1:+0;-0} dB.", Math.Round(r.GainPas), Math.Round(r.GainExplosion)),
-                FontFamily = Habillage.Corps, FontSize = 12, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap,
-            });
+            // la scène passe par tout le traitement du son (jusqu'à une demi-seconde) : hors du fil de l'interface, la page s'ouvre tout de suite
+            var tMesure = new TextBlock { Text = Langue.T("Mesure sur cette scène…"), FontFamily = Habillage.Corps, FontSize = 12, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap };
+            s.Children.Add(tMesure);
+            Action<DemoPas.Resultat> chiffres = r => tMesure.Text = Langue.F("Mesuré sur cette scène, au même volume : pas ennemis {0:+0;-0} dB, explosion {1:+0;-0} dB.", Math.Round(r.GainPas), Math.Round(r.GainExplosion));
+            if (F.Source.Immediat) chiffres(DemoPas.Preparer(m.Force, m.Arme, m.Style));   // captures et essais : tout de suite
+            else Task.Run(() => DemoPas.Preparer(m.Force, m.Arme, m.Style)).ContinueWith(t => Dispatcher.UIThread.Post(() => { if (t.IsFaulted) tMesure.Text = ""; else chiffres(t.Result); }));
             return new Border
             {
                 Child = s, Padding = new Thickness(22, 16), CornerRadius = Habillage.Rayon(4),

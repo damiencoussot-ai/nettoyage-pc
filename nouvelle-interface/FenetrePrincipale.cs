@@ -533,7 +533,8 @@ namespace NettoyagePC.Nouveau
             // retour dans Velox après Sécurité Windows, une page de pilote… : bilan recalculé si on est à l'accueil
             Activated += (s, e) => { if (BilanPerime && PageActive == "Accueil" && !Simulation) ActualiserBilan(); };
             Deactivated += (s, e) => Horloge.Pause(true);
-            PropertyChanged += (s, e) => { if (e.Property == WindowStateProperty) { Horloge.Pause(WindowState == WindowState.Minimized); Endormir(WindowState == WindowState.Minimized || EnFond); } };
+            PropertyChanged += (s, e) => { if (e.Property == WindowStateProperty) { Horloge.Pause(WindowState == WindowState.Minimized); Endormir(WindowState == WindowState.Minimized || EnFond || couverte); } };
+            PremiereOuverture(() => { if (!source.Immediat) { try { FenetreCouverte5.Surveiller(this); } catch (Exception ex) { JournalDemarrage.Erreur("fenêtre couverte", ex); } } });
             // comme la version 4 : les durées de démarrage et la santé des disques lues par le moteur sont gardées
             // pour l'enquêteur et la santé prédictive
             Moteur.Donnees += (cle, v) =>
@@ -881,6 +882,7 @@ namespace NettoyagePC.Nouveau
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
             Horloge.Pause(false);
+            couverte = false;
             Endormir(WindowState == WindowState.Minimized);
         }
 
@@ -1084,6 +1086,17 @@ namespace NettoyagePC.Nouveau
         // l'horloge ; à l'accueil, les mesures du PC continuaient toutes les 2 s. Détachée, chaque page arrête d'elle-même
         // ses minuteries ; elle est remise telle quelle au retour (rien n'est reconstruit).
         private Control pageEndormie;
+        private bool couverte;
+
+        /// <summary>Un jeu en plein écran recouvre Velox laissé ouvert dessous (ou ne le recouvre plus) : même repos que réduit.</summary>
+        internal void Couvrir(bool oui)
+        {
+            if (oui == couverte) return;
+            couverte = oui;
+            JournalDemarrage.Noter(oui ? "Velox est sous un jeu en plein écran : la page se met au repos." : "Velox est de nouveau visible : la page reprend.");
+            Endormir(WindowState == WindowState.Minimized || EnFond || couverte);
+        }
+
         private bool endormi;
 
         /// <summary>Vrai tant que la page est mise de côté (fenêtre cachée ou réduite).</summary>
