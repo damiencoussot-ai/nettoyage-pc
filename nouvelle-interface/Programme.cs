@@ -97,6 +97,8 @@ namespace NettoyagePC.Nouveau
             }
             // contrôle après installation (lancé par l'installateur) : fenêtre et pages construites sans rien afficher
             if (args.Length > 0 && args[0] == "--autocontrole") return Captures.AutoControle();
+            // (réglage) fluidité : ouverture de chaque rubrique et processeur utilisé au repos
+            if (args.Length >= 2 && args[0] == "--mesurer-interface") return MesureInterface.Executer(args[1], Array.IndexOf(args, "--gamer") >= 0, Array.IndexOf(args, "--reel") >= 0);
             // (réglage) passe un fichier WAV 16 bits par le traitement de Pas boostés : --traiter-wav entree sortie force [arme] [style] [bouge : 1 = en marche tout le long]
             if (args.Length >= 1 && args[0] == "--mesurer-son")
             {

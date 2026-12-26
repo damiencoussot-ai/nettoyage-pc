@@ -17,35 +17,19 @@ namespace NettoyagePC.Nouveau
         public event Action<ElementMenu> Clic;
         private bool actif;
         private double survol, vActif;
-        private const double TourComete = 3000;   // durée d'un tour, en millisecondes
-        private double angleComete = 60;          // position de la lumière sur le contour (fixe si les animations sont coupées)
-        private long derniereImage;
-        private bool attache, cometeEnMarche, focusClavier;
+        private readonly ContourComete contour;   // la lumière a son propre dessin : l'icône et le nom ne sont pas refaits à chaque image
+        private bool focusClavier;
 
         public ElementMenu(string cle, string nom, int numero, double hauteur)
         {
             Cle = cle; Nom = nom; Numero = numero; Height = hauteur;
             Focusable = true; Cursor = new Cursor(StandardCursorType.Hand);
             FocusAdorner = null;   // le repère clavier est dessiné ici ; sans cela, Avalonia ajoute un second cadre blanc autour
-            AttachedToVisualTree += (s, e) => { attache = true; ReglerComete(); };
-            DetachedFromVisualTree += (s, e) => { attache = false; ReglerComete(); };
-        }
-
-        /// <summary>La lumière ne tourne que sur la rubrique active, en style arrondi ; l'horloge l'arrête en arrière-plan.</summary>
-        private void ReglerComete()
-        {
-            bool voulu = attache && actif && Habillage.Arrondi;
-            if (voulu == cometeEnMarche) return;
-            cometeEnMarche = voulu;
-            if (voulu) Horloge.Ambiance(TournerComete); else Horloge.RetirerAmbiance(TournerComete);
-        }
-
-        private void TournerComete(long t)
-        {
-            if (t - derniereImage < 15) return;   // 60 images par seconde au plus, même sur un écran 144 Hz
-            derniereImage = t;
-            angleComete = t % (long)TourComete / TourComete * 360;
-            InvalidateVisual();
+            if (Habillage.Arrondi)
+            {
+                contour = new ContourComete(numero > 0);
+                VisualChildren.Add(contour); LogicalChildren.Add(contour);
+            }
         }
 
         // repère de sélection : seulement quand on arrive au clavier (avant : aussi après un clic, par-dessus la pastille)
@@ -64,8 +48,8 @@ namespace NettoyagePC.Nouveau
             {
                 if (actif == value) return;
                 actif = value;
-                ReglerComete();
-                Glisser(v => vActif = v, vActif, value ? 1 : 0, 200);
+                if (contour != null) contour.Tourner(value);
+                Glisser(v => { vActif = v; if (contour != null) contour.Force = v; }, vActif, value ? 1 : 0, 200);
             }
         }
 
@@ -136,38 +120,18 @@ namespace NettoyagePC.Nouveau
             if (focusClavier) ctx.DrawRectangle(null, new Pen(Habillage.Pinceau(A, 150), 1), new RoundedRect(r.Deflate(2), 2));
         }
 
-        /// <summary>Dégradé tournant du contour : traînée accent 1 vers accent 2, tête blanche, le reste à peine visible.</summary>
-        private IBrush Comete(Color a1, Color a2, double force, bool trait)
-        {
-            Color repos = Habillage.Alpha(Color.FromRgb(74, 66, 150), trait ? (int)(255 * force) : 0);
-            Func<Color, Color> c = x => Habillage.Alpha(x, (int)(255 * force));
-            return new ConicGradientBrush
-            {
-                Center = RelativePoint.Center, Angle = angleComete,
-                GradientStops =
-                {
-                    new GradientStop(repos, 0), new GradientStop(repos, 0.5), new GradientStop(c(a1), 0.7),
-                    new GradientStop(c(a2), 0.86), new GradientStop(c(Colors.White), 0.97), new GradientStop(repos, 1),
-                },
-            };
-        }
-
         /// <summary>Style arrondi : icône dans une petite case, nom en minuscules ; la rubrique active a le contour « Comète »
         /// (un trait de lumière violet-rose qui tourne). Le groupe du bas (Mises à jour, Historique, Réglages) est plus discret.</summary>
         private void RenderArrondi(DrawingContext ctx)
         {
-            var P = Habillage.P;
-            Color a1 = P.AccentBarre, a2 = P.Sombre ? P.Accent2 : Habillage.Melanger(P.Accent2, Colors.White, 0.15);
             bool principal = Numero > 0;
             var r = new Rect(10, principal ? 3 : 2, Bounds.Width - 20, Bounds.Height - (principal ? 6 : 4));
             double rayon = principal ? 13 : 10;
             if (survol > 0.01 && vActif < 0.99) ctx.DrawRectangle(Habillage.Pinceau(Colors.White, (int)(14 * survol * (1 - vActif))), null, new RoundedRect(r, rayon));
             if (vActif > 0.01)
             {
-                // « Comète » : fond sombre et un trait de lumière qui fait le tour du bouton, avec un halo léger
+                // « Comète » : fond sombre ; le trait de lumière qui en fait le tour est dessiné par ContourComete
                 ctx.DrawRectangle(Habillage.Pinceau(Color.FromRgb(27, 22, 72), (int)(255 * vActif)), null, new RoundedRect(r, rayon));
-                ctx.DrawRectangle(null, new Pen(Comete(a1, a2, 0.22 * vActif, false), 7), new RoundedRect(r.Deflate(1), rayon - 1));
-                ctx.DrawRectangle(null, new Pen(Comete(a1, a2, vActif, true), 2), new RoundedRect(r.Deflate(1), rayon - 1));
             }
             Color texte = Habillage.Melanger(Habillage.Melanger(Color.FromRgb(198, 193, 238), Colors.White, survol * 0.6), Colors.White, vActif);
             double x = r.X + 12;
@@ -199,6 +163,75 @@ namespace NettoyagePC.Nouveau
                 ctx.DrawText(p, new Point(rp.X + (lp - p.Width) / 2, rp.Y + (19 - p.Height) / 2));
             }
             if (focusClavier) ctx.DrawRectangle(null, new Pen(Habillage.Pinceau(Colors.White, 150), 1), new RoundedRect(r.Deflate(4), rayon - 4));
+        }
+    }
+
+    /// <summary>Trait de lumière qui fait le tour de la rubrique active (« Comète »), avec un halo léger. À part du reste de
+    /// l'élément, avec des pinceaux gardés : une image ne redessine que ce trait.</summary>
+    internal sealed class ContourComete : Control
+    {
+        private const double Tour = 3000;   // durée d'un tour, en millisecondes
+        private readonly bool principal;
+        private readonly ConicGradientBrush halo, trait;
+        private readonly Pen crayonHalo, crayonTrait;
+        private bool attache, voulu, enMarche;
+        private double force;
+
+        public ContourComete(bool principal)
+        {
+            this.principal = principal;
+            IsHitTestVisible = false; IsVisible = false;
+            var P = Habillage.P;
+            Color a1 = P.AccentBarre, a2 = P.Sombre ? P.Accent2 : Habillage.Melanger(P.Accent2, Colors.White, 0.15);
+            halo = Degrade(a1, a2, 0.22, false); trait = Degrade(a1, a2, 1, true);
+            crayonHalo = new Pen(halo, 7); crayonTrait = new Pen(trait, 2);
+            AttachedToVisualTree += (s, e) => { attache = true; Regler(); };
+            DetachedFromVisualTree += (s, e) => { attache = false; Regler(); };
+        }
+
+        /// <summary>Présence du contour (0 à 1), en fondu quand la rubrique change.</summary>
+        public double Force { set { force = value; IsVisible = value > 0.01; Opacity = value; } }
+
+        public void Tourner(bool oui) { voulu = oui; Regler(); }
+
+        /// <summary>La lumière ne tourne que sur la rubrique active ; l'horloge l'arrête en arrière-plan.</summary>
+        private void Regler()
+        {
+            bool marche = attache && voulu;
+            if (marche == enMarche) return;
+            enMarche = marche;
+            if (marche) Horloge.Ambiance(Avancer); else Horloge.RetirerAmbiance(Avancer);
+        }
+
+        private void Avancer(long t)
+        {
+            if (force <= 0.01) return;
+            halo.Angle = trait.Angle = t % (long)Tour / Tour * 360;
+            InvalidateVisual();
+        }
+
+        /// <summary>Dégradé tournant : traînée accent 1 vers accent 2, tête blanche, le reste à peine visible.</summary>
+        private static ConicGradientBrush Degrade(Color a1, Color a2, double force, bool trait)
+        {
+            Color repos = Habillage.Alpha(Color.FromRgb(74, 66, 150), trait ? 255 : 0);
+            Func<Color, Color> c = x => Habillage.Alpha(x, (int)(255 * force));
+            return new ConicGradientBrush
+            {
+                Center = RelativePoint.Center, Angle = 60,   // position fixe si les animations sont coupées
+                GradientStops =
+                {
+                    new GradientStop(repos, 0), new GradientStop(repos, 0.5), new GradientStop(c(a1), 0.7),
+                    new GradientStop(c(a2), 0.86), new GradientStop(c(Colors.White), 0.97), new GradientStop(repos, 1),
+                },
+            };
+        }
+
+        public override void Render(DrawingContext ctx)
+        {
+            var r = new Rect(10, principal ? 3 : 2, Bounds.Width - 20, Bounds.Height - (principal ? 6 : 4));
+            var forme = new RoundedRect(r.Deflate(1), (principal ? 13 : 10) - 1);
+            ctx.DrawRectangle(null, crayonHalo, forme);
+            ctx.DrawRectangle(null, crayonTrait, forme);
         }
     }
 }
