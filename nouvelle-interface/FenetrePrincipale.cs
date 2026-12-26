@@ -636,8 +636,17 @@ namespace NettoyagePC.Nouveau
                 menu[r.Cle] = e;
                 (r.EnBas ? bas : haut).Children.Add(e);
             }
-            Grid.SetRow(haut, 1); Grid.SetRow(bas, 2);
-            grille.Children.Add(haut); grille.Children.Add(bas);
+            // fenêtre basse : les rubriques se resserrent pour ne jamais passer sous les profils ; en dernier recours, elles défilent
+            var defile = new ScrollViewer { Content = haut, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
+            double pleine = Habillage.Arrondi ? 50 : 42;
+            defile.SizeChanged += (s, e) =>
+            {
+                double h = HauteurRubrique(e.NewSize.Height, haut.Children.Count, haut.Spacing, pleine);
+                foreach (var x in haut.Children) if (x.Height != h) x.Height = h;
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => PlacerIndicateur(false), Avalonia.Threading.DispatcherPriority.Background);
+            };
+            Grid.SetRow(defile, 1); Grid.SetRow(bas, 2);
+            grille.Children.Add(defile); grille.Children.Add(bas);
             // indicateur lumineux de la rubrique active (bande de gauche), qui glisse
             calqueIndicateur = new Canvas { IsHitTestVisible = false };
             Grid.SetRowSpan(calqueIndicateur, 3);
@@ -648,6 +657,13 @@ namespace NettoyagePC.Nouveau
             barre.Child = grille;
             barre.LayoutUpdated += (s, e) => { if (indicateur.Opacity == 0) PlacerIndicateur(false); };
             return barre;
+        }
+
+        /// <summary>Hauteur d'une rubrique du menu pour que toutes tiennent dans la place donnée (jamais sous 34).</summary>
+        internal static double HauteurRubrique(double place, int nombre, double espace, double pleine)
+        {
+            if (nombre <= 0) return pleine;
+            return Math.Max(34, Math.Min(pleine, Math.Floor((place - espace * (nombre - 1)) / nombre)));
         }
 
         private Icone5 iconeEntete;
@@ -685,7 +701,10 @@ namespace NettoyagePC.Nouveau
                     Child = iconeEntete, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0),
                 };
                 textes.VerticalAlignment = VerticalAlignment.Center;
-                g.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { caseIcone, textes } });
+                // grille (et non pile horizontale) : le sous-titre se coupe avec « … » au lieu de passer sous la recherche
+                var gTitre = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Margin = new Thickness(0, 0, 14, 0) };
+                Grid.SetColumn(textes, 1); gTitre.Children.Add(caseIcone); gTitre.Children.Add(textes);
+                g.Children.Add(gTitre);
             }
             else g.Children.Add(textes);
             var droite = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center };

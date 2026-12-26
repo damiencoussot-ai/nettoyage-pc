@@ -391,9 +391,8 @@ namespace NettoyagePC
             /// <summary>(capture) volume de Windows sur la sortie du câble, et l'appareil qui le porte.</summary>
             public IMMDevice SortieCable; public IAudioEndpointVolume Volume;
             public int Images;
-            /// <summary>Réserve visée dans le tampon du casque (images) : petite au départ, agrandie seulement si le son
-            /// manque (le tampon s'est vidé). -1 : pas encore fixée.</summary>
-            public int Reserve = -1;
+            /// <summary>Réserve visée dans le tampon du casque : agrandie si le son manque, réduite doucement au calme.</summary>
+            public ReserveAdaptative Reserve;
             public bool Amorce;
             /// <summary>Remplissage moyen du tampon du casque juste avant d'écrire (images), et le paquet ré-échantillonné.</summary>
             public Remplissage Niveau = new Remplissage();
@@ -791,7 +790,8 @@ namespace NettoyagePC
         /// <summary>
         /// Écrit le son traité sur le casque. Réserve visée : 12 ms dans le tampon du casque au départ (le retard ajouté
         /// est surtout là). Si le tampon se vide (PC chargé : un craquement), la réserve grandit de 4 ms, jusqu'à 40 ms au
-        /// plus : chaque PC trouve ainsi le plus petit retard sans craquements. Les horloges du câble et du casque ne
+        /// plus : chaque PC trouve ainsi le plus petit retard sans craquements. Au calme, elle redescend (voir
+        /// ReserveAdaptative). Les horloges du câble et du casque ne
         /// battent jamais exactement au même rythme : le remplissage MOYEN du tampon est suivi, et s'il s'écarte de la
         /// réserve, chaque paquet est très légèrement accéléré ou ralenti (1 à 2 %, inaudible) jusqu'à y revenir. Avant, le
         /// surplus était sauté d'un coup dès qu'un paquet trouvait le tampon trop plein : avec une carte son qui ne prend
@@ -802,17 +802,18 @@ namespace NettoyagePC
         {
             int pad;
             if (ren.Client.GetCurrentPadding(out pad) != 0) throw new InvalidOperationException("casque indisponible");
-            if (ren.Reserve < 0) ren.Reserve = fe * 12 / 1000;
+            if (ren.Reserve == null) ren.Reserve = new ReserveAdaptative(fe);
             if (pad == 0)
             {
                 // tampon vide : après le tout premier paquet, c'est un manque (craquement) ; la réserve grandit
-                if (ren.Amorce) { ren.Reserve = Math.Min(fe * 40 / 1000, ren.Reserve + fe * 4 / 1000); ren.Manques++; }
+                if (ren.Amorce) { ren.Reserve.Manque(); ren.Manques++; }
                 ren.Amorce = true;
-                int silence = Math.Min(ren.Images, ren.Reserve);
+                int silence = Math.Min(ren.Images, ren.Reserve.Images);
                 EcrireRendu(ren, null, silence, canaux, flottant, 0);
                 pad = silence;
             }
-            int sortie = ren.Niveau.Suivre(pad, images, ren.Reserve, fe);
+            else ren.Reserve.Suivre(pad, images);
+            int sortie = ren.Niveau.Suivre(pad, images, ren.Reserve.Images, fe);
             float[] src = t;
             if (sortie != images)
             {
@@ -824,6 +825,46 @@ namespace NettoyagePC
             int restant = Math.Min(sortie, ren.Images - pad);   // tampon plein (80 ms) : seul cas où du son est encore perdu
             if (restant < sortie) ren.Pertes++;
             if (restant > 0) EcrireRendu(ren, src, restant, canaux, flottant, 0);
+        }
+
+        /// <summary>
+        /// Réserve du casque (images) : 12 ms au départ, +4 ms à chaque manque (40 ms au plus). Avant, elle ne redescendait
+        /// jamais : un seul moment chargé (chargement d'une carte) laissait du retard pour toute la partie. Maintenant, après
+        /// une minute sans manque où le tampon n'est jamais passé sous MargeMs, elle rend 2 ms. Ce creux relevé dit que ces
+        /// 2 ms n'ont servi à rien : les retirer n'aurait fait manquer aucun son. Si un manque suit quand même une baisse,
+        /// l'attente double (jusqu'à 16 min) : jamais de va-et-vient qui craque.
+        /// </summary>
+        internal sealed class ReserveAdaptative
+        {
+            public const int DepartMs = 12, MaxMs = 40, HausseMs = 4, BaisseMs = 2, MargeMs = 6, AttenteS = 60, AttenteMaxS = 960;
+            private readonly int fe;
+            private long depuis; private int creux = int.MaxValue; private bool vientDeBaisser;
+            /// <summary>Réserve visée, en images.</summary>
+            public int Images { get; private set; }
+            /// <summary>Durée de calme demandée avant la prochaine baisse (secondes).</summary>
+            public int Attente { get; private set; }
+
+            public ReserveAdaptative(int frequence) { fe = frequence; Images = fe * DepartMs / 1000; Attente = AttenteS; }
+
+            /// <summary>Le tampon s'est vidé (craquement).</summary>
+            public void Manque()
+            {
+                Images = Math.Min(fe * MaxMs / 1000, Images + fe * HausseMs / 1000);
+                if (vientDeBaisser) Attente = Math.Min(AttenteMaxS, Attente * 2);
+                vientDeBaisser = false; depuis = 0; creux = int.MaxValue;
+            }
+
+            /// <summary>Un paquet va être écrit, le tampon contient encore « pad » images.</summary>
+            public void Suivre(int pad, int images)
+            {
+                if (pad < creux) creux = pad;
+                depuis += images;
+                if (depuis < (long)Attente * fe) return;
+                int depart = fe * DepartMs / 1000;
+                vientDeBaisser = Images > depart && creux >= fe * MargeMs / 1000;
+                if (vientDeBaisser) Images = Math.Max(depart, Images - fe * BaisseMs / 1000);
+                depuis = 0; creux = int.MaxValue;
+            }
         }
 
         /// <summary>

@@ -112,6 +112,7 @@ namespace NettoyagePC.Nouveau
             var boutonsSucces = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, Children = { voir, carte } };
             Grid.SetColumn(boutonsSucces, 1); ligneSucces.Children.Add(boutonsSucces);
             b.Children.Add(ligneSucces);
+            b.Children.Add(CartePas());
             Grid.SetColumn(b, 2); g.Children.Add(b);
 
             // ---- actions
@@ -189,7 +190,59 @@ namespace NettoyagePC.Nouveau
             Child = new StackPanel { Children = { g, zoneDefis } };
             Survol.Lumineux(this, P.Accent, 80, 220);
             Recalculer();
+            LirePas();
             ChargerProgression();
+        }
+
+        // ---- « Pas boostés » : allumé ou non, force et style, sans quitter l'accueil
+        private TextBlock tPas, tPasDetail; private Border pointPas; private bool lecturePas;
+
+        private Control CartePas()
+        {
+            var P = Habillage.P;
+            pointPas = new Border { Width = 9, Height = 9, CornerRadius = new CornerRadius(5), Background = Habillage.Pinceau(P.Discret), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+            tPas = new TextBlock { Text = "…", FontFamily = Habillage.Corps, FontSize = 14, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte), TextTrimming = TextTrimming.CharacterEllipsis };
+            tPasDetail = new TextBlock { Text = "", FontFamily = Habillage.Corps, FontSize = 12, Foreground = Habillage.Pinceau(P.Discret), TextTrimming = TextTrimming.CharacterEllipsis };
+            var textes = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Children = { tPas, tPasDetail } };
+            var regler = new BoutonNoyau("Régler", false, 0, 30) { TaillePolice = 12, Capitales = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+            ToolTip.SetTip(regler, Langue.T("Ouvrir le Studio son"));
+            regler.Clic += () => F.Afficher("Audio", true);
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+            Grid.SetColumn(textes, 1); Grid.SetColumn(regler, 2);
+            g.Children.Add(pointPas); g.Children.Add(textes); g.Children.Add(regler);
+            return new Border { Child = g, Padding = new Thickness(12, 9), Margin = new Thickness(0, 8, 0, 0), CornerRadius = new CornerRadius(Habillage.Arrondi ? 12 : 3), Background = Habillage.Pinceau(P.Accent, P.Sombre ? 16 : 10), BorderBrush = Habillage.Pinceau(P.Accent, 60), BorderThickness = new Thickness(1) };
+        }
+
+        /// <summary>État de « Pas boostés » en deux lignes, et s'il est allumé sans erreur. En attente d'un jeu, le réglage
+        /// général est montré ; en jeu, celui de ce jeu.</summary>
+        internal static Tuple<string, string, bool> TextePas(bool premium, ReglagesMoteurSon m, MoteurSon.EtatMoteur et)
+        {
+            m = m ?? new ReglagesMoteurSon(); et = et ?? new MoteurSon.EtatMoteur();
+            if (!premium) return Tuple.Create(Langue.T("Pas boostés"), Langue.T("Inclus dans Premium"), false);
+            if (!m.Actif) return Tuple.Create(Langue.T("Pas boostés : coupé"), Langue.T("Allume-le dans le Studio son."), false);
+            int force, arme, style; bool mesPas; m.Effectifs(et.Marche ? et.JeuCle : "", out force, out arme, out style, out mesPas);
+            string titre = Langue.T("Pas boostés : actif") + " · " + AudioJeu5.NomForce(force) + " · " + Langue.T(style == CompresseurPas.StylePuissant ? "Puissant" : "Net");
+            if (et.Erreur != "") return Tuple.Create(titre, Langue.T(et.Erreur), false);
+            if (!et.Marche) return Tuple.Create(titre, Langue.T("Démarrage du moteur…"), false);
+            string jeu = AudioJeu5.NomJeuCle(et.JeuCle);
+            return Tuple.Create(titre, et.Jeu ? (jeu != "" ? Langue.F("{0} détecté", jeu) : Langue.T("Son traité en direct")) : Langue.T("Prêt : il attend ton jeu"), true);
+        }
+
+        /// <summary>Relit l'état (fichiers et mémoire partagée) hors du fil de l'interface.</summary>
+        private void LirePas()
+        {
+            if (Exemple != null) { var x = AudioJeu5.Exemple; MontrerPas(TextePas(true, x != null ? x.Moteur : null, x != null ? x.MoteurEtat : null)); return; }
+            if (lecturePas) return;
+            lecturePas = true;
+            Task.Run(() => { var m = MoteurSon.Lire(); return TextePas(Licence.Premium, m, m.Actif ? MoteurSon.LireEtat() : null); })
+                .ContinueWith(t => Dispatcher.UIThread.Post(() => { lecturePas = false; if (!t.IsFaulted) MontrerPas(t.Result); }));
+        }
+
+        private void MontrerPas(Tuple<string, string, bool> e)
+        {
+            if (tPas.Text == e.Item1 && tPasDetail.Text == e.Item2) return;
+            tPas.Text = e.Item1; tPasDetail.Text = e.Item2; ToolTip.SetTip(tPas, e.Item1); ToolTip.SetTip(tPasDetail, e.Item2);
+            pointPas.Background = Habillage.Pinceau(e.Item3 ? Habillage.P.Vert : Habillage.P.Discret);
         }
 
         private static TextBlock Etiquette(string texte)
@@ -224,6 +277,7 @@ namespace NettoyagePC.Nouveau
         public void MajMesures(Mesures m)
         {
             if (m == null) return;
+            LirePas();
             bool avant = Etat(memoire, 70) , avantT = Etat(temperature, 80), avantG = Etat(gpu, 85);
             double g = Exemple != null ? 63 : TemperatureGpu.Lire();
             bool nouveauGpu = (g > 0) != (gpu > 0);

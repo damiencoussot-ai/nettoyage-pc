@@ -252,8 +252,9 @@ namespace NettoyagePC
         // ou mouvements), un son nettement d'un côté l'est pleinement, et la différence gauche/droite des sons de la bande des
         // pas est accentuée de 4 dB (en Extrême) : +2 à +3 dB d'écart en faveur de ce qui vient d'un côté.
         internal const double EcartPlein = 8;
-        /// <summary>Remontée d'un son bref au centre : 0,5 en Net (5.24 : un ennemi derrière n'y était presque pas remonté) ; 1 en Puissant (un ennemi juste derrière ou devant arrive
-        /// aussi au centre, en stéréo : il est remonté pleinement ; la traîne des tirs est écartée autrement).</summary>
+        /// <summary>Remontée d'un son bref au centre : pleine (un ennemi juste derrière ou devant y arrive aussi, en stéréo).
+        /// Tes propres pas sont retenus autrement, seulement pendant que tu bouges (PoidsCentreEnMouvement) ; la traîne des
+        /// tirs aussi. En Net, c'était la moitié jusqu'à la 5.34.</summary>
         private readonly double poidsCentre;
         /// <summary>Accent des côtés (dB, en Extrême) : 4 en Net, 6 en Puissant (direction plus nette).</summary>
         private readonly double accentCotes;
@@ -300,6 +301,14 @@ namespace NettoyagePC
         public double SeuilVoyant { get { return VoyantPas.Seuil(RenfortMax); } }
         // 5.1 / 7.1 : niveau des voies de gauche (avant, arrière, côté) et de droite, pour le voyant seulement
         private double pGaucheV = 1e-12, pDroiteV = 1e-12;
+        // 5.1 / 7.1 : niveau de chaque voie (bande des pas), pour remonter surtout les voies d'où vient le pas
+        private readonly double[] pVoie = new double[16], poidsVoie = new double[16];
+        /// <summary>5.1 / 7.1 : une voie à moins de 3 dB de la plus forte est remontée en plein ; à 12 dB en dessous (elle ne
+        /// porte que le fond), elle ne l'est plus. Entre les deux, ça glisse.</summary>
+        internal const double EcartVoiePleine = 3, EcartVoieNulle = 12;
+
+        /// <summary>Part de la remontée (0 à 1) d'une voie, selon son écart (dB) avec la voie la plus forte.</summary>
+        internal static double PoidsVoie(double ecartDb) { return Math.Max(0, Math.Min(1, (EcartVoieNulle - ecartDb) / (EcartVoieNulle - EcartVoiePleine))); }
         // pas de voyant pendant 150 ms après un son fort (la traîne d'un tir ou d'une explosion, encore remontée un instant,
         // n'est pas un pas), ni pendant les 300 premières ms (le démarrage du son serait pris pour un son bref)
         private readonly int voyantPause; private int voyantAttente;
@@ -424,7 +433,7 @@ namespace NettoyagePC
             // Puissant : plus fort (×1,8, réglé sur de vrais enregistrements de Warzone), plus net (relâché en 40 ms : le « clac » du pas plutôt que sa traîne), bande
             // jusqu'à 8 kHz (là où l'oreille situe gauche/droite) et « boum » du talon moins remonté (les graves brouillent la direction)
             accentCotes = Style == StyleNet ? 4 : 6;
-            poidsCentre = Style == StyleNet ? 0.5 : 1;
+            poidsCentre = 1;
             facteurChoc = Style == StyleNet ? 0.5 : 0.25;
             aBougeMonte = Math.Exp(-1 / (0.030 * fe)); aBougeDescend = Math.Exp(-1 / (0.150 * fe));   // glisse : pas de saut de gain
             // Puissant ×2,7 : +22 dB en Fort. Supportable parce que le renforceur se relâche vite (12 ms, ci-dessous) : il ne
@@ -442,18 +451,32 @@ namespace NettoyagePC
             // 27/11 (5 min, aucun tic signalé) : dans un fond chargé, un vrai pas ne dépasse souvent le fond que de 4 à 8 dB ;
             // à 6 dB le renforceur ne l'attrapait presque pas (relief ajouté +2,7 dB sur les pas nets) ; à 4 dB : +7,5 dB,
             // pour 15 % de petites pointes brèves en plus.
-            seuilBref = Style == StyleNet ? 6 : 4;
+            // Net depuis la 5.35 : même seuil (6 dB avant), centre remonté en plein (la moitié avant) et 2e passe-haut sur le
+            // renfort. Mesuré en Ultra sur les deux enregistrements longs (27 et 29/11, 10 min) : un pas faible au centre est
+            // remonté de 8,8 dB au lieu de 6,5, le fond de 7,2 au lieu de 6,9, sans petits sons secs en plus (1,4 par
+            // seconde contre 1,6). Sans le 2e passe-haut, le fond vers 400 Hz variait de 1,6 dB à chaque pas (pompage).
+            seuilBref = 4;
             relacheRenfort = Math.Exp(-1 / (0.005 * fe));
             aFaible = Style == StylePuissant ? Math.Exp(-1 / (0.001 * fe)) : 0;
             rfCrete = Math.Exp(-1 / ((Style == StyleNet ? 0.01 : 0.06) * fe));   // Puissant : la traîne d'un son fort (tir) n'est pas un pas
-            // Puissant : le renfort ajouté repasse dans un 2e passe-haut 700 Hz (pente 24 dB/octave) : sans lui, le renfort d'un
+            // le renfort ajouté (Puissant ; Net aussi depuis la 5.35) repasse dans un 2e passe-haut 700 Hz (pente 24 dB/octave) : sans lui, le renfort d'un
             // pas remontait aussi les bas-médiums du fond (vers 400 Hz) pendant le pas, ce qui s'entendait comme un pompage
-            bandePasHaut = new Biquad2[16]; ajoutPasHaut = Style == StyleNet ? null : new Biquad2[16]; bandePasBas = new Biquad2[16]; bandeChocHaut = new Biquad2[16]; bandeChocBas = new Biquad2[16];
+            bandePasHaut = new Biquad2[16]; ajoutPasHaut = new Biquad2[16]; bandePasBas = new Biquad2[16]; bandeChocHaut = new Biquad2[16]; bandeChocBas = new Biquad2[16];
             for (int c = 0; c < 16; c++)
             {
-                bandePasHaut[c] = new Biquad2(true, 700, fe); if (ajoutPasHaut != null) ajoutPasHaut[c] = new Biquad2(true, 700, fe); bandePasBas[c] = new Biquad2(false, Style == StyleNet ? 5000 : 8000, fe);
+                bandePasHaut[c] = new Biquad2(true, 700, fe); ajoutPasHaut[c] = new Biquad2(true, 700, fe); bandePasBas[c] = new Biquad2(false, Style == StyleNet ? 5000 : 8000, fe);
                 bandeChocHaut[c] = new Biquad2(true, 150, fe); bandeChocBas[c] = new Biquad2(false, 350, fe);
             }
+        }
+
+        /// <summary>Suit « tu bouges » et la part « son mono » des deux voies avant (bande des pas) pour cet échantillon.</summary>
+        private void MesurerMono(double a)
+        {
+            double g2 = bufPas[0] * bufPas[0], d2 = bufPas[1] * bufPas[1];
+            bouge = JoueurBouge ? aBougeMonte * bouge + (1 - aBougeMonte) : aBougeDescend * bouge;
+            pMonoLR = a * pMonoLR + (1 - a) * bufPas[0] * bufPas[1];
+            pMonoG = a * pMonoG + (1 - a) * g2; pMonoD = a * pMonoD + (1 - a) * d2;
+            PartMono = Borne01((pMonoLR / Math.Sqrt(pMonoG * pMonoD + 1e-30) - MonoDebut) / (MonoPlein - MonoDebut));
         }
 
         private static double Borne01(double x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
@@ -624,13 +647,29 @@ namespace NettoyagePC
                         double g2 = bufPas[0] * bufPas[0], d2 = bufPas[1] * bufPas[1];
                         pGauche = g2 > pGauche ? rfMonte * pGauche + (1 - rfMonte) * g2 : rfDescendRapide * pGauche + (1 - rfDescendRapide) * g2;
                         pDroite = d2 > pDroite ? rfMonte * pDroite + (1 - rfMonte) * d2 : rfDescendRapide * pDroite + (1 - rfDescendRapide) * d2;
-                        bouge = JoueurBouge ? aBougeMonte * bouge + (1 - aBougeMonte) : aBougeDescend * bouge;
-                        pMonoLR = aNiveau * pMonoLR + (1 - aNiveau) * bufPas[0] * bufPas[1];
-                        pMonoG = aNiveau * pMonoG + (1 - aNiveau) * g2; pMonoD = aNiveau * pMonoD + (1 - aNiveau) * d2;
-                        PartMono = Borne01((pMonoLR / Math.Sqrt(pMonoG * pMonoD + 1e-30) - MonoDebut) / (MonoPlein - MonoDebut));
+                        MesurerMono(aNiveau);
                         double pcBouge = poidsCentre - Math.Max(0, poidsCentre - PoidsCentreEnMouvement) * bouge * PartMono;
                         double w = PoidsCote(10 * Math.Log10(pGauche + 1e-18), 10 * Math.Log10(pDroite + 1e-18), pcBouge);
                         gp *= w; gc *= w;
+                    }
+                    else if (canaux >= 4)
+                    {
+                        // 5.1 / 7.1 : le pas est remonté sur les voies qui le portent ; les autres, qui n'ont que le fond, ne
+                        // montent pas (avant, toutes montaient ensemble et la direction se brouillait)
+                        double plusFort = 1e-18;
+                        for (int c = 0; c < canaux && c < 16; c++)
+                        {
+                            if (canaux >= 6 && (c == 2 || c == 3)) continue;   // centre et caisson : jamais remontés (plus bas)
+                            double q = bufPas[c] * bufPas[c];
+                            pVoie[c] = q > pVoie[c] ? rfMonte * pVoie[c] + (1 - rfMonte) * q : rfDescendRapide * pVoie[c] + (1 - rfDescendRapide) * q;
+                            if (pVoie[c] > plusFort) plusFort = pVoie[c];
+                        }
+                        double fortDb = 10 * Math.Log10(plusFort);
+                        for (int c = 0; c < canaux && c < 16; c++) poidsVoie[c] = canaux >= 6 && (c == 2 || c == 3) ? 0 : PoidsVoie(fortDb - 10 * Math.Log10(pVoie[c] + 1e-18));
+                        // « mes pas plus discrets » : tes pas joués à l'identique à l'avant gauche et à l'avant droite
+                        MesurerMono(aNiveau);
+                        double garde2 = 1 - (1 - PoidsCentreEnMouvement) * bouge * PartMono;
+                        poidsVoie[0] *= garde2; poidsVoie[1] *= garde2;
                     }
                     // voyant de l'overlay : de quel côté vient le pas remonté (rien ne change dans le son)
                     if (canaux >= 4)
@@ -651,9 +690,14 @@ namespace NettoyagePC
                     double kp = Math.Pow(10, gp / 20) - 1, kc = Math.Pow(10, gc / 20) - 1;
                     for (int c = 0; c < canaux && c < 16; c++)
                     {
-                        // 5.1 / 7.1 : la voie centrale porte tes propres sons : remontée réduite
-                        double f2 = canaux >= 6 && c == 2 ? 0 : 1;   // en 7.1, l'arrière a ses propres voies : seul le centre est retenu
-                        double ajout = ((ajoutPasHaut != null ? ajoutPasHaut[c].Passer(bufPas[c]) : bufPas[c]) * kp + bufChoc[c] * kc) * f2;
+                        // 5.1 / 7.1 : la voie centrale porte tes propres sons (jamais remontée) ; les autres selon ce qu'elles portent
+                        double kpc = kp, kcc = kc;
+                        if (canaux >= 4 && poidsVoie[c] < 1)
+                        {
+                            kpc = gp > 0.001 ? Math.Pow(10, gp * poidsVoie[c] / 20) - 1 : 0;
+                            kcc = gc > 0.001 ? Math.Pow(10, gc * poidsVoie[c] / 20) - 1 : 0;
+                        }
+                        double ajout = ajoutPasHaut[c].Passer(bufPas[c]) * kpc + bufChoc[c] * kcc;
                         if (renfortApres) ajoutRenfort[c] = ajout;      // ajouté après le compresseur (il ne l'annule plus)
                         else t[b + c] = (float)(t[b + c] + ajout);
                     }
