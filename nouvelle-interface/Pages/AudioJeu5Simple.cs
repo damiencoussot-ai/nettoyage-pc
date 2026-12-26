@@ -1,7 +1,8 @@
 // Velox - Studio son, mode Simple (maquette A « Console ») : un seul écran pour l'essentiel.
 //  - en-tête : jeu détecté, interrupteur de l'égaliseur et choix Simple / Expert ;
-//  - grande carte : gros bouton « Pas boostés », quatre touches de force, style Puissant / Net, réécoute, et le direct
-//    (jauges des explosions tenues et de ton arme, retard ajouté, stéréo ou 7.1) ;
+//  - « L'Onde » : le vrai son envoyé au casque, dessiné en relief (Onde5) ;
+//  - trois cartes : Pas boostés (bouton, quatre touches de force, style Puissant / Net, réécoute), tes propres sons (ton
+//    arme, mes pas) et le direct (explosions tenues, ton arme, retard ajouté, stéréo ou 7.1) ;
 //  - trois cartes avec leur icône : mon casque, profil, vérification (« Changer » ouvre le module voulu juste en dessous) ;
 //  - les dernières parties jouées avec Pas boostés (journal écrit par le moteur).
 // Tout le reste (ton arme, réglage par jeu, tests, égaliseur détaillé, sorties…) est dans le mode Expert : rien n'est
@@ -30,7 +31,7 @@ namespace NettoyagePC.Nouveau
         private TextBlock tSimpleReecoute, tTuileRetard, tTuileExplosions, tTuileArme, tTuileSon;
         private Control moduleGuide, moduleVerif, moduleProfils, moduleCasque;
         private Grid grilleHeros, grilleCartes;
-        private Control tuilesHeros;
+        private Control tuilesHeros, carteForce, carteSons;
         private Grid gJaugeExplosions, gJaugeArme;
         private bool guideComplet;
 
@@ -86,9 +87,14 @@ namespace NettoyagePC.Nouveau
         }
 
         /// <summary>Petit interrupteur (dessin seulement : la pastille qui le contient reçoit le clic).</summary>
-        private static Control Interrupteur(bool allume)
+        private static Control Interrupteur(bool allume, bool glisse = false)
         {
             var bouton = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = Studio.P(Colors.White), HorizontalAlignment = allume ? HorizontalAlignment.Right : HorizontalAlignment.Left, Margin = new Thickness(3) };
+            if (glisse)
+            {
+                var decal = new TranslateTransform(allume ? -18 : 18, 0); bouton.RenderTransform = decal;
+                Animer(260, p => decal.X = (allume ? -18 : 18) * (1 - p));
+            }
             return new Border { Width = 38, Height = 20, CornerRadius = new CornerRadius(10), Background = allume ? Studio.Degrade(0, Studio.Violet, Studio.Magenta) : Studio.P(Studio.Bord), Child = bouton };
         }
 
@@ -103,16 +109,17 @@ namespace NettoyagePC.Nouveau
         }
 
         /// <summary>Choix segmenté (Puissant / Net) : l'option choisie est pleine.</summary>
-        private Control Segment(IEnumerable<Tuple<string, bool, Action, string>> choix)
+        private Control Segment(IEnumerable<Tuple<string, bool, Action, string>> choix, string cle = null, double marge = 16, double taille = 13.5)
         {
             var s = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3 };
+            int rang = 0, choisi = -1;
             foreach (var c in choix)
             {
                 var cc = c;
                 var b = new Border
                 {
-                    Child = new TextBlock { Text = Langue.T(c.Item1), FontFamily = Studio.Titre, FontWeight = c.Item2 ? FontWeight.Bold : FontWeight.SemiBold, FontSize = 13.5, Foreground = Studio.P(c.Item2 ? Colors.White : Studio.Discret) },
-                    Padding = new Thickness(16, 7), CornerRadius = new CornerRadius(9), Cursor = new Cursor(StandardCursorType.Hand), Focusable = true,
+                    Child = new TextBlock { Text = Langue.T(c.Item1), FontFamily = Studio.Titre, FontWeight = c.Item2 ? FontWeight.Bold : FontWeight.SemiBold, FontSize = taille, Foreground = Studio.P(c.Item2 ? Colors.White : Studio.Discret) },
+                    Padding = new Thickness(marge, 7), CornerRadius = new CornerRadius(9), Cursor = new Cursor(StandardCursorType.Hand), Focusable = true,
                     Background = c.Item2 ? Studio.P(Studio.Violet) : Brushes.Transparent,
                 };
                 if (c.Item4 != null) ToolTip.SetTip(b, c.Item4);
@@ -120,16 +127,48 @@ namespace NettoyagePC.Nouveau
                 b.PointerReleased += (o, e) => cc.Item3();
                 b.KeyDown += (o, e) => { if (e.Key == Key.Enter || e.Key == Key.Space) { e.Handled = true; cc.Item3(); } };
                 s.Children.Add(b);
+                if (c.Item2) choisi = rang;
+                rang++;
             }
-            return new Border { Child = s, Padding = new Thickness(3), CornerRadius = new CornerRadius(12), Background = Studio.P(Studio.Fond1, 220), BorderBrush = Studio.P(Studio.Bord), BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 12, 8), VerticalAlignment = VerticalAlignment.Center };
+            Control contenu = s;
+            int ancien;
+            if (cle != null && choisi >= 0 && Change(cle, choisi, out ancien) && ancien >= 0 && ancien < s.Children.Count) contenu = Glisser(s, ancien, choisi);
+            return new Border { Child = contenu, Padding = new Thickness(3), CornerRadius = new CornerRadius(12), Background = Studio.P(Studio.Fond1, 220), BorderBrush = Studio.P(Studio.Bord), BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 12, 8), VerticalAlignment = VerticalAlignment.Center };
         }
 
-        /// <summary>Un nom devant un choix segmenté (« Ton arme » puis Normale, Réduite, Très réduite).</summary>
-        private static Control AvecNom(string nom, Control choix)
+        // ---- animations des réglages : la page est reconstruite à chaque changement ; on retient l'ancienne valeur pour
+        // glisser de l'une à l'autre. L'état final est toujours celui dessiné sans animation.
+        private readonly Dictionary<string, int> valeursVues = new Dictionary<string, int>();
+
+        /// <summary>Vrai si ce réglage a changé depuis le dernier dessin (et qu'il faut l'animer).</summary>
+        private bool Change(string cle, int valeur, out int ancien)
         {
-            var t = Studio.T(Langue.T(nom), 13, Studio.Texte, false, Studio.Titre);
-            t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 10, 8);
-            return new StackPanel { Orientation = Orientation.Horizontal, Children = { t, choix } };
+            bool connu = valeursVues.TryGetValue(cle, out ancien);
+            valeursVues[cle] = valeur;
+            return connu && ancien != valeur && Habillage.Animations;
+        }
+
+        /// <summary>Joue « pas » de 0 à 1 (ralenti à l'arrivée) pendant « duree » ms.</summary>
+        private static void Animer(int duree, Action<double> pas)
+        {
+            long debut = Horloge.Maintenant;
+            if (Habillage.Animations) pas(0);
+            Horloge.Lancer(t => { double p = Math.Max(0, Math.Min(1, (t - debut) / (double)duree)); pas(Habillage.Douce(p)); return p < 1; });
+        }
+
+        /// <summary>Choix segmenté : la pastille violette glisse de l'ancien choix au nouveau.</summary>
+        private static Control Glisser(StackPanel s, int ancien, int choisi)
+        {
+            var cible = (Border)s.Children[choisi]; var depart = s.Children[ancien];
+            var fond = cible.Background; cible.Background = Brushes.Transparent;
+            var pastille = new Border { Background = fond, CornerRadius = cible.CornerRadius, HorizontalAlignment = HorizontalAlignment.Left, IsHitTestVisible = false };
+            Animer(300, p =>
+            {
+                if (p >= 1) { pastille.IsVisible = false; cible.Background = fond; return; }
+                pastille.Width = depart.Bounds.Width + (cible.Bounds.Width - depart.Bounds.Width) * p;
+                pastille.Margin = new Thickness(Math.Max(0, depart.Bounds.X + (cible.Bounds.X - depart.Bounds.X) * p), 0, 0, 0);
+            });
+            return new Grid { Children = { pastille, s } };
         }
 
         /// <summary>Jauge du direct : nom et valeur, puis une barre remplie de 0 à 1 (voir <see cref="RemplirJauge"/>).</summary>
@@ -145,15 +184,24 @@ namespace NettoyagePC.Nouveau
             return new StackPanel { Children = { haut, piste } };
         }
 
+        /// <summary>La barre rejoint sa nouvelle valeur en douceur (Tag : valeur visée).</summary>
         private static void RemplirJauge(Grid barre, double part)
         {
             if (barre == null) return;
             part = double.IsNaN(part) ? 0 : Math.Max(0, Math.Min(1, part));
+            double cible = part, depart = barre.ColumnDefinitions[0].Width.Value;
+            if (barre.Tag is double && Math.Abs((double)barre.Tag - cible) < 0.001) return;
+            barre.Tag = cible;
+            Animer(380, p => { if (barre.Tag is double && (double)barre.Tag == cible) PlacerJauge(barre, depart + (cible - depart) * p); });
+        }
+
+        private static void PlacerJauge(Grid barre, double part)
+        {
             barre.ColumnDefinitions[0].Width = new GridLength(part, GridUnitType.Star);
             barre.ColumnDefinitions[1].Width = new GridLength(1 - part, GridUnitType.Star);
         }
 
-        /// <summary>Le direct, à droite du gros bouton : explosions tenues, ton arme, retard ajouté, stéréo ou 7.1.</summary>
+        /// <summary>Le direct : explosions tenues, ton arme, retard ajouté, stéréo ou 7.1.</summary>
         private Control PanneauDirect()
         {
             var haut = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
@@ -176,8 +224,8 @@ namespace NettoyagePC.Nouveau
             };
             return new Border
             {
-                Child = pile, Width = 300, Padding = new Thickness(16, 14), CornerRadius = new CornerRadius(14), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(18, 0, 0, 0),
-                Background = Studio.P(Studio.Fond1, 220), BorderBrush = Studio.P(Studio.Bord), BorderThickness = new Thickness(1),
+                Child = pile, Padding = new Thickness(16, 14), CornerRadius = new CornerRadius(16),
+                Background = Studio.Degrade(1, Habillage.Alpha(Studio.PanneauHaut, 235), Habillage.Alpha(Studio.Panneau, 235)), BorderBrush = Studio.P(Studio.Bord, 210), BorderThickness = new Thickness(1),
             };
         }
 
@@ -186,13 +234,19 @@ namespace NettoyagePC.Nouveau
         {
             var details = new[] { "discret", "équilibré", "encore plus", "conseillé" };   // Ultra : réglage de base (5.26)
             var grille = new Grid { ColumnDefinitions = new ColumnDefinitions(string.Join(",8,", MoteurSon.Niveaux.Select(n => "*"))) };
+            int rangVu = Array.FindIndex(MoteurSon.Niveaux, n => n.Item2 == forceVue), ancien;
+            bool anime = Change("force", rangVu, out ancien);
             for (int i = 0; i < MoteurSon.Niveaux.Length; i++)
             {
                 var n = MoteurSon.Niveaux[i];
                 bool choisi = n.Item2 == forceVue;
+                // une barre de plus par niveau
+                var barres = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Height = 12, Margin = new Thickness(0, 5, 0, 0) };
+                for (int k = 0; k <= i; k++)
+                    barres.Children.Add(new Border { Width = 4, Height = 5 + 2 * k, CornerRadius = new CornerRadius(2), VerticalAlignment = VerticalAlignment.Bottom, Background = Studio.P(choisi ? Colors.White : Studio.Violet, choisi ? 230 : 150) });
                 var b = new Border
                 {
-                    Padding = new Thickness(13, 9), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Cursor = new Cursor(StandardCursorType.Hand), Focusable = true, IsEnabled = !pasOccupe,
+                    Padding = new Thickness(9, 9), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Cursor = new Cursor(StandardCursorType.Hand), Focusable = true, IsEnabled = !pasOccupe,
                     Background = choisi ? Studio.Degrade(0, Studio.Violet, Studio.Magenta) : Studio.P(Studio.Fond1, 220),
                     BorderBrush = choisi ? Brushes.Transparent : Studio.P(Studio.Bord),
                     Child = new StackPanel
@@ -201,9 +255,16 @@ namespace NettoyagePC.Nouveau
                         {
                             new TextBlock { Text = Langue.T(n.Item1), FontFamily = Studio.Titre, FontSize = 14.5, FontWeight = choisi ? FontWeight.Bold : FontWeight.SemiBold, Foreground = Studio.P(choisi ? Colors.White : Studio.Texte), TextTrimming = TextTrimming.CharacterEllipsis },
                             new TextBlock { Text = i < details.Length ? Langue.T(details[i]) : "", FontFamily = Studio.Corps, FontSize = 11.5, Foreground = choisi ? Studio.P(Colors.White, 225) : Studio.P(Studio.Discret), TextTrimming = TextTrimming.CharacterEllipsis },
+                            barres,
                         },
                     },
                 };
+                if (choisi && anime)
+                {
+                    // la touche s'allume et ses barres poussent
+                    b.Opacity = 0.35;
+                    Animer(320, p => { b.Opacity = 0.35 + 0.65 * p; for (int k = 0; k < barres.Children.Count; k++) ((Border)barres.Children[k]).Height = (5 + 2 * k) * Math.Min(1, 0.2 + p * (1.4 - 0.15 * k)); });
+                }
                 AutomationProperties.SetName(b, Langue.T("Force des pas") + " : " + Langue.T(n.Item1));
                 int force = n.Item2;
                 Action choisir = () => { if (!choisi && !pasOccupe) ReglerPas(force, null); };
@@ -275,17 +336,24 @@ namespace NettoyagePC.Nouveau
                 signatureSimple = sig;
                 zoneSimple.Children.Clear();
                 zoneSimple.Children.Add(EnTeteSimple(jeu));
+                if (cable) zoneSimple.Children.Add(CarteOnde());
                 zoneSimple.Children.Add(Heros(m, et, cable, forceVue, styleVu, armeVue, mesPasVu));
                 zoneSimple.Children.Add(Cartes(p, ok, probleme));
                 zoneSimple.Children.Add(DernieresParties(parties));
                 AjusterSimple(zoneSimple.Bounds.Width > 0 ? zoneSimple.Bounds.Width : 1000);
             }
-            // tuiles et réécoute : à chaque relevé, sans tout reconstruire
+            MajDirect(m, et, cable, armeVue);
+        }
+
+        /// <summary>Jauges, réécoute et relief : à chaque relevé, et deux fois par seconde pendant le direct (voir ImageDirect),
+        /// sans rien reconstruire.</summary>
+        private void MajDirect(ReglagesMoteurSon m, MoteurSon.EtatMoteur et, bool cable, int armeVue)
+        {
             bool marche = cable && m.Actif && et.Marche && et.Erreur == "";
             if (tTuileRetard != null)
             {
                 var c = CultureInfo.InvariantCulture;
-                tTuileRetard.Text = marche && et.LatenceMs > 0 ? et.LatenceMs.ToString(c) + " ms" : "—";
+                MontrerRetard(marche ? et.LatenceMs : 0);
                 tTuileExplosions.Text = marche && et.Reduction >= 0.5 ? "−" + et.Reduction.ToString("0", c) + " dB" : marche ? "0 dB" : "—";
                 tTuileArme.Text = !marche ? "—" : armeVue == 0 ? Langue.T("Normale") : et.ReductionArme >= 0.5 ? "−" + et.ReductionArme.ToString("0", c) + " dB" : "0 dB";
                 tTuileSon.Text = !marche ? "—" : "● " + (et.Canaux >= 6 ? "7.1" : Langue.T("Stéréo"));
@@ -302,6 +370,96 @@ namespace NettoyagePC.Nouveau
                 else tSimpleReecoute.Text = "";
                 tSimpleReecoute.IsVisible = tSimpleReecoute.Text != "";
             }
+            MajOnde(m, et, cable, marche);
+        }
+
+        private int retardVu, retardVise;
+
+        /// <summary>Le retard défile jusqu'à sa nouvelle valeur (il redescend tout seul en jeu).</summary>
+        private void MontrerRetard(int ms)
+        {
+            var c = CultureInfo.InvariantCulture; var tuile = tTuileRetard;
+            if (ms <= 0) { retardVu = retardVise = 0; tuile.Text = "—"; return; }
+            if (ms == retardVise && tuile.Text != "—") return;
+            int depart = retardVu; retardVise = ms;
+            if (depart == 0) { retardVu = ms; tuile.Text = ms.ToString(c) + " ms"; return; }
+            Animer(500, p => { if (retardVise != ms) return; retardVu = (int)Math.Round(depart + (ms - depart) * p); tuile.Text = retardVu.ToString(c) + " ms"; });
+        }
+
+        // ---------------------------------------------------------------- « L'Onde »
+
+        private Onde5 ondeSimple, ondeExpert;
+        private TextBlock tOndeSimple, tOndeExpert;
+        private bool moteurJoue;
+
+        /// <summary>Le relief du son et sa légende. Le même dessin est gardé quand la page est reconstruite.</summary>
+        private Control CarteOnde()
+        {
+            if (ondeSimple == null) { ondeSimple = NouvelleOnde(); tOndeSimple = TexteOnde(); }
+            return CadreOnde(ondeSimple, tOndeSimple, 230);
+        }
+
+        private Onde5 NouvelleOnde()
+        {
+            var o = new Onde5 { Source = SonOnde };
+            if (exemple) o.Exemple();
+            return o;
+        }
+
+        private static TextBlock TexteOnde()
+        {
+            return new TextBlock { FontFamily = Studio.Titre, FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Studio.P(Studio.Texte), Margin = new Thickness(16, 12), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false };
+        }
+
+        private static Border CadreOnde(Onde5 onde, TextBlock texte, double hauteur)
+        {
+            foreach (Control x in new Control[] { onde, texte }) { var parent = x.Parent as Panel; if (parent != null) parent.Children.Remove(x); }
+            var cadre = new Border
+            {
+                Height = hauteur, CornerRadius = new CornerRadius(18), ClipToBounds = true, BorderBrush = Studio.P(Studio.Bord, 210), BorderThickness = new Thickness(1),
+                Background = Brushes.Transparent, Child = new Grid { Children = { onde, texte } },
+            };
+            AutomationProperties.SetName(cadre, Langue.T("Relief du son"));
+            ToolTip.SetTip(cadre, Langue.T("Le son que tu entends, en direct : les graves à gauche, les aigus à droite. Le trait est le plafond des explosions, il s'éclaire quand Velox en retient une."));
+            return cadre;
+        }
+
+        /// <summary>Le son montré : celui que le moteur envoie au casque ; Pas boostés coupé : celui de la sortie de Windows.</summary>
+        private float[] SonOnde()
+        {
+            var s = OndeSon.Spectre();
+            return s ?? (moteurJoue ? null : EcouteDirecte.Spectre);
+        }
+
+        private void MajOnde(ReglagesMoteurSon m, MoteurSon.EtatMoteur et, bool cable, bool marche)
+        {
+            moteurJoue = marche;
+            bool sans = et.Reecoute == 1;
+            string texte = !cable || !m.Actif ? "Pas boostés est coupé" : et.Erreur != "" ? "" : !et.Marche ? "Démarrage du moteur…" : sans ? "Sans Velox" : et.Reecoute == 3 ? "Avec Velox"
+                : et.Jeu ? "Son du jeu en direct" : "Prêt : il attend ton jeu";
+            foreach (var x in new[] { Tuple.Create(ondeSimple, tOndeSimple), Tuple.Create(ondeExpert, tOndeExpert) })
+            {
+                if (x.Item1 == null) continue;
+                x.Item1.Actif = marche && et.Jeu && !sans; x.Item1.Reduction = marche ? et.Reduction : 0;
+                x.Item2.Text = texte == "" ? "" : Langue.T(texte);
+            }
+        }
+
+        private long dernierEtatDirect = -1000;
+
+        /// <summary>Une image du direct : le relief avance ; deux fois par seconde, les jauges relisent l'état du moteur.</summary>
+        private void ImageOnde()
+        {
+            long t = Horloge.Maintenant;
+            var o = r.ModeExpert ? ondeExpert : ondeSimple;
+            if (o != null) o.Image(t);
+            if (t - dernierEtatDirect < 500 || o == null || !o.IsEffectivelyVisible) return;
+            dernierEtatDirect = t;
+            var v = Releve; var m = v != null ? v.Moteur : null;
+            if (m == null || !m.Actif || pasOccupe) return;
+            var et = MoteurSon.LireEtat();
+            int force, arme; m.Effectifs(et.Marche ? et.JeuCle : "", out force, out arme);
+            MajDirect(m, et, v.Cables.Count > 0, arme);
         }
 
         private Control EnTeteSimple(string jeu)
@@ -345,31 +503,30 @@ namespace NettoyagePC.Nouveau
 
         private Control Heros(ReglagesMoteurSon m, MoteurSon.EtatMoteur et, bool cable, int forceVue, int styleVu, int armeVue, bool mesPasVu)
         {
-            grilleHeros = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto") };
+            grilleHeros = new Grid { ColumnDefinitions = new ColumnDefinitions("1.5*,12,1.1*,12,0.9*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto") };
             // le gros bouton : Pas boostés
-            var bouton = new Marche5(cable && m.Actif) { Width = 150, Height = 150, IsEnabled = cable && !pasOccupe, Violet = true, HorizontalAlignment = HorizontalAlignment.Center };
+            var bouton = new Marche5(cable && m.Actif) { Width = 76, Height = 76, IsEnabled = cable && !pasOccupe, Violet = true, HorizontalAlignment = HorizontalAlignment.Center };
             AutomationProperties.SetName(bouton, Langue.T("Pas boostés"));
             ToolTip.SetTip(bouton, Langue.T(cable ? "Allume ou coupe « Pas boostés » : Velox remonte les pas et calme les explosions." : "Installe d'abord VB-Cable (guide ci-dessous)."));
             bouton.Demande += voulu => BasculerPas(voulu);
             string etat = !cable ? Langue.T("À INSTALLER") : pasOccupe ? Langue.T("BRANCHEMENT…") : m.Actif ? (et.AttenteCasque ? Langue.T("CASQUE ABSENT") : et.Erreur != "" ? Langue.T("ERREUR") : Langue.T("ACTIF")) : Langue.T("COUPÉ");
             var couleurEtat = !cable || (m.Actif && et.Erreur != "") ? Studio.Ambre : m.Actif ? Studio.Vert : Studio.Faible;
-            var gaucheH = new StackPanel { Spacing = 8, Margin = new Thickness(0, 0, 26, 0), VerticalAlignment = VerticalAlignment.Center, Children =
+            // la carte Pas boostés : bouton, force, style, réécoute (ou ce qu'il reste à faire)
+            var centre = new StackPanel { Spacing = 10 };
+            var titreH = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+            titreH.Children.Add(bouton);
+            var textesH = new StackPanel
             {
-                bouton,
-                new TextBlock { Text = etat, FontFamily = Studio.Chiffres, FontSize = 12, LetterSpacing = 2.5, FontWeight = FontWeight.Bold, Foreground = Studio.P(couleurEtat), HorizontalAlignment = HorizontalAlignment.Center },
-            } };
-            grilleHeros.Children.Add(gaucheH);
-
-            // le centre : force, style, réécoute (ou ce qu'il reste à faire)
-            var centre = new StackPanel { Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
-            centre.Children.Add(new StackPanel
-            {
-                Spacing = 2, Children =
+                Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0), Children =
                 {
-                    new TextBlock { Text = Langue.T("Pas boostés"), FontFamily = Studio.Titre, FontSize = 24, FontWeight = FontWeight.Bold, Foreground = Studio.P(Studio.Texte) },
-                    Studio.T(Langue.T("Les pas remontent, les explosions restent tenues."), 13, Studio.Discret),
+                    new TextBlock { Text = Langue.T("Pas boostés"), FontFamily = Studio.Titre, FontSize = 22, FontWeight = FontWeight.Bold, Foreground = Studio.P(Studio.Texte) },
+                    Studio.T(Langue.T("Les pas remontent, les explosions restent tenues."), 12.5, Studio.Discret),
+                    new TextBlock { Text = etat, FontFamily = Studio.Chiffres, FontSize = 12, LetterSpacing = 1.5, FontWeight = FontWeight.Bold, Foreground = Studio.P(couleurEtat) },
                 },
-            });
+            };
+            Grid.SetColumn(textesH, 1); titreH.Children.Add(textesH);
+            centre.Children.Add(titreH);
+            StackPanel sons = null;
             if (!cable)
             {
                 centre.Children.Add(Studio.T(Langue.T("Pas boostés n'est pas encore installé : suis le guide ci-dessous (2 minutes)."), 16, Studio.Texte, true, Studio.Titre));
@@ -386,35 +543,35 @@ namespace NettoyagePC.Nouveau
                 {
                     Tuple.Create("Puissant", styleVu == CompresseurPas.StylePuissant, (Action)(() => ReglerStyle(CompresseurPas.StylePuissant)), Langue.T("Tout est plus fort, les pas très en avant.")),
                     Tuple.Create("Net", styleVu != CompresseurPas.StylePuissant, (Action)(() => ReglerStyle(CompresseurPas.StyleNet)), Langue.T("Les pas gardent leur relief, le fond monte peu.")),
-                }));
+                }, "style"));
                 var reecoute = BoutonE("▶ " + Langue.T("Réécouter sans / avec"), BasculerReecoute, Langue.T("Rejoue les 10 dernières secondes du jeu : d'abord sans Velox, puis avec, au même volume."));
                 reecoute.IsEnabled = m.Actif && et.Marche && !pasOccupe;
                 reecoute.Opacity = reecoute.IsEnabled ? 1 : 0.5;
                 ligne.Children.Add(reecoute);
                 centre.Children.Add(ligne);
                 // ton arme et tes propres pas (avant : seulement dans Expert)
-                centre.Children.Add(Etiquette("Tes propres sons"));
-                var ligneMoi = new WrapPanel();
+                sons = new StackPanel { Spacing = 10, Children = { Etiquette("Tes propres sons"), Studio.T(Langue.T("Ton arme"), 13, Studio.Texte, false, Studio.Titre) } };
                 string[] niveauxArme = { "Normale", "Réduite", "Très réduite" };
-                ligneMoi.Children.Add(AvecNom("Ton arme", Segment(niveauxArme.Select((n, i) => Tuple.Create(n, armeVue == i, (Action)(() => ReglerArme(i)),
-                    Langue.T("Tes tirs sont joués au centre du son, ceux des ennemis viennent d'une direction. Velox baisse seulement tes rafales : un ennemi qui marche sur le côté pendant que tu tires reste audible. Un son faible devant toi n'est pas touché."))))));
-                var bMesPas = Pastille(Langue.T("Mes pas plus discrets"), Studio.Violet, false, Interrupteur(mesPasVu), () => ReglerMesPas(!mesPasVu));
-                bMesPas.Margin = new Thickness(0, 0, 0, 8);
+                sons.Children.Add(new WrapPanel { Children = { Segment(niveauxArme.Select((n, i) => Tuple.Create(n, armeVue == i, (Action)(() => ReglerArme(i)),
+                    Langue.T("Tes tirs sont joués au centre du son, ceux des ennemis viennent d'une direction. Velox baisse seulement tes rafales : un ennemi qui marche sur le côté pendant que tu tires reste audible. Un son faible devant toi n'est pas touché."))), "arme", 9, 13) } });
+                int mesPasAvant; bool mesPasChange = Change("mespas", mesPasVu ? 1 : 0, out mesPasAvant);
+                var bMesPas = Pastille(Langue.T("Mes pas plus discrets"), Studio.Violet, false, Interrupteur(mesPasVu, mesPasChange), () => ReglerMesPas(!mesPasVu));
+                bMesPas.Margin = new Thickness(0);
                 ToolTip.SetTip(bMesPas, Langue.T("Tes propres pas sont moins remontés pendant que tu te déplaces. Arrête-toi pour écouter : tout est de nouveau remonté en plein."));
                 AutomationProperties.SetName(bMesPas, Langue.T("Mes pas plus discrets") + " : " + Langue.T(mesPasVu ? "activé" : "coupé"));
-                ligneMoi.Children.Add(bMesPas);
-                centre.Children.Add(ligneMoi);
+                sons.Children.Add(new WrapPanel { Children = { bMesPas } });
                 tSimpleReecoute = Studio.T("", 12, Studio.Discret);
                 centre.Children.Add(tSimpleReecoute);
             }
-            Grid.SetColumn(centre, 1); grilleHeros.Children.Add(centre);
+            carteForce = CarteE(centre); grilleHeros.Children.Add(carteForce);
+            carteSons = sons != null ? CarteE(sons) : null;
+            if (carteSons != null) grilleHeros.Children.Add(carteSons);
 
             // le direct
-            var tuiles = PanneauDirect();
-            ToolTip.SetTip(tuiles, Langue.T("En direct, pendant que Pas boostés tourne : retard ajouté, baisse des explosions et de tes tirs, nombre de voies reçues du jeu."));
-            tuilesHeros = tuiles;
-            Grid.SetColumn(tuiles, 2); grilleHeros.Children.Add(tuiles);
-            return CarteE(grilleHeros, 18, new Thickness(20, 18));
+            tuilesHeros = PanneauDirect();
+            ToolTip.SetTip(tuilesHeros, Langue.T("En direct, pendant que Pas boostés tourne : retard ajouté, baisse des explosions et de tes tirs, nombre de voies reçues du jeu."));
+            grilleHeros.Children.Add(tuilesHeros);
+            return grilleHeros;
         }
 
         private Control Cartes(ProfilAudio p, bool ok, string probleme)
@@ -513,10 +670,19 @@ namespace NettoyagePC.Nouveau
         {
             if (grilleHeros != null && tuilesHeros != null)
             {
-                bool etroit = largeur < 860;
-                Grid.SetColumn(tuilesHeros, etroit ? 1 : 2); Grid.SetRow(tuilesHeros, etroit ? 1 : 0);
-                tuilesHeros.Margin = etroit ? new Thickness(0, 14, 0, 0) : new Thickness(18, 0, 0, 0);
-                tuilesHeros.Width = etroit ? double.NaN : 300;
+                // large : trois cartes côte à côte ; moyen : Pas boostés, puis les deux autres ; étroit : l'une sous l'autre
+                int rangs = largeur >= 860 ? 1 : largeur >= 560 ? 2 : 3;
+                Action<Control, int, int, int> placer = (x, rang, col, etendue) =>
+                {
+                    if (x == null) return;
+                    Grid.SetRow(x, rang); Grid.SetColumn(x, col); Grid.SetColumnSpan(x, etendue);
+                    x.Margin = new Thickness(0, rang > 0 ? 12 : 0, 0, 0);
+                };
+                grilleHeros.ColumnDefinitions = new ColumnDefinitions(rangs == 1 ? "1.5*,12,1.1*,12,0.9*" : "1.1*,12,0.9*,0,0");
+                placer(carteForce, 0, 0, rangs == 1 ? (carteSons == null ? 3 : 1) : 5);
+                placer(carteSons, rangs == 1 ? 0 : 1, rangs == 1 ? 2 : 0, rangs == 3 ? 5 : 1);
+                bool plein = rangs == 3 || (rangs == 2 && carteSons == null);
+                placer(tuilesHeros, rangs - 1, rangs == 1 ? 4 : plein ? 0 : 2, plein ? 5 : 1);
             }
             if (grilleCartes != null)
             {
