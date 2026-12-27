@@ -4908,6 +4908,7 @@ namespace NettoyagePC
             "GAUCHE", "LEFT", "IZQUIERDA",
             "DROITE", "RIGHT", "DERECHA",
             "Lecture en cours…", "Loading…", "Cargando…",
+            "Nettoyage, optimisation des disques", "Cleanup, disk optimization", "Limpieza, optimización de discos",
         };
         private static readonly string[] Prefixes =
         {
