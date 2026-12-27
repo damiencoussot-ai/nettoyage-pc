@@ -76,7 +76,7 @@ namespace NettoyagePC.Nouveau
                 }
                 // allumé mais moteur arrêté (PC redémarré sans gardien…) : relancé, ou coupé (casque remis) s'il ne démarre
                 // pas ou si Premium n'est plus actif
-                if (r.Moteur.Actif && (!complet || r.Cables.Count > 0) && (!MoteurSon.EnMarche() || !Licence.Premium)) { MoteurSon.Surveiller(); r.Moteur = MoteurSon.Lire(); }
+                if (r.Moteur.Tourne && (!complet || r.Cables.Count > 0) && (!MoteurSon.EnMarche() || !Licence.Premium)) { MoteurSon.Surveiller(); r.Moteur = MoteurSon.Lire(); }
                 if (r.Etat.Present)
                 {
                     r.Sorties = AudioJeu.Sorties();
@@ -443,7 +443,7 @@ namespace NettoyagePC.Nouveau
                     else
                     {
                         Bip(allumer ? new[] { 660, 990 } : new[] { 990, 660 });
-                        BulleAudio.Montrer(Langue.T(allumer ? "PAS BOOSTÉS ALLUMÉ" : "PAS BOOSTÉS COUPÉ"), allumer ? Langue.T(NomForce(MoteurSon.Lire())) : Langue.T("le son va directement au casque"), allumer);
+                        BulleAudio.Montrer(Langue.T(allumer ? "PAS BOOSTÉS ALLUMÉ" : "PAS BOOSTÉS COUPÉ"), allumer ? Langue.T(NomForce(MoteurSon.Lire())) : Langue.T(MoteurSon.Lire().Relais ? "ton jeu garde son son normal" : "le son va directement au casque"), allumer);
                         f.Statut(Langue.T(allumer ? "« Pas boostés » allumé par le raccourci Ctrl+Alt+F6." : "« Pas boostés » coupé par le raccourci Ctrl+Alt+F6 : ton casque est de nouveau la sortie par défaut.")
                             + (renomme ? " " + Langue.T("Le câble s'appelle de nouveau « Velox Studio » : si ton jeu était ouvert, relance-le pour le voir.") : ""));
                     }
@@ -1722,11 +1722,11 @@ namespace NettoyagePC.Nouveau
 
         // ---------------------------------------------------------------- « Velox Studio » dans Windows et les jeux
 
-        /// <summary>La sortie par laquelle Velox traite le son : le câble de « Pas boostés » s'il est allumé, sinon celle où
+        /// <summary>La sortie par laquelle Velox traite le son : le câble de « Pas boostés » s'il est allumé (ou gardé branché), sinon celle où
         /// agit l'égaliseur (la sortie visée, ou la sortie par défaut). Null si aucune.</summary>
         private SortieWindows SortieStudio(ReleveAudioJeu v)
         {
-            if (v.Moteur != null && v.Moteur.Actif && v.Cables.Count > 0) return v.Windows.FirstOrDefault(w => w.Id == v.Cables[0].Sortie);
+            if (v.Moteur != null && v.Moteur.Tourne && v.Cables.Count > 0) return v.Windows.FirstOrDefault(w => w.Id == v.Cables[0].Sortie);
             int etat; string g = Cible(v, out etat);
             if (string.IsNullOrEmpty(g)) g = v.Defaut;
             return v.Windows.FirstOrDefault(w => w.Guid == g);
@@ -1739,7 +1739,7 @@ namespace NettoyagePC.Nouveau
             if (zoneNom == null) return;
             var s = SortieStudio(v);
             bool nomme = s != null && PorteNomStudio(s.Nom);
-            string sig = (s?.Id ?? "-") + "|" + (s?.Nom ?? "") + "|" + nomme + "|" + nomOccupe + "|" + string.Join(",", v.Windows.Where(w => PorteNomStudio(w.Nom)).Select(w => w.Id)) + "|" + (v.Moteur?.Actif ?? false);
+            string sig = (s?.Id ?? "-") + "|" + (s?.Nom ?? "") + "|" + nomme + "|" + nomOccupe + "|" + string.Join(",", v.Windows.Where(w => PorteNomStudio(w.Nom)).Select(w => w.Id)) + "|" + (v.Moteur?.Actif ?? false) + "|" + (v.Moteur?.Relais ?? false);
             if (sig == signatureNom) return;
             signatureNom = sig;
             zoneNom.Children.Clear();
@@ -1751,7 +1751,7 @@ namespace NettoyagePC.Nouveau
                 zoneNom.Children.Add(Studio.T(Langue.F("⚠  Ton appareil « {0} » porte le nom « Velox Studio ». Voicemeeter, Discord et certains jeux retiennent les sorties par leur nom : ils peuvent l'avoir perdu (plus de son). Remets-lui son nom d'origine.", appareil.Nom), 12.5, Studio.Ambre));
                 zoneNom.Children.Add(new WrapPanel { Children = { Studio.Bouton(Langue.T(nomOccupe ? "Un instant…" : "Remettre le nom d'origine"), true, () => NommerStudio(null)) } });
             }
-            var piege = (v.Moteur == null || !v.Moteur.Actif) ? v.Windows.FirstOrDefault(w => PorteNomStudio(w.Nom) && MoteurSon.EstCable(w.Nom)) : null;
+            var piege = (v.Moteur == null || !v.Moteur.Tourne) ? v.Windows.FirstOrDefault(w => PorteNomStudio(w.Nom) && MoteurSon.EstCable(w.Nom)) : null;
             if (piege != null)
             {
                 zoneNom.Children.Add(Studio.T(Langue.F("⚠  « {0} » est le câble de Pas boostés : sans Pas boostés allumé, le son qui y entre n'arrive nulle part. Ne le choisis pas dans tes jeux, ou allume Pas boostés.", piege.Nom), 12.5, Studio.Ambre));
@@ -1773,8 +1773,8 @@ namespace NettoyagePC.Nouveau
             }
             if (nomme)
             {
-                zoneNom.Children.Add(Studio.T(Langue.F("✔  Ta sortie s'appelle « {0} » dans Windows, Discord et tes jeux. Dans le jeu, choisis-la comme sortie audio (ou laisse « Par défaut »).", s.Nom), 12.5, Studio.Vert));
-                if (MoteurSon.EstCable(s.Nom)) zoneNom.Children.Add(Studio.T(Langue.T("C'est le câble de Pas boostés : le son n'arrive au casque que tant que Pas boostés est allumé. En le coupant, Velox remet son nom d'origine."), 11.5, Studio.Faible));
+                zoneNom.Children.Add(Studio.T(Langue.F("✔  Ta sortie s'appelle « {0} » dans Windows, Discord et tes jeux. Dans le jeu, choisis-la comme sortie audio.", s.Nom), 12.5, Studio.Vert));
+                if (MoteurSon.EstCable(s.Nom)) zoneNom.Children.Add(Studio.T(Langue.T("Tu peux couper Pas boostés sans rien changer dans le jeu : Velox Studio reste branché et ton jeu garde son son normal."), 11.5, Studio.Faible));
                 zoneNom.Children.Add(new WrapPanel { Children = { Studio.Bouton(Langue.T(nomOccupe ? "Un instant…" : "Remettre le nom d'origine"), false, () => NommerStudio(null)) } });
             }
             else
@@ -1838,7 +1838,7 @@ namespace NettoyagePC.Nouveau
                     : Langue.F("Equalizer APO n'est pas sur la sortie qu'utilise Windows ({0}) : ajoute-le à cette sortie (bouton dans Sorties), puis redémarre.", v.NomDefaut)));
             }
             if (!v.Etat.Include) l.Add(Tuple.Create(false, Langue.T("L'égaliseur n'a encore jamais été écrit dans Equalizer APO : allume-le une première fois.")));
-            if (jeu != null) l.Add(Tuple.Create(true, Langue.F("{0} tourne : vérifie que sa sortie audio est sur « Par défaut » dans ses réglages.", jeu.Nom)));
+            if (jeu != null) l.Add(Tuple.Create(true, Langue.F("{0} tourne : vérifie que sa sortie audio est sur « Velox Studio » si Pas boostés est allumé, sinon sur « Par défaut ».", jeu.Nom)));
             return l;
         }
 
@@ -1861,7 +1861,7 @@ namespace NettoyagePC.Nouveau
                 zoneVerif.Children.Add(Studio.T(Langue.T("As-tu entendu le volume baisser fortement pendant 3 secondes ?"), 12.5, Studio.Texte));
                 ligne.Children.Add(Studio.Bouton(Langue.T("Oui"), true, () => { testVolume = 0; signatureVerif = null; F.Statut(Langue.T("Parfait : l'égaliseur agit bien. Pour entendre son effet, maintiens « COMPARER » pendant une partie.")); MajVerif(Releve ?? new ReleveAudioJeu()); }));
                 ligne.Children.Add(Studio.Bouton(Langue.T("Non"), false, () => { testVolume = 0; signatureVerif = null; F.Demander(Langue.T("L'égaliseur n'agit pas sur ce que tu écoutes"),
-                    Langue.T("Le son que tu écoutes ne passe pas par la sortie où Equalizer APO est installé. Vérifie : 1) dans le jeu, sortie audio sur « Par défaut » ; 2) dans Sorties, la sortie par défaut affiche « ● Equalizer APO » (sinon « Ajouter Equalizer APO », puis redémarre) ; 3) avec Voicemeeter, Equalizer APO doit être sur « Voicemeeter Input », pas sur le casque."), Langue.T("Compris"), "", _ => { }); MajVerif(Releve ?? new ReleveAudioJeu()); }));
+                    Langue.T("Le son que tu écoutes ne passe pas par la sortie où Equalizer APO est installé. Vérifie : 1) dans le jeu, sortie audio sur « Velox Studio » si Pas boostés est allumé, sinon sur « Par défaut » ; 2) dans Sorties, la sortie par défaut affiche « ● Equalizer APO » (sinon « Ajouter Equalizer APO », puis redémarre) ; 3) avec Voicemeeter, Equalizer APO doit être sur « Voicemeeter Input », pas sur le casque."), Langue.T("Compris"), "", _ => { }); MajVerif(Releve ?? new ReleveAudioJeu()); }));
             }
             else if (r.Moteur != "vm" && (Releve?.Etat.Present ?? false) && (Releve?.Etat.Include ?? false))
                 ligne.Children.Add(Studio.Bouton(Langue.T(testVolume == 1 ? "Test en cours…" : "Tester à l'oreille (3 s)"), false, TesterVolume, Langue.T("Lance un son (vidéo, jeu), puis clique : Velox baisse fortement le volume par l'égaliseur pendant 3 secondes. Si tu l'entends, l'égaliseur agit.")));
@@ -2185,7 +2185,7 @@ namespace NettoyagePC.Nouveau
                     tLong.TextWrapping = TextWrapping.Wrap;
                     ligneLong.Children.Add(tLong);
                     blocEnreg.Children.Add(ligneLong);
-                    zonePas.Children.Add(Studio.T(Langue.T("Style Puissant : tout est remonté fort, les pas lointains gagnent jusqu'à +25 dB face aux explosions (Fort). Style Net : les pas proches gardent leur relief et le fond monte peu. Dans les deux, le renforceur remonte les pas brefs, sur les côtés comme devant et derrière toi, sans remonter les tirs. Le son passe par VB-Cable, puis Velox le joue sur ton casque : de 20 à 40 ms de retard en plus selon le PC (affiché en direct). Dans le jeu, laisse la sortie audio sur « Par défaut »."), 11.5, Studio.Faible));
+                    zonePas.Children.Add(Studio.T(Langue.T("Style Puissant : tout est remonté fort, les pas lointains gagnent jusqu'à +25 dB face aux explosions (Fort). Style Net : les pas proches gardent leur relief et le fond monte peu. Dans les deux, le renforceur remonte les pas brefs, sur les côtés comme devant et derrière toi, sans remonter les tirs. Le son passe par VB-Cable, puis Velox le joue sur ton casque : de 20 à 40 ms de retard en plus selon le PC (affiché en direct). Dans le jeu, choisis « Velox Studio » comme sortie audio."), 11.5, Studio.Faible));
                     zonePas.Children.Add(Studio.T(Langue.T("Encore mieux en 7.1 : Panneau de configuration > Son > CABLE Input > Configurer > 7.1. Tes tirs arrivent alors sur leur propre voie (le centre) : Velox les baisse sans toucher aux ennemis autour de toi."), 11.5, Studio.Faible));
                 }
             }
@@ -2239,7 +2239,7 @@ namespace NettoyagePC.Nouveau
                 pasOccupe = false; signaturePas = null; signatureSimple = null;
                 string err = t.IsFaulted ? (t.Exception.InnerException ?? t.Exception).Message : t.Result;
                 if (err != "") { f.Statut(Langue.T(err), true); Relever(); return; }
-                Confirmer(f, Langue.T(allumer ? "Pas boostés allumé" : "Pas boostés coupé"), allumer ? Langue.T("VB-Cable → Velox → ton casque") : Langue.T("le son va directement au casque"), allumer);
+                Confirmer(f, Langue.T(allumer ? "Pas boostés allumé" : "Pas boostés coupé"), allumer ? Langue.T("VB-Cable → Velox → ton casque") : Langue.T(MoteurSon.Lire().Relais ? "ton jeu garde son son normal" : "le son va directement au casque"), allumer);
                 f.Statut(Langue.T(allumer ? "« Pas boostés » allumé : le jeu joue dans VB-Cable, Velox traite le son et le joue sur ton casque (changement de sortie annulable dans l'Historique)." : "« Pas boostés » coupé : ton casque est de nouveau la sortie par défaut.")
                     + (renomme ? " " + Langue.T("Le câble s'appelle de nouveau « Velox Studio » : si ton jeu était ouvert, relance-le pour le voir.") : ""));
                 Relever();
@@ -2247,7 +2247,7 @@ namespace NettoyagePC.Nouveau
         }
 
         /// <summary>Allume ou coupe « Pas boostés » (hors du fil de l'interface) : "" si c'est fait, sinon la raison. Sert à la
-        /// page et aux raccourcis clavier. Le câble reprend ou retrouve son nom « Velox Studio » comme avant.</summary>
+        /// page et aux raccourcis clavier. Le câble nommé « Velox Studio » garde son nom et reste branché.</summary>
         private static string AllumerOuCouperPas(bool allumer, int force, bool jeux, List<string> cables, out bool renomme)
         {
             renomme = false;
@@ -2265,13 +2265,10 @@ namespace NettoyagePC.Nouveau
                 }
                 return "";
             }
-            bool etaitNomme = cables.Any(c => { try { return NomStudio.EstNomme(c); } catch { return false; } });
-            string e = MoteurSon.Couper(true);
-            // le câble ne mène plus au casque : s'il s'appelait « Velox Studio », il reprend son nom (piège sinon) ; il le
-            // retrouvera au prochain allumage
-            foreach (var c in cables) { try { NomStudio.RetablirUn(c); } catch { } }
-            if (etaitNomme) { try { var mc = MoteurSon.LirePourModifier(); mc.RenommerAuRallumage = true; MoteurSon.Ecrire(mc); } catch (Exception ex) { JournalDemarrage.Erreur("Pas boostés (nom du câble)", ex); } }
-            return e;
+            // le câble s'appelle « Velox Studio » : un jeu peut être réglé dessus. Il garde son nom et reste branché au casque,
+            // sans traitement (avant, il reprenait son nom d'origine et ce jeu n'avait plus de son ; Windows demandait
+            // aussi une autorisation à chaque fois, même en pleine partie avec le raccourci)
+            return MoteurSon.Couper(true, cables.Any(c => { try { return NomStudio.EstNomme(c); } catch { return false; } }));
         }
 
         private void ReglerPas(int? force, bool? jeux)

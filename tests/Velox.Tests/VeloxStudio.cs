@@ -1,0 +1,113 @@
+// « Velox Studio » choisi dans le jeu (27/12/2026) : couper Pas boostés ne coupe pas le son du jeu, et Pas boostés allumé
+// traite exactement comme avant.
+using System.Collections.Generic;
+using NettoyagePC;
+using NettoyagePC.Nouveau;
+using Xunit;
+
+namespace Velox.Tests
+{
+    public class VeloxStudio
+    {
+        private const string Cable = "{0.0.0.00000000}.{aaaaaaaa-0000-0000-0000-000000000001}";
+        private const string EntreeCable = "{0.0.1.00000000}.{aaaaaaaa-0000-0000-0000-000000000002}";
+        private const string Casque = "{0.0.0.00000000}.{bbbbbbbb-0000-0000-0000-000000000001}";
+        private const string Enceintes = "{0.0.0.00000000}.{cccccccc-0000-0000-0000-000000000001}";
+        private const string Ecran = "{0.0.0.00000000}.{dddddddd-0000-0000-0000-000000000001}";
+        private const string Vm = "{0.0.0.00000000}.{eeeeeeee-0000-0000-0000-000000000001}";
+        private static readonly string[] Toutes = { Cable, Casque, Enceintes, Ecran, Vm };
+
+        private static string Relais(string destination, string defaut, params string[] actives)
+        {
+            return RetourCasque.SortieDuRelais(destination, defaut, actives.Length > 0 ? actives : Toutes, new[] { Cable }, id => id == Ecran, id => id == Vm);
+        }
+
+        [Fact]
+        public void Le_relais_est_garde_dans_les_reglages_et_absent_des_anciens()
+        {
+            Assert.True(ReglagesMoteurSon.Lire(new ReglagesMoteurSon { Relais = true }.Json()).Relais);
+            var ancien = ReglagesMoteurSon.Lire("{\"Actif\":false,\"Force\":65}");
+            Assert.False(ancien.Relais); Assert.False(ancien.Tourne);
+        }
+
+        [Theory]
+        [InlineData(true, true, true, true)]
+        [InlineData(true, true, false, false)]
+        [InlineData(true, false, false, true)]
+        [InlineData(true, false, true, true)]
+        public void Pas_boostes_allume_traite_comme_avant(bool actif, bool jeuxSeulement, bool jeu, bool traite)
+        {
+            foreach (bool relais in new[] { false, true })
+                Assert.Equal(traite, new ReglagesMoteurSon { Actif = actif, Relais = relais, JeuxSeulement = jeuxSeulement }.Traite(jeu));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Pas_boostes_coupe_le_moteur_tourne_sans_rien_traiter(bool jeuxSeulement)
+        {
+            var r = new ReglagesMoteurSon { Actif = false, Relais = true, JeuxSeulement = jeuxSeulement };
+            Assert.True(r.Tourne);
+            Assert.False(r.Traite(true)); Assert.False(r.Traite(false));
+        }
+
+        [Fact]
+        public void Le_mode_tournoi_n_empeche_pas_de_garder_Velox_Studio_branche()
+        {
+            Assert.Equal(new ReglagesMoteurSon { Actif = true }.SignatureSon(), new ReglagesMoteurSon { Relais = true }.SignatureSon());
+        }
+
+        [Fact]
+        public void Fin_de_Premium_ne_coupe_pas_en_boucle_le_relais()
+        {
+            Assert.False(MoteurSon.CouperSansPremium(false, false, new ReglagesMoteurSon { Relais = true }));
+        }
+
+        [Fact]
+        public void Le_relais_suit_la_sortie_ecoutee()
+        {
+            Assert.Equal(Casque, Relais(Casque, Casque));
+            Assert.Equal(Enceintes, Relais(Casque, Enceintes));
+        }
+
+        [Fact]
+        public void Le_relais_ne_joue_jamais_dans_le_cable_ni_dans_Voicemeeter()
+        {
+            Assert.Equal(Casque, Relais(Casque, Cable));
+            Assert.Equal(Casque, Relais(Casque, Vm));
+            Assert.Equal(Casque, Relais(Casque, ""));
+        }
+
+        [Fact]
+        public void Le_relais_ne_part_pas_vers_l_ecran_tant_que_le_casque_est_la()
+        {
+            Assert.Equal(Casque, Relais(Casque, Ecran));
+            Assert.Equal(Ecran, Relais(Casque, Ecran, Cable, Ecran));
+        }
+
+        [Fact]
+        public void Casque_absent_et_rien_d_autre_le_relais_l_attend()
+        {
+            Assert.Equal(Casque, Relais(Casque, Cable, Cable));
+        }
+
+        private static ReleveAudioJeu Releve(string nomCable, bool actif, bool relais)
+        {
+            var v = new ReleveAudioJeu { Moteur = new ReglagesMoteurSon { Actif = actif, Relais = relais } };
+            v.Cables.Add(new CableVirtuel { Nom = "VB-Cable", Sortie = Cable, Entree = EntreeCable });
+            v.Windows.Add(new SortieWindows { Id = Cable, Nom = nomCable });
+            return v;
+        }
+
+        [Fact]
+        public void La_carte_dit_ou_en_est_Velox_Studio()
+        {
+            const string nomme = "Velox Studio (VB-Audio Virtual Cable)", brut = "CABLE Input (VB-Audio Virtual Cable)";
+            Assert.Equal(AudioJeu5.EtatStudio.SansCable, AudioJeu5.LireStudio(new ReleveAudioJeu()));
+            Assert.Equal(AudioJeu5.EtatStudio.ANommer, AudioJeu5.LireStudio(Releve(brut, true, false)));
+            Assert.Equal(AudioJeu5.EtatStudio.Branche, AudioJeu5.LireStudio(Releve(nomme, true, false)));
+            Assert.Equal(AudioJeu5.EtatStudio.SonNormal, AudioJeu5.LireStudio(Releve(nomme, false, true)));
+            Assert.Equal(AudioJeu5.EtatStudio.Debranche, AudioJeu5.LireStudio(Releve(nomme, false, false)));
+        }
+    }
+}

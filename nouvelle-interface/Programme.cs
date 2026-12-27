@@ -164,7 +164,7 @@ namespace NettoyagePC.Nouveau
                     // planète arrêtée par l'installateur (mise à jour) : elle revient tout de suite, pas seulement à la prochaine session
                     // (allumée par défaut : au premier lancement après l'installation, elle s'installe aussi au démarrage de Windows)
                     try { if (Planete.ReglagesPlanete.Lire().Active) Planete.ReglagesPlanete.Activer(true); } catch (Exception ex) { JournalDemarrage.Erreur("relance de la planète", ex); }
-                    try { if (MoteurSon.Lire().Actif && (!MoteurSon.EnMarche() || !Licence.Premium)) MoteurSon.Surveiller(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du moteur audio", ex); }
+                    try { if (MoteurSon.Lire().Tourne && (!MoteurSon.EnMarche() || !Licence.Premium)) MoteurSon.Surveiller(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du moteur audio", ex); }
                 });
                 // Premium perdu pendant que Velox est ouvert (clé désactivée vue à la vérification, essai fini) : coupé aussi
                 Licence.Change += () =>
@@ -2136,6 +2136,32 @@ namespace NettoyagePC.Nouveau
                         && !visibles.Contains("Affichage :") && !visibles.Any(t => t.StartsWith("D'autres traitements sont actifs", StringComparison.Ordinal));
                     if (!simpleOk) { erreurs++; rapport.AppendLine("ERREUR : audio : mode Simple (modules experts encore visibles, ou essentiels cachés)"); }
                     Capturer(f, dossier, "sombre-audio-simple.png", rapport, ref erreurs);
+                    // carte « Velox Studio » : à nommer, branché, Pas boostés coupé (son normal), débranché
+                    {
+                        var ex = AudioJeu5.Exemple; string idCable = ex.Cables[0].Sortie;
+                        Func<string, string, bool> etatStudioVu = (attendu, fichier) =>
+                        {
+                            f.Afficher("Accueil", false); f.Afficher("Audio", false); Pomper();
+                            var vs = f.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToList();
+                            int err = 0;
+                            if (fichier != null) Capturer(f, dossier, fichier, rapport, ref err);
+                            return err == 0 && vs.Contains(attendu) && vs.Contains("DANS LE MENU DE TON JEU") && vs.Any(t => AudioJeu5.PorteNomStudio(t));
+                        };
+                        bool aNommer = etatStudioVu("Mettre Velox Studio dans mes jeux", null);
+                        var nommee = new SortieWindows { Id = idCable, Guid = AudioWindows.GuidDe(idCable), Nom = "Velox Studio (VB-Audio Virtual Cable)" };
+                        ex.Windows.Add(nommee);
+                        bool branche = etatStudioVu("Branché sur Pas boostés", "sombre-audio-studio-branche.png");
+                        double lAvant = f.Width, hAvant = f.Height; f.Width = 980; f.Height = 640;
+                        bool petit = etatStudioVu("Branché sur Pas boostés", "mini-audio-studio.png");
+                        f.Width = lAvant; f.Height = hAvant;
+                        ex.Moteur.Actif = false; ex.Moteur.Relais = true;
+                        bool normal = etatStudioVu("Branché, son normal", "sombre-audio-studio-son-normal.png");
+                        ex.Moteur.Relais = false;
+                        bool debranche = etatStudioVu("Rebrancher Velox Studio", null);
+                        ex.Moteur.Actif = true; ex.Windows.Remove(nommee);
+                        f.Afficher("Accueil", false); f.Afficher("Audio", false); Pomper();
+                        if (!aNommer || !branche || !petit || !normal || !debranche) { erreurs++; rapport.AppendLine("ERREUR : audio : carte Velox Studio (à nommer " + aNommer + ", branché " + branche + ", petit " + petit + ", son normal " + normal + ", débranché " + debranche + ")"); }
+                    }
                     // l'Onde et les réglages animés : la force change, l'animation se joue, et tout finit comme sans animation ;
                     // le coût d'une image du relief est noté
                     try

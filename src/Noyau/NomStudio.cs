@@ -117,6 +117,7 @@ namespace NettoyagePC
                 if (e == "") o.Remove(kv.Key); else err = e;
             }
             try { EcrireOrigines(o); } catch { }
+            if (err == "") MoteurSon.ArreterRelais();
             return err;
         }
 
@@ -128,7 +129,7 @@ namespace NettoyagePC
             string avant;
             if (!o.TryGetValue(id, out avant) || !EstNomme(id)) return "";
             string err = Renommer(id, avant);
-            if (err == "") { o.Remove(id); try { EcrireOrigines(o); } catch { } }
+            if (err == "") { o.Remove(id); try { EcrireOrigines(o); } catch { } ArreterRelaisSiCable(id); }
             return err;
         }
 
@@ -140,8 +141,13 @@ namespace NettoyagePC
             if (!Natif.EstWindows) return "Windows uniquement.";
             if (!EstNomme(id)) return "";   // déjà renommée autrement : rien à remettre
             string err = Renommer(id, avant);
-            if (err == "") { var o = Origines(); o.Remove(id); try { EcrireOrigines(o); } catch { } }
+            if (err == "") { var o = Origines(); o.Remove(id); try { EcrireOrigines(o); } catch { } ArreterRelaisSiCable(id); }
             return err;
+        }
+
+        private static void ArreterRelaisSiCable(string id)
+        {
+            if (MoteurSon.EstCable(AudioJeu.NomSortie(AudioWindows.GuidDe(id)))) MoteurSon.ArreterRelais();
         }
 
         private static string Renommer(string id, string nom)

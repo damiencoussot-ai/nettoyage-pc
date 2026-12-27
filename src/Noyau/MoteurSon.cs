@@ -20,6 +20,14 @@ namespace NettoyagePC
     internal sealed class ReglagesMoteurSon
     {
         public bool Actif;
+        /// <summary>« Velox Studio » reste branché : « Pas boostés » est coupé, mais le moteur continue de transmettre au casque,
+        /// tel quel, le son qui entre dans le câble. Un jeu réglé sur « Velox Studio » garde donc son son. Sans effet tant que
+        /// « Pas boostés » est allumé.</summary>
+        public bool Relais;
+        /// <summary>Le moteur doit tourner : « Pas boostés » allumé, ou « Velox Studio » gardé branché.</summary>
+        public bool Tourne { get { return Actif || Relais; } }
+        /// <summary>Le son est traité en ce moment (sinon il passe tel quel).</summary>
+        public bool Traite(bool jeu) { return Actif && (!JeuxSeulement || jeu); }
         /// <summary>Force de 0 à 130 (Léger 35, Fort 65, Extrême 100, Ultra 130). Base : Ultra (5.26).</summary>
         public int Force = ForceDeBase;
         /// <summary>Compression seulement quand un jeu reconnu tourne (sinon le son passe tel quel).</summary>
@@ -113,7 +121,7 @@ namespace NettoyagePC
         {
             return NettoyagePC.Json.Ecrire(new Dictionary<string, object>
             {
-                { "Actif", Actif }, { "Force", Force }, { "JeuxSeulement", JeuxSeulement },
+                { "Actif", Actif }, { "Relais", Relais }, { "Force", Force }, { "JeuxSeulement", JeuxSeulement },
                 { "Source", Source }, { "Destination", Destination }, { "DefautAvant", DefautAvant }, { "Arme", Arme }, { "Style", Style },
                 { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "Tournoi", Tournoi }, { "TouchesPas", TouchesPas == null ? null : (object)TouchesPas.Select(x => (object)x).ToArray() }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)kv.Value.Select(x => (object)x).ToArray()) },
             });
@@ -130,6 +138,7 @@ namespace NettoyagePC
                 if (d.Count > 0) { r.Force = ForceAvant526; r.Style = StyleAvant526; }
                 object o;
                 if (d.TryGetValue("Actif", out o) && o is bool a) r.Actif = a;
+                if (d.TryGetValue("Relais", out o) && o is bool rl) r.Relais = rl;
                 if (d.TryGetValue("Force", out o)) r.Force = (int)Math.Round(Convert.ToDouble(o, CultureInfo.InvariantCulture));
                 if (d.TryGetValue("JeuxSeulement", out o) && o is bool j) r.JeuxSeulement = j;
                 if (d.TryGetValue("Source", out o)) r.Source = Convert.ToString(o, CultureInfo.InvariantCulture) ?? "";
@@ -168,7 +177,7 @@ namespace NettoyagePC
         public string SignatureSon()
         {
             var c = Copie();
-            c.Actif = false; c.Source = ""; c.Destination = ""; c.DefautAvant = ""; c.RenommerAuRallumage = false; c.Tournoi = false;
+            c.Actif = false; c.Relais = false; c.Source = ""; c.Destination = ""; c.DefautAvant = ""; c.RenommerAuRallumage = false; c.Tournoi = false;
             return c.Json();
         }
     }

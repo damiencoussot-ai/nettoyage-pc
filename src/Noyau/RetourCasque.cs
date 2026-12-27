@@ -83,6 +83,18 @@ namespace NettoyagePC
         }
 
         /// <summary>
+        /// « Pas boostés » coupé, « Velox Studio » gardé branché : la sortie sur laquelle le relais joue. Celle que tu écoutes
+        /// (la sortie par défaut), avec la même prudence qu'à l'allumage pour le son d'un écran ; jamais un câble (le son
+        /// tournerait en rond) ni une sortie virtuelle d'un autre logiciel. Sinon, celle d'avant.
+        /// </summary>
+        public static string SortieDuRelais(string destination, string defaut, ICollection<string> actives, ICollection<string> cables, Func<string, bool> estEcran, Func<string, bool> estVirtuelle)
+        {
+            bool virtuelle; try { virtuelle = estVirtuelle != null && !string.IsNullOrEmpty(defaut) && estVirtuelle(defaut); } catch { virtuelle = false; }
+            string s = ChoisirCasque(virtuelle ? "" : defaut, destination, actives, cables, estEcran);
+            return s != "" ? s : destination ?? "";
+        }
+
+        /// <summary>
         /// En coupant « Pas boostés » alors que le câble est la sortie par défaut : la sortie qui la redevient. Le casque
         /// (destination) s'il est branché ; sinon la sortie d'avant ; sinon une autre vraie sortie (de préférence pas le son
         /// d'un écran). Avant, Velox remettait le casque même absent (débranché, éteint, en veille) : Windows refusait, le
