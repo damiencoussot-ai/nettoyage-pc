@@ -1463,6 +1463,74 @@ Pose tes questions sur ton PC avec tes mots. L'IA tourne sur ton PC (Ollama) : r
 Discuter	Chat	Conversar
 Mesure les images par seconde réelles de tes jeux (moyenne, 1 % et 0,1 % les plus lents) avant et après un réglage : le vrai gain, en chiffres.	Measures your games' real frames per second (average, slowest 1% and 0.1%) before and after a tweak: the real gain, in numbers.	Mide las imágenes por segundo reales de tus juegos (media, 1 % y 0,1 % más lentas) antes y después de un ajuste: la ganancia real, en cifras.
 {0} outils de pro, débloqués d'un coup	{0} pro tools, unlocked at once	{0} herramientas profesionales, desbloqueadas de una vez
+Velox s'en occupe tout seul	Velox takes care of it	Velox se encarga solo
+Une question sur ta licence ?	A question about your licence?	¿Una duda sobre tu licencia?
+Essai gratuit	Free trial	Prueba gratuita
+Membre Premium	Premium member	Miembro Premium
+Dernier jour	Last day	Último día
+{0} jours restants	{0} days left	Quedan {0} días
+Se termine le {0}.	Ends on {0}.	Termina el {0}.
+Rien n'est facturé.	Nothing is charged.	No se cobra nada.
+Valable jusqu'au {0}	Valid until {0}	Válida hasta el {0}
+Activé le {0}	Activated on {0}	Activada el {0}
+Tes réglages restent sur ce PC. À la fin de l'essai, les outils se verrouillent, c'est tout.	Your settings stay on this PC. When the trial ends, the tools lock, that's all.	Tus ajustes se quedan en este PC. Al terminar la prueba, las herramientas se bloquean y ya está.
+Garder Premium · {0} / mois	Keep Premium · {0} / month	Conservar Premium · {0} / mes
+Ma licence	My licence	Mi licencia
+Mon abonnement	My subscription	Mi suscripción
+Active sur {0} PC sur {1}	Active on {0} of {1} PCs	Activa en {0} de {1} PC
+Pour changer de carte bancaire ou arrêter l'abonnement, ouvre le lien reçu dans l'e-mail de Stripe. Tu ne le retrouves pas ? Demande-le sur le Discord de Velox.	To change your bank card or cancel the subscription, open the link in the e-mail from Stripe. Can't find it? Ask for it on the Velox Discord.	Para cambiar de tarjeta o cancelar la suscripción, abre el enlace del correo de Stripe. ¿No lo encuentras? Pídelo en el Discord de Velox.
+Si tu arrêtes, Premium reste actif jusqu'à la fin du mois payé. Si tu as acheté Premium en une fois avant, il reste à vie : il n'y a rien à gérer.	If you cancel, Premium stays active until the end of the paid month. If you bought Premium as a one-time purchase before, it is yours for life: there is nothing to manage.	Si la cancelas, Premium sigue activo hasta el final del mes pagado. Si compraste Premium en un solo pago antes, es para siempre: no hay nada que gestionar.
+Ouvrir Discord	Open Discord	Abrir Discord
+Tes réglages de son	Your sound settings	Tus ajustes de sonido
+Pas boostés actif	Boosted footsteps on	Pasos potenciados activos
+{0} autre(s) jeu(x) avec leur réglage : ouvre Velox Sync pour les voir.	{0} more game(s) with their own setting: open Velox Sync to see them.	{0} juego(s) más con su propio ajuste: abre Velox Sync para verlos.
+Ouvrir Velox Sync	Open Velox Sync	Abrir Velox Sync
+Coller un code	Paste a code	Pegar un código
+Partager	Share	Compartir
+Copie le code de ce réglage, à coller sur Discord.	Copies this setting's code, to paste on Discord.	Copia el código de este ajuste, para pegarlo en Discord.
+{0} copié : colle-le sur Discord.	{0} copied: paste it on Discord.	{0} copiado: pégalo en Discord.
+Windows n'a pas pu copier le code : réessaie.	Windows couldn't copy the code: try again.	Windows no ha podido copiar el código: inténtalo de nuevo.
+Branche un disque pour commencer	Plug in a drive to start	Conecta un disco para empezar
+Sur « {0} »	On “{0}”	En «{0}»
+Sur ton disque de sauvegarde	On your backup drive	En tu disco de copia
+Démarrage, disque, antivirus, chaleur	Startup, disk, antivirus, heat	Arranque, disco, antivirus, calor
+Dès qu'un jeu se lance	As soon as a game starts	En cuanto se abre un juego
+Tes applications, chaque semaine	Your apps, every week	Tus aplicaciones, cada semana
+C'est le gardien qui fait ce travail en arrière-plan. L'activer maintenant ?	The guardian does this work in the background. Turn it on now?	El guardián hace este trabajo en segundo plano. ¿Activarlo ahora?
+Avant de t'abonner :	Before you subscribe:	Antes de suscribirte:
+Entends les pas avant de les voir	Hear footsteps before you see them	Oye los pasos antes de verlos
+Pas boostés remonte les pas ennemis et retient les explosions. Mets ton casque et compare, au même volume.	Boosted footsteps raises enemy steps and holds back explosions. Put your headset on and compare, at the same volume.	Pasos potenciados sube los pasos enemigos y contiene las explosiones. Ponte los cascos y compara, al mismo volumen.
+Pas ennemis	Enemy footsteps	Pasos enemigos
+Explosion	Explosion	Explosión
+▶  Écouter sans, puis avec	▶  Hear it without, then with	▶  Escuchar sin y luego con
+Avec Pas boostés	With Boosted footsteps	Con Pasos potenciados
+Explosion, avec des pas dessous	Explosion, with footsteps underneath	Explosión, con pasos debajo
+En jeu	In game	En el juego
+En continu	Always on	Siempre activo
+Trouver la panne	Find the problem	Encontrar el fallo
+Pratique	Handy	Práctico
+Tes {0} outils Premium	Your {0} Premium tools	Tus {0} herramientas Premium
+Les {0} outils Premium	The {0} Premium tools	Las {0} herramientas Premium
+TTC par mois, sans engagement, sur {0} PC	per month, tax included, cancel anytime, on {0} PCs	al mes, IVA incluido, sin permanencia, en {0} PC
+Paiement par Stripe. Satisfait ou remboursé pendant 14 jours. Ni publicité, ni pistage.	Payment by Stripe. 14-day money-back guarantee. No ads, no tracking.	Pago con Stripe. Garantía de devolución de 14 días. Sin publicidad ni rastreo.
+S'abonner	Subscribe	Suscribirse
+{0} en même temps. Avant de donner un PC, « Ma licence » libère sa place.	{0} at the same time. Before giving a PC away, “My licence” frees its slot.	{0} a la vez. Antes de regalar un PC, «Mi licencia» libera su plaza.
+Écouter la démo, voir le classement Velox Sync	Listen to the demo, see the Velox Sync ranking	Escuchar la demo, ver la clasificación de Velox Sync
+Pas boostés : pas remontés, explosions retenues	Boosted footsteps: steps raised, explosions held back	Pasos potenciados: pasos más altos, explosiones contenidas
+Studio son : égaliseur, profils, un réglage par jeu	Sound studio: equalizer, profiles, one setting per game	Estudio de sonido: ecualizador, perfiles, un ajuste por juego
+Appliquer le réglage d'un autre joueur (Velox Sync)	Apply another player's setting (Velox Sync)	Aplicar el ajuste de otro jugador (Velox Sync)
+Mode streamer : son normal pour tes viewers	Streamer mode: normal sound for your viewers	Modo streamer: sonido normal para tus espectadores
+Mode jeu, overlay, profil Gamer	Game mode, overlay, Gamer profile	Modo juego, overlay, perfil Gamer
+Mode jeu automatique, FPS en direct	Automatic game mode, live FPS	Modo juego automático, FPS en directo
+Nettoyage, sécurité, mises à jour, pilotes	Cleanup, security, updates, drivers	Limpieza, seguridad, actualizaciones, controladores
+Gardien, sauvegarde automatique	Guardian, automatic backup	Guardián, copia automática
+Analyse des plantages, du démarrage, des ralentissements	Crash, startup and slowdown analysis	Análisis de bloqueos, arranque y ralentizaciones
+✦  Studio son et Pas boostés : les pas ennemis remontés, les explosions retenues	✦  Sound studio and Boosted footsteps: enemy steps raised, explosions held back	✦  Estudio de sonido y Pasos potenciados: pasos enemigos más altos, explosiones contenidas
+Tous tes jeux	All your games	Todos tus juegos
+Tous les autres jeux	All other games	Todos los demás juegos
+Entends les pas ennemis, et bien plus.	Hear enemy footsteps, and much more.	Oye los pasos enemigos, y mucho más.
+Ton essai gratuit.	Your free trial.	Tu prueba gratuita.
+Ton espace membre.	Your member area.	Tu espacio de miembro.
 Bouclier anti-arnaque, plein potentiel du matériel	Anti-scam shield, full hardware potential	Escudo antiestafas, máximo potencial del hardware
 Enquêteur « Pourquoi mon PC ralentit ? », santé prédictive	"Why is my PC slowing down?" investigator, predictive health	Investigador «¿Por qué va lento mi PC?», salud predictiva
 ✦  « Pourquoi mon PC ralentit ? » : l'enquêteur qui trouve le coupable	✦  "Why is my PC slowing down?": the investigator that finds the culprit	✦  «¿Por qué va lento mi PC?»: el investigador que encuentra al culpable

@@ -1,19 +1,21 @@
-// Velox 5 - Premium : bandeau (état de la licence, essai, achat, clé), outils Premium, gratuit ou Premium ?,
-// questions fréquentes. Achat et activation : même service de licences que la version 4. Rien n'est payé sans le vouloir :
+// Velox 5 - Premium. Avec un abonnement ou l'essai : l'espace membre (EspaceMembre5.cs). Sans : la démo de Pas boostés, le
+// prix, gratuit ou Premium ?, les outils, les questions fréquentes. Achat et activation : même service de licences que la version 4. Rien n'est payé sans le vouloir :
 // l'achat se fait dans le navigateur, après avoir accepté les conditions de vente.
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 
 namespace NettoyagePC.Nouveau
 {
-    internal sealed class PagePremium5 : StackPanel
+    internal sealed partial class PagePremium5 : StackPanel
     {
         private readonly FenetrePrincipale F;
         private readonly Action surChange;
@@ -30,63 +32,20 @@ namespace NettoyagePC.Nouveau
 
         private void Construire()
         {
-            var P = Habillage.P;
             Children.Clear();
-            Children.Add(Bandeau());
+            tDemoPhase = null; ondeSans = ondeAvec = null;
+            if (Licence.Premium)
+            {
+                ArreterDemo(); bDemo = null;
+                ConstruireMembre();
+                return;
+            }
             Children.Add(EntendsLaDifference());
-            Children.Add(Garanties());
-            var outils = new List<CarteAction>
-            {
-                Outil("Gardien en temps réel", "Veille sur ton PC en continu : programme ajouté au démarrage, disque presque plein (avec nettoyage léger automatique), antivirus coupé, mémoire saturée, surchauffe.", "Régler le gardien", null, () => Gardien5.Ouvrir(F)),
-                Outil("Pourquoi mon PC ralentit ?", "L'enquêteur retrace tout ce qui a changé (applications, pilotes, mises à jour, démarrage, réglages) et le compare aux performances : il désigne le coupable.", "Enquêter", null, () => Enqueteur5.Ouvrir(F)),
-                Outil("Santé prédictive", "Repère les signes qui annoncent une panne avant qu'elle arrive : erreurs du matériel et du disque, usure des SSD, batterie, chauffe. Avec la tendance.", "Vérifier", null, () => Sante5.Ouvrir(F)),
-                Outil("Assistant local", "Pose tes questions sur ton PC avec tes mots. L'IA tourne sur ton PC (Ollama) : rien ne part sur Internet.", "Discuter", null, () => Assistant5.Ouvrir(F)),
-                Outil("Preuve en FPS", "Mesure les images par seconde réelles de tes jeux (moyenne, 1 % et 0,1 % les plus lents) avant et après un réglage : le vrai gain, en chiffres. Et les FPS en direct dans l'overlay du profil Gamer.", "Mesurer", null, () => Fps5.Ouvrir(F)),
-                Outil("Sauvegarde automatique", "Dès que ta clé USB ou ton disque externe est branché, les nouvelles photos et les documents modifiés sont copiés. Rien n'est jamais effacé de la sauvegarde.", "Configurer", null, () => Gardien5.Ouvrir(F)),
-                Outil("Analyse des plantages", "Écrans bleus, arrêts brutaux, applications qui plantent, erreurs matérielles : la cause expliquée simplement, et quoi faire.", "Analyser", null, () => Plantages5.Ouvrir(F)),
-                Outil("Analyse du démarrage", "Combien de temps met ton PC à démarrer, et qui le ralentit : le pilote, le service ou le programme précis, sur les 90 derniers jours.", "Analyser", null, () => Demarrage5.Ouvrir(F)),
-                Outil("Mesure des performances", "Processeur, mémoire vive et disque mesurés en chiffres. Compare avant / après un réglage (EXPO, pilote, nettoyage) pour voir le vrai gain.", "Mesurer", null, () => Benchmark5.Ouvrir(F)),
-                Outil("Kit de réinstallation", "Avant de réinstaller Windows ou de changer de PC : tes applications (réinstallées d'un coup), tes pilotes et tes réseaux Wi-Fi, avec un script qui remet tout en place.", "Préparer le kit", "kit"),
-                Outil("Mode jeu automatique", "Quand un jeu se lance, le PC passe en mode performances et OneDrive se met en pause. Quand le jeu se ferme, tout revient comme avant, tout seul.", "Régler", null, () => ModeJeu5.Ouvrir(F)),
-                Outil("Mises à jour automatiques", "Chaque semaine, tes applications se mettent à jour par winget, l'outil officiel de Microsoft (souvent des correctifs de sécurité). Tu choisis celles à exclure.", "Régler", null, () => MajApps5.Ouvrir(F)),
-                Outil("Photos en double", "Rafales, copies redimensionnées, photos un peu retouchées : Velox garde la meilleure et propose les autres pour la Corbeille.", "Rechercher", null, () => Photos5.Ouvrir(F)),
-                Outil("Surveillance du réseau", "Alerte quand un appareil inconnu se connecte à ta box, et liste des applications connectées à Internet en ce moment.", "Surveiller", null, () => ReseauPremium5.Ouvrir(F)),
-                Outil("Widget de bureau", "Une petite fenêtre toujours visible en bas de l'écran : l'indice du PC, le processeur, la mémoire, la température, et un bouton « Nettoyer ».", Widget5.Ouvert ? "Fermer le widget" : "Afficher", null, () => { Widget5.Basculer(F); F.Afficher("Premium", false); }),
-                Outil("Velox Sync", "Partage ton réglage de Pas boostés en un code à coller sur Discord, applique celui d'un pro, et découvre le classement des réglages les plus importés pour chaque jeu.", "Ouvrir", null, () => VeloxSync5.Ouvrir(F)),
-                Outil("Mode streamer", "Tu entends les pas avec Pas boostés, tes viewers entendent le son du jeu normal. Velox vérifie ce que capte OBS et peut cacher l'overlay au stream.", "Ouvrir", null, () => ModeStreamer5.Ouvrir(F)),
-                Outil("Audio jeu", "Le Studio son : entends les pas et les recharges dans Call of Duty / Warzone. Profils d'égaliseur, spectre en direct, Auto Warzone, raccourcis en plein jeu, sortie audio et Voicemeeter.", "Ouvrir le studio", null, () => AudioJeu5.Ouvrir(F)),
-                Outil("Santé de la batterie", "Pour les portables : usure de la batterie, nombre de cycles, autonomie réelle comparée à celle d'origine, et conseils pour la faire durer.", "Vérifier", null, () => Batterie5.Ouvrir(F)),
-            };
-            Children.Add(Titre(Langue.F("{0} outils de pro, débloqués d'un coup", outils.Count)));
-            Children.Add(Cartes.Grille(F, outils));
-            Children.Add(Titre(Langue.T("Gratuit ou Premium ?")));
-            Children.Add(Comparatif());
-            Children.Add(Titre(Langue.T("Questions fréquentes")));
-            var faq = new StackPanel { Spacing = 12, Margin = new Thickness(0, 0, 12, 0) };
-            foreach (var q in new[]
-            {
-                new[] { "Et si ça ne me convient pas ?", "Essaie d'abord gratuitement 7 jours. Après l'achat, tu es satisfait ou remboursé pendant 14 jours, sans justification." },
-                new[] { "Est-ce un abonnement ?", Langue.F("Oui : {0} par mois, sans engagement. Tu arrêtes quand tu veux (lien dans l'e-mail de Stripe) ; Premium reste actif jusqu'à la fin du mois payé. Si tu as acheté Premium en une fois avant, il reste à vie.", Boutique.Prix) },
-                new[] { "Sur combien de PC ?", Langue.F("{0} en même temps. Avant de donner un PC, « Gérer la licence » libère sa place.", Boutique.NombrePc) },
-                new[] { "Faut-il Internet ?", "Pour activer la clé, puis une petite vérification par semaine. Sans Internet, Premium reste actif 45 jours." },
-                new[] { "Qu'est-ce qui reste gratuit ?", "Tout le reste : nettoyage, sécurité, mises à jour, sauvegarde, jeux, aide à distance." },
-            })
-            {
-                var s = new StackPanel { Spacing = 3 };
-                s.Children.Add(new TextBlock { Text = Langue.T(q[0]), FontFamily = Habillage.Affichage, FontSize = 14.5, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte) });
-                s.Children.Add(new TextBlock { Text = Langue.T(q[1]), FontFamily = Habillage.Corps, FontSize = 13, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap });
-                faq.Children.Add(s);
-            }
-            var liens = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-            foreach (var kv in DocumentsLegaux.Liste)
-            {
-                string cle = kv.Key;
-                var b = new BoutonNoyau(Langue.T(kv.Value), false, 0, 30) { TaillePolice = 12.5, Margin = new Thickness(0, 0, 8, 6) };
-                b.Clic += () => PageReglages5.Legal5(F, cle);
-                liens.Children.Add(b);
-            }
-            faq.Children.Add(liens);
-            Children.Add(faq);
+            Children.Add(Prix());
+            Children.Add(Section("Gratuit ou Premium ?", Comparatif()));
+            Children.Add(Outils());
+            Children.Add(Section("Questions fréquentes", Questions()));
+            Children.Add(Liens("Avant de t'abonner :"));
         }
 
         // ---------------------------------------------------------------- « Entends la différence » (Pas boostés)
@@ -97,32 +56,61 @@ namespace NettoyagePC.Nouveau
         private BoutonNoyau bDemo;
         private TextBlock tDemoPhase;
 
+        private OndeDemo5 ondeSans, ondeAvec;
+
         private Control EntendsLaDifference()
         {
             var P = Habillage.P;
-            var s = new StackPanel { Spacing = 6 };
-            s.Children.Add(new TextBlock { Text = Langue.T("Entends la différence : Pas boostés"), FontFamily = Habillage.Affichage, FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte) });
-            s.Children.Add(new TextBlock { Text = Langue.T("Une scène de jeu de 9 secondes : des pas ennemis sur un fond de vent, ta rafale, une explosion. Écoute-la sans Velox, puis avec, au même volume. Mets ton casque."), FontFamily = Habillage.Corps, FontSize = 13, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap, MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left });
-            var ligne = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-            bDemo = new BoutonNoyau(lectureDemo != null ? "■  Arrêter" : "▶  Écouter sans puis avec Velox", true, 0, 38) { TaillePolice = 13.5, Margin = new Thickness(0, 0, 12, 0) };
+            var s = new StackPanel { Spacing = 14, VerticalAlignment = VerticalAlignment.Center };
+            s.Children.Add(new TextBlock { Text = Langue.T("Entends les pas avant de les voir"), FontFamily = Habillage.Affichage, FontSize = 30, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(P.Texte), TextWrapping = TextWrapping.Wrap });
+            s.Children.Add(Texte("Pas boostés remonte les pas ennemis et retient les explosions. Mets ton casque et compare, au même volume.", 14, P.Discret));
+            var tPas = Chiffre("…", OndeDemo5.Pas); var tExplosion = Chiffre("…", OndeDemo5.Explosion);
+            s.Children.Add(new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 28,
+                Children = { new StackPanel { Children = { tPas, Texte("Pas ennemis", 12.5, P.Discret) } }, new StackPanel { Children = { tExplosion, Texte("Explosion", 12.5, P.Discret) } } },
+            });
+            bDemo = new BoutonNoyau(lectureDemo != null ? "■  Arrêter" : "▶  Écouter sans, puis avec", true, 0, 46) { TaillePolice = 15, HorizontalAlignment = HorizontalAlignment.Left };
             bDemo.Clic += BasculerDemo;
-            ligne.Children.Add(bDemo);
-            tDemoPhase = new TextBlock { Text = "", FontFamily = Habillage.Console, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(P.Accent), VerticalAlignment = VerticalAlignment.Center };
-            ligne.Children.Add(tDemoPhase);
-            s.Children.Add(ligne);
+            s.Children.Add(bDemo);
+
+            ondeSans = new OndeDemo5(Langue.T("Sans Velox")); ondeAvec = new OndeDemo5(Langue.T("Avec Pas boostés"));
+            var d = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+            tDemoPhase = new TextBlock { Text = "", FontFamily = Habillage.Console, FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(P.Accent), HorizontalAlignment = HorizontalAlignment.Right };
+            d.Children.Add(new Grid { Children = { Texte("Sans Velox", 13.5, P.Discret, true), tDemoPhase } });
+            d.Children.Add(ondeSans);
+            d.Children.Add(Texte("Avec Pas boostés", 13.5, P.Texte, true));
+            d.Children.Add(ondeAvec);
+            var legende = new WrapPanel { Orientation = Orientation.Horizontal };
+            foreach (var x in new[] { Tuple.Create("Pas ennemis", OndeDemo5.Pas), Tuple.Create("Ton arme", OndeDemo5.Arme), Tuple.Create("Explosion, avec des pas dessous", OndeDemo5.Explosion) })
+                legende.Children.Add(new StackPanel
+                {
+                    Orientation = Orientation.Horizontal, Spacing = 7, Margin = new Thickness(0, 0, 18, 4),
+                    Children = { new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(3), Background = Habillage.Pinceau(x.Item2), VerticalAlignment = VerticalAlignment.Center }, Texte(x.Item1, 12.5, P.Discret) },
+                });
+            d.Children.Add(legende);
+
             var m = MoteurSon.Lire();
+            var os = ondeSans; var oa = ondeAvec;
             // la scène passe par tout le traitement du son (jusqu'à une demi-seconde) : hors du fil de l'interface, la page s'ouvre tout de suite
-            var tMesure = new TextBlock { Text = Langue.T("Mesure sur cette scène…"), FontFamily = Habillage.Corps, FontSize = 12, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap };
-            s.Children.Add(tMesure);
-            Action<DemoPas.Resultat> chiffres = r => tMesure.Text = Langue.F("Mesuré sur cette scène, au même volume : pas ennemis {0:+0;-0} dB, explosion {1:+0;-0} dB.", Math.Round(r.GainPas), Math.Round(r.GainExplosion));
-            if (F.Source.Immediat) chiffres(DemoPas.Preparer(m.Force, m.Arme, m.Style));   // captures et essais : tout de suite
-            else Task.Run(() => DemoPas.Preparer(m.Force, m.Arme, m.Style)).ContinueWith(t => Dispatcher.UIThread.Post(() => { if (t.IsFaulted) tMesure.Text = ""; else chiffres(t.Result); }));
+            Func<Tuple<DemoPas.Resultat, float[], float[]>> mesurer = () => { var r = DemoPas.Preparer(m.Force, m.Arme, m.Style); return Tuple.Create(r, EspaceMembre.Cretes(r.Sans, 180), EspaceMembre.Cretes(r.Avec, 180)); };
+            Action<Tuple<DemoPas.Resultat, float[], float[]>> montrer = r =>
+            {
+                tPas.Text = Decibels(r.Item1.GainPas); tExplosion.Text = Decibels(r.Item1.GainExplosion);
+                os.Cretes = r.Item2; oa.Cretes = r.Item3;
+            };
+            if (F.Source.Immediat) montrer(mesurer());   // captures et essais : tout de suite
+            else Task.Run(mesurer).ContinueWith(t => Dispatcher.UIThread.Post(() => { if (t.IsFaulted) { tPas.Text = tExplosion.Text = "—"; JournalDemarrage.Erreur("démo de Pas boostés", t.Exception); } else montrer(t.Result); }));
             return new Border
             {
-                Child = s, Padding = new Thickness(22, 16), CornerRadius = Habillage.Rayon(4),
-                Background = Habillage.Pinceau(P.Carte), BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1),
+                Child = DeuxColonnes(s, d, "5*,6*", 760, 30), Padding = new Thickness(26, 22), CornerRadius = Habillage.Rayon(4),
+                Background = Habillage.Pinceau(Habillage.Melanger(P.Carte, P.Accent, P.Sombre ? 0.10 : 0.04)), BorderBrush = Habillage.Pinceau(P.Accent2, 130), BorderThickness = new Thickness(1),
             };
         }
+
+        private static string Decibels(double v) { double a = Math.Round(v); return (a > 0 ? "+" : a < 0 ? "−" : "") + Math.Abs(a).ToString("0") + " dB"; }
+
+        private static TextBlock Chiffre(string t, Color c) { return new TextBlock { Text = t, FontFamily = Habillage.Console, FontSize = 24, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(c) }; }
 
         private void BasculerDemo()
         {
@@ -136,13 +124,15 @@ namespace NettoyagePC.Nouveau
             var cts = new System.Threading.CancellationTokenSource(); lectureDemo = cts;
             long debut = 0;
             bDemo.Changer("■  Arrêter");
-            minuteurDemo = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+            minuteurDemo = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
             minuteurDemo.Tick += (o, e) =>
             {
                 if (tDemoPhase == null) return;
                 long d = System.Threading.Interlocked.Read(ref debut);
                 if (d == 0) { tDemoPhase.Text = ""; return; }
                 double t = (Environment.TickCount64 - d) / 1000.0;
+                if (ondeSans != null) ondeSans.Lecture = Math.Min(1, t / DemoPas.Duree);
+                if (ondeAvec != null) ondeAvec.Lecture = Math.Max(0, Math.Min(1, (t - DemoPas.DebutAvec) / DemoPas.Duree));
                 tDemoPhase.Text = t < DemoPas.Duree ? Langue.T("SANS VELOX") : t < DemoPas.DebutAvec ? "…" : Langue.T("AVEC PAS BOOSTÉS");
                 tDemoPhase.Foreground = Habillage.Pinceau(t < DemoPas.Duree ? Habillage.P.Discret : Habillage.P.Accent);
             };
@@ -161,112 +151,201 @@ namespace NettoyagePC.Nouveau
             if (c != null) { try { c.Cancel(); } catch { } }
             if (minuteurDemo != null) { minuteurDemo.Stop(); minuteurDemo = null; }
             if (tDemoPhase != null) tDemoPhase.Text = "";
-            if (bDemo != null) bDemo.Changer("▶  Écouter sans puis avec Velox");
+            if (ondeSans != null) ondeSans.Lecture = -1;
+            if (ondeAvec != null) ondeAvec.Lecture = -1;
+            if (bDemo != null) bDemo.Changer("▶  Écouter sans, puis avec");
+        }
+
+        // ---------------------------------------------------------------- briques
+        private static TextBlock Texte(string t, double taille, Color c, bool gras = false)
+        {
+            return new TextBlock { Text = Langue.T(t), FontFamily = gras ? Habillage.Affichage : Habillage.Corps, FontSize = taille, LineHeight = taille * 1.45, FontWeight = gras ? FontWeight.SemiBold : FontWeight.Normal, Foreground = Habillage.Pinceau(c), TextWrapping = TextWrapping.Wrap };
         }
 
         private static TextBlock Titre(string t)
         {
-            return new TextBlock { Text = t, FontFamily = Habillage.Affichage, FontSize = 18, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(Habillage.P.Texte), Margin = new Thickness(0, 8, 0, -4) };
+            return new TextBlock { Text = Langue.T(t), FontFamily = Habillage.Affichage, FontSize = 18, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(Habillage.P.Texte), TextWrapping = TextWrapping.Wrap };
         }
 
-        /// <summary>Carte d'un outil : sans Premium, le bouton ouvre la fenêtre d'achat (essai gratuit possible).</summary>
-        private CarteAction Outil(string titre, string texte, string bouton, string action, Action ouvrir = null)
-        {
-            return CarteAction.Code(titre, texte, bouton, () =>
-            {
-                if (!Licence.Premium) { Achat5.Ouvrir(F); return; }
-                if (ouvrir != null) ouvrir();
-                else if (action != null) F.LancerAction(action);
-                else F.Bientot(titre);
-            });
-        }
+        private static Control Section(string titre, Control contenu) { return new StackPanel { Spacing = 10, Margin = new Thickness(0, 4, 0, 0), Children = { Titre(titre), contenu } }; }
 
-        private Control Bandeau()
+        private static Border Boite(Control c, Thickness marge)
         {
             var P = Habillage.P;
-            string pastille, titre, texte;
-            var boutons = new List<BoutonNoyau>();
-            string qui = Licence.Titulaire != "" ? Licence.Titulaire : Licence.Courriel;
-            if (Licence.Premium && !Licence.EnEssai)
+            return new Border { Child = c, Padding = marge, CornerRadius = Habillage.Rayon(4), Background = Habillage.Pinceau(P.Carte), BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1) };
+        }
+
+        /// <summary>Deux blocs côte à côte ; l'un sous l'autre quand la place manque.</summary>
+        private static Grid DeuxColonnes(Control gauche, Control droite, string colonnes, double seuil, double ecart)
+        {
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions(colonnes), RowDefinitions = new RowDefinitions("Auto,Auto"), ColumnSpacing = ecart, RowSpacing = ecart * 0.7 };
+            Grid.SetColumn(droite, 1); g.Children.Add(gauche); g.Children.Add(droite);
+            bool cote = true;
+            g.SizeChanged += (o, e) =>
             {
-                pastille = "★  PREMIUM ACTIF"; titre = "Merci pour ton soutien !";
-                texte = (qui != "" ? Langue.F(Licence.Type == "offerte" ? "Licence de {0} (clé offerte)." : "Licence de {0}.", qui) + " " : "") + Langue.T("Tous les outils Premium sont débloqués sur ce PC, pour toutes les versions 4 et 5.") +
-                    (Licence.Fin.HasValue ? "\n" + Langue.F("Clé offerte valable jusqu'au {0}.", Licence.Fin.Value.ToString("dd/MM/yyyy")) : "");
-                var g = new BoutonNoyau("Gérer la licence", false, 0, 42) { TaillePolice = 14 };
-                g.Clic += GererLicence;
-                boutons.Add(g);
-            }
-            else
+                bool c = e.NewSize.Width >= seuil;
+                if (c == cote) return;
+                cote = c;
+                g.ColumnDefinitions = new ColumnDefinitions(c ? colonnes : "*");
+                g.ColumnSpacing = c ? ecart : 0;
+                Grid.SetColumn(droite, c ? 1 : 0); Grid.SetRow(droite, c ? 0 : 1);
+            };
+            return g;
+        }
+
+        /// <summary>Blocs de même largeur : « large » colonnes quand il y a la place, sinon la moitié.</summary>
+        private static Control Colonnes(IEnumerable<Control> blocs, int large, double seuil)
+        {
+            var g = new Avalonia.Controls.Primitives.UniformGrid { Columns = large, ColumnSpacing = 12, RowSpacing = 12 };
+            foreach (var b in blocs) g.Children.Add(b);
+            g.SizeChanged += (o, e) => { int c = e.NewSize.Width >= seuil ? large : Math.Max(1, large / 2); if (g.Columns != c) g.Columns = c; };
+            return g;
+        }
+
+        // ---------------------------------------------------------------- outils
+        private sealed class OutilPremium { public string Titre, Texte; public Action Ouvrir; }
+        private static OutilPremium O(string titre, string texte, Action ouvrir) { return new OutilPremium { Titre = titre, Texte = texte, Ouvrir = ouvrir }; }
+
+        private List<Tuple<string, OutilPremium[]>> Groupes()
+        {
+            return new List<Tuple<string, OutilPremium[]>>
             {
-                if (Licence.EnEssai)
+                Tuple.Create("En jeu", new[]
                 {
-                    pastille = Licence.JoursEssaiRestants <= 1 ? Langue.T("ESSAI GRATUIT  ·  DERNIER JOUR") : Langue.F("ESSAI GRATUIT  ·  {0} JOURS RESTANTS", Licence.JoursEssaiRestants);
-                    titre = "Tu essaies Premium";
-                    texte = "Tous les outils sont débloqués pendant l'essai. Ensuite, ils se verrouillent simplement : rien n'est facturé. Pour les garder, abonne-toi à Premium (sans engagement).";
-                }
-                else
+                    O("Studio son", "Le Studio son : entends les pas et les recharges dans Call of Duty / Warzone. Profils d'égaliseur, spectre en direct, Auto Warzone, raccourcis en plein jeu, sortie audio et Voicemeeter.", () => F.Afficher("Audio", true)),
+                    O("Velox Sync", "Partage ton réglage de Pas boostés en un code à coller sur Discord, applique celui d'un pro, et découvre le classement des réglages les plus importés pour chaque jeu.", () => VeloxSync5.Ouvrir(F)),
+                    O("Mode streamer", "Tu entends les pas avec Pas boostés, tes viewers entendent le son du jeu normal. Velox vérifie ce que capte OBS et peut cacher l'overlay au stream.", () => ModeStreamer5.Ouvrir(F)),
+                    O("Mode jeu automatique", "Quand un jeu se lance, le PC passe en mode performances et OneDrive se met en pause. Quand le jeu se ferme, tout revient comme avant, tout seul.", () => ModeJeu5.Ouvrir(F)),
+                    O("Preuve en FPS", "Mesure les images par seconde réelles de tes jeux (moyenne, 1 % et 0,1 % les plus lents) avant et après un réglage : le vrai gain, en chiffres. Et les FPS en direct dans l'overlay du profil Gamer.", () => Fps5.Ouvrir(F)),
+                }),
+                Tuple.Create("En continu", new[]
                 {
-                    pastille = "★  PREMIUM"; titre = "Velox Premium";
-                    texte = Langue.T("Les outils des pros pour garder ton PC rapide, stable et sauvegardé : un gardien qui veille en continu, la sauvegarde automatique, l'analyse des plantages et du démarrage, et plus encore.") +
-                        (!Licence.EssaiDisponible ? "\n" + Langue.T("Ton essai gratuit est terminé : merci de l'avoir essayé !") : "");
-                }
-                if (Licence.Remarque != "") texte += "\n" + Langue.T(Licence.Remarque);
-                if (!Licence.EnEssai && Licence.EssaiDisponible)
+                    O("Gardien en temps réel", "Veille sur ton PC en continu : programme ajouté au démarrage, disque presque plein (avec nettoyage léger automatique), antivirus coupé, mémoire saturée, surchauffe.", () => Gardien5.Ouvrir(F)),
+                    O("Sauvegarde automatique", "Dès que ta clé USB ou ton disque externe est branché, les nouvelles photos et les documents modifiés sont copiés. Rien n'est jamais effacé de la sauvegarde.", () => Gardien5.Ouvrir(F)),
+                    O("Mises à jour automatiques", "Chaque semaine, tes applications se mettent à jour par winget, l'outil officiel de Microsoft (souvent des correctifs de sécurité). Tu choisis celles à exclure.", () => MajApps5.Ouvrir(F)),
+                    O("Surveillance du réseau", "Alerte quand un appareil inconnu se connecte à ta box, et liste des applications connectées à Internet en ce moment.", () => ReseauPremium5.Ouvrir(F)),
+                    O("Widget de bureau", "Une petite fenêtre toujours visible en bas de l'écran : l'indice du PC, le processeur, la mémoire, la température, et un bouton « Nettoyer ».", () => Widget5.Basculer(F)),
+                }),
+                Tuple.Create("Trouver la panne", new[]
                 {
-                    var e = new BoutonNoyau("Essayer gratuitement 7 jours", true, 0, 42) { TaillePolice = 14 };
-                    e.Clic += () => Achat5.LancerEssai(F);
-                    boutons.Add(e);
-                }
-                var a = new BoutonNoyau(Langue.F("S'abonner  ·  {0} / mois", Boutique.Prix), boutons.Count == 0, 0, 42) { TaillePolice = 14 };
-                a.Clic += () => Achat5.Ouvrir(F);
-                boutons.Add(a);
-                var c = new BoutonNoyau("J'ai une clé", false, 0, 42) { TaillePolice = 14 };
-                c.Clic += () => Achat5.Ouvrir(F, true);
-                boutons.Add(c);
-            }
-            var s = new StackPanel { Spacing = 8 };
-            s.Children.Add(new Border
-            {
-                Child = new TextBlock { Text = Langue.T(pastille), FontFamily = Habillage.Console, FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(P.SurAccent) },
-                Background = Habillage.DegradeAccent(), CornerRadius = Habillage.Rayon(2), Padding = new Thickness(10, 4), HorizontalAlignment = HorizontalAlignment.Left,
-            });
-            s.Children.Add(new TextBlock { Text = Langue.T(titre), FontFamily = Habillage.Affichage, FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte) });
-            s.Children.Add(new TextBlock { Text = Langue.T(texte), FontFamily = Habillage.Corps, FontSize = 14, LineHeight = 21, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap, MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left });
-            var rangee = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-            foreach (var b in boutons) { b.Margin = new Thickness(0, 0, 10, 6); rangee.Children.Add(b); }
-            s.Children.Add(rangee);
-            var g2 = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            g2.Children.Add(s);
-            if (!(Licence.Premium && !Licence.EnEssai))
-            {
-                var prix = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24, 0, 10, 0) };
-                prix.Children.Add(new TextBlock { Text = Boutique.Prix, FontFamily = Habillage.Affichage, FontSize = 40, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Accent), HorizontalAlignment = HorizontalAlignment.Right });
-                prix.Children.Add(new TextBlock { Text = Langue.T("TTC par mois, sans engagement"), FontFamily = Habillage.Corps, FontSize = 12.5, Foreground = Habillage.Pinceau(P.Discret), HorizontalAlignment = HorizontalAlignment.Right });
-                Grid.SetColumn(prix, 1); g2.Children.Add(prix);
-            }
-            return new Border
-            {
-                Child = g2, Padding = new Thickness(28, 24), CornerRadius = Habillage.Rayon(4),
-                Background = new LinearGradientBrush
+                    O("Pourquoi mon PC ralentit ?", "L'enquêteur retrace tout ce qui a changé (applications, pilotes, mises à jour, démarrage, réglages) et le compare aux performances : il désigne le coupable.", () => Enqueteur5.Ouvrir(F)),
+                    O("Santé prédictive", "Repère les signes qui annoncent une panne avant qu'elle arrive : erreurs du matériel et du disque, usure des SSD, batterie, chauffe. Avec la tendance.", () => Sante5.Ouvrir(F)),
+                    O("Analyse des plantages", "Écrans bleus, arrêts brutaux, applications qui plantent, erreurs matérielles : la cause expliquée simplement, et quoi faire.", () => Plantages5.Ouvrir(F)),
+                    O("Analyse du démarrage", "Combien de temps met ton PC à démarrer, et qui le ralentit : le pilote, le service ou le programme précis, sur les 90 derniers jours.", () => Demarrage5.Ouvrir(F)),
+                    O("Mesure des performances", "Processeur, mémoire vive et disque mesurés en chiffres. Compare avant / après un réglage (EXPO, pilote, nettoyage) pour voir le vrai gain.", () => Benchmark5.Ouvrir(F)),
+                    O("Santé de la batterie", "Pour les portables : usure de la batterie, nombre de cycles, autonomie réelle comparée à celle d'origine, et conseils pour la faire durer.", () => Batterie5.Ouvrir(F)),
+                }),
+                Tuple.Create("Pratique", new[]
                 {
-                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                    GradientStops = { new GradientStop(Habillage.Melanger(P.Carte, P.Accent, P.Sombre ? 0.10 : 0.06), 0), new GradientStop(Habillage.Melanger(P.Carte, P.Accent2, P.Sombre ? 0.04 : 0.02), 1) },
-                },
-                BorderBrush = Habillage.Pinceau(P.Accent, 120), BorderThickness = new Thickness(1),
+                    O("Assistant local", "Pose tes questions sur ton PC avec tes mots. L'IA tourne sur ton PC (Ollama) : rien ne part sur Internet.", () => Assistant5.Ouvrir(F)),
+                    O("Kit de réinstallation", "Avant de réinstaller Windows ou de changer de PC : tes applications (réinstallées d'un coup), tes pilotes et tes réseaux Wi-Fi, avec un script qui remet tout en place.", () => F.LancerAction("kit")),
+                    O("Photos en double", "Rafales, copies redimensionnées, photos un peu retouchées : Velox garde la meilleure et propose les autres pour la Corbeille.", () => Photos5.Ouvrir(F)),
+                }),
             };
         }
 
-        private static Control Garanties()
+        /// <summary>Les outils en quatre groupes : le nom ouvre l'outil (la fenêtre d'achat sans Premium), l'explication est dans la bulle.</summary>
+        private Control Outils()
         {
             var P = Habillage.P;
+            var groupes = Groupes();
+            var blocs = new List<Control>();
+            foreach (var g in groupes)
+            {
+                var s = new StackPanel();
+                s.Children.Add(new TextBlock { Text = Langue.T(g.Item1), FontFamily = Habillage.Affichage, FontSize = 13.5, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(P.Sombre ? Habillage.Melanger(P.Accent2, Colors.White, 0.35) : P.Accent2), Margin = new Thickness(10, 0, 0, 5) });
+                foreach (var o in g.Item2) s.Children.Add(LigneOutil(o));
+                blocs.Add(Boite(s, new Thickness(8, 14, 8, 8)));
+            }
+            int n = groupes.Sum(g => g.Item2.Length);
+            return new StackPanel { Spacing = 10, Margin = new Thickness(0, 4, 0, 0), Children = { Titre(Langue.F(Licence.Premium ? "Tes {0} outils Premium" : "Les {0} outils Premium", n)), Colonnes(blocs, 4, 860) } };
+        }
+
+        private Control LigneOutil(OutilPremium o)
+        {
+            var P = Habillage.P;
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            g.Children.Add(new TextBlock { Text = Langue.T(o.Titre), FontFamily = Habillage.Corps, FontSize = 13.5, FontWeight = FontWeight.Medium, Foreground = Habillage.Pinceau(P.Texte), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+            var favori = Favoris5.ParTitre(o.Titre == "Studio son" ? "Audio jeu" : o.Titre);
+            if (favori != null) { var e = Favoris5.Etoile(F, favori.Id, 15); e.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(e, 1); g.Children.Add(e); }
+            var b = new Border { Child = g, MinHeight = 38, Padding = new Thickness(10, 5, 4, 5), CornerRadius = Habillage.Rayon(2), Background = Brushes.Transparent, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1), Cursor = new Cursor(StandardCursorType.Hand), Focusable = true };
+            ToolTip.SetTip(b, new TextBlock { Text = Langue.T(o.Texte), TextWrapping = TextWrapping.Wrap, MaxWidth = 320 });
+            AutomationProperties.SetName(b, Langue.T(o.Titre)); AutomationProperties.SetHelpText(b, Langue.T(o.Texte));
+            AutomationProperties.SetControlTypeOverride(b, Avalonia.Automation.Peers.AutomationControlType.Button);
+            Action ouvrir = () =>
+            {
+                if (!Licence.Premium) { Achat5.Ouvrir(F); return; }
+                try { o.Ouvrir(); } catch (Exception ex) { JournalDemarrage.Erreur("outil Premium " + o.Titre, ex); F.Statut(Langue.T("Une erreur s'est produite :") + " " + ex.Message, true); }
+            };
+            b.PointerEntered += (s, e) => b.Background = Habillage.Pinceau(P.CarteSurvol);
+            b.PointerExited += (s, e) => b.Background = Brushes.Transparent;
+            b.PointerReleased += (s, e) => { if (e.InitialPressMouseButton == MouseButton.Left && new Rect(b.Bounds.Size).Contains(e.GetPosition(b))) ouvrir(); };
+            b.KeyDown += (s, e) => { if (e.Key == Key.Enter || e.Key == Key.Space) { e.Handled = true; ouvrir(); } };
+            b.GotFocus += (s, e) => { if (e.NavigationMethod != NavigationMethod.Pointer) b.BorderBrush = Habillage.Pinceau(P.Accent); };
+            b.LostFocus += (s, e) => b.BorderBrush = Brushes.Transparent;
+            return b;
+        }
+
+        // ---------------------------------------------------------------- sans abonnement
+        private Control Prix()
+        {
+            var P = Habillage.P;
+            var s = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
+            var ligne = new WrapPanel { Orientation = Orientation.Horizontal };
+            ligne.Children.Add(new TextBlock { Text = Boutique.Prix, FontFamily = Habillage.Affichage, FontSize = 30, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(P.Texte), Margin = new Thickness(0, 0, 10, 0) });
+            var t = Texte("", 13.5, P.Texte); t.Text = Langue.F("TTC par mois, sans engagement, sur {0} PC", Boutique.NombrePc); t.VerticalAlignment = VerticalAlignment.Center;
+            ligne.Children.Add(t);
+            s.Children.Add(ligne);
+            s.Children.Add(Texte("Paiement par Stripe. Satisfait ou remboursé pendant 14 jours. Ni publicité, ni pistage.", 12.5, P.Discret));
+            if (!Licence.EssaiDisponible) s.Children.Add(Texte("Ton essai gratuit est terminé : merci de l'avoir essayé !", 12.5, P.Discret));
+            if (Licence.Remarque != "") s.Children.Add(Texte(Licence.Remarque, 13, P.Orange));
+
+            var boutons = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            if (Licence.EssaiDisponible) boutons.Children.Add(Bouton("Essayer gratuitement 7 jours", true, () => Achat5.LancerEssai(F)));
+            boutons.Children.Add(Bouton("S'abonner", !Licence.EssaiDisponible, () => Achat5.Ouvrir(F)));
+            boutons.Children.Add(Bouton("J'ai une clé", false, () => Achat5.Ouvrir(F, true)));
+            var b = Boite(DeuxColonnes(s, boutons, "*,Auto", 780, 20), new Thickness(22, 16));
+            b.BorderBrush = Habillage.Pinceau(P.Accent, 130);
+            return b;
+        }
+
+        private static BoutonNoyau Bouton(string t, bool principal, Action clic)
+        {
+            var b = new BoutonNoyau(t, principal, 0, 42) { TaillePolice = 14, Margin = new Thickness(0, 3, 10, 3) };
+            b.Clic += clic;
+            return b;
+        }
+
+        private static Control Questions()
+        {
+            var P = Habillage.P;
+            var blocs = new List<Control>();
+            foreach (var q in new[]
+            {
+                new[] { "Et si ça ne me convient pas ?", "Essaie d'abord gratuitement 7 jours. Après l'achat, tu es satisfait ou remboursé pendant 14 jours, sans justification." },
+                new[] { "Est-ce un abonnement ?", Langue.F("Oui : {0} par mois, sans engagement. Tu arrêtes quand tu veux (lien dans l'e-mail de Stripe) ; Premium reste actif jusqu'à la fin du mois payé. Si tu as acheté Premium en une fois avant, il reste à vie.", Boutique.Prix) },
+                new[] { "Sur combien de PC ?", Langue.F("{0} en même temps. Avant de donner un PC, « Ma licence » libère sa place.", Boutique.NombrePc) },
+                new[] { "Faut-il Internet ?", "Pour activer la clé, puis une petite vérification par semaine. Sans Internet, Premium reste actif 45 jours." },
+                new[] { "Qu'est-ce qui reste gratuit ?", "Tout le reste : nettoyage, sécurité, mises à jour, sauvegarde, jeux, aide à distance." },
+            })
+                blocs.Add(new StackPanel { Spacing = 3, Margin = new Thickness(0, 0, 14, 4), Children = { Texte(q[0], 14, P.Texte, true), Texte(q[1], 13, P.Discret) } });
+            return Colonnes(blocs, 2, 620);
+        }
+
+        private Control Liens(string intro)
+        {
             var w = new WrapPanel { Orientation = Orientation.Horizontal };
-            foreach (var t in new[] { "Paiement sécurisé (Stripe)", "Satisfait ou remboursé 14 jours", "Sans engagement, résiliable à tout moment", "3 PC, toutes les versions", "Ni publicité, ni pistage" })
-                w.Children.Add(new Border
-                {
-                    Child = new TextBlock { Text = "✔  " + Langue.T(t), FontFamily = Habillage.Corps, FontSize = 12.5, Foreground = Habillage.Pinceau(P.Texte) },
-                    Padding = new Thickness(12, 7), Margin = new Thickness(0, 0, 8, 8), CornerRadius = Habillage.Rayon(3),
-                    Background = Habillage.Pinceau(P.Carte), BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1),
-                });
+            var t = Texte(intro, 13, Habillage.P.Discret); t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 12, 6); w.Children.Add(t);
+            var aide = new BoutonNoyau("Aide", false, 0, 30) { TaillePolice = 12.5, Margin = new Thickness(0, 0, 8, 6) };
+            aide.Clic += () => F.Afficher("Assistance", true);
+            w.Children.Add(aide);
+            foreach (var kv in DocumentsLegaux.Liste)
+            {
+                string cle = kv.Key;
+                var b = new BoutonNoyau(Langue.T(kv.Value), false, 0, 30) { TaillePolice = 12.5, Margin = new Thickness(0, 0, 8, 6) };
+                b.Clic += () => PageReglages5.Legal5(F, cle);
+                w.Children.Add(b);
+            }
             return w;
         }
 
@@ -275,41 +354,48 @@ namespace NettoyagePC.Nouveau
             var P = Habillage.P;
             string[][] lignes =
             {
-                new[] { "Nettoyage, optimisation des disques", "1", "1" }, new[] { "Sécurité, mises à jour, pilotes", "1", "1" },
-                new[] { "Sauvegarde manuelle, jeux, réseau, aide à distance", "1", "1" }, new[] { "Bouclier anti-arnaque, plein potentiel du matériel", "1", "1" },
-                new[] { "Gardien en temps réel et nettoyage automatique", "0", "1" },
-                new[] { "Enquêteur « Pourquoi mon PC ralentit ? », santé prédictive", "0", "1" }, new[] { "Assistant local (IA sur ton PC), preuve en FPS", "0", "1" },
-                new[] { "Sauvegarde automatique sur clé USB", "0", "1" }, new[] { "Analyse des plantages et du démarrage", "0", "1" },
-                new[] { "Mesure des performances, kit de réinstallation", "0", "1" }, new[] { "Santé de la batterie", "0", "1" },
-                new[] { "Nouveaux outils Premium des versions 4", "0", "1" },
+                new[] { "Son", "Écouter la démo, voir le classement Velox Sync", "1" },
+                new[] { "", "Pas boostés : pas remontés, explosions retenues", "0" },
+                new[] { "", "Studio son : égaliseur, profils, un réglage par jeu", "0" },
+                new[] { "", "Appliquer le réglage d'un autre joueur (Velox Sync)", "0" },
+                new[] { "", "Mode streamer : son normal pour tes viewers", "0" },
+                new[] { "Jeu", "Mode jeu, overlay, profil Gamer", "1" },
+                new[] { "", "Mode jeu automatique, FPS en direct", "0" },
+                new[] { "PC", "Nettoyage, sécurité, mises à jour, pilotes", "1" },
+                new[] { "", "Gardien, sauvegarde automatique", "0" },
+                new[] { "", "Analyse des plantages, du démarrage, des ralentissements", "0" },
             };
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,110,110") };
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("76,*,100,110") };
             for (int i = 0; i <= lignes.Length; i++) g.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             // colonne Premium mise en valeur
-            var fond = new Border { Background = Habillage.Pinceau(P.Accent, P.Sombre ? 22 : 16), CornerRadius = Habillage.Rayon(3) };
-            Grid.SetColumn(fond, 2); Grid.SetRowSpan(fond, lignes.Length + 1); g.Children.Add(fond);
-            var tg = new TextBlock { Text = Langue.T("Gratuit"), FontFamily = Habillage.Console, FontSize = 11, Foreground = Habillage.Pinceau(P.Discret), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12) };
-            Grid.SetColumn(tg, 1); g.Children.Add(tg);
-            var tp = new Border
-            {
-                Child = new TextBlock { Text = "Premium", FontFamily = Habillage.Console, FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(P.SurAccent) },
-                Background = Habillage.DegradeAccent(), CornerRadius = Habillage.Rayon(2), Padding = new Thickness(10, 3), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            };
-            Grid.SetColumn(tp, 2); g.Children.Add(tp);
+            var fond = new Border { Background = Habillage.Pinceau(P.Accent, P.Sombre ? 36 : 18) };
+            Grid.SetColumn(fond, 3); Grid.SetRowSpan(fond, lignes.Length + 1); g.Children.Add(fond);
+            var tg = Texte("Gratuit", 13, P.Discret, true); tg.HorizontalAlignment = HorizontalAlignment.Center; tg.Margin = new Thickness(0, 11);
+            Grid.SetColumn(tg, 2); g.Children.Add(tg);
+            var tp = Texte("Premium", 13, P.Texte, true); tp.HorizontalAlignment = HorizontalAlignment.Center; tp.Margin = new Thickness(0, 11);
+            Grid.SetColumn(tp, 3); g.Children.Add(tp);
             for (int i = 0; i < lignes.Length; i++)
             {
+                bool groupe = lignes[i][0] != "";
                 var sep = new Border { Height = 1, Background = Habillage.Pinceau(P.Bordure), VerticalAlignment = VerticalAlignment.Top };
-                Grid.SetRow(sep, i + 1); Grid.SetColumnSpan(sep, 3); g.Children.Add(sep);
-                var t = new TextBlock { Text = Langue.T(lignes[i][0]), FontFamily = Habillage.Corps, FontSize = 13, Foreground = Habillage.Pinceau(P.Texte), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 9, 12, 9) };
-                Grid.SetRow(t, i + 1); g.Children.Add(t);
-                for (int c = 1; c <= 2; c++)
+                Grid.SetRow(sep, i + 1); Grid.SetColumn(sep, groupe ? 0 : 1); Grid.SetColumnSpan(sep, groupe ? 4 : 3); g.Children.Add(sep);
+                if (groupe)
                 {
-                    bool oui = lignes[i][c] == "1";
-                    var m = new TextBlock { Text = oui ? "✔" : "—", FontSize = oui ? 15 : 13, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(oui ? (c == 2 ? P.Accent : P.Vert) : P.Discret), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                    var tt = Texte(lignes[i][0], 13.5, P.Sombre ? Habillage.Melanger(P.Accent2, Colors.White, 0.35) : P.Accent2, true); tt.Margin = new Thickness(18, 9, 0, 0);
+                    Grid.SetRow(tt, i + 1); g.Children.Add(tt);
+                }
+                var t = Texte(lignes[i][1], 13.5, P.Texte); t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 9, 12, 9);
+                Grid.SetRow(t, i + 1); Grid.SetColumn(t, 1); g.Children.Add(t);
+                for (int c = 2; c <= 3; c++)
+                {
+                    bool oui = c == 3 || lignes[i][2] == "1";
+                    var m = new TextBlock { Text = oui ? "✔" : "—", FontSize = oui ? 15 : 13, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(oui ? (c == 3 ? P.Accent2 : P.Vert) : P.Discret), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                    AutomationProperties.SetName(m, Langue.T(oui ? "Oui" : "Non"));
                     Grid.SetRow(m, i + 1); Grid.SetColumn(m, c); g.Children.Add(m);
                 }
             }
-            return new Border { Child = g, MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(20, 4, 12, 8), CornerRadius = Habillage.Rayon(3), Background = Habillage.Pinceau(P.Carte), BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1) };
+            var boite = Boite(g, new Thickness(0)); boite.ClipToBounds = true;
+            return boite;
         }
 
         private void GererLicence()
@@ -388,7 +474,7 @@ namespace NettoyagePC.Nouveau
             Children.Add(new TextBlock { Text = Langue.F("{0} TTC par mois · sans engagement · {1} PC", Boutique.Prix, Boutique.NombrePc), FontFamily = Habillage.Affichage, FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Accent), TextWrapping = TextWrapping.Wrap });
             Children.Add(new TextBlock
             {
-                Text = Langue.T("✦  Gardien en temps réel, avec nettoyage léger automatique quand le disque se remplit\n" +
+                Text = Langue.T("✦  Studio son et Pas boostés : les pas ennemis remontés, les explosions retenues") + "\n" + Langue.T("✦  Gardien en temps réel, avec nettoyage léger automatique quand le disque se remplit\n" +
                     "✦  « Pourquoi mon PC ralentit ? » : l'enquêteur qui trouve le coupable\n" +
                     "✦  Santé prédictive : les signes d'une panne, repérés avant qu'elle arrive\n" +
                     "✦  Assistant local (IA sur ton PC), preuve en FPS\n" +

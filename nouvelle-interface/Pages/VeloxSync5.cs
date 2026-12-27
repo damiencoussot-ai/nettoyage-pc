@@ -23,9 +23,9 @@ namespace NettoyagePC.Nouveau
         /// <summary>(captures) classement d'exemple : rien n'est demandé au service.</summary>
         public static List<PresetPartage> Exemple;
 
-        public static void Ouvrir(FenetrePrincipale f, string jeuEnCours = null)
+        public static FenetreInterieure Ouvrir(FenetrePrincipale f, string jeuEnCours = null)
         {
-            f.Ouvrir("Velox Sync : réglages partagés", new VeloxSync5(f, jeuEnCours), 760);
+            return f.Ouvrir("Velox Sync : réglages partagés", new VeloxSync5(f, jeuEnCours), 760);
         }
 
         private VeloxSync5(FenetrePrincipale f, string jeuEnCours)

@@ -522,6 +522,9 @@ namespace NettoyagePC.Nouveau
             Closing += (s, e) => SurFermeture(e);
             Construire();
             Horloge.Fenetre = this;
+            Action surLicence = () => Avalonia.Threading.Dispatcher.UIThread.Post(ActualiserPremium);
+            Licence.Change += surLicence;
+            Closed += (s, e) => Licence.Change -= surLicence;
             // profil Gamer : raccourci Ctrl+Alt+O de l'overlay en jeu, et suivi des sessions de mode jeu
             PremiereOuverture(() => { try { Overlay5.Initialiser(this); } catch (Exception ex) { JournalDemarrage.Erreur("overlay en jeu", ex); } });
             // Audio jeu : veille de l'Auto Warzone et de la sortie par défaut (rien n'est lu tant que l'outil ne sert pas)
@@ -554,6 +557,27 @@ namespace NettoyagePC.Nouveau
             Opened += h;
         }
 
+        private static string PastillePremium { get { return Licence.Premium && !Licence.EnEssai ? "" : "PRO"; } }
+
+        private static string SousPremium
+        {
+            get { return Langue.T(!Licence.Premium ? "Entends les pas ennemis, et bien plus." : Licence.EnEssai ? "Ton essai gratuit." : "Ton espace membre."); }
+        }
+
+        /// <summary>Licence activée, retirée ou finie : la pastille « PRO » du menu et le sous-titre de Premium suivent.</summary>
+        private void ActualiserPremium()
+        {
+            foreach (var cle in new[] { "Premium", "Audio" })
+            {
+                ElementMenu e;
+                if (menu.TryGetValue(cle, out e) && e.Pastille != PastillePremium) { e.Pastille = PastillePremium; e.InvalidateVisual(); }
+            }
+            var r = Rubriques.FirstOrDefault(x => x.Cle == "Premium");
+            if (r == null) return;
+            r.Sous = SousPremium;
+            if (PageActive == "Premium" && !ModeSimple && sousTitre != null) sousTitre.Text = r.Sous;
+        }
+
         private void DefinirRubriques()
         {
             Rubriques.Add(new Rubrique { Cle = "Accueil", Nom = Langue.T("Accueil"), Sous = Langue.T("L'état de ton PC en un coup d'œil."), Page = () => new PageAccueil(this) });
@@ -561,7 +585,7 @@ namespace NettoyagePC.Nouveau
             Rubriques.Add(new Rubrique { Cle = "Accelerer", Nom = Langue.T("Accélérer"), Sous = Langue.T("Démarrage, jeux, pilotes et applications."), Page = () => PageAccelerer.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "Proteger", Nom = Langue.T("Protéger"), Sous = Langue.T("Antivirus, bouclier anti-arnaque, sauvegarde et confidentialité."), Page = () => PageProteger.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "Outils", Nom = Langue.T("Outils"), Sous = Langue.T("Matériel, plein potentiel, réseau et aide à distance."), Page = () => PageOutils.Creer(this) });
-            Rubriques.Add(new Rubrique { Cle = "Premium", Nom = Langue.T("Premium"), Sous = Langue.T("Les outils des pros, débloqués d'un coup."), Page = () => new PagePremium5(this) });
+            Rubriques.Add(new Rubrique { Cle = "Premium", Nom = Langue.T("Premium"), Sous = SousPremium, Page = () => new PagePremium5(this) });
             Rubriques.Add(new Rubrique { Cle = "Audio", Nom = Langue.T("Studio son"), Sous = Langue.T("Studio son : entends chaque pas dans tes jeux."), Page = () => AudioJeu5.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "FondEcran", Nom = Langue.T("Fond d'écran"), Sous = Langue.T("Ta planète vivante, derrière tes icônes."), Page = () => Planete5.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "Assistance", Nom = Langue.T("Aide"), Sous = Langue.T("Un souci ? Velox vérifie ton PC et te dit quoi faire."), Page = () => Depannage5.Creer(this) });
@@ -632,7 +656,7 @@ namespace NettoyagePC.Nouveau
             foreach (var r in Rubriques)
             {
                 var e = new ElementMenu(r.Cle, r.Nom, r.EnBas ? 0 : ++n, Habillage.Arrondi ? (r.EnBas ? 36 : 50) : r.EnBas ? 36 : 42) { Margin = new Thickness(Habillage.Arrondi ? 2 : 5, 0, 0, 0) };
-                if (r.Cle == "Premium" || r.Cle == "Audio") e.Pastille = "PRO";
+                if (r.Cle == "Premium" || r.Cle == "Audio") e.Pastille = PastillePremium;
                 e.Clic += x => Afficher(x.Cle, true);
                 menu[r.Cle] = e;
                 (r.EnBas ? bas : haut).Children.Add(e);

@@ -102,6 +102,14 @@ namespace NettoyagePC
         public static bool EnEssai { get; private set; }
         public static int JoursEssaiRestants { get; private set; }
         public const int JoursEssai = 7;
+        /// <summary>Date de fin de l'essai gratuit en cours (null hors essai).</summary>
+        public static DateTime? FinEssai { get; private set; }
+        /// <summary>Nombre de PC qui utilisent la clé, d'après la dernière réponse du service de licences (0 : inconnu, par
+        /// exemple une clé offerte vérifiée sans Internet).</summary>
+        public static int PcActifs { get; private set; }
+        /// <summary>Date d'activation de la clé sur ce PC (null : inconnue ou essai).</summary>
+        public static DateTime? ActiveeLe { get; private set; }
+
         public static event Action Change;
 
         private static Dictionary<string, object> etat = new Dictionary<string, object>();
@@ -199,7 +207,7 @@ namespace NettoyagePC
 
         private static void Evaluer()
         {
-            Premium = false; Remarque = ""; EnEssai = false; JoursEssaiRestants = 0; Fin = null;
+            Premium = false; Remarque = ""; EnEssai = false; JoursEssaiRestants = 0; Fin = null; FinEssai = null;
             EvaluerCle();
             if (!Premium)
             {
@@ -210,18 +218,24 @@ namespace NettoyagePC
                     if (restant > 0 && debut <= DateTime.UtcNow.AddHours(1))
                     {
                         Premium = true; EnEssai = true; JoursEssaiRestants = (int)Math.Ceiling(restant);
+                        FinEssai = debut.AddDays(JoursEssai).ToLocalTime();
                         if (Type == "") Type = "essai";
                     }
                 }
             }
         }
 
-        /// <summary>(Essai automatique de l'interface uniquement) Montre un état de licence sans rien enregistrer : "", "essai", "offerte".</summary>
+        /// <summary>(captures) autorise SimulerPourAutotest ; mis seulement par « --captures » et par le contrôle après installation.</summary>
+        internal static bool PourCaptures;
+
+        /// <summary>(Essai automatique de l'interface uniquement) Montre un état de licence sans rien enregistrer : "", "essai", "offerte", "boutique".</summary>
         public static void SimulerPourAutotest(string type)
         {
-            if (Appli.DossierAutotest == null) return;
+            if (Appli.DossierAutotest == null && !PourCaptures) return;
             if (type == "") { Evaluer(); Signaler(); return; }
             Premium = true; EnEssai = type == "essai"; JoursEssaiRestants = EnEssai ? 5 : 0; Type = type; Titulaire = EnEssai ? "" : "Maman"; Remarque = "";
+            FinEssai = EnEssai ? DateTime.Today.AddDays(5) : (DateTime?)null;
+            CleMasquee = EnEssai ? "" : "NPC-…7F3A"; PcActifs = type == "boutique" ? 2 : 0; ActiveeLe = EnEssai ? (DateTime?)null : new DateTime(2026, 3, 14);
             Signaler();
         }
 
@@ -236,6 +250,7 @@ namespace NettoyagePC
         private static void EvaluerCle()
         {
             Type = Json.Texte(etat, "type"); Titulaire = Json.Texte(etat, "titulaire"); Courriel = Json.Texte(etat, "courriel");
+            PcActifs = PcDansEtat(etat); ActiveeLe = LireDate(Json.Texte(etat, "activee"));
             string cle = Json.Texte(etat, "cle");
             CleMasquee = cle.Length > 12 ? cle.Substring(0, 4) + "…" + cle.Substring(cle.Length - 4) : cle;
             if (Type == "offerte")
@@ -265,6 +280,25 @@ namespace NettoyagePC
         {
             fin = DateTime.MinValue;
             return texte != "" && DateTime.TryParse(texte, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out fin);
+        }
+
+        private static DateTime? LireDate(string texte)
+        {
+            DateTime d;
+            return texte != "" && DateTime.TryParse(texte, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out d) ? d.ToLocalTime() : (DateTime?)null;
+        }
+
+        private static int PcDansEtat(Dictionary<string, object> e)
+        {
+            long n = Json.Long(e, "pc");
+            return Json.Texte(e, "type") == "boutique" && n > 0 && n <= 1000 ? (int)n : 0;
+        }
+
+        /// <summary>Retient le nombre de PC donné par le service (« activation_usage ») ; sans ce nombre, l'ancien est gardé.</summary>
+        internal static void NoterPc(Dictionary<string, object> e, Dictionary<string, object> rep)
+        {
+            long n = Json.Long(Json.Dict(rep, "license_key"), "activation_usage");
+            if (n > 0) e["pc"] = n;
         }
 
         /// <summary>Date de fin donnée par le service de licences (« expires_at », vide si la clé n'a pas de fin).</summary>
@@ -587,6 +621,7 @@ namespace NettoyagePC
                     { "courriel", Json.Texte(meta, "customer_email") }, { "verifiee", DateTime.UtcNow.ToString("o") }, { "activee", DateTime.UtcNow.ToString("o") }
                 };
                 if (FinDe(rep) != "") etat["fin"] = FinDe(rep);
+                NoterPc(etat, rep);
                 Enregistrer(); Evaluer(); Signaler();
                 return "";
             }
@@ -604,13 +639,14 @@ namespace NettoyagePC
             bool finie = LireFin(Json.Texte(etat, "fin"), out fin) && fin <= DateTime.UtcNow;   // clé finie : on regarde tout de suite si elle a été prolongée
             bool aConfirmer = AConfirmer(etat, enClair, DateTime.UtcNow);
             bool repondu = true;
-            if (!forcer && !finie && !aConfirmer && (DateTime.UtcNow - ok).TotalDays < JoursEntreVerifications) return;
+            int pcAvant = PcDansEtat(etat);   // jamais demandé (licence d'avant la 5.36) : demandé une fois, sans attendre la semaine
+            if (!forcer && (pcAvant > 0 || Json.Texte(etat, "pcdemande") != "") && !finie && !aConfirmer && (DateTime.UtcNow - ok).TotalDays < JoursEntreVerifications) return;
             try
             {
                 int code;
                 var rep = AppelerLicences("validate", new Dictionary<string, string> { { "license_key", Json.Texte(etat, "cle") }, { "instance_id", Json.Texte(etat, "instance") } }, out code);
                 bool valide = Json.Bool(rep, "valid") && ControlerProduit(rep) == "";
-                if (valide) { etat["verifiee"] = DateTime.UtcNow.ToString("o"); etat.Remove("revoquee"); etat.Remove("raison"); if (FinDe(rep) != "") etat["fin"] = FinDe(rep); else etat.Remove("fin"); }
+                if (valide) { etat["verifiee"] = DateTime.UtcNow.ToString("o"); etat.Remove("revoquee"); etat.Remove("raison"); if (FinDe(rep) != "") etat["fin"] = FinDe(rep); else etat.Remove("fin"); NoterPc(etat, rep); etat["pcdemande"] = "oui"; }
                 else if (code != 429 && code < 500 && rep.ContainsKey("valid"))
                 {
                     // réponse claire de la boutique : clé désactivée, remboursée, ou PC retiré de la licence
@@ -627,7 +663,7 @@ namespace NettoyagePC
             if (aConfirmer) Illisible = false;
             bool avant = Premium;
             Evaluer();
-            if (avant != Premium || aConfirmer) Signaler();
+            if (avant != Premium || aConfirmer || PcActifs != pcAvant) Signaler();
         }
 
         // ------------------------------------------------------------ Achat avec activation automatique (Stripe + service de l'éditeur)
