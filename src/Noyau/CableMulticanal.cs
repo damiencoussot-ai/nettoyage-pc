@@ -108,7 +108,8 @@ namespace NettoyagePC
                             var lu = new float[images * canaux];
                             if ((drapeaux & AUDCLNT_BUFFERFLAGS_SILENT) == 0) Marshal.Copy(p, lu, 0, lu.Length);
                             cap.Capture.ReleaseBuffer(images);
-                            for (int i = 0; i < lu.Length; i++) r[i % canaux] = Math.Max(r[i % canaux], Math.Abs(lu[i]));
+                            // les premières 400 ms peuvent encore porter la fin du son d'avant, resté dans le câble
+                            if (montre.ElapsedMilliseconds > 400) for (int i = 0; i < lu.Length; i++) r[i % canaux] = Math.Max(r[i % canaux], Math.Abs(lu[i]));
                             if (t.Length != lu.Length) t = new float[lu.Length];
                             for (int i = 0; i < images; i++, n++) t[i * canaux + voie] = (float)(0.5 * Math.Sin(2 * Math.PI * 440 * n / fe));
                             Jouer(ren, t, images, canaux, fe, flottant);
