@@ -45,6 +45,14 @@ namespace Velox.Tests
             finally { Directory.Delete(d, true); }
         }
 
+        /// <summary>Clic droit > Propriétés sur le programme : la version de Base.cs (restée en 5.14 jusqu'à la 5.34).</summary>
+        [Fact]
+        public void Version_du_programme_a_jour()
+        {
+            var v = typeof(FenetrePrincipale).Assembly.GetName().Version;
+            Assert.Equal(Appli.Version, v.Major + "." + v.Minor);
+        }
+
         /// <summary>Une mémoire presque pleine propose de chercher le programme responsable, plus de vider la mémoire.</summary>
         [Fact]
         public void Memoire_pleine_montre_le_programme_responsable()

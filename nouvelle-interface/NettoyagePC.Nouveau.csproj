@@ -10,8 +10,9 @@
     <AssemblyName>NettoyagePC</AssemblyName>
     <RootNamespace>NettoyagePC.Nouveau</RootNamespace>
     <ApplicationIcon>Assets\NettoyagePC.ico</ApplicationIcon>
-    <Version>5.14</Version>
-    <InformationalVersion>5.0-apercu</InformationalVersion>
+    <!-- numéro écrit une seule fois, dans Base.cs (les propriétés du programme restaient en 5.14) -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../src/Noyau/Base.cs')), '(?&lt;=string Version = &quot;)5[0-9.]+(?=&quot;)'))</Version>
+    <InformationalVersion>$(Version)-essai</InformationalVersion>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

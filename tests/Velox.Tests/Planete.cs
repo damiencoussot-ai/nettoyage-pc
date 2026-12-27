@@ -25,14 +25,15 @@ namespace Velox.Tests
 
         [Theory]
         [InlineData(4, 3.5)]
-        [InlineData(16, 1.5625)]   // un quart de cœur, plus la moitié d'un cœur
-        [InlineData(32, .78125)]
+        [InlineData(16, 3.125)]   // un demi-cœur
+        [InlineData(32, 1.5625)]
         public void Le_budget_ne_grandit_pas_avec_le_processeur(int coeurs, double budget) { Assert.Equal(budget, new RythmePlanete(60, coeurs, true).BudgetCpu, 5); }
 
         [Fact]
         public void Trop_lourd_la_bonne_cadence_tout_de_suite_et_le_dessin_allege()
         {
             var r = new RythmePlanete(60, 4, true);
+            Assert.False(r.Mesurer(7, -1, 30));  // une mesure isolée ne change rien
             Assert.True(r.Mesurer(7, -1, 30));   // deux fois le budget à 30 images par seconde
             Assert.Equal(15, r.Plafond);
             Assert.True(r.Allege);
@@ -47,11 +48,39 @@ namespace Velox.Tests
             var r = new RythmePlanete(60, 16, true);
             r.Mesurer(.2, 5, 30);
             Assert.Equal(60, r.Plafond); Assert.False(r.Allege);
-            r.Mesurer(.2, 24, 30);
+            r.Mesurer(.2, 24, 30); r.Mesurer(.2, 24, 30);
             Assert.Equal(15, r.Plafond);
             var choisi = new RythmePlanete(30, 4, false);
-            choisi.Mesurer(20, -1, 30);
+            choisi.Mesurer(20, -1, 30); choisi.Mesurer(20, -1, 30);
             Assert.Equal(6, choisi.Plafond); Assert.False(choisi.Allege);   // profil choisi à la main : son aspect ne change pas
+        }
+
+        /// <summary>Relevé sur un PC à 24 fils (4480 × 1440) : 0,3 à 1,2 % du processeur suffisaient à la brider entre 10 et 30 images
+        /// par seconde, dessin allégé.</summary>
+        [Fact]
+        public void Un_pc_puissant_garde_trente_images_et_tout_son_decor()
+        {
+            var r = new RythmePlanete(60, 24, true);
+            foreach (var cpu in new[] { .9, 1.2, .3, 1.1, 1.2, .5, 1.2, 1.2, .4, 1.0, 1.2, 1.2 })
+            {
+                r.Mesurer(cpu, 2, 28);
+                Assert.Equal(30, r.Cadence(false, false)); Assert.False(r.Allege);
+            }
+            // cadence déjà basse (démarrage, PC occupé) : le coût fixe par image ne doit pas l'y enfermer
+            r.Mesurer(1.2, 2, 16); r.Mesurer(1.2, 2, 16);
+            Assert.True(r.Cadence(false, false) >= 30); Assert.False(r.Allege);
+        }
+
+        [Fact]
+        public void La_cadence_n_oscille_pas()
+        {
+            var r = new RythmePlanete(60, 4, true); int changements = 0;
+            for (int i = 0; i < 300; i++)   // une demi-heure : 15 images tiennent, 20 jamais (le coût n'est pas proportionnel)
+            {
+                int f = r.Cadence(false, false);
+                if (r.Mesurer(f >= 20 ? 5 : 1.5, -1, f)) changements++;
+            }
+            Assert.True(changements <= 24, changements + " changements");
         }
 
         [Fact]

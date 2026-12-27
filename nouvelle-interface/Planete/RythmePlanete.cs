@@ -18,6 +18,8 @@ namespace NettoyagePC.Nouveau.Planete
         /// <summary>En dessous, le PC peine : dessin allégé (profil automatique).</summary>
         public const int SeuilAllege = 20;
         public const double BudgetGpu = 12;
+        /// <summary>Part du processeur entier au-delà de laquelle elle gêne vraiment le PC.</summary>
+        public const double PartMax = 3.5;
 
         private readonly int max, coeurs; private readonly bool auto;
         /// <summary>Cadence la plus haute que le budget permet.</summary>
@@ -25,6 +27,10 @@ namespace NettoyagePC.Nouveau.Planete
         public bool Allege { get; private set; }
         public double Cpu { get; private set; } = -1;
         public double Gpu { get; private set; } = -1;
+        // une mesure isolée ne prouve rien (un pic d'une autre tâche suffit) : on ralentit à la deuxième de suite. Une remontée
+        // qui n'a pas tenu fait attendre deux fois plus longtemps la suivante, sinon la cadence oscille sans fin.
+        private const int AttenteMax = 64;
+        private int lourdes, bonnes, attente = 1; private bool remontee;
 
         public RythmePlanete(int max, int coeurs, bool auto, bool dejaAllege = false)
         {
@@ -32,9 +38,16 @@ namespace NettoyagePC.Nouveau.Planete
             Plafond = max; Allege = auto && dejaAllege;
         }
 
-        /// <summary>Part du processeur entier : un quart de cœur, et jamais plus de 3,5 % (avant : 3,5 % partout, soit plus
-        /// d'un demi-cœur sur un processeur à 16 fils).</summary>
-        public double BudgetCpu { get { return Math.Min(3.5, 25.0 / coeurs); } }
+        /// <summary>Ce qu'elle peut prendre pour dépasser la cadence de repos : un demi-cœur, et jamais plus de PartMax. Jusqu'à 30
+        /// images par seconde, seul PartMax compte : la limite en cœurs bridait à 10 ou 15 images, dessin allégé, un PC à
+        /// 24 fils où la planète prenait 1 % du processeur.</summary>
+        public double BudgetCpu { get { return Math.Min(PartMax, 50.0 / coeurs); } }
+
+        /// <summary>Part du budget que prendrait cette marche (1 = tout le budget).</summary>
+        private double Charge(int marche, double cpu, double gpu, double ips)
+        {
+            return Math.Max(cpu / (marche > Repos ? BudgetCpu : PartMax), gpu >= 0 ? gpu / BudgetGpu : 0) / ips * marche;
+        }
 
         /// <summary>Images par seconde à dessiner maintenant.</summary>
         public int Cadence(bool touche, bool batterie)
@@ -49,17 +62,23 @@ namespace NettoyagePC.Nouveau.Planete
         {
             Cpu = cpu; if (gpu >= 0) Gpu = gpu;
             if (ips < 1) return false;
-            // ce que coûterait une marche, en part du budget (1 = tout le budget)
-            double parImage = Math.Max(cpu / BudgetCpu, gpu >= 0 ? gpu / BudgetGpu : 0) / ips;
             int avant = Plafond; bool allegeAvant = Allege;
             var marches = Marches.Where(m => m <= max).ToArray();
-            int tient = marches.FirstOrDefault(m => parImage * m <= 1);
+            int tient = marches.FirstOrDefault(m => Charge(m, cpu, gpu, ips) <= 1);
             if (tient == 0) tient = marches[marches.Length - 1];
-            if (tient < Plafond) Plafond = tient;                       // trop lourd : la bonne cadence tout de suite
-            else if (tient > Plafond)                                   // ça va mieux : une marche à la fois, avec de la marge
+            if (tient < Plafond)                                        // trop lourd, deux fois de suite : la bonne cadence tout de suite
             {
-                int suivante = marches.Where(m => m > Plafond).Min();
-                if (parImage * suivante <= .75) Plafond = suivante;
+                bonnes = 0;
+                if (++lourdes < 2) return false;
+                if (remontee) attente = Math.Min(AttenteMax, attente * 2);
+                Plafond = tient; lourdes = 0; remontee = false;
+            }
+            else
+            {
+                lourdes = 0;
+                int suivante = marches.Where(m => m > Plafond).DefaultIfEmpty(0).Min();
+                if (suivante == 0 || Charge(suivante, cpu, gpu, ips) > .75) bonnes = 0;
+                else if (++bonnes >= attente) { Plafond = suivante; bonnes = 0; remontee = true; }   // ça va mieux : une marche à la fois, avec de la marge
             }
             if (auto && Plafond < SeuilAllege) Allege = true;           // (gardé : sinon elle changerait d'aspect sans arrêt)
             return Plafond != avant || Allege != allegeAvant;
@@ -73,12 +92,16 @@ namespace NettoyagePC.Nouveau.Planete
         private static string Fichier { get { return Path.Combine(Chemins.Local, "planete-rythme.json"); } }
         public sealed class Etat { public bool Allege; public int Ips; public double Cpu = -1, Gpu = -1; public DateTime Le; }
 
+        /// <summary>Règles du jugement : un bilan fait avec d'autres règles ne compte plus (les premiers essais de la 5.35 disaient « ce
+        /// PC peine » à des PC puissants).</summary>
+        private const int Version = 2;
+
         public static void Ecrire(Etat e)
         {
             try
             {
                 Directory.CreateDirectory(Chemins.Local);
-                FichierSur.Ecrire(Fichier, Json.Ecrire(new Dictionary<string, object> { { "allege", e.Allege }, { "ips", e.Ips }, { "cpu", Math.Round(e.Cpu, 2) }, { "gpu", Math.Round(e.Gpu, 1) }, { "le", DateTime.Now.ToString("o") } }));
+                FichierSur.Ecrire(Fichier, Json.Ecrire(new Dictionary<string, object> { { "v", Version }, { "allege", e.Allege }, { "ips", e.Ips }, { "cpu", Math.Round(e.Cpu, 2) }, { "gpu", Math.Round(e.Gpu, 1) }, { "le", DateTime.Now.ToString("o") } }));
             }
             catch { }
         }
@@ -87,7 +110,7 @@ namespace NettoyagePC.Nouveau.Planete
         {
             try
             {
-                if (!File.Exists(Fichier) || !(Json.LireFichier(Fichier) is Dictionary<string, object> d)) return null;
+                if (!File.Exists(Fichier) || !(Json.LireFichier(Fichier) is Dictionary<string, object> d) || Json.Long(d, "v") != Version) return null;
                 DateTime le;
                 if (!DateTime.TryParse(Json.Texte(d, "le"), null, System.Globalization.DateTimeStyles.RoundtripKind, out le) || (DateTime.Now - le).TotalDays > 7) return null;
                 return new Etat { Allege = Json.Bool(d, "allege"), Ips = (int)Json.Long(d, "ips"), Cpu = Json.Double(d, "cpu"), Gpu = Json.Double(d, "gpu"), Le = le };
