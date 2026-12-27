@@ -59,11 +59,22 @@ namespace Velox.Tests
             string so = cables[0].Sortie, en = cables[0].Entree;
             Assert.Equal("", MoteurSon.RegleCanaux(so, 8));
             Assert.Equal(8, MoteurSon.CanauxDe(so));
+            // une capture ouverte pendant le changement : la coupure doit être vue par le moteur, qui rouvre alors la capture
+            Assert.Equal("", MoteurSon.RegleCanaux(en, 6));
+            Thread.Sleep(1000);
+            string coupure = "";
+            Capter(en, 3000, () => Assert.Equal("", MoteurSon.RegleCanaux(en, 2)), x => coupure = x);
+            sortie.WriteLine("capture ouverte pendant le changement : " + coupure);
+            Assert.Contains("88890004", coupure);
+            Thread.Sleep(1000);
             foreach (int n in new[] { 2, 8 })
             {
                 string e = MoteurSon.RegleCanaux(en, n);
                 sortie.WriteLine("entrée réglée sur " + n + " : " + (e == "" ? "fait" : e) + ", lue " + MoteurSon.CanauxDe(en));
                 Assert.Equal("", e); Assert.Equal(n, MoteurSon.CanauxDe(en));
+                // Windows ferme pendant un instant tout flux ouvert juste après un changement de format (0x88890004) :
+                // même attente d'une seconde que le moteur avant de rouvrir la capture
+                Thread.Sleep(1000);
                 for (int voie = 0; voie < 8; voie++)
                 {
                     var t = new float[48000 * 8];
@@ -80,7 +91,7 @@ namespace Velox.Tests
         }
 
         /// <summary>Crête de chaque voie captée pendant « ms » (mode partagé, format de l'appareil, comme le moteur).</summary>
-        private static float[] Capter(string id, int ms, Action pret)
+        private static float[] Capter(string id, int ms, Action pret, Action<string> coupee = null)
         {
             var e = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom(); IMMDevice d; object o; IntPtr f;
             Assert.Equal(0, e.GetDevice(id, out d));
@@ -98,9 +109,12 @@ namespace Velox.Tests
             var fin = DateTime.UtcNow.AddMilliseconds(ms);
             while (DateTime.UtcNow < fin)
             {
-                int paquet;
-                while (lu.GetNextPacketSize(out paquet) == 0 && paquet > 0)
+                int paquet = 0;
+                while (true)
                 {
+                    try { paquet = MoteurSon.PaquetSuivant(lu); }
+                    catch (InvalidOperationException x) when (coupee != null) { coupee(x.Message); fin = DateTime.MinValue; break; }
+                    if (paquet == 0) break;
                     IntPtr p; int images, drapeaux; long a, b;
                     Assert.Equal(0, lu.GetBuffer(out p, out images, out drapeaux, out a, out b));
                     if ((drapeaux & 2) == 0)

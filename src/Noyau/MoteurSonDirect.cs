@@ -789,7 +789,7 @@ namespace NettoyagePC
                     try
                     {
                         int paquet;
-                        while (cap.Capture.GetNextPacketSize(out paquet) == 0 && paquet > 0)
+                        while ((paquet = PaquetSuivant(cap.Capture)) > 0)
                         {
                             IntPtr donnees; int images, drapeaux; long p1, p2;
                             int hr = cap.Capture.GetBuffer(out donnees, out images, out drapeaux, out p1, out p2);

@@ -45,6 +45,15 @@ namespace NettoyagePC
             finally { if (f != IntPtr.Zero) Marshal.FreeCoTaskMem(f); AudioWindows.Liberer(o); AudioWindows.Liberer(d); AudioWindows.Liberer(e); }
         }
 
+        /// <summary>Images prêtes à lire. Une erreur (Windows ferme la capture quand le format de l'entrée change, 0x88890004) doit
+        /// être signalée : prise pour « rien à lire », le jeu resterait muet pour toujours au lieu de repartir une seconde après.</summary>
+        internal static int PaquetSuivant(IAudioCaptureClient capture)
+        {
+            int paquet, hr = capture.GetNextPacketSize(out paquet);
+            if (hr != 0) throw new InvalidOperationException("capture (code " + hr.ToString("X8", CultureInfo.InvariantCulture) + ")");
+            return paquet;
+        }
+
         private static string accordRefuse = "";
 
         /// <summary>(moteur, hors du fil du son) L'entrée du câble prend le nombre de voies de sa sortie. Le changement ferme la
