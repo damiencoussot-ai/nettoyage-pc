@@ -320,5 +320,12 @@ ok(suite.filter((a) => a.startsWith('POST /api/v10/channels/')).length === 1 && 
 const vit = modifs.map((a) => JSON.parse(a.replace(/^PATCH \S+ /, ''))).find((c) => c.embeds.length === 5);
 ok(vit && /Réécouter ma mort/.test(vit.embeds[2].description) && /JOUER/.test(vit.embeds[3].description), 'sortie de la 5.36 : la vitrine montre ses nouveautés');
 ok(vit && vit.embeds.reduce((s, e) => s + e.title.length + e.description.length + ((e.footer || {}).text || '').length, 0) < 6000, 'vitrine 5.36 : dans la limite de Discord');
+// logo : icône du serveur, photo du bot, icône de l'application ; un refus de Discord est dit clairement
+enreg('PATCH', '/api/v10/guilds/' + GU, {}); enreg('PATCH', '/api/v10/users/@me', {}); enreg('PATCH', '/api/v10/applications/@me', { message: 'trop de demandes' }, 429);
+const nLogo = appels.length, pageLogo = await adm({ action: 'logo-discord' }); await pause();
+const envois = appels.slice(nLogo);
+ok(envois.length === 3 && /Icône du serveur : changée/.test(pageLogo) && /Photo du bot : changée/.test(pageLogo) && /application : refusée/.test(pageLogo.replace(/&#39;/g, "'")), 'logo : serveur et bot changés, refus de Discord affiché');
+const image = JSON.parse(envois[0].replace(/^PATCH \S+ /, '')).icon, octets = Buffer.from(image.split(',')[1], 'base64');
+ok(image.startsWith('data:image/jpeg;base64,') && octets[0] === 0xff && octets[1] === 0xd8 && octets.length < 256 * 1024, 'logo : JPEG valable, moins de 256 Ko');
 await mf.dispose(); srv.close();
 console.log(echecs === 0 ? 'TOUT OK (' + n + ')' : echecs + ' échec(s) sur ' + n);
