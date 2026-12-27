@@ -54,6 +54,76 @@ namespace NettoyagePC
             return paquet;
         }
 
+        private static int CanauxDuClient(IAudioClient c)
+        {
+            IntPtr f = IntPtr.Zero;
+            try { return c.GetMixFormat(out f) == 0 && f != IntPtr.Zero ? Marshal.ReadInt16(f, 2) : 0; }
+            finally { if (f != IntPtr.Zero) Marshal.FreeCoTaskMem(f); }
+        }
+
+        /// <summary>
+        /// 5.1 / 7.1 vers un casque stéréo. Mesuré sur un vrai Windows le 27/12/2026 : son mélange à lui baisse tout de 13 dB et
+        /// met l'arrière gauche à seulement 4 dB de l'arrière droit. Ici l'avant garde son niveau (comme en stéréo), chaque
+        /// côté reste entier de son côté, le centre va aux deux. Les voies qui s'ajoutent peuvent dépasser le maximum : le gain
+        /// baisse juste ce qu'il faut (sans saut), puis remonte en un dixième de seconde.
+        /// </summary>
+        internal static void ReunirStereo(float[] src, int images, int canaux, float[] dst, int fe, ref float gain)
+        {
+            const float max = 0.98f;
+            float monte = 1 - (float)Math.Exp(-1 / (0.1 * fe));
+            for (int i = 0; i < images; i++)
+            {
+                float g, d; AnneauMort.Stereo(src, i * canaux, canaux, out g, out d);   // (moitié du niveau)
+                g *= 2; d *= 2;
+                float crete = Math.Max(Math.Abs(g), Math.Abs(d));
+                gain += (1 - gain) * monte;
+                if (crete * gain > max) gain = max / crete;
+                dst[2 * i] = g * gain; dst[2 * i + 1] = d * gain;
+            }
+        }
+
+        /// <summary>(essai réel) Un son sur une voie, joué par le même chemin que le moteur sur une sortie stéréo du câble, et
+        /// recapté : crête de chaque voie captée.</summary>
+        internal static float[] EssaiCasqueStereo(string source, string casque, int voie)
+        {
+            Flux cap = null, ren = null; IntPtr format = IntPtr.Zero; IMMDeviceEnumerator e = null;
+            using (var ev = new System.Threading.AutoResetEvent(false))
+                try
+                {
+                    e = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+                    int canaux, fe, bits; bool flottant;
+                    string err = Ouvrir(e, new ReglagesMoteurSon { Source = source, Destination = casque }, ev, out cap, out ren, out format, out canaux, out fe, out flottant, out bits);
+                    if (err != "") throw new InvalidOperationException(err);
+                    if (!ren.EnStereo || !flottant) throw new InvalidOperationException("voies pas réunies par Velox : " + canaux + " voies, flottant " + flottant);
+                    var r = new float[canaux]; var t = new float[fe / 100 * canaux]; long n = 0;
+                    var montre = System.Diagnostics.Stopwatch.StartNew();
+                    while (montre.ElapsedMilliseconds < 1200)
+                    {
+                        ev.WaitOne(100);
+                        int paquet;
+                        while ((paquet = PaquetSuivant(cap.Capture)) > 0)
+                        {
+                            IntPtr p; int images, drapeaux; long a, b;
+                            if (cap.Capture.GetBuffer(out p, out images, out drapeaux, out a, out b) != 0) throw new InvalidOperationException("capture");
+                            var lu = new float[images * canaux];
+                            if ((drapeaux & AUDCLNT_BUFFERFLAGS_SILENT) == 0) Marshal.Copy(p, lu, 0, lu.Length);
+                            cap.Capture.ReleaseBuffer(images);
+                            for (int i = 0; i < lu.Length; i++) r[i % canaux] = Math.Max(r[i % canaux], Math.Abs(lu[i]));
+                            if (t.Length != lu.Length) t = new float[lu.Length];
+                            for (int i = 0; i < images; i++, n++) t[i * canaux + voie] = (float)(0.5 * Math.Sin(2 * Math.PI * 440 * n / fe));
+                            Jouer(ren, t, images, canaux, fe, flottant);
+                        }
+                    }
+                    return r;
+                }
+                finally
+                {
+                    if (cap != null) cap.Fermer(); if (ren != null) ren.Fermer();
+                    if (format != IntPtr.Zero) Marshal.FreeCoTaskMem(format);
+                    AudioWindows.Liberer(e);
+                }
+        }
+
         private static string accordRefuse = "";
 
         /// <summary>(moteur, hors du fil du son) L'entrée du câble prend le nombre de voies de sa sortie. Le changement ferme la

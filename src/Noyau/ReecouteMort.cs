@@ -21,6 +21,11 @@ namespace NettoyagePC
         public DateTime Quand;
         /// <summary>Instant de la touche dans le son (secondes).</summary>
         public double Touche;
+        /// <summary>Niveau moyen de chaque voie reçue du jeu (dB, −120 : rien), ordre de Windows. Vide : mort d'une version d'avant.</summary>
+        public double[] Voies = new double[0];
+
+        /// <summary>En 5.1 ou 7.1 : le jeu a-t-il vraiment envoyé du son sur les côtés ou l'arrière ? Null en stéréo.</summary>
+        public bool? AutourDuJoueur { get { return Voies.Length != 6 && Voies.Length != 8 ? (bool?)null : Voies.Skip(4).Any(x => x > -80); } }
     }
 
     /// <summary>Un moment où le son vient nettement d'un côté.</summary>
@@ -62,7 +67,7 @@ namespace NettoyagePC
 
         /// <summary>Écrit une mort (la fiche en dernier : sans elle, la mort n'existe pas), puis retire les plus anciennes.
         /// Rend son nom.</summary>
-        internal static string Ecrire(DateTime quand, string jeu, string reglage, int fe, long position, short[] sans, short[] avec)
+        internal static string Ecrire(DateTime quand, string jeu, string reglage, int fe, long position, short[] sans, short[] avec, double[] voies = null)
         {
             Directory.CreateDirectory(Dossier);
             string nom = quand.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture), b = Path.Combine(Dossier, nom);
@@ -72,6 +77,7 @@ namespace NettoyagePC
                 FichierPartage.Remplacer(b + ".json", Json.Ecrire(new Dictionary<string, object>
                 {
                     { "Quand", quand.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) }, { "Jeu", jeu }, { "Reglage", reglage }, { "Touche", position / (double)fe },
+                    { "Voies", (voies ?? new double[0]).Select(x => (object)x).ToList() },
                 }));
             }
             catch { Effacer(nom); throw; }
@@ -95,13 +101,20 @@ namespace NettoyagePC
                         string b = Path.GetFileNameWithoutExtension(f);
                         if (d == null || !DateTime.TryParseExact(Json.Texte(d, "Quand"), "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out q)) continue;
                         if (!File.Exists(Chemin(b, false)) || !File.Exists(Chemin(b, true))) continue;
-                        l.Add(new MortGardee { Base = b, Quand = q, Jeu = Json.Texte(d, "Jeu"), Reglage = Json.Texte(d, "Reglage"), Touche = Math.Max(0, Json.Double(d, "Touche")) });
+                        l.Add(new MortGardee { Base = b, Quand = q, Jeu = Json.Texte(d, "Jeu"), Reglage = Json.Texte(d, "Reglage"), Touche = Math.Max(0, Json.Double(d, "Touche")), Voies = LireVoies(d) });
                     }
                     catch { }
                 }
             }
             catch { }
             return l.OrderByDescending(x => x.Quand).ToList();
+        }
+
+        private static double[] LireVoies(Dictionary<string, object> d)
+        {
+            object o; var l = d.TryGetValue("Voies", out o) ? o as System.Collections.IEnumerable : null;
+            if (l == null || o is string) return new double[0];
+            try { return l.Cast<object>().Take(16).Select(x => Convert.ToDouble(x, CultureInfo.InvariantCulture)).ToArray(); } catch { return new double[0]; }
         }
 
         public static string Chemin(string nom, bool avec) { return Path.Combine(Dossier, nom + (avec ? "-avec.wav" : "-sans.wav")); }

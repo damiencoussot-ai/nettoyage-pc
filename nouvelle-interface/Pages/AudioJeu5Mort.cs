@@ -104,6 +104,8 @@ namespace NettoyagePC.Nouveau
             string detail; Color couleur; string titre = TexteMort(analyseMort, out detail, out couleur);
             zoneMort.Children.Add(Studio.T(titre, 20, couleur, true, Studio.Titre));
             zoneMort.Children.Add(Studio.T(detail, 13, Studio.Texte));
+            string voies = TexteVoies(morts.FirstOrDefault(x => x.Base == mortChoisie));
+            if (voies != "") zoneMort.Children.Add(Studio.T(voies, 13, Studio.Discret));
             friseMort = new FriseMort5();
             friseMort.Montrer(analyseMort, departMort);
             friseMort.Choisi += s => { departMort = s; if (lectureMort != 0) JouerMort(lectureMort); };
@@ -119,6 +121,15 @@ namespace NettoyagePC.Nouveau
         }
 
         private Border BoutonEffacerMort() { return Studio.Bouton(Langue.T("Effacer cette mort"), false, EffacerMort); }
+
+        /// <summary>5.1 ou 7.1 : ce que le jeu a vraiment envoyé autour du joueur pendant ces secondes. "" en stéréo.</summary>
+        internal static string TexteVoies(MortGardee m)
+        {
+            if (m == null || m.AutourDuJoueur == null) return "";
+            string nom = m.Voies.Length == 8 ? "7.1" : "5.1";
+            return m.AutourDuJoueur == true ? Langue.F("{0} : ton jeu a bien envoyé du son sur les côtés ou derrière toi.", nom)
+                : Langue.F("{0} : ton jeu n'a rien envoyé sur les côtés ni derrière. Regarde son réglage audio (mode casque ou stéréo).", nom);
+        }
 
         /// <summary>Ce que Velox dit de cette mort : seulement ce qui s'entend (un côté, les deux, ou rien de net).</summary>
         internal static string TexteMort(AnalyseMort a, out string detail, out Color couleur)

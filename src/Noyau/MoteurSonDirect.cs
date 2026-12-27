@@ -468,6 +468,8 @@ namespace NettoyagePC
             /// <summary>(relevé, enregistrement long) tampon du casque trouvé vide (craquement possible), et son jeté faute de
             /// place : comptés depuis l'ouverture.</summary>
             public int Manques, Pertes;
+            /// <summary>(casque) câble en 5.1 / 7.1, casque stéréo : Velox réunit les voies lui-même (voir ReunirStereo).</summary>
+            public bool EnStereo; public float[] Stereo = new float[0]; public float GainStereo = 1;
             public void Fermer()
             {
                 try { if (Client != null) Client.Stop(); } catch { }
@@ -881,6 +883,12 @@ namespace NettoyagePC
         /// </summary>
         private static void Jouer(Flux ren, float[] t, int images, int canaux, int fe, bool flottant)
         {
+            if (ren.EnStereo)
+            {
+                if (ren.Stereo.Length < 2 * images) ren.Stereo = new float[2 * images + 128];
+                ReunirStereo(t, images, canaux, ren.Stereo, fe, ref ren.GainStereo);
+                t = ren.Stereo; canaux = 2;
+            }
             int pad;
             if (ren.Client.GetCurrentPadding(out pad) != 0) throw new InvalidOperationException("casque indisponible");
             if (ren.Reserve == null) ren.Reserve = new ReserveAdaptative(fe);
@@ -1111,8 +1119,12 @@ namespace NettoyagePC
             iid = IID_IAudioCaptureClient;
             if (cap.Client.GetService(ref iid, out o) != 0 || !(o is IAudioCaptureClient)) return "Capture du câble impossible.";
             cap.Capture = (IAudioCaptureClient)o;
-            // casque : même format que le câble, Windows convertit (fréquence, nombre de canaux) ; tampon de 80 ms
-            int hr = ren.Client.Initialize(0, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, 800000, 0, format, IntPtr.Zero);
+            // casque : même format que le câble, Windows convertit la fréquence ; tampon de 80 ms. Les voies d'un 7.1 vers un
+            // casque stéréo, c'est Velox qui les réunit : Windows baisse tout de 13 dB et brouille la gauche et la droite
+            ren.EnStereo = canaux > 2 && CanauxDuClient(ren.Client) == 2;
+            IntPtr formatCasque = ren.EnStereo ? FormatEtendu(2, fe, bits, bits, flottant ? FormatFlottant : FormatEntier) : format;
+            int hr = ren.Client.Initialize(0, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, 800000, 0, formatCasque, IntPtr.Zero);
+            if (ren.EnStereo) Marshal.FreeCoTaskMem(formatCasque);
             if (hr != 0) return "Windows refuse la lecture sur le casque (code " + hr.ToString("X8", CultureInfo.InvariantCulture) + ").";
             if (ren.Client.GetBufferSize(out ren.Images) != 0 || ren.Images <= 0) return "Lecture sur le casque impossible.";
             iid = IID_IAudioRenderClient;

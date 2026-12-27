@@ -20,12 +20,17 @@ namespace NettoyagePC
         public readonly int Canaux, Frequence;
         private readonly int capacite;              // images
         private readonly short[] sans, avec;
+        // énergie de chaque voie reçue, seconde par seconde (l'anneau est en stéréo : sans elle, rien ne dirait si les côtés et
+        // l'arrière d'un jeu en 7.1 portaient du son)
+        private readonly double[] energies;
+        private const int Secondes = AvantS + ApresS + AvanceS;
+        private long seconde = -1;
         private long ecrites;                       // images écrites depuis le début
 
         public AnneauMort(int canaux, int frequence)
         {
             Canaux = Math.Max(1, canaux); Frequence = Math.Max(8000, frequence);
-            capacite = Frequence * (AvantS + ApresS + AvanceS);
+            capacite = Frequence * Secondes; energies = new double[Secondes * Canaux];
             sans = new short[2 * capacite]; avec = new short[2 * capacite];
         }
 
@@ -33,7 +38,23 @@ namespace NettoyagePC
         public long Images { get { return Interlocked.Read(ref ecrites); } }
 
         /// <summary>(fil du son) Garde le son d'origine de ce paquet, avant le traitement.</summary>
-        public void GarderSans(float[] t, int images) { Ranger(sans, t, images); }
+        public void GarderSans(float[] t, int images)
+        {
+            long s = ecrites / Frequence; int b = (int)(s % Secondes) * Canaux;
+            if (s != seconde) { seconde = s; Array.Clear(energies, b, Canaux); }
+            for (int i = 0, k = 0; i < images; i++) for (int c = 0; c < Canaux; c++, k++) { float v = t[k]; if (v > -4f && v < 4f) energies[b + c] += v * (double)v; }
+            Ranger(sans, t, images);
+        }
+
+        /// <summary>(autre fil) Niveau moyen de chaque voie reçue (dB, −120 : rien) dans les secondes gardées par Copier.</summary>
+        public double[] Voies(long touche)
+        {
+            long fin = Math.Min(Images, touche + (long)ApresS * Frequence), debut = Math.Max(0, touche - (long)AvantS * Frequence);
+            var r = new double[Canaux];
+            for (long s = debut / Frequence; s * Frequence < fin; s++) for (int c = 0; c < Canaux; c++) r[c] += energies[(int)(s % Secondes) * Canaux + c];
+            for (int c = 0; c < Canaux; c++) r[c] = Math.Round(Math.Max(-120, 10 * Math.Log10(r[c] / Math.Max(1, fin - debut) + 1e-12)), 1);
+            return r;
+        }
 
         /// <summary>(fil du son) Garde le son traité du même paquet, et avance.</summary>
         public void GarderAvec(float[] t, int images)
@@ -166,7 +187,7 @@ namespace NettoyagePC
             var a = anneauTouche; anneauTouche = null;
             short[] s, v; long position;
             if (a == null || !a.Copier(imageTouche, out s, out v, out position)) return "";
-            return ReecouteMort.Ecrire(quand, jeuTouche, reglageTouche, a.Frequence, position, s, v);
+            return ReecouteMort.Ecrire(quand, jeuTouche, reglageTouche, a.Frequence, position, s, v, a.Voies(imageTouche));
         }
 
         /// <summary>Arrête le fil ; une mort en attente est écrite avant.</summary>

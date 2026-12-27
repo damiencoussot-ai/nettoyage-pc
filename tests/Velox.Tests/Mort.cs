@@ -83,6 +83,24 @@ namespace Velox.Tests
             }
         }
 
+        /// <summary>7.1 : seule l'arrière droite sonne ; dit voie par voie, même après plusieurs tours, et oublié ensuite.</summary>
+        [Fact]
+        public void Chaque_voie_recue_est_mesuree()
+        {
+            var a = new AnneauMort(8, Fe); var t = new float[80 * 8]; var vide = new float[80 * 8];
+            for (int i = 0; i < 80; i++) t[i * 8 + 5] = 0.1f;
+            Action<float[], int> jouer = (x, s) => { for (int k = 0; k < s * 100; k++) { a.GarderSans(x, 80); a.GarderAvec(x, 80); } };
+            jouer(t, 75);
+            var v = a.Voies(a.Images);
+            for (int c = 0; c < 8; c++) Assert.Equal(c == 5 ? -20 : -120, v[c], 1);
+            Assert.True(new MortGardee { Voies = v }.AutourDuJoueur);
+            jouer(vide, 40);
+            Assert.All(a.Voies(a.Images), x => Assert.Equal(-120, x));
+            Assert.False(new MortGardee { Voies = a.Voies(a.Images) }.AutourDuJoueur);
+            Assert.Null(new MortGardee { Voies = new[] { -20.0, -20 } }.AutourDuJoueur); Assert.Null(new MortGardee().AutourDuJoueur);
+            Assert.Contains("7.1", AudioJeu5.TexteVoies(new MortGardee { Voies = v })); Assert.Equal("", AudioJeu5.TexteVoies(new MortGardee()));
+        }
+
         // ------------------------------------------------------------------ le côté
 
         /// <summary>32 s : fond et sons du joueur au centre, puis « g » et « d » de fin − 1,5 s à fin − 0,1 s, puis le silence.</summary>
@@ -205,6 +223,7 @@ namespace Velox.Tests
             Assert.False(string.IsNullOrEmpty(nom)); Assert.Null(Tour(v, 1000));
             var m = Assert.Single(ReecouteMort.Lister());
             Assert.Equal("cod", m.Jeu); Assert.Equal("Net Ultra", m.Reglage); Assert.Equal(10, m.Touche, 2);
+            Assert.Equal(new[] { -12.0, -12.0 }, m.Voies);
             int fe; var son = ReecouteMort.LireWav(ReecouteMort.Chemin(m.Base, true), out fe);
             Assert.Equal(8000, fe); Assert.Equal(2 * 12 * 8000, son.Length); Assert.Equal(0.25f, son[5000], 3);
 

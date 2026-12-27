@@ -1,5 +1,6 @@
 // « Velox Studio » choisi dans le jeu (27/12/2026) : couper Pas boostés ne coupe pas le son du jeu, et Pas boostés allumé
 // traite exactement comme avant.
+using System;
 using System.Collections.Generic;
 using NettoyagePC;
 using NettoyagePC.Nouveau;
@@ -9,6 +10,30 @@ namespace Velox.Tests
 {
     public class VeloxStudio
     {
+        /// <summary>7.1 dans un casque stéréo : niveau de l'avant inchangé, côtés entiers, jamais de dépassement ni de saut.</summary>
+        [Fact]
+        public void Le_7_1_reuni_en_stereo_garde_niveau_et_cote()
+        {
+            var t = new float[8 * 480]; var r = new float[960]; float gain = 1;
+            foreach (int voie in new[] { 0, 1, 4, 5, 6, 7 })
+            {
+                Array.Clear(t, 0, t.Length); for (int i = 0; i < 480; i++) t[8 * i + voie] = 0.5f;
+                MoteurSon.ReunirStereo(t, 480, 8, r, 48000, ref gain);
+                Assert.Equal(1f, gain, 4); Assert.Equal(voie % 2 == 0 ? 0.5f : 0f, r[700], 4); Assert.Equal(voie % 2 == 0 ? 0f : 0.5f, r[701], 4);
+            }
+            // tout à fond : 440 Hz sur les huit voies
+            float avant = 0;
+            for (int p = 0; p < 20; p++)
+            {
+                for (int i = 0; i < 480; i++) for (int c = 0; c < 8; c++) t[8 * i + c] = (float)Math.Sin(2 * Math.PI * 440 * (p * 480 + i) / 48000);
+                MoteurSon.ReunirStereo(t, 480, 8, r, 48000, ref gain);
+                for (int i = 0; i < 480; i++) { Assert.InRange(r[2 * i], -0.981f, 0.981f); Assert.True(Math.Abs(r[2 * i] - avant) < 0.25f); avant = r[2 * i]; }
+            }
+            Array.Clear(t, 0, t.Length);
+            for (int p = 0; p < 100; p++) MoteurSon.ReunirStereo(t, 480, 8, r, 48000, ref gain);
+            Assert.Equal(1f, gain, 3);
+        }
+
         private const string Cable = "{0.0.0.00000000}.{aaaaaaaa-0000-0000-0000-000000000001}";
         private const string EntreeCable = "{0.0.1.00000000}.{aaaaaaaa-0000-0000-0000-000000000002}";
         private const string Casque = "{0.0.0.00000000}.{bbbbbbbb-0000-0000-0000-000000000001}";

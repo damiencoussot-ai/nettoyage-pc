@@ -2,7 +2,7 @@ Velox 5.36 — ton jeu branché sur Velox
 
 Les nouveautés
 - [Premium] Velox Studio, la sortie audio de ton jeu : un clic dans le Studio son, puis choisis « Velox Studio » dans le menu audio du jeu. Si tu coupes Pas boostés, ton jeu garde son son normal, sans rien changer.
-- [Premium] Velox Studio en 7.1 : Velox Studio se place sur la sortie du câble qui accepte le 7.1, et Velox capte toutes les voies du jeu, y compris les côtés et l'arrière. Avant, il pouvait tomber sur une sortie bloquée en stéréo.
+- [Premium] Velox Studio en 7.1 : Velox Studio se place sur la sortie du câble qui accepte le 7.1, et Velox capte toutes les voies du jeu, y compris les côtés et l'arrière. Dans un casque stéréo, Velox réunit lui-même ces voies : même niveau qu'en stéréo, et chaque son reste de son côté.
 - [Premium] Réécouter ma mort : après une mort, appuie sur F10 et Velox garde les 30 dernières secondes. Après ta partie, réécoute-les sans et avec Velox, et vois si le son venait de la gauche ou de la droite. Rien ne s'affiche pendant que tu joues.
 - QG Gamer refait : un grand bouton JOUER active le mode jeu puis lance ton jeu, L'Onde montre le son en direct, et les autres boutons sont rangés dans le menu « Outils de jeu ».
 - Page Premium : avec un abonnement ou l'essai, elle devient ton espace membre, avec ta licence, tes réglages de son par jeu à partager et tes outils. Sans abonnement, elle commence par une démo du son à écouter.
