@@ -187,10 +187,10 @@ namespace NettoyagePC.Nouveau
                 l.Add(new EntreeCommande { Titre = a.Titre, Detail = Simulation && a.Simu ? Langue.T("en simulation : rien n'est modifié") : a.SansAdmin ? "" : Langue.T("demande l'autorisation de Windows"), Type = "Action", Faire = () => LancerAction(aa.Cle) });
             }
             foreach (var o in new[] { new[] { "plantages", "Analyse des plantages" }, new[] { "demarrage", "Analyse du démarrage" }, new[] { "enqueteur", "Pourquoi mon PC ralentit ?" }, new[] { "sante", "Santé prédictive" },
-                new[] { "fps", "Preuve en FPS" }, new[] { "energie", "Coût en électricité" }, new[] { "gardien", "Gardien en temps réel" }, new[] { "assistant", "Assistant local" }, new[] { "benchmark", "Mesure des performances" }, new[] { "batterie", "Santé de la batterie" },
+                new[] { "fps", "Preuve en FPS" }, new[] { "gardien", "Gardien en temps réel" }, new[] { "assistant", "Assistant local" }, new[] { "benchmark", "Mesure des performances" }, new[] { "batterie", "Santé de la batterie" },
                 new[] { "modejeu", "Mode jeu automatique" }, new[] { "majapps", "Mises à jour automatiques des applications" }, new[] { "photos", "Photos en double et presque identiques" },
-                new[] { "bulletin", "Bulletin mensuel du PC" }, new[] { "reseau", "Surveillance du réseau" },
-                new[] { "moniteur", "Moniteur en direct" }, new[] { "widget", "Widget de bureau" } })
+                new[] { "reseau", "Surveillance du réseau" },
+                new[] { "widget", "Widget de bureau" } })
             {
                 string cle = o[0];
                 l.Add(new EntreeCommande { Titre = Langue.T(o[1]), Detail = Licence.Premium ? Langue.T("Premium") : Langue.T("Premium (essai gratuit 7 jours)"), Type = "Outil", Faire = () => OuvrirOutil(cle) });
@@ -219,7 +219,7 @@ namespace NettoyagePC.Nouveau
             l.Add(new EntreeCommande { Titre = Langue.T("Mon PC met longtemps à démarrer"), Detail = Langue.T("allumage lent, démarrage long : les programmes lancés avec Windows"), Type = "Problème", Faire = () => { SousPage("Accelerer", "Demarrage"); Afficher("Accelerer", true); } });
             l.Add(new EntreeCommande { Titre = Langue.T("Je n'ai plus de place"), Detail = Langue.T("disque plein, stockage saturé, espace insuffisant : le nettoyage et les gros fichiers"), Type = "Problème", Faire = () => Afficher("Nettoyer", true) });
             l.Add(new EntreeCommande { Titre = Langue.T("Internet est lent"), Detail = Langue.T("connexion lente, Wi-Fi faible, ping élevé, ça coupe : les outils réseau"), Type = "Problème", Faire = () => { SousPage("Outils", "Reseau"); Afficher("Outils", true); } });
-            l.Add(new EntreeCommande { Titre = Langue.T("Mon PC chauffe ou fait du bruit"), Detail = Langue.T("ventilateurs bruyants, surchauffe, température : le moniteur en direct"), Type = "Problème", Faire = () => OuvrirOutil("moniteur") });
+            l.Add(new EntreeCommande { Titre = Langue.T("Mon PC chauffe ou fait du bruit"), Detail = Langue.T("ventilateurs bruyants, surchauffe, température : la santé prédictive"), Type = "Problème", Faire = () => OuvrirOutil("sante") });
             l.Add(new EntreeCommande { Titre = Langue.T("Mon PC plante"), Detail = Langue.T("écran bleu, redémarre tout seul, se bloque : l'analyse des plantages"), Type = "Problème", Faire = () => OuvrirOutil("plantages") });
             l.Add(new EntreeCommande { Titre = Langue.T("FPS en direct dans l'overlay"), Detail = Langue.T("Premium : les images par seconde de ton jeu, en direct"), Type = "Action", Faire = () => Overlay5.BasculerFps(this, null) });
             l.Add(new EntreeCommande { Titre = Langue.T("Overlay : changer de coin"), Detail = Langue.T("Haut gauche, haut droite, bas droite, bas gauche"), Type = "Action", Faire = () => Overlay5.ChangerCoin(this) });
@@ -428,13 +428,13 @@ namespace NettoyagePC.Nouveau
         {
             var outils = new Dictionary<string, Action>
             {
-                { "batterie", () => Batterie5.Ouvrir(this) }, { "sante", () => Sante5.Ouvrir(this) }, { "energie", () => Energie5.Ouvrir(this) },
+                { "batterie", () => Batterie5.Ouvrir(this) }, { "sante", () => Sante5.Ouvrir(this) },
                 { "gardien", () => Gardien5.Ouvrir(this) }, { "sauvegardeauto", () => Gardien5.Ouvrir(this) }, { "enqueteur", () => Enqueteur5.Ouvrir(this) },
                 { "fps", () => Fps5.Ouvrir(this) }, { "plantages", () => Plantages5.Ouvrir(this) }, { "demarrage", () => Demarrage5.Ouvrir(this) },
                 { "assistant", () => Assistant5.Ouvrir(this) }, { "benchmark", () => Benchmark5.Ouvrir(this) },
                 { "modejeu", () => ModeJeu5.Ouvrir(this) }, { "majapps", () => MajApps5.Ouvrir(this) }, { "photos", () => Photos5.Ouvrir(this) },
-                { "bulletin", () => Bulletin5.Ouvrir(this) }, { "reseau", () => ReseauPremium5.Ouvrir(this) },
-                { "moniteur", () => Moniteur5.Ouvrir(this) }, { "widget", () => Widget5.Basculer(this) },
+                { "reseau", () => ReseauPremium5.Ouvrir(this) },
+                { "widget", () => Widget5.Basculer(this) },
             };
             // le bouclier anti-arnaque est gratuit
             if (cle == "bouclier") { Bouclier5.Ouvrir(this); return true; }

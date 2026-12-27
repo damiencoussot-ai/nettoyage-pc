@@ -158,7 +158,7 @@ jobs:
           Lancer 'verifier-cle' '--verifier-cle NPC-abc.def' 60 1
           # planète vivante : accrochée derrière les icônes, images par seconde, processeur utilisé, capture du bureau (avant la longue analyse)
           Lancer 'planete' "--planete --essai-planete $PWD\essais-windows\planete-rapport.txt" 120
-          Lancer 'analyse' '--moteur --simulation --profond --disques --liberer-ram --optimiser --securite' 2400
+          Lancer 'analyse' '--moteur --simulation --profond --disques --optimiser --securite' 2400
           Lancer 'captures' '--captures essais-windows\captures --reel' 600
           # vraie fenêtre : temps d'ouverture et d'arrivée du bilan (la fenêtre se ferme toute seule)
           Lancer 'demarrage' '--essai-demarrage essais-windows\demarrage-temps.txt' 120

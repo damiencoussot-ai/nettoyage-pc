@@ -24,7 +24,6 @@ namespace NettoyagePC
             { "standard", "Nettoyage rapide : fichiers temporaires, caches et corbeille (jamais les documents)" },
             { "complet", "Optimisation complète : nettoyage approfondi, disques, réglages (point de restauration avant)" },
             { "analyse", "Analyse complète du PC, sans rien modifier" },
-            { "ramlib", "Libérer la mémoire vive" },
             { "secu", "Bilan de sécurité (antivirus, pare-feu, Windows Update...)" },
             { "antivirus", "Analyse antivirus rapide avec Microsoft Defender" },
             { "point", "Créer un point de restauration" },
@@ -34,8 +33,7 @@ namespace NettoyagePC
             { "disques", "Optimiser les disques" },
             { "verifier", "Vérifier les disques (erreurs)" },
             { "modejeu", "Activer le mode jeu" },
-            { "finmodejeu", "Terminer le mode jeu" },
-            { "rapport", "Créer un rapport du PC" }
+            { "finmodejeu", "Terminer le mode jeu" }
         };
 
         public static readonly Dictionary<string, string> PagesPermises = new Dictionary<string, string>
@@ -50,7 +48,7 @@ namespace NettoyagePC
         public static readonly Dictionary<string, string> OutilsPermis = new Dictionary<string, string>
         {
             { "bouclier", "bouclier anti-arnaque (prise en main à distance, faux technicien)" }, { "enqueteur", "pourquoi mon PC ralentit (chronologie des changements)" },
-            { "sante", "santé prédictive du matériel" }, { "energie", "coût en électricité" }, { "fps", "mesure des FPS dans un jeu" }, { "gardien", "gardien en temps réel" }
+            { "sante", "santé prédictive du matériel" }, { "fps", "mesure des FPS dans un jeu" }, { "gardien", "gardien en temps réel" }
         };
 
         public static string ModeleChoisi

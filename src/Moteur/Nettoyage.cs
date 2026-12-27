@@ -193,7 +193,7 @@ namespace NettoyagePC
             }
 
             // --- Windows
-            Ecrire("=== Windows : temporaires, rapports d'erreurs, caches graphiques ===");
+            Ecrire("=== Windows : temporaires, rapports d'erreurs, miniatures ===");
             string tempUtilisateur = Environment.GetEnvironmentVariable("NP_TEMP_UTILISATEUR");
             if (string.IsNullOrEmpty(tempUtilisateur)) tempUtilisateur = Path.GetTempPath().TrimEnd('\\');
             AjouterCible("Windows", "Temporaires utilisateur", tempUtilisateur, O.JoursTemp, true);
@@ -201,18 +201,10 @@ namespace NettoyagePC
             AjouterCible("Windows", "Rapports de plantage utilisateur", Path.Combine(la, "CrashDumps"), 0);
             AjouterCible("Windows", "Rapports d'erreurs utilisateur", Path.Combine(la, @"Microsoft\Windows\WER"), 0);
             AjouterCible("Windows", "Cache des miniatures", Path.Combine(la, @"Microsoft\Windows\Explorer"), 0, false, "thumbcache_*.db");
-            AjouterCible("Windows", "Cache shaders DirectX", Path.Combine(la, "D3DSCache"), 0);
-            AjouterCible("Windows", "Cache shaders NVIDIA (DX)", Path.Combine(la, @"NVIDIA\DXCache"), 0);
-            AjouterCible("Windows", "Cache shaders NVIDIA (GL)", Path.Combine(la, @"NVIDIA\GLCache"), 0);
-            AjouterCible("Windows", "Cache shaders AMD", Path.Combine(la, @"AMD\DxCache"), 0);
-            AjouterCible("Windows", "Cache shaders AMD (DX12)", Path.Combine(la, @"AMD\DxcCache"), 0);
-            AjouterCible("Windows", "Cache shaders AMD (Vulkan)", Path.Combine(la, @"AMD\VkCache"), 0);
-            AjouterCible("Windows", "Cache shaders AMD (OpenGL)", Path.Combine(la, @"AMD\GLCache"), 0);
-            AjouterCible("Windows", "Cache shaders Intel", Path.Combine(la, @"Intel\ShaderCache"), 0);
-            AjouterCible("Windows", "Cache shaders NVIDIA (compute)", Path.Combine(ad, @"NVIDIA\ComputeCache"), 0);
+            // Les caches de shaders (DirectX, NVIDIA, AMD, Intel) ne sont jamais vidés : les jeux devraient tout recalculer,
+            // avec des saccades aux parties suivantes. Le pilote graphique les renouvelle lui-même.
             if (Admin)
             {
-                AjouterCible("Windows", "Cache shaders NVIDIA (système)", Path.Combine(pd, @"NVIDIA Corporation\NV_Cache"), 0);
                 AjouterCible("Windows", "Temporaires Windows", Path.Combine(win, "Temp"), O.JoursTemp, true);
                 AjouterCible("Windows", "Rapports d'erreurs système (archives)", Path.Combine(pd, @"Microsoft\Windows\WER\ReportArchive"), 0);
                 AjouterCible("Windows", "Rapports d'erreurs système (file)", Path.Combine(pd, @"Microsoft\Windows\WER\ReportQueue"), 0);
@@ -469,14 +461,14 @@ namespace NettoyagePC
             totalProfond += d;
             if (!O.Simulation) { Natif.ViderCacheDns(); Ecrire("  Cache DNS vidé."); }
 
-            // Outil officiel « Nettoyage de disque », catégories choisies. Exclues : Téléchargements, Windows.old,
+            // Outil officiel « Nettoyage de disque », catégories choisies. Exclues : Téléchargements, Windows.old, shaders des jeux,
             // fichiers de réinstallation (pour garder la possibilité de revenir en arrière ou de réinitialiser le PC).
             var categories = new[]
             {
                 "Active Setup Temp Folders", "Delivery Optimization Files", "Device Driver Packages", "Downloaded Program Files", "Internet Cache Files",
                 "Old ChkDsk Files", "Setup Log Files", "System error memory dump files", "System error minidump files", "Temporary Files",
                 "Temporary Setup Files", "Thumbnail Cache", "Update Cleanup", "Upgrade Discarded Files", "Windows Error Reporting Files",
-                "Windows Upgrade Log Files", "D3D Shader Cache", "Diagnostic Data Viewer database files", "Feedback Hub Archive log files",
+                "Windows Upgrade Log Files", "Diagnostic Data Viewer database files", "Feedback Hub Archive log files",
                 "Language Pack", "RetailDemo Offline Content"
             };
             const string racineVc = @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\";

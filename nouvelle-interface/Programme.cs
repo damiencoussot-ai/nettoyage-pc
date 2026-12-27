@@ -1601,11 +1601,6 @@ namespace NettoyagePC.Nouveau
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-signaler.png", rapport, ref erreurs);
                 f.ViderCalques();
-                // 5.6 : moniteur en direct, widget de bureau, visite guidée
-                Moniteur5.Exemple = true; Moniteur5.Ouvrir(f);
-                for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
-                Capturer(f, dossier, "sombre-moniteur.png", rapport, ref erreurs);
-                f.ViderCalques(); Moniteur5.Exemple = false;
                 // planète vivante et le Témoin : données d'exemple (rien n'est mesuré ni écrit)
                 Planete5.Exemple = true; Planete5.Ouvrir(f);
                 for (int k = 0; k < 20; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
@@ -1697,7 +1692,6 @@ namespace NettoyagePC.Nouveau
                     new EtatFonction { Id = "sauvegardeauto", Nom = "Sauvegarde automatique", Groupe = EtatFonctions.Automatique, Actif = true, Premium = true, Detail = Langue.F("Dernière sauvegarde : {0}.", DateTime.Now.AddDays(-1).ToString("dd/MM/yyyy") + " 18:42") },
                     new EtatFonction { Id = "modejeuauto", Nom = "Mode jeu automatique", Groupe = EtatFonctions.Automatique, Actif = true, Premium = true, Detail = "Se lance tout seul avec tes jeux." },
                     new EtatFonction { Id = "majappsauto", Nom = "Mises à jour automatiques des applications", Groupe = EtatFonctions.Automatique, Actif = false, Premium = true, Detail = "Désactivées." },
-                    new EtatFonction { Id = "bulletin", Nom = "Bulletin mensuel du PC", Groupe = EtatFonctions.Automatique, Actif = true, Premium = true, Detail = Langue.F("Dernier bulletin : {0}.", "01/11/2026") },
                     new EtatFonction { Id = "appareils", Nom = "Surveillance du réseau", Groupe = EtatFonctions.Automatique, Actif = true, Premium = true, Detail = "Alerte quand un appareil inconnu se connecte à ta box." },
                     new EtatFonction { Id = "donnees", Nom = "Dossier de Velox", Groupe = EtatFonctions.Application, Actif = true, Detail = @"C:\Users\Camille\Documents\NettoyagePC" },
                     new EtatFonction { Id = "reglages", Nom = "Fichier des réglages", Groupe = EtatFonctions.Application, Actif = true, Detail = "Lu sans problème." },
@@ -1862,24 +1856,6 @@ namespace NettoyagePC.Nouveau
                 Capturer(f, dossier, "sombre-sante.png", rapport, ref erreurs);
                 f.ViderCalques(); Sante5.Exemple = null;
 
-                var jours = new System.Collections.Generic.List<JourEnergie>();
-                for (int d = 29; d >= 0; d--)
-                {
-                    var je = new JourEnergie { Jour = j.AddDays(-d), Minutes = 300 + hasard.Next(0, 360), MinutesInactif = 60 + hasard.Next(0, 120) };
-                    je.WhInactif = je.MinutesInactif * 1.4;
-                    je.Apps[Energie.NomSysteme] = je.Minutes * 1.1;
-                    je.Apps["Cyberpunk2077"] = d % 3 == 0 ? 0 : 380 + hasard.Next(0, 420);
-                    je.Apps["chrome"] = 90 + hasard.Next(0, 80);
-                    je.Apps["Discord"] = 25 + hasard.Next(0, 20);
-                    je.Apps["Code"] = 30 + hasard.Next(0, 40);
-                    je.Wh = je.Apps.Values.Sum();
-                    jours.Add(je);
-                }
-                Energie5.Exemple = jours;
-                Energie5.Ouvrir(f);
-                Capturer(f, dossier, "sombre-energie.png", rapport, ref erreurs);
-                f.ViderCalques(); Energie5.Exemple = null;
-
                 Gardien5.Exemple = new ReglagesGardien { Actif = true, SauvegardeAuto = true };
                 Gardien5.Ouvrir(f);
                 Capturer(f, dossier, "sombre-gardien.png", rapport, ref erreurs);
@@ -1913,7 +1889,7 @@ namespace NettoyagePC.Nouveau
                 Capturer(f, dossier, "sombre-assistant.png", rapport, ref erreurs);
                 f.ViderCalques(); Assistant5.Essai = false;
             }
-            catch (Exception ex) { Batterie5.Exemple = null; Sante5.Exemple = null; Energie5.Exemple = null; Gardien5.Exemple = null; Enqueteur5.Exemple = null; Benchmark5.Exemple = null; Assistant5.Essai = false; erreurs++; rapport.AppendLine("ERREUR : outils Premium : " + ex); }
+            catch (Exception ex) { Batterie5.Exemple = null; Sante5.Exemple = null; Gardien5.Exemple = null; Enqueteur5.Exemple = null; Benchmark5.Exemple = null; Assistant5.Essai = false; erreurs++; rapport.AppendLine("ERREUR : outils Premium : " + ex); }
 
             // outils Premium de la 5.2, avec des données d'exemple (rien n'est lu ni modifié)
             try
@@ -2018,11 +1994,6 @@ namespace NettoyagePC.Nouveau
                 Capturer(f, dossier, "sombre-photos.png", rapport, ref erreurs);
                 f.ViderCalques(); Photos5.Exemple = null;
 
-                Bulletin5.Exemple = new System.Collections.Generic.List<string> { "octobre 2026", "septembre 2026", "août 2026" };
-                Bulletin5.Ouvrir(f);
-                Capturer(f, dossier, "sombre-bulletin.png", rapport, ref erreurs);
-                f.ViderCalques(); Bulletin5.Exemple = null;
-
                 ReseauPremium5.ExempleAppareils = new System.Collections.Generic.List<AppareilReseau>
                 {
                     new AppareilReseau { Ip = "192.168.1.254", Mac = "A4:3E:51:0C:22:10", Nom = "livebox", Box = true, Connu = true, Premier = maintenant.AddDays(-40) },
@@ -2044,7 +2015,7 @@ namespace NettoyagePC.Nouveau
                 f.ViderCalques(); ReseauPremium5.ExempleAppareils = null; ReseauPremium5.ExempleApps = null;
                 Gardien5.Exemple = null;
             }
-            catch (Exception ex) { ModeJeu5.Exemple = null; MajApps5.Exemple = null; Photos5.Exemple = null; Bulletin5.Exemple = null; ReseauPremium5.ExempleAppareils = null; ReseauPremium5.ExempleApps = null; Gardien5.Exemple = null; erreurs++; rapport.AppendLine("ERREUR : outils Premium 5.2 : " + ex); }
+            catch (Exception ex) { ModeJeu5.Exemple = null; MajApps5.Exemple = null; Photos5.Exemple = null; ReseauPremium5.ExempleAppareils = null; ReseauPremium5.ExempleApps = null; Gardien5.Exemple = null; erreurs++; rapport.AppendLine("ERREUR : outils Premium 5.2 : " + ex); }
 
             // Audio (Premium) : la rubrique « Studio son », sous Premium dans le menu ; la page verrouillée sans Premium, puis
             // (aperçu) déverrouillée avec un relevé d'exemple : rien n'est lu ni écrit. Favoris, carte des Jeux et Ctrl+K.

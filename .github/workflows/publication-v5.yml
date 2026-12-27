@@ -80,7 +80,7 @@ jobs:
       - name: Moteur en simulation
         shell: pwsh
         run: |
-          $p = Start-Process publie\NettoyagePC.exe -ArgumentList '--moteur', '--simulation', '--sans-rapport' -Wait -PassThru -RedirectStandardOutput moteur.txt
+          $p = Start-Process publie\NettoyagePC.exe -ArgumentList '--moteur', '--simulation' -Wait -PassThru -RedirectStandardOutput moteur.txt
           Get-Content moteur.txt -Tail 25
           if ($p.ExitCode -ne 0) { throw "Moteur en échec (code $($p.ExitCode))" }
 

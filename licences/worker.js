@@ -762,7 +762,7 @@ async function discord(requete, env, ctx) {
     return reponse({
       embeds: [{
         title: PRODUIT + ' · ' + PRIX, color: MAGENTA,
-        description: 'Tous les outils de pro débloqués d\'un coup : gardien en temps réel, mode jeu automatique, preuve en FPS, moniteur en direct, sauvegarde automatique…\n\n' +
+        description: 'Tous les outils de pro débloqués d\'un coup : gardien en temps réel, mode jeu automatique, preuve en FPS, sauvegarde automatique…\n\n' +
           '• Paiement sécurisé par **Stripe**, **sans engagement** : tu arrêtes quand tu veux\n• Ta clé arrive ici **en message privé** juste après le paiement\n• Valable sur ' + LIMITE_PC + ' PC tant que l\'abonnement est actif\n• Rétractation possible pendant 14 jours',
       }],
       components: [{ type: 1, components: [{ type: 2, style: 5, label: 'S\'abonner · ' + PRIX_COURT, url: lien }, { type: 2, style: 5, label: 'Voir le site', url: SITE }] }],
@@ -1342,12 +1342,12 @@ function messagesServeur(env, etat) {
       { title: '🎮 Pour les joueurs', color: OR,
         description: '🏆 **QG Gamer** : ton rang, tes succès, tes défis du jour, et ta carte de joueur à montrer ici avec `/score`\n' +
           '⚡ **BOOST** : le mode jeu explique ce qu\'il fait, ligne par ligne\n💎 **Mode jeu automatique** et **Autopilote** : Velox garde seulement les réglages qui marchent sur ton PC\n' +
-          '💎 **Preuve en FPS** : tes images par seconde mesurées avant / après\n💎 **Moniteur en direct** : processeur, carte graphique, températures',
+          '💎 **Preuve en FPS** : tes images par seconde mesurées avant / après',
         image: { url: SITE + 'img/qg.webp' } },
       { title: '💎 Velox Premium · ' + PRIX_COURT, color: OR,
         description: 'Tous les outils de pro, débloqués d\'un coup :\n' +
           '🎧 Studio son · 🛡️ Gardien en temps réel · 🔍 « Pourquoi mon PC ralentit ? » · 🩺 Santé prédictive\n' +
-          '💾 Sauvegarde automatique · 💥 Analyse des plantages et du démarrage · 🤖 Assistant local · ⚡ Coût en électricité\n\n' +
+          '💾 Sauvegarde automatique · 💥 Analyse des plantages et du démarrage · 🤖 Assistant local\n\n' +
           '🎁 **Essai gratuit 7 jours** dans Velox, sans carte bancaire.\nSans engagement · satisfait ou remboursé 14 jours · ' + LIMITE_PC + ' PC.',
         footer: { text: 'Velox · Windows 10 et 11' } }],
       components: [{ type: 1, components: [
@@ -1363,7 +1363,7 @@ function messagesServeur(env, etat) {
       title: '💎 Velox Premium · ' + PRIX_COURT, color: OR,
       description: '**Tous les outils de pro débloqués d\'un coup :**\n' +
         '🛡️ Gardien en temps réel (alerte quand un programme abuse)\n🎮 Mode jeu automatique dès que tu lances un jeu\n📈 Preuve en FPS avant / après\n' +
-        '📊 Moniteur en direct (processeur, carte graphique, températures)\n💾 Sauvegarde automatique de tes dossiers\n🔄 Mise à jour automatique de tes applications\n…et bien plus.\n\n' +
+        '💾 Sauvegarde automatique de tes dossiers\n🔄 Mise à jour automatique de tes applications\n…et bien plus.\n\n' +
         '**Comment ça marche ?**\n1. Clique sur **S\'abonner** (ou tape `/premium`)\n2. Paie en toute sécurité avec **Stripe**\n3. Ta clé arrive **en message privé** + le rôle 💎 Premium\n4. Dans Velox : onglet **Premium** → **J\'ai une clé**',
       footer: { text: 'Sans engagement · rétractation 14 jours · clé valable sur ' + LIMITE_PC + ' PC' } }],
       components: [{ type: 1, components: [

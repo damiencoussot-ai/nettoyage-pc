@@ -33,9 +33,7 @@ namespace NettoyagePC.Nouveau
             {
                 CarteAction.Code("Mémoire vive et BIOS", "Vitesse réelle des barrettes comparée à leur vitesse prévue (profil EXPO / XMP), avec le guide du BIOS de ta carte mère. « Tester » lance le Diagnostic de mémoire de Windows (redémarrage demandé).", "Voir le détail", () => Memoire5.Ouvrir(f), true).Aussi("Tester", "ramtest"),
                 CarteAction.A("Santé détaillée des disques", "Usure, température, erreurs et heures de fonctionnement de chaque disque, d'après leurs capteurs (SMART).", "Analyser", "santedisques"),
-                CarteAction.A("Rapport du PC", "Espace disque, gros fichiers, doublons, dossiers lourds, programmes volumineux. Enregistré dans tes Documents.", "Générer le rapport", "rapport"),
                 CarteAction.Code("Minuteur d'extinction", "Éteins ou redémarre le PC tout seul dans 15 minutes à 3 heures, le temps de finir un téléchargement. Annulable à tout moment.", "Régler le minuteur", () => Extinction5.Ouvrir(f)),
-                CarteAction.A("Compatibilité de ce PC", "Ce que ton matériel permet : Windows 11, TPM, Secure Boot, virtualisation.", "Vérifier", "compat").Plus(),
                 CarteAction.Code("Analyse des plantages", "Écrans bleus, redémarrages brutaux et applications qui se ferment : les causes probables, d'après les journaux de Windows.", "Analyser", () => f.OuvrirOutil("plantages")).Plus(),
             }, "Materiel");
         }

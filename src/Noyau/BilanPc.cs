@@ -105,7 +105,7 @@ namespace NettoyagePC
             if (d.RamTotal > 0)
             {
                 double pr = 100 * (d.RamTotal - d.RamLibre) / d.RamTotal;
-                if (pr >= 85) { Point("attention", "Mémoire vive utilisée à " + pr.ToString("0") + " %.", "Libérer la RAM", "action:ramlib"); }
+                if (pr >= 85) { Point("attention", "Mémoire vive utilisée à " + pr.ToString("0") + " %.", "Voir qui l'occupe", "outil:coupable"); }
                 else Point("ok", "Mémoire vive utilisée à " + pr.ToString("0") + " %.", null, null);
             }
             if (d.Demarre.HasValue && (DateTime.Now - d.Demarre.Value).TotalDays >= 7)

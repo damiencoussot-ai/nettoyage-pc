@@ -42,7 +42,6 @@ namespace NettoyagePC.Nouveau
                 Outil("Santé prédictive", "Repère les signes qui annoncent une panne avant qu'elle arrive : erreurs du matériel et du disque, usure des SSD, batterie, chauffe. Avec la tendance.", "Vérifier", null, () => Sante5.Ouvrir(F)),
                 Outil("Assistant local", "Pose tes questions sur ton PC avec tes mots. L'IA tourne sur ton PC (Ollama) : rien ne part sur Internet.", "Discuter", null, () => Assistant5.Ouvrir(F)),
                 Outil("Preuve en FPS", "Mesure les images par seconde réelles de tes jeux (moyenne, 1 % et 0,1 % les plus lents) avant et après un réglage : le vrai gain, en chiffres. Et les FPS en direct dans l'overlay du profil Gamer.", "Mesurer", null, () => Fps5.Ouvrir(F)),
-                Outil("Coût en électricité", "Combien ton PC te coûte chaque mois en euros, quelles applications consomment le plus, et comment payer moins.", "Voir", null, () => Energie5.Ouvrir(F)),
                 Outil("Sauvegarde automatique", "Dès que ta clé USB ou ton disque externe est branché, les nouvelles photos et les documents modifiés sont copiés. Rien n'est jamais effacé de la sauvegarde.", "Configurer", null, () => Gardien5.Ouvrir(F)),
                 Outil("Analyse des plantages", "Écrans bleus, arrêts brutaux, applications qui plantent, erreurs matérielles : la cause expliquée simplement, et quoi faire.", "Analyser", null, () => Plantages5.Ouvrir(F)),
                 Outil("Analyse du démarrage", "Combien de temps met ton PC à démarrer, et qui le ralentit : le pilote, le service ou le programme précis, sur les 90 derniers jours.", "Analyser", null, () => Demarrage5.Ouvrir(F)),
@@ -51,9 +50,7 @@ namespace NettoyagePC.Nouveau
                 Outil("Mode jeu automatique", "Quand un jeu se lance, le PC passe en mode performances et OneDrive se met en pause. Quand le jeu se ferme, tout revient comme avant, tout seul.", "Régler", null, () => ModeJeu5.Ouvrir(F)),
                 Outil("Mises à jour automatiques", "Chaque semaine, tes applications se mettent à jour par winget, l'outil officiel de Microsoft (souvent des correctifs de sécurité). Tu choisis celles à exclure.", "Régler", null, () => MajApps5.Ouvrir(F)),
                 Outil("Photos en double", "Rafales, copies redimensionnées, photos un peu retouchées : Velox garde la meilleure et propose les autres pour la Corbeille.", "Rechercher", null, () => Photos5.Ouvrir(F)),
-                Outil("Bulletin mensuel du PC", "Chaque mois, une page claire : note, espace gagné, démarrage, températures, santé du matériel. À garder, imprimer ou envoyer à un proche.", "Voir", null, () => Bulletin5.Ouvrir(F)),
                 Outil("Surveillance du réseau", "Alerte quand un appareil inconnu se connecte à ta box, et liste des applications connectées à Internet en ce moment.", "Surveiller", null, () => ReseauPremium5.Ouvrir(F)),
-                Outil("Moniteur en direct", "Processeur, mémoire vive, disque et température sur les 60 dernières secondes, en courbes : tu vois tout de suite ce qui fait chauffer ou ramer ton PC.", "Ouvrir", null, () => Moniteur5.Ouvrir(F)),
                 Outil("Widget de bureau", "Une petite fenêtre toujours visible en bas de l'écran : l'indice du PC, le processeur, la mémoire, la température, et un bouton « Nettoyer ».", Widget5.Ouvert ? "Fermer le widget" : "Afficher", null, () => { Widget5.Basculer(F); F.Afficher("Premium", false); }),
                 Outil("Velox Sync", "Partage ton réglage de Pas boostés en un code à coller sur Discord, applique celui d'un pro, et découvre le classement des réglages les plus importés pour chaque jeu.", "Ouvrir", null, () => VeloxSync5.Ouvrir(F)),
                 Outil("Mode streamer", "Tu entends les pas avec Pas boostés, tes viewers entendent le son du jeu normal. Velox vérifie ce que capte OBS et peut cacher l'overlay au stream.", "Ouvrir", null, () => ModeStreamer5.Ouvrir(F)),
@@ -281,7 +278,7 @@ namespace NettoyagePC.Nouveau
                 new[] { "Nettoyage, optimisation des disques et de la mémoire", "1", "1" }, new[] { "Sécurité, mises à jour, pilotes", "1", "1" },
                 new[] { "Sauvegarde manuelle, jeux, réseau, aide à distance", "1", "1" }, new[] { "Bouclier anti-arnaque, plein potentiel du matériel", "1", "1" },
                 new[] { "Gardien en temps réel et nettoyage automatique", "0", "1" },
-                new[] { "Enquêteur « Pourquoi mon PC ralentit ? », santé prédictive", "0", "1" }, new[] { "Assistant local (IA sur ton PC), preuve en FPS, coût en électricité", "0", "1" },
+                new[] { "Enquêteur « Pourquoi mon PC ralentit ? », santé prédictive", "0", "1" }, new[] { "Assistant local (IA sur ton PC), preuve en FPS", "0", "1" },
                 new[] { "Sauvegarde automatique sur clé USB", "0", "1" }, new[] { "Analyse des plantages et du démarrage", "0", "1" },
                 new[] { "Mesure des performances, kit de réinstallation", "0", "1" }, new[] { "Santé de la batterie", "0", "1" },
                 new[] { "Nouveaux outils Premium des versions 4", "0", "1" },
@@ -394,7 +391,7 @@ namespace NettoyagePC.Nouveau
                 Text = Langue.T("✦  Gardien en temps réel, avec nettoyage léger automatique quand le disque se remplit\n" +
                     "✦  « Pourquoi mon PC ralentit ? » : l'enquêteur qui trouve le coupable\n" +
                     "✦  Santé prédictive : les signes d'une panne, repérés avant qu'elle arrive\n" +
-                    "✦  Assistant local (IA sur ton PC), preuve en FPS, coût en électricité\n" +
+                    "✦  Assistant local (IA sur ton PC), preuve en FPS\n" +
                     "✦  Sauvegarde automatique, plantages, démarrage, performances, kit de réinstallation, batterie, thèmes"),
                 FontFamily = Habillage.Corps, FontSize = 13.5, LineHeight = 21, Foreground = Habillage.Pinceau(P.Texte), TextWrapping = TextWrapping.Wrap,
             });

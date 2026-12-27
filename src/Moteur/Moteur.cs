@@ -11,11 +11,11 @@ namespace NettoyagePC
 {
     internal class OptionsMoteur
     {
-        public bool Simulation, Profond, Disques, DisquesSeuls, Verifier, LibererRam, RamSeule, TesterRam, SansRapport, RapportSeul;
-        public bool Planifier, Deplanifier, PlanifierApps, DeplanifierApps, TacheApps, TachePlanifiee, PointRestauration, Optimiser, MajApps, Securite, Antivirus, Reparer, Seul, Compat;
+        public bool Simulation, Profond, Disques, DisquesSeuls, Verifier, RamSeule, TesterRam;
+        public bool Planifier, Deplanifier, PlanifierApps, DeplanifierApps, TacheApps, TachePlanifiee, PointRestauration, Optimiser, MajApps, Securite, Antivirus, Reparer, Seul, Retiree;
         public bool Notifier, Surveillance, Sauvegarde, ModeJeu, FinModeJeu, MajWindows, Progression, AnciensPilotes, SanteDisques, AnalyseDemarrage, Kit, Wifi;
         public bool Plantages, Leger, Incrementale;
-        public int JoursTelechargements = 90, JoursTemp = 2, SeuilMo = 10;
+        public int JoursTelechargements = 90, JoursTemp = 2;
         /// <summary>--apps : applications choisies (identifiants winget séparés par des virgules) ; vide = toutes.</summary>
         public string AppsChoisies = "";
         public string ModeAlim = "", Destination = "", Dossiers = "Documents,Images,Bureau", IdsMaj = "", Tube = "";
@@ -35,15 +35,14 @@ namespace NettoyagePC
                     case "--disques": o.Disques = true; break;
                     case "--disques-seuls": o.DisquesSeuls = true; break;
                     case "--verifier": o.Verifier = true; break;
-                    case "--liberer-ram": o.LibererRam = true; break;
                     case "--ram-seule": o.RamSeule = true; break;
                     case "--tester-ram": o.TesterRam = true; break;
-                    case "--sans-rapport": o.SansRapport = true; break;
-                    case "--rapport-seul": o.RapportSeul = true; break;
                     case "--planifier": o.Planifier = true; break;
                     case "--deplanifier": o.Deplanifier = true; break;
                     case "--planifier-apps": o.PlanifierApps = true; break;
                     case "--deplanifier-apps": o.DeplanifierApps = true; break;
+                    // actions retirées de Velox : dites comme telles (sans elles, le moteur ferait un vrai nettoyage)
+                    case "--rapport-seul": case "--compat": o.Retiree = true; break;
                     case "--point-restauration": o.PointRestauration = true; break;
                     case "--optimiser": o.Optimiser = true; break;
                     case "--maj-apps": o.MajApps = true; break;
@@ -51,7 +50,6 @@ namespace NettoyagePC
                     case "--antivirus": o.Antivirus = true; break;
                     case "--reparer": o.Reparer = true; break;
                     case "--seul": o.Seul = true; break;
-                    case "--compat": o.Compat = true; break;
                     case "--notifier": o.Notifier = true; break;
                     case "--surveillance": o.Surveillance = true; break;
                     case "--sauvegarde": o.Sauvegarde = true; break;
@@ -76,14 +74,13 @@ namespace NettoyagePC
                     case "--tube": o.Tube = suivant(); break;
                     case "--jours-telechargements": { int v; if (int.TryParse(suivant(), out v) && v >= 1) o.JoursTelechargements = v; } break;   // valeur illisible : la valeur par défaut reste (avant : 0)
                     case "--jours-temp": { int v; if (int.TryParse(suivant(), out v) && v >= 1) o.JoursTemp = v; } break;   // valeur illisible : la valeur par défaut reste (avant : 0)
-                    case "--seuil-mo": { int v; if (int.TryParse(suivant(), out v) && v >= 1) o.SeuilMo = v; } break;   // valeur illisible : la valeur par défaut reste (avant : 0)
                     case "--tache":
                         switch (suivant().ToLowerInvariant())
                         {
-                            case "hebdo": o.SansRapport = true; o.Notifier = true; o.TachePlanifiee = true; break;
+                            case "hebdo": o.Notifier = true; o.TachePlanifiee = true; break;
                             case "complet": o.Profond = true; o.Disques = true; o.Securite = true; o.Notifier = true; o.TachePlanifiee = true; break;
                             case "surveillance": o.Surveillance = true; break;
-                            case "applications": o.MajApps = true; o.Seul = true; o.SansRapport = true; o.TacheApps = true; break;
+                            case "applications": o.MajApps = true; o.Seul = true; o.TacheApps = true; break;
                         }
                         break;
                 }
@@ -99,10 +96,10 @@ namespace NettoyagePC
     {
         private readonly OptionsMoteur O;
         private readonly bool Admin;
-        private bool faireDisques, faireRam, faireNettoyage, faireRapports, faireSecurite, fairePoint;
+        private bool faireDisques, faireRam, faireNettoyage, faireSecurite, fairePoint;
         private string verbe;
         private StreamWriter journalFlux;
-        private string journal, rapport, dossierSortie;
+        private string journal, dossierSortie;
         private readonly List<string> alertesSecurite = new List<string>(), alertesDisques = new List<string>(), alertesRam = new List<string>();
         private readonly List<string> conseilsOptim = new List<string>(), resumeAutres = new List<string>();
         private string resumeRam = "";
@@ -174,7 +171,6 @@ namespace NettoyagePC
             if (O.MajWindows) AjouterEtape("^=== Mises à jour Windows", 40);
             if (faireSecurite) AjouterEtape("^=== Bilan de sécurité", O.Antivirus ? 25 : 4);
             if (O.Reparer) AjouterEtape("^=== Réparation de Windows", 60);
-            if (faireRapports) AjouterEtape("^=== Rapports : ", 15);
             poidsTotal = plan.Sum(e => e.Poids);
         }
 
@@ -198,13 +194,12 @@ namespace NettoyagePC
         private void Lancer()
         {
             faireDisques = O.Disques || O.DisquesSeuls || O.Verifier;
-            faireRam = O.LibererRam || O.RamSeule;
-            faireNettoyage = !(O.RapportSeul || O.DisquesSeuls || O.RamSeule || O.Seul);
-            faireRapports = !(O.SansRapport || O.DisquesSeuls || O.RamSeule || O.Seul);
+            faireRam = O.RamSeule;
+            faireNettoyage = !(O.DisquesSeuls || O.RamSeule || O.Seul);
             faireSecurite = O.Securite || O.Antivirus;
             fairePoint = O.PointRestauration || O.Reparer || (O.Profond && faireNettoyage);
 
-            if (O.Compat) { Compatibilite(); return; }
+            if (O.Retiree) { Ecrire("Cette action a été retirée de Velox : rien n'est fait."); return; }
             if (O.Surveillance) { SurveillanceDisques(); return; }
             if (O.SanteDisques) { SanteDisques(); return; }
             if (O.AnalyseDemarrage) { AnalyseDemarrage(); return; }
@@ -229,7 +224,7 @@ namespace NettoyagePC
                 return;
             }
 
-            bool besoinAdmin = O.Profond || faireDisques || O.LibererRam || fairePoint || O.ModeAlim != "" || O.MajApps || faireSecurite || O.Reparer || O.Optimiser || O.ModeJeu || O.MajWindows || O.AnciensPilotes;
+            bool besoinAdmin = O.Profond || faireDisques || fairePoint || O.ModeAlim != "" || O.MajApps || faireSecurite || O.Reparer || O.Optimiser || O.ModeJeu || O.MajWindows || O.AnciensPilotes;
             if (besoinAdmin && !Admin)
                 Ecrire("  (Lancé sans l'autorisation administrateur : les éléments qui touchent tout le PC seront ignorés)");
 
@@ -238,7 +233,6 @@ namespace NettoyagePC
             try { Directory.CreateDirectory(dossierSortie); } catch { }
             string horodatage = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
             journal = NomNeuf(Path.Combine(dossierSortie, "journal_" + horodatage + ".txt"));
-            rapport = NomNeuf(Path.Combine(dossierSortie, "rapport_" + horodatage + ".txt"));
             OuvrirJournal();
 
             verbe = O.Simulation ? "libérables" : "libérés";
@@ -276,8 +270,6 @@ namespace NettoyagePC
             if (O.MajWindows) MajWindows();
             if (faireSecurite) BilanSecurite();
             if (O.Reparer) Reparation();
-            if (faireRapports) Rapports();
-            else if (!(O.DisquesSeuls || O.RamSeule || O.Seul)) { Ecrire("=== Rapports ==="); Ecrire("  Ignorés (option -SansRapport)."); Ecrire(); }
 
             Resume(lecteur, libreAvant);
             try { if (journalFlux != null) journalFlux.Dispose(); } catch { }
@@ -286,8 +278,7 @@ namespace NettoyagePC
         private string Mode()
         {
             string mode;
-            if (O.RapportSeul) mode = "RAPPORT SEUL (aucun nettoyage)";
-            else if (O.DisquesSeuls) mode = O.Simulation ? "DISQUES SEULS - SIMULATION (analyse sans modification)" : "DISQUES SEULS";
+            if (O.DisquesSeuls) mode = O.Simulation ? "DISQUES SEULS - SIMULATION (analyse sans modification)" : "DISQUES SEULS";
             else if (O.RamSeule) mode = O.Simulation ? "RAM SEULE - SIMULATION (analyse sans modification)" : "RAM SEULE";
             else if (O.Seul)
             {
@@ -389,7 +380,6 @@ namespace NettoyagePC
             }
             Ecrire();
             if (journalFlux != null) Ecrire("Journal : " + journal);
-            if (faireRapports) Ecrire("Rapport : " + rapport);
 
             if (O.Notifier && !O.Simulation)
             {

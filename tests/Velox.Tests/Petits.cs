@@ -28,10 +28,9 @@ namespace Velox.Tests
         [Fact]
         public void Option_illisible_garde_la_valeur_par_defaut()
         {
-            var o = OptionsMoteur.Lire(new[] { "--jours-telechargements", "abc", "--jours-temp", "-3", "--seuil-mo", "" });
+            var o = OptionsMoteur.Lire(new[] { "--jours-telechargements", "abc", "--jours-temp", "-3" });
             Assert.Equal(90, o.JoursTelechargements);
             Assert.Equal(2, o.JoursTemp);
-            Assert.Equal(10, o.SeuilMo);
             Assert.Equal(30, OptionsMoteur.Lire(new[] { "--jours-telechargements", "30" }).JoursTelechargements);
         }
     }

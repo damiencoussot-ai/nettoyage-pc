@@ -27,16 +27,16 @@ namespace NettoyagePC.Nouveau
             new Profil
             {
                 Cle = "gamer", Nom = "Gamer", Pour = "Pour jouer : performances, mode jeu, FPS.",
-                Favoris = new[] { "modejeu", "fps", "ramlib", "reglagesjeux", "majapps", "moniteur" },
-                Changements = new[] { "Favoris : Mode jeu, Preuve en FPS, Libérer la RAM, Réglages des jeux, Mettre à jour les applications, Moniteur en direct", "Gardien (Premium) : mode jeu automatique, OneDrive en pause pendant les parties", "Bonus : look néon, QG GAMER sur l'accueil, niveaux et succès" },
+                Favoris = new[] { "modejeu", "fps", "boitenoire", "reglagesjeux", "majapps", "pingjeu" },
+                Changements = new[] { "Favoris : Mode jeu, Preuve en FPS, Boîte noire du jeu, Réglages des jeux, Mettre à jour les applications, Ping des serveurs de jeu", "Gardien (Premium) : mode jeu automatique, OneDrive en pause pendant les parties", "Bonus : look néon, QG GAMER sur l'accueil, niveaux et succès" },
                 Gardien = r => { r.ModeJeuAuto = true; r.PauseOneDrive = true; r.Temperature = true; },
             },
             new Profil
             {
                 Cle = "bureautique", Nom = "Bureautique", Pour = "Pour travailler : un PC propre, à jour et sauvegardé.",
                 Favoris = new[] { "rapide", "majapps", "sauvegarde", "secu", "carteespace", "extensions" },
-                Changements = new[] { "Favoris : Nettoyage rapide, Mettre à jour les applications, Sauvegarde, Bilan de sécurité, Carte de l'espace disque, Extensions des navigateurs", "Gardien (Premium) : bulletin mensuel et surveillance du disque" },
-                Gardien = r => { r.Bulletin = true; r.Disque = true; r.NettoyageAuto = true; },
+                Changements = new[] { "Favoris : Nettoyage rapide, Mettre à jour les applications, Sauvegarde, Bilan de sécurité, Carte de l'espace disque, Extensions des navigateurs", "Gardien (Premium) : surveillance du disque" },
+                Gardien = r => { r.Disque = true; r.NettoyageAuto = true; },
             },
             new Profil
             {

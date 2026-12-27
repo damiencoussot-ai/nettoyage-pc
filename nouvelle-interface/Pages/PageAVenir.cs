@@ -36,8 +36,7 @@ namespace NettoyagePC.Nouveau
         public static Control Premium() { return Cartes(
             ("Pourquoi mon PC ralentit ?", "L'enquêteur retrace ce qui a changé et désigne le coupable."),
             ("Santé prédictive", "Les signes d'une panne, repérés avant qu'elle arrive."),
-            ("Gardien en temps réel", "Alertes discrètes et nettoyage léger automatique."),
-            ("Coût en électricité", "Combien le PC coûte par jour, par mois et par an.")); }
+            ("Gardien en temps réel", "Alertes discrètes et nettoyage léger automatique.")); }
 
         public static Control Simple(string titre, string texte) { return Cartes((titre, texte)); }
 

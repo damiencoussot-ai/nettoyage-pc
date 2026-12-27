@@ -131,39 +131,6 @@ namespace NettoyagePC.Nouveau
         }
     }
 
-    /// <summary>Barres horizontales libellées (classement), valeur affichée à droite.</summary>
-    internal sealed class BarresClassement5 : Control
-    {
-        public string Titre = "";
-        public List<Tuple<string, double, string>> Lignes = new List<Tuple<string, double, string>>();   // libellé, valeur, texte affiché
-
-        public override void Render(DrawingContext ctx)
-        {
-            var P = Habillage.P;
-            double w = Bounds.Width, h = Bounds.Height;
-            Dessin.Cadre(ctx, new Rect(0, 0, w, h));
-            ctx.DrawText(Dessin.TexteCoupe(Langue.T(Titre), 12, P.Discret, w - 28), new Point(14, 8));
-            if (Lignes.Count == 0) { ctx.DrawText(Dessin.Texte(Langue.T("Pas encore de mesures."), 13, P.Discret), new Point(14, h / 2 - 9)); return; }
-            double max = Math.Max(1e-9, Lignes.Max(l => l.Item2));
-            double y = 34, hl = Math.Max(20, Math.Min(28, (h - 42) / Math.Max(1, Lignes.Count)));
-            double lLib = Math.Min(240, w * 0.42), lVal = 74, x0 = 14 + lLib + 10, lMax = w - x0 - lVal - 20;
-            var piste = Habillage.Pinceau(Habillage.Alpha(P.Discret, 40));
-            var br = Dessin.Degrade();
-            foreach (var l in Lignes)
-            {
-                if (y + hl > h - 6) break;
-                var lib = Dessin.TexteCoupe(l.Item1, 12.5, P.Texte, lLib);
-                ctx.DrawText(lib, new Point(14, y + hl / 2 - lib.Height / 2));
-                ctx.DrawRectangle(piste, null, new RoundedRect(new Rect(x0, y + hl / 2 - 4, lMax, 8), 4));
-                double lb = lMax * l.Item2 / max;
-                if (lb >= 1) ctx.DrawRectangle(br, null, new RoundedRect(new Rect(x0, y + hl / 2 - 4, Math.Max(8, lb), 8), 4));
-                var v = Dessin.Texte(l.Item3, 11.5, P.Texte, false, true);
-                ctx.DrawText(v, new Point(w - 14 - v.Width, y + hl / 2 - v.Height / 2));
-                y += hl;
-            }
-        }
-    }
-
     /// <summary>Jauge de santé en arc (100 % : neuf). Vert à partir de 80 %, orange à partir de 60 %, rouge en dessous.</summary>
     internal sealed class JaugeSante5 : Control
     {

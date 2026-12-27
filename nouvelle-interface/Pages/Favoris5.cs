@@ -57,7 +57,6 @@ namespace NettoyagePC.Nouveau
             O("demarrage", "Accelerer", "Programmes au démarrage", "Ce qui se lance avec Windows, et ce qui peut attendre.", Page("Accelerer", "Demarrage")),
             O("majapps", "Accelerer", "Mettre à jour les applications", "Tes logiciels à jour avec winget.", f => MajApplis5.Ouvrir(f)),
             O("alim", "Accelerer", "Mode d'alimentation", "Performances élevées ou Équilibré.", f => f.LancerAction(PageAccelerer.ModeAlimentation() == "Performances élevées" ? "equilibre" : "perf")),
-            O("ramlib", "Accelerer", "Libérer la RAM", "Juste avant un jeu ou une application gourmande.", Act("ramlib")),
             O("raminfo", "Accelerer", "Infos mémoire vive", "Barrettes, applications gourmandes, erreurs.", Act("raminfo")),
             O("ramtest", "Accelerer", "Tester les barrettes", "Diagnostic de mémoire Windows (redémarrage).", Act("ramtest")),
             O("reglagesjeux", "Accelerer", "Réglages des jeux", "Mode jeu de Windows, GPU, jeux en fenêtré.", f => ReglagesWindows5.Jeux(f)),
@@ -79,7 +78,6 @@ namespace NettoyagePC.Nouveau
             O("monpc", "Outils", "Mon PC", "Fiche du matériel et conseils d'amélioration.", Page("Outils", "MonPc")),
             O("memoire", "Outils", "Mémoire vive et BIOS", "Vitesse réelle des barrettes, profil EXPO / XMP.", f => Memoire5.Ouvrir(f)),
             O("santedisques", "Outils", "Santé détaillée des disques", "Usure, température et erreurs (SMART).", Act("santedisques")),
-            O("rapport", "Outils", "Rapport du PC", "Espace, gros fichiers, doublons, dans tes Documents.", Act("rapport"), false, "Rapport complet du PC"),
             O("potentiel", "Outils", "Plein potentiel", "Les réglages qui brident ton matériel.", Page("Outils", "Potentiel")),
             O("reseau", "Outils", "Test de la connexion", "Débit, serveurs DNS et réseau.", Page("Outils", "Reseau")),
             O("aide", "Outils", "Aide à distance", "Recevoir de l'aide d'un proche, en sécurité.", Page("Outils", "Aide")),
@@ -88,14 +86,12 @@ namespace NettoyagePC.Nouveau
             O("autopilote", "Accelerer", "Autopilote du mode jeu", "Les réglages prouvés sur ton PC.", f => Autopilote5.Ouvrir(f)),
             O("coupable", "Accelerer", "Qui ralentit mon PC ?", "Le programme responsable, en 12 secondes.", f => Coupable5.Ouvrir(f)),
             O("extinction", "Outils", "Minuteur d'extinction", "Éteindre le PC dans un moment.", f => Extinction5.Ouvrir(f)),
-            O("compat", "Outils", "Compatibilité de ce PC", "Windows 11, TPM, Secure Boot, virtualisation.", Act("compat")),
 
             O("gardien", "Premium", "Gardien en temps réel", "Veille sur ton PC en continu.", Outil("gardien"), true),
             O("enqueteur", "Premium", "Pourquoi mon PC ralentit ?", "L'enquêteur désigne le coupable.", Outil("enqueteur"), true),
             O("sante", "Premium", "Santé prédictive", "Les signes qui annoncent une panne.", Outil("sante"), true),
             O("assistant", "Premium", "Assistant local", "Tes questions sur ton PC, sans Internet.", Outil("assistant"), true),
             O("fps", "Premium", "Preuve en FPS", "Les images par seconde, avant et après.", Outil("fps"), true),
-            O("energie", "Premium", "Coût en électricité", "Ce que ton PC te coûte chaque mois.", Outil("energie"), true),
             O("sauvegardeauto", "Premium", "Sauvegarde automatique", "Dès que ton disque externe est branché.", Outil("sauvegardeauto"), true),
             O("plantages", "Premium", "Analyse des plantages", "Écrans bleus et arrêts brutaux expliqués.", Outil("plantages"), true),
             O("analysedemarrage", "Premium", "Analyse du démarrage", "Qui ralentit le démarrage de Windows.", Outil("demarrage"), true),
@@ -104,9 +100,7 @@ namespace NettoyagePC.Nouveau
             O("modejeuauto", "Premium", "Mode jeu automatique", "Le mode jeu tout seul, à chaque partie.", Outil("modejeu"), true),
             O("majappsauto", "Premium", "Mises à jour automatiques", "Tes applications à jour chaque semaine.", Outil("majapps"), true),
             O("photos", "Premium", "Photos en double", "Rafales et copies : garde la meilleure.", Outil("photos"), true),
-            O("bulletin", "Premium", "Bulletin mensuel du PC", "Une page claire sur ton PC, chaque mois.", Outil("bulletin"), true),
             O("surveillance", "Premium", "Surveillance du réseau", "Les appareils inconnus sur ta box.", Outil("reseau"), true),
-            O("moniteur", "Premium", "Moniteur en direct", "Courbes du PC sur 60 secondes.", Outil("moniteur"), true),
             O("widget", "Premium", "Widget de bureau", "L'indice et les mesures toujours visibles.", Outil("widget"), true),
             O("batterie", "Premium", "Santé de la batterie", "Usure, cycles et autonomie réelle.", Outil("batterie"), true),
 
@@ -117,7 +111,7 @@ namespace NettoyagePC.Nouveau
         private static readonly Dictionary<string, string> Etats = new Dictionary<string, string>
         {
             { "gardien", "gardien" }, { "sauvegardeauto", "sauvegardeauto" }, { "modejeuauto", "modejeuauto" }, { "majappsauto", "majappsauto" },
-            { "bulletin", "bulletin" }, { "surveillance", "appareils" },
+            { "surveillance", "appareils" },
         };
 
         /// <summary>État affiché sur la tuile : 1 = activé, 2 = à vérifier, 0 = rien à montrer (désactivé ou simple action).</summary>

@@ -1,6 +1,6 @@
 ﻿# Essai réel du nettoyage de Velox, à lancer seulement sur une machine jetable (Windows de GitHub Actions) : pose de faux
 # caches et de faux fichiers personnels, lance le moteur, puis vérifie ce qui est parti et ce qui est resté.
-# Usage : essai-nettoyage.ps1 -Exe chemin\NettoyagePC.exe [-Profond] (nettoyage profond et RAM : beaucoup plus long)
+# Usage : essai-nettoyage.ps1 -Exe chemin\NettoyagePC.exe [-Profond] (nettoyage profond : beaucoup plus long)
 param([Parameter(Mandatory)][string]$Exe, [switch]$Profond)
 $ErrorActionPreference = 'Stop'
 if (-not $env:GITHUB_ACTIONS) { throw 'Seulement sur GitHub Actions : ce script pose et efface de faux fichiers dans le profil.' }
@@ -23,8 +23,6 @@ Poser 'Temp ancien, lecture seule' "$temp\essai-velox\lecture-seule.tmp" $true
 (Get-Item "$temp\essai-velox\lecture-seule.tmp").IsReadOnly = $true
 Poser 'Plantages' "$la\CrashDumps\jeu.dmp" $true 1
 Poser 'Rapports d''erreurs' "$la\Microsoft\Windows\WER\ReportArchive\a\r.wer" $true 1
-Poser 'Shaders DirectX' "$la\D3DSCache\x\c.val" $true 1
-Poser 'Shaders NVIDIA (ancien emplacement)' "$la\NVIDIA\DXCache\c.nvph" $true 1
 foreach ($n in @(@('Chrome', "$la\Google\Chrome\User Data"), @('Edge', "$la\Microsoft\Edge\User Data"), @('Brave', "$la\BraveSoftware\Brave-Browser\User Data"))) {
   Poser "$($n[0]) cache" "$($n[1])\Default\Cache\Cache_Data\f_0001" $true 0
   Poser "$($n[0]) profil 2, code" "$($n[1])\Profile 1\Code Cache\js\f_0001" $true 0
@@ -36,7 +34,11 @@ Poser 'Spotify cache' "$la\Spotify\Data\aa\f.file" $true 0
 Poser 'Steam cache web' "$la\Steam\htmlcache\Cache\Cache_Data\f" $true 0
 Poser 'Epic cache web' "$la\EpicGamesLauncher\Saved\webcache_4430\f" $true 0
 
-# --- doit rester
+# --- doit rester (les shaders : sans eux, les jeux recalculent tout et saccadent)
+Poser 'Shaders DirectX' "$la\D3DSCache\x\c.val" $false 5
+Poser 'Shaders NVIDIA (ancien emplacement)' "$la\NVIDIA\DXCache\c.nvph" $false 5
+Poser 'Shaders NVIDIA (emplacement actuel)' "$pr\AppData\LocalLow\NVIDIA\PerDriverVersion\DXCache\c.nvph" $false 5
+Poser 'Shaders AMD' "$la\AMD\DxcCache\c.bin" $false 5
 Poser 'Temp récent' "$temp\essai-velox\recent.tmp" $false 0
 Poser 'Document' "$doc\important.docx" $false 900
 Poser 'Photo' "$pr\Pictures\photo.jpg" $false 900
@@ -56,7 +58,6 @@ $verrou = [IO.File]::Open("$temp\essai-velox\ouvert.tmp", 'Open', 'Read', 'None'
 # --- emplacements actuels de caches connus : pour savoir si Velox les oublie (pas un échec)
 $oublis = [System.Collections.Generic.List[object]]::new()
 $avantOublis = $attendus.Count
-Poser 'Shaders NVIDIA (emplacement actuel)' "$pr\AppData\LocalLow\NVIDIA\PerDriverVersion\DXCache\c.nvph" $true 1
 Poser 'Steam cache web (profil Default)' "$la\Steam\htmlcache\Default\Cache\Cache_Data\f" $true 0
 Poser 'Teams nouveau (WV2Profile_tfw)' "$la\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\WV2Profile_tfw\Cache\Cache_Data\f" $true 0
 while ($attendus.Count -gt $avantOublis) { $oublis.Add($attendus[$avantOublis]); $attendus.RemoveAt($avantOublis) }
@@ -82,12 +83,12 @@ function Moteur([string[]]$options, [string]$titre) {
 $echecs = 0
 function Verifier([bool]$ok, [string]$quoi) { if ($ok) { Write-Host "OK     $quoi" } else { Write-Host "ÉCHEC  $quoi"; $script:echecs++ } }
 
-$tSimu = Moteur @('--simulation', '--sans-rapport') 'Simulation'
+$tSimu = Moteur @('--simulation') 'Simulation'
 Write-Host "`n===== Après la simulation ====="
 Verifier (-not ($attendus | Where-Object { -not (Test-Path $_.Chemin) })) 'la simulation n''a rien supprimé'
 Verifier (Test-Path "$dl\ancien.zip") 'la simulation n''a rien déplacé'
 
-$tReel = Moteur @('--sans-rapport') 'Nettoyage rapide'
+$tReel = Moteur @() 'Nettoyage rapide'
 Write-Host "`n===== Après le nettoyage rapide ====="
 foreach ($a in $attendus) { Verifier ((Test-Path $a.Chemin) -ne $a.DoitPartir) ($a.Nom + $(if ($a.DoitPartir) { ' : supprimé' } else { ' : gardé' })) }
 Verifier (-not (Test-Path "$dl\ancien.zip") -and (Test-Path "$dl\_A_verifier\ancien.zip")) 'ancien téléchargement rangé dans _A_verifier, pas supprimé'
@@ -96,7 +97,7 @@ Write-Host "Simulation : $tSimu`nRéel       : $tReel"
 foreach ($o in $oublis) { Write-Host ("{0}  {1}" -f $(if (Test-Path $o.Chemin) { 'OUBLIÉ' } else { 'NETTOYÉ' }), $o.Nom) }
 
 if ($Profond) {
-  [void](Moteur @('--profond', '--liberer-ram', '--sans-rapport') 'Nettoyage profond et libération de la RAM')
+  [void](Moteur @('--profond') 'Nettoyage profond')
   Write-Host "`n===== Après le nettoyage profond ====="
   foreach ($a in $attendus | Where-Object { -not $_.DoitPartir }) { Verifier (Test-Path $a.Chemin) ($a.Nom + ' : gardé') }
   foreach ($s in 'wuauserv', 'bits') { Write-Host "service $s : $((Get-Service $s).Status)" }

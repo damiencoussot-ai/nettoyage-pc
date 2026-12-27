@@ -122,7 +122,6 @@ namespace NettoyagePC.Nouveau
         public void Quitter()
         {
             try { KillTimer(fenetre, MINUTEUR); KillTimer(fenetre, PREMIER); KillTimer(fenetre, JEU); } catch { }
-            try { coeur.Arreter(); } catch { }
             try { attenteArret.Unregister(null); attenteRecharger.Unregister(null); } catch { }
             var d = Donnees(0);
             NotifNative.Shell_NotifyIcon(NIM_DELETE, ref d);

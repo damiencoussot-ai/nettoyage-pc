@@ -13,7 +13,7 @@ namespace NettoyagePC
     internal class ReglagesGardien
     {
         public bool Actif;
-        public bool Demarrage = true, Disque = true, NettoyageAuto = true, Antivirus = true, Memoire = true, Temperature = true, Arnaque = true, Sante = true, Energie = true, RappelMensuel = true, Bulletin = true, NouveauxAppareils = true, ResumeSemaine = true;
+        public bool Demarrage = true, Disque = true, NettoyageAuto = true, Antivirus = true, Memoire = true, Temperature = true, Arnaque = true, Sante = true, RappelMensuel = true, NouveauxAppareils = true, ResumeSemaine = true;
         public bool ModeJeuAuto, PauseOneDrive;            // mode jeu automatique : allumé de base avec le profil Gamer (5.25), sinon à activer soi-même
         public int SeuilDisque = 10;                      // % d'espace libre sur le disque de Windows
         public bool SauvegardeAuto;
@@ -33,8 +33,8 @@ namespace NettoyagePC
                 r.Actif = Json.Bool(d, "Actif");
                 r.Demarrage = Json.Bool(d, "Demarrage", true); r.Disque = Json.Bool(d, "Disque", true); r.NettoyageAuto = Json.Bool(d, "NettoyageAuto", true);
                 r.Antivirus = Json.Bool(d, "Antivirus", true); r.Memoire = Json.Bool(d, "Memoire", true); r.Temperature = Json.Bool(d, "Temperature", true);
-                r.Arnaque = Json.Bool(d, "Arnaque", true); r.Sante = Json.Bool(d, "Sante", true); r.Energie = Json.Bool(d, "Energie", true);
-                r.RappelMensuel = Json.Bool(d, "RappelMensuel", true); r.Bulletin = Json.Bool(d, "Bulletin", true); r.NouveauxAppareils = Json.Bool(d, "NouveauxAppareils", true); r.ResumeSemaine = Json.Bool(d, "ResumeSemaine", true);
+                r.Arnaque = Json.Bool(d, "Arnaque", true); r.Sante = Json.Bool(d, "Sante", true);
+                r.RappelMensuel = Json.Bool(d, "RappelMensuel", true); r.NouveauxAppareils = Json.Bool(d, "NouveauxAppareils", true); r.ResumeSemaine = Json.Bool(d, "ResumeSemaine", true);
                 r.ModeJeuAuto = d.ContainsKey("ModeJeuAuto") ? Json.Bool(d, "ModeJeuAuto") : ProfilGamer(); r.PauseOneDrive = Json.Bool(d, "PauseOneDrive");
                 long s = Json.Long(d, "SeuilDisque"); if (s >= 3 && s <= 30) r.SeuilDisque = (int)s;
                 r.SauvegardeAuto = Json.Bool(d, "SauvegardeAuto");
@@ -59,7 +59,7 @@ namespace NettoyagePC
                 FichierPartage.Remplacer(Fichier, Json.Ecrire(new Dictionary<string, object>
                 {
                     { "Actif", Actif }, { "Demarrage", Demarrage }, { "Disque", Disque }, { "NettoyageAuto", NettoyageAuto }, { "Antivirus", Antivirus },
-                    { "Memoire", Memoire }, { "Temperature", Temperature }, { "Arnaque", Arnaque }, { "Sante", Sante }, { "Energie", Energie }, { "RappelMensuel", RappelMensuel }, { "Bulletin", Bulletin }, { "NouveauxAppareils", NouveauxAppareils }, { "ResumeSemaine", ResumeSemaine }, { "ModeJeuAuto", ModeJeuAuto }, { "PauseOneDrive", PauseOneDrive }, { "SeuilDisque", SeuilDisque }, { "SauvegardeAuto", SauvegardeAuto },
+                    { "Memoire", Memoire }, { "Temperature", Temperature }, { "Arnaque", Arnaque }, { "Sante", Sante }, { "RappelMensuel", RappelMensuel }, { "NouveauxAppareils", NouveauxAppareils }, { "ResumeSemaine", ResumeSemaine }, { "ModeJeuAuto", ModeJeuAuto }, { "PauseOneDrive", PauseOneDrive }, { "SeuilDisque", SeuilDisque }, { "SauvegardeAuto", SauvegardeAuto },
                     { "SauvegardeId", SauvegardeId }, { "SauvegardeLibelle", SauvegardeLibelle }, { "SauvegardeDossiers", SauvegardeDossiers.ToArray() }, { "SauvegardeJours", SauvegardeJours }
                 }));
             }

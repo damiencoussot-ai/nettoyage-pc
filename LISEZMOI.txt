@@ -33,6 +33,8 @@ Nouveautés de la version 5.35
 - Studio son plus simple : « Ton arme » et « Mes pas plus discrets » sont dans l'écran Simple, le mode Expert est rangé en trois blocs, et l'accueil Gamer montre l'état de Pas boostés.
 - Menu : la rubrique ouverte est entourée d'un trait de lumière qui tourne. Le pointillé après un clic a disparu, et plus rien ne se chevauche dans une petite fenêtre.
 - Essai Premium de 7 jours : une fois par PC, et il demande Internet au lancement.
+- Nettoyage : les shaders de tes jeux sont gardés, pour éviter des saccades au retour en jeu. Le nettoyage rapide est aussi plus court : il ne prépare plus de rapport.
+- Velox plus simple : six outils peu utiles sont retirés (Libérer la RAM, Compatibilité de ce PC, Rapport du PC et, dans Premium, Coût en électricité, Bulletin mensuel et Moniteur en direct).
 
 Nouveautés de la version 5.34
 ------------------------------

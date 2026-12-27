@@ -83,7 +83,6 @@ namespace NettoyagePC.Nouveau
                 CarteAction.Code("Informations légales", "Contrat de licence, conditions de vente, politique de confidentialité et mentions légales.", "Consulter", () => Legal5(f)),
                 CarteAction.Code("À propos", "Version, éditeur, page officielle et engagements de Velox.", "Afficher", () => APropos(f)),
                 CarteAction.Code("Raccourci sur le Bureau", "Ajoute « Velox » sur ton Bureau pour lancer l'application en un double-clic.", "Créer le raccourci", () => CreerRaccourci(f)).Plus(),
-                CarteAction.A("Compatibilité de ce PC", "Version de Windows, matériel, disques, antivirus : ce que Velox a détecté et les fonctions disponibles sur ce PC.", "Vérifier", "compat").Plus(),
             }, "Reglages"));
             // entretien : « Activer » ou « Désactiver » selon que les tâches sont programmées (lu une fois en arrière-plan)
             if (EntretienActif == true) { entretien.Bouton = "Désactiver"; entretien.Cible = "action:deplanifier"; entretien.Principal = false; }

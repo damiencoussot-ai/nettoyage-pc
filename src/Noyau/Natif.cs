@@ -57,41 +57,9 @@ namespace NettoyagePC
             catch { }
         }
 
-        // ---------------- Libération de la mémoire (administrateur)
+        // ---------------- Processus
         [DllImport("psapi.dll")] public static extern bool EmptyWorkingSet(IntPtr processus);
-        [DllImport("ntdll.dll")] private static extern int NtSetSystemInformation(int classe, ref int info, int longueur);
-        [DllImport("advapi32.dll", SetLastError = true)] private static extern bool OpenProcessToken(IntPtr processus, uint acces, out IntPtr jeton);
-        [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] private static extern bool LookupPrivilegeValue(string systeme, string nom, out long luid);
-        [StructLayout(LayoutKind.Sequential, Pack = 1)] private struct PrivilegesJeton { public int Nombre; public long Luid; public int Attributs; }
-        [DllImport("advapi32.dll", SetLastError = true)] private static extern bool AdjustTokenPrivileges(IntPtr jeton, bool toutDesactiver, ref PrivilegesJeton etat, int longueur, IntPtr precedent, IntPtr longueurRetour);
-        [DllImport("kernel32.dll")] private static extern IntPtr GetCurrentProcess();
         [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
-
-        public static bool ActiverPrivilege(string nom)
-        {
-            try
-            {
-                IntPtr jeton;
-                if (!OpenProcessToken(GetCurrentProcess(), 0x28, out jeton)) return false;
-                var tp = new PrivilegesJeton { Nombre = 1, Attributs = 2 };
-                bool ok = LookupPrivilegeValue(null, nom, out tp.Luid);
-                if (ok) { AdjustTokenPrivileges(jeton, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero); ok = Marshal.GetLastWin32Error() == 0; }
-                CloseHandle(jeton);
-                return ok;
-            }
-            catch { return false; }
-        }
-
-        /// <summary>2 = réduire les working sets, 3 = écrire les pages modifiées, 4 = purger la liste standby. 0 = réussi.</summary>
-        public static int CommandeMemoire(int commande)
-        {
-            try
-            {
-                if (!ActiverPrivilege("SeProfileSingleProcessPrivilege")) return -1;
-                return NtSetSystemInformation(80, ref commande, 4);
-            }
-            catch { return -1; }
-        }
 
         // ---------------- Corbeille
         // SHQUERYRBINFO : serrée (20 octets) en Windows 32 bits seulement ; en 64 bits, les deux nombres sont alignés sur

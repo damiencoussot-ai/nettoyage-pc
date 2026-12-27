@@ -50,7 +50,7 @@ namespace NettoyagePC
         {
             Ecrire("=== Mode jeu ===");
             string avant = Alimentation.PlanActif();
-            if (O.Simulation) Ecrire("  Le mode « Performances élevées » serait activé, puis la mémoire vive libérée.");
+            if (O.Simulation) Ecrire("  Le mode « Performances élevées » serait activé.");
             else
             {
                 if (!Alimentation.Liste().Contains(Alimentation.Performances)) Alimentation.Dupliquer(Alimentation.Performances);
