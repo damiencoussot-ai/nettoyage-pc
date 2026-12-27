@@ -1,5 +1,5 @@
-// Velox 5 - extras du profil Gamer : bannière « synthwave » animée (soleil néon, sol quadrillé qui défile, titre
-// glitch), cinématique « BOOST » quand le mode jeu est lancé, et annonces « SUCCÈS DÉBLOQUÉ » / « NIVEAU SUPÉRIEUR »
+// Velox 5 - extras du profil Gamer : paysage « synthwave » animé (soleil néon, sol quadrillé qui défile), titre
+// glitch, cinématique « BOOST » quand le mode jeu est lancé, et annonces « SUCCÈS DÉBLOQUÉ » / « NIVEAU SUPÉRIEUR »
 // façon console. Les animations s'arrêtent quand la fenêtre est réduite ou en arrière-plan (horloge commune).
 using System;
 using System.Collections.Generic;
@@ -75,8 +75,27 @@ namespace NettoyagePC.Nouveau
             double w = Bounds.Width, h = Bounds.Height;
             if (w < 10 || h < 10) return;
             double horizon = h * 0.58;
+            Ciel5(ctx, w, h, horizon, w * Soleil, Math.Min(h * 0.46, 120));
+            double vx = w * 0.5;
+            for (int i = -14; i <= 14; i++)
+                ctx.DrawLine(Verticales[Math.Abs(i)], new Point(vx + i * w / 60.0, horizon), new Point(vx + i * w / 9.0, h));
+            for (int k = 0; k < 9; k++)
+            {
+                double z = (k + decalage) / 9.0, y = horizon + (h - horizon) * z * z;
+                ctx.DrawLine(Horizontales[Math.Min(15, (int)(z * 15))], new Point(0, y), new Point(w, y));
+            }
+            ctx.DrawRectangle(Horizon, null, new Rect(0, horizon - 1, w, 2));
+            ctx.DrawRectangle(Lueur, null, new Rect(0, horizon, w, 26));
+            Voiler(ctx, w, h);
+        }
+
+        /// <summary>Voile sombre à gauche : le texte posé dessus reste lisible.</summary>
+        internal static void Voiler(DrawingContext ctx, double w, double h) { ctx.DrawRectangle(Voile, null, new Rect(0, 0, w, h)); }
+
+        /// <summary>Ciel, soleil rayé (centre cx, rayon r) et sol uni : le décor commun à la carte de joueur et à l'Onde du QG.</summary>
+        internal static void Ciel5(DrawingContext ctx, double w, double h, double horizon, double cx, double r)
+        {
             ctx.DrawRectangle(Ciel, null, new Rect(0, 0, w, horizon));
-            double cx = w * Soleil, r = Math.Min(h * 0.46, 120);
             using (ctx.PushClip(new Rect(0, 0, w, horizon)))
             {
                 ctx.DrawEllipse(Halo, null, new Point(cx, horizon), r * 1.9, r * 1.4);
@@ -88,17 +107,6 @@ namespace NettoyagePC.Nouveau
                 }
             }
             ctx.DrawRectangle(Sol, null, new Rect(0, horizon, w, h - horizon));
-            double vx = w * 0.5;
-            for (int i = -14; i <= 14; i++)
-                ctx.DrawLine(Verticales[Math.Abs(i)], new Point(vx + i * w / 60.0, horizon), new Point(vx + i * w / 9.0, h));
-            for (int k = 0; k < 9; k++)
-            {
-                double z = (k + decalage) / 9.0, y = horizon + (h - horizon) * z * z;
-                ctx.DrawLine(Horizontales[Math.Min(15, (int)(z * 15))], new Point(0, y), new Point(w, y));
-            }
-            ctx.DrawRectangle(Horizon, null, new Rect(0, horizon - 1, w, 2));
-            ctx.DrawRectangle(Lueur, null, new Rect(0, horizon, w, 26));
-            ctx.DrawRectangle(Voile, null, new Rect(0, 0, w, h));
         }
     }
 
@@ -131,40 +139,6 @@ namespace NettoyagePC.Nouveau
             p.AttachedToVisualTree += (s, e) => Horloge.Ambiance(pas);
             p.DetachedFromVisualTree += (s, e) => Horloge.RetirerAmbiance(pas);
             return p;
-        }
-
-        /// <summary>Bannière du QG GAMER (haut de l'accueil) : paysage néon, titre glitch, rang, et BOOST.</summary>
-        public static Control Banniere(FenetrePrincipale f)
-        {
-            var cadre = new Cadre5 { Coupe = 22, Height = 168, BorderBrush = new SolidColorBrush(Color.FromArgb(160, 255, 43, 214)), BorderThickness = new Thickness(1), ClipToBounds = true };
-            var g = new Panel();
-            g.Children.Add(new FondSynthwave());
-            var contenu = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(26, 18, 26, 18) };
-            var gauche = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-            gauche.Children.Add(new TextBlock { Text = "▸ " + Langue.T("MODE GAMER ACTIVÉ") + "  ·  " + Langue.T("SYSTÈME PRÊT"), FontFamily = Habillage.Console, FontSize = 11, LetterSpacing = 2, Foreground = new SolidColorBrush(Cyan) });
-            gauche.Children.Add(TitreGlitch("VELOX // GAMER", 40));
-            var rang = new TextBlock { Text = Langue.T("Calcul de ton rang…"), FontFamily = Habillage.Console, FontSize = 12, LetterSpacing = 1.5, Foreground = new SolidColorBrush(Color.FromRgb(255, 170, 238)) };
-            gauche.Children.Add(rang);
-            contenu.Children.Add(gauche);
-            var boost = new BoutonNoyau(ModeJeuActif() ? "Stop boost" : "Boost", true, 190, 56) { TaillePolice = 19, Capitales = true, VerticalAlignment = VerticalAlignment.Center };
-            boost.Clic += () => Boost(f, () => boost.Changer(ModeJeuActif() ? "Stop boost" : "Boost"));
-            ToolTip.SetTip(boost, Langue.T("Lance le mode jeu : alimentation « Performances élevées ». Rien n'est fermé. Avec Premium, « Boost auto » le lance tout seul quand un jeu s'ouvre."));
-            // halo qui pulse derrière BOOST (invite à cliquer), 30 images par seconde
-            var halo = new Border { Margin = new Thickness(6), Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)), BoxShadow = BoxShadows.Parse("0 0 28 6 #FF2BD6"), IsHitTestVisible = false };
-            var zoneBoost = new Panel { VerticalAlignment = VerticalAlignment.Center, Children = { halo, boost } };
-            long derniere = -1000;
-            bool actifPouls = ModeJeuActif(); long lu = 0;
-            Action<long> pouls = t => { if (t - derniere < 33) return; derniere = t; if (t - lu > 2000) { lu = t; actifPouls = ModeJeuActif(); } halo.Opacity = actifPouls ? 0.15 : 0.35 + 0.45 * (0.5 + 0.5 * Math.Sin(t / 420.0)); };
-            zoneBoost.AttachedToVisualTree += (s, e) => Horloge.Ambiance(pouls);
-            zoneBoost.DetachedFromVisualTree += (s, e) => Horloge.RetirerAmbiance(pouls);
-            Grid.SetColumn(zoneBoost, 1); contenu.Children.Add(zoneBoost);
-            g.Children.Add(contenu);
-            cadre.Child = g;
-            Survol.Lumineux(cadre, Magenta, 160, 255);
-            Action<ProgressionJeu> afficher = p => rang.Text = Langue.F("RANG : {0}  ·  NIV. {1}  ·  {2} XP  ·  {3}/{4} SUCCÈS", Langue.T(p.Titre).ToUpper(Langue.Culture), p.Niveau, p.Xp, p.Succes.Count(x => x.Obtenu), p.Succes.Count);
-            if (QgGamer5.Exemple != null) afficher(QgGamer5.Exemple);
-            else Task.Run(() => Succes.Calculer()).ContinueWith(t => { if (!t.IsFaulted) Dispatcher.UIThread.Post(() => afficher(t.Result)); });
-            return cadre;
         }
 
         /// <summary>Lance (ou termine) le mode jeu ; s'il est bien lancé, la cinématique « BOOST » se joue.</summary>

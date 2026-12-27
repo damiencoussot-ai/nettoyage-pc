@@ -1660,10 +1660,56 @@ namespace NettoyagePC.Nouveau
                 Capturer(f, dossier, "sombre-gamer-session.png", rapport, ref erreurs);
                 f.ChangerTheme(true); f.Afficher("Accueil", false);
                 ExempleAudioJeu(out AudioJeu5.Exemple, true);   // carte Pas boostés allumée, avec son relief
-                f.Ouvrir("QG GAMER", new QgGamer5(f), 1120);
-                for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
-                Capturer(f, dossier, "sombre-gamer-qg.png", rapport, ref erreurs);
-                if (!f.GetVisualDescendants().OfType<Onde5>().Any(x => x.IsEffectivelyVisible)) { erreurs++; rapport.AppendLine("ERREUR : QG Gamer : relief du son absent de la carte Pas boostés"); }
+                {
+                    // QG Gamer refait (5.36) : avant la partie, menu ouvert, mode jeu prêt, en partie, version gratuite, petite fenêtre, thème clair
+                    var exQg = AudioJeu5.Exemple; string idQg = exQg.Cables[0].Sortie;
+                    exQg.Windows.Add(new SortieWindows { Id = idQg, Guid = AudioWindows.GuidDe(idQg), Nom = "Velox Studio (VB-Audio Virtual Cable)" });
+                    f.Pseudo = "Damien";
+                    Action<QgModele5.Moment, bool, string, string[]> qg = (moment, gratuit, fichier, attendus) =>
+                    {
+                        QgGamer5.ExempleMoment = moment; QgGamer5.ExempleGratuit = gratuit;
+                        f.Afficher("Outils", false); f.Afficher("Accueil", false); Pomper();
+                        int e = 0; Capturer(f, dossier, fichier, rapport, ref e); erreurs += e;
+                        var vus = f.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToList();
+                        foreach (var a in attendus) if (!vus.Contains(a)) { erreurs++; rapport.AppendLine("ERREUR : QG Gamer, " + fichier + " : « " + a + " » absent"); }
+                        if (f.GetVisualDescendants().OfType<Onde5>().Count(x => x.IsEffectivelyVisible) != 1) { erreurs++; rapport.AppendLine("ERREUR : QG Gamer, " + fichier + " : l'Onde est absente"); }
+                        // rien ne déborde : la colonne tient dans la scène, chaque texte dans sa carte
+                        foreach (var q in f.GetVisualDescendants().OfType<QgGamer5>())
+                            foreach (var d in q.Debordements()) { erreurs++; rapport.AppendLine("ERREUR : QG Gamer, " + fichier + " : déborde : " + d); }
+                    };
+                    var A = QgModele5.Moment.Avant;
+                    qg(A, false, "sombre-gamer-qg.png", new[] { "JOUER", "Prêt à jouer, Damien ?", "Velox Studio", "Branché", "Pas boostés", "Outils de jeu" });
+                    f.GetVisualDescendants().OfType<QgGamer5>().First().OuvrirMenu(); Pomper();
+                    Capturer(f, dossier, "sombre-gamer-qg-menu.png", rapport, ref erreurs);
+                    foreach (var a in new[] { "Réglages des jeux", "Diagnostic sur 100", "Preuve en FPS", "Boîte noire", "Overlay", "FPS en direct", "Boost auto", "Autopilote", "Sons", "Succès", "Carte de joueur", "Partager sur Discord" })
+                        if (!f.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == a)) { erreurs++; rapport.AppendLine("ERREUR : QG Gamer : « " + a + " » absent du menu"); }
+                    f.GetVisualDescendants().OfType<QgGamer5>().First().FermerMenu();
+                    qg(QgModele5.Moment.EnPartie, false, "sombre-gamer-qg-partie.png", new[] { "Partie en cours", "Explosions tenues", "Arrêter le mode jeu", "Call of Duty / Warzone détecté" });
+                    qg(QgModele5.Moment.Pret, false, "sombre-gamer-qg-pret.png", new[] { "Mode jeu activé", "Lancer Call of Duty" });
+                    qg(A, true, "sombre-gamer-qg-gratuit.png", new[] { "JOUER", "Inclus dans Premium" });
+                    double lQg = f.Width, hQg = f.Height; f.Width = 980; f.Height = 640;
+                    qg(A, false, "mini-gamer-qg.png", new[] { "JOUER" });
+                    qg(QgModele5.Moment.EnPartie, false, "mini-gamer-qg-partie.png", new[] { "Partie en cours" });
+                    f.GetVisualDescendants().OfType<QgGamer5>().First().OuvrirMenu(); Pomper();
+                    Capturer(f, dossier, "mini-gamer-qg-menu.png", rapport, ref erreurs);
+                    f.GetVisualDescendants().OfType<QgGamer5>().First().FermerMenu();
+                    foreach (var code in new[] { "en", "es" })
+                    {
+                        Langue.Choisir(code);
+                        qg(A, false, "mini-gamer-qg-" + code + ".png", new string[0]); qg(QgModele5.Moment.Pret, false, "mini-gamer-qg-pret-" + code + ".png", new string[0]);
+                    }
+                    Langue.Choisir("fr");
+                    f.Width = lQg; f.Height = hQg;
+                    Habillage.ChoisirCouleur("aurore"); f.ChangerTheme(false);
+                    qg(A, false, "clair-gamer-qg.png", new[] { "JOUER" });
+                    f.GetVisualDescendants().OfType<QgGamer5>().First().OuvrirMenu(); Pomper();
+                    Capturer(f, dossier, "clair-gamer-qg-menu.png", rapport, ref erreurs);
+                    f.GetVisualDescendants().OfType<QgGamer5>().First().FermerMenu();
+                    Habillage.ChoisirStyle("hud"); Habillage.ChoisirCouleur("aurore"); f.ChangerTheme(true);
+                    qg(A, false, "hud-gamer-qg.png", new[] { "JOUER" });
+                    Habillage.ChoisirStyle("arrondi"); Habillage.ChoisirCouleur("aurore"); f.ChangerTheme(true);
+                    QgGamer5.ExempleMoment = A; QgGamer5.ExempleGratuit = false; f.Pseudo = "";
+                }
                 AudioJeu5.Exemple = null;
                 f.ChangerTheme(true); f.Afficher("Accueil", false);
                 Progression5.OuvrirCarte(f);

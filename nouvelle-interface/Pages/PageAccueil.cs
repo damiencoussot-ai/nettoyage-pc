@@ -28,7 +28,7 @@ namespace NettoyagePC.Nouveau
         private BoutonNoyau bActualiser;
         private readonly DispatcherTimer minuteur = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         private Bilan bilan;
-        private QgGamer5 qg; private Control banniere;   // profil Gamer : panneau « QG GAMER »
+        private QgGamer5 qg;   // profil Gamer : « QG GAMER », tout en haut
         /// <summary>Zones montrées par la visite guidée (accueil affiché en ce moment).</summary>
         public static PageAccueil Courante;
         public Control ZoneAnneau, BoutonOptimiser, ZoneFavoris, ZoneAlertes;
@@ -112,8 +112,7 @@ namespace NettoyagePC.Nouveau
                 {
                     var l = new List<Control> { ZoneAnneau };
                     if (mesures != null) l.AddRange(mesures.Children.OfType<Control>());
-                    if (banniere != null) l.Insert(0, banniere);
-                    if (qg != null) l.Add(qg);
+                    if (qg != null) l.Insert(0, qg);
                     l.Add(ZoneFavoris);
                     Habillage.Cascade(l);
                 }
@@ -132,8 +131,8 @@ namespace NettoyagePC.Nouveau
         {
             var P = Habillage.P;
             Margin = new Thickness(12, 6, 28, 20);
-            // profil Gamer : bannière néon animée tout en haut
-            if (Habillage.Gamer) { banniere = Gamer5.Banniere(f); Children.Add(banniere); }
+            // profil Gamer : le QG tout en haut (JOUER, l'Onde, Velox Studio, Pas boostés, progression)
+            if (Habillage.Gamer) { qg = new QgGamer5(f); Children.Add(qg); }
             var haut = new Grid { ColumnDefinitions = new ColumnDefinitions("330,22,*") };
             // panneau de l'anneau, étiquettes aux quatre coins
             var zone = new Panel { Height = 318 };
@@ -176,9 +175,6 @@ namespace NettoyagePC.Nouveau
             haut.Children.Add(texte);
             Children.Add(haut);
 
-            // profil Gamer : QG GAMER (prêt pour jouer, niveau et succès, mode jeu en un clic)
-            if (Habillage.Gamer) { qg = new QgGamer5(f); Children.Add(qg); }
-
             ZoneFavoris = Favoris5.Bande(f);
             Children.Add(ZoneFavoris);
 
@@ -206,10 +202,10 @@ namespace NettoyagePC.Nouveau
             var P = Habillage.P;
             Margin = new Thickness(18, 6, 28, 22);
             Spacing = 14;
-            if (Habillage.Gamer) { banniere = Gamer5.Banniere(f); Children.Add(banniere); }
+            if (Habillage.Gamer) { qg = new QgGamer5(f); Children.Add(qg); }
             // salut
             var tete = new StackPanel { Spacing = 2, Margin = new Thickness(4, 0, 0, 0) };
-            tete.Children.Add(new TextBlock { Text = Habillage.Gamer ? (string.IsNullOrEmpty(f.Pseudo) ? Langue.T("Prêt à jouer ?") : Langue.F("Prêt à jouer, {0} ?", f.Pseudo)) : Textes.Salut(f.Pseudo, DateTime.Now), FontFamily = Habillage.Affichage, FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte) });
+            if (!Habillage.Gamer) tete.Children.Add(new TextBlock { Text = Textes.Salut(f.Pseudo, DateTime.Now), FontFamily = Habillage.Affichage, FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte) });   // le QG dit déjà « Prêt à jouer »
             tSalutSous = new TextBlock { Text = Langue.T("Analyse de ton PC…"), FontFamily = Habillage.Corps, FontSize = 13, Foreground = Habillage.Pinceau(P.Discret) };
             tAnalyse = tSalutSous;
             tete.Children.Add(tSalutSous);
@@ -252,7 +248,6 @@ namespace NettoyagePC.Nouveau
                 Colonnes(etroit ? a.NewSize.Width - 44 : 300);
             };
             Children.Add(carte);
-            if (Habillage.Gamer) { qg = new QgGamer5(f); Children.Add(qg); }
             ZoneFavoris = Favoris5.Bande(f);
             Children.Add(ZoneFavoris);
             // « À faire » : une seule carte

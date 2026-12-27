@@ -5057,3 +5057,42 @@ Exemple : la forme du menu change selon le jeu. Le nom entre parenthèses est ce
 choisis-le dans ton jeu	choose it in your game	elígelo en tu juego
 Velox Studio est prêt : choisis-le comme sortie audio dans ton jeu. Si le jeu était ouvert, relance-le.	Velox Studio is ready: choose it as the audio output in your game. If the game was open, restart it.	Velox Studio está listo: elígelo como salida de audio en tu juego. Si el juego estaba abierto, reinícialo.
 ton jeu garde son son normal	your game keeps its normal sound	tu juego conserva su sonido normal
+Outils de jeu	Game tools	Herramientas de juego
+Recherche de tes jeux…	Looking for your games…	Buscando tus juegos…
+Aucun jeu choisi	No game chosen	Ningún juego elegido
+Partie en cours	Game in progress	Partida en curso
+JOUER	PLAY	JUGAR
+Active le mode jeu, puis lance {0}.	Turns on game mode, then starts {0}.	Activa el modo juego y luego abre {0}.
+Alimentation au maximum pendant ta partie. Rien n'est fermé.	Full power while you play. Nothing is closed.	Energía al máximo durante tu partida. No se cierra nada.
+Active le mode jeu. Lance ensuite ton jeu.	Turns on game mode. Then start your game.	Activa el modo juego. Después abre tu juego.
+Ton PC est prêt. Ouvre ton jeu, puis arrête le mode jeu après ta partie.	Your PC is ready. Open your game, then stop game mode when you are done.	Tu PC está listo. Abre tu juego y detén el modo juego al terminar.
+Arrêter le mode jeu	Stop game mode	Detener el modo juego
+Lancer {0}	Start {0}	Abrir {0}
+Processeur {0} °C	CPU {0} °C	Procesador {0} °C
+Carte graphique {0} °C	Graphics card {0} °C	Tarjeta gráfica {0} °C
+Le mode jeu met l'alimentation sur « Performances élevées ». Rien n'est fermé. Windows demande ton autorisation. Avec Premium, « Boost auto » le lance tout seul quand un jeu s'ouvre.	Game mode sets the power plan to "High performance". Nothing is closed. Windows asks for your permission. With Premium, "Auto boost" turns it on by itself when a game opens.	El modo juego pone la energía en «Alto rendimiento». No se cierra nada. Windows pide tu autorización. Con Premium, «Boost auto» lo activa solo cuando se abre un juego.
+Simulation : {0} serait lancé, rien n'est modifié.	Simulation: {0} would start, nothing is changed.	Simulación: se abriría {0}, no se modifica nada.
+Quel jeu lance JOUER ?	Which game does PLAY start?	¿Qué juego abre JUGAR?
+Une sortie audio à choisir dans ton jeu, pour que Velox travaille son son.	An audio output to choose in your game, so Velox can work on its sound.	Una salida de audio que eliges en tu juego para que Velox trabaje su sonido.
+Branché	Connected	Conectado
+Débranché	Disconnected	Desconectado
+À installer	To install	Por instalar
+Dans le menu audio de ton jeu, choisis :	In your game's audio menu, choose:	En el menú de audio de tu juego, elige:
+Il faut VB-Cable (gratuit). Le Studio son te guide pour l'installer.	You need VB-Cable (free). The Sound studio guides you through installing it.	Necesitas VB-Cable (gratis). El Estudio de sonido te guía para instalarlo.
+Encore un clic dans le Studio son, et tes jeux affichent ce nom.	One more click in the Sound studio and your games show this name.	Un clic más en el Estudio de sonido y tus juegos mostrarán este nombre.
+Un jeu réglé dessus n'a pas de son. Rebranche-le dans le Studio son.	A game set to it has no sound. Reconnect it in the Sound studio.	Un juego que lo use no tiene sonido. Vuelve a conectarlo en el Estudio de sonido.
+Découvrir Premium	Discover Premium	Descubrir Premium
+Défis du jour : {0} sur {1}	Daily challenges: {0} of {1}	Retos del día: {0} de {1}
+Tous réussis. À demain !	All done. See you tomorrow!	Todos superados. ¡Hasta mañana!
+Préparer	Get ready	Preparar
+Boost auto	Auto boost	Boost auto
+Sons	Sounds	Sonidos
+Pendant la partie	While you play	Durante la partida
+Ton profil	Your profile	Tu perfil
+Voir pourquoi	See why	Ver por qué
+Processeur chaud : {0} °C.	CPU running hot: {0} °C.	Procesador caliente: {0} °C.
+Carte graphique chaude : {0} °C.	Graphics card running hot: {0} °C.	Tarjeta gráfica caliente: {0} °C.
+Mémoire vive presque pleine : {0} %.	RAM almost full: {0}%.	Memoria RAM casi llena: {0} %.
+Pilote graphique : {0} mois.	Graphics driver: {0} months old.	Controlador gráfico: {0} meses.
+Indice du PC : {0} / 100.	PC score: {0} / 100.	Índice del PC: {0} / 100.
+Coupé. L'interrupteur l'allume.	Off. Use the switch to turn it on.	Apagado. Actívalo con el interruptor.

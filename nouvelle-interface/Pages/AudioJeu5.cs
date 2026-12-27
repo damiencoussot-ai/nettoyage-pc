@@ -2289,6 +2289,48 @@ namespace NettoyagePC.Nouveau
             catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
         }
 
+        // ---- depuis le QG Gamer : mêmes règles que cette page (réglage par jeu, mode tournoi, simulation)
+
+        /// <summary>Change la force ou le style : pour le jeu en cours s'il y en a un, sinon le réglage général. Vrai si c'est écrit.</summary>
+        internal static bool ReglerDepuisQg(FenetrePrincipale f, int? force, int? style)
+        {
+            if (Exemple != null) return false;
+            if (f.Simulation) { f.Statut(Langue.T("Simulation : rien n'est modifié."), true); return false; }
+            try
+            {
+                var m = MoteurSon.LirePourModifier(); var et = MoteurSon.LireEtat();
+                AppliquerReglagePas(m, et.Marche ? et.JeuCle : "", force, null, style);
+                MoteurSon.Ecrire(m);
+                if (page != null) page.Recharger();
+                return true;
+            }
+            catch (Exception ex) { f.Statut(Langue.T(ex.Message), true); return false; }
+        }
+
+        /// <summary>Allume ou coupe « Pas boostés » ; « fini » est toujours appelé, sur le fil de l'interface.</summary>
+        internal static void BasculerDepuisQg(FenetrePrincipale f, bool allumer, Action fini)
+        {
+            if (Exemple != null) { fini(); return; }
+            if (f.Simulation) { f.Statut(Langue.T("Simulation : rien n'est modifié."), true); fini(); return; }
+            if (pasOccupeRaccourci) { fini(); return; }
+            if (MoteurSon.Lire().Tournoi) { f.Statut(Langue.T("MODE TOURNOI") + " : " + Langue.T("réglage verrouillé"), true); fini(); return; }
+            pasOccupeRaccourci = true;
+            Task.Run(() =>
+            {
+                var cables = MoteurSon.Cables();
+                if (cables.Count == 0) return "VB-Cable n'est pas installé : installe-le (gratuit), redémarre, puis réessaie.";
+                var m = MoteurSon.Lire(); bool renomme;
+                return AllumerOuCouperPas(allumer, m.Force, m.JeuxSeulement, cables.Select(c => c.Sortie).ToList(), out renomme);
+            }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+            {
+                pasOccupeRaccourci = false;
+                string err = t.IsFaulted ? (t.Exception.InnerException ?? t.Exception).Message : t.Result;
+                f.Statut(Langue.T(err != "" ? err : allumer ? "Pas boostés allumé" : "Pas boostés coupé"), err != "");
+                if (page != null) page.Recharger();
+                fini();
+            }));
+        }
+
         /// <summary>Nom du jeu reconnu pour cette clé ("" si aucune).</summary>
         internal static string NomJeuCle(string cle)
         {
