@@ -328,6 +328,42 @@ namespace NettoyagePC
 
         /// <summary>Part de la remontée (0 à 1) d'une voie, selon son écart (dB) avec la voie la plus forte.</summary>
         internal static double PoidsVoie(double ecartDb) { return Math.Max(0, Math.Min(1, (EcartVoieNulle - ecartDb) / (EcartVoieNulle - EcartVoiePleine))); }
+        // 5.1 / 7.1, arrière et côtés : chaque voie est aussi jugée seule. Le jugement commun (le plus fort de toutes les voies)
+        // ne voyait plus un pas derrière dès qu'on se battait devant : ni bref ni faible à côté du tir, il n'était pas remonté
+        // (damien, 27/12/2026 : des pas derrière lui pas entendus avant de mourir). L'écho d'un tir monte aussi dans les graves
+        // (150 à 500 Hz), un pas presque pas : la montée des graves retient la remontée. Mesuré sur 4 min de vraies parties
+        // mises en 7.1, un pas derrière toutes les 0,37 s, Extrême : en plein combat, 23 % ressortent au lieu de 3 % en Net,
+        // 48 % au lieu de 7 % en Puissant ; au calme, 99 % au lieu de 94 %. La stéréo n'est pas concernée.
+        private readonly double feVoies;
+        private readonly VoieSeule[] voiesSeules = new VoieSeule[16];
+
+        private sealed class VoieSeule
+        {
+            private readonly Biquad2 basH, basB;
+            private double basRapide = 1e-12, basLent = 1e-12, rapide = 1e-12, lent = 1e-12, crete, voulu, faible = 1; private int tour;
+            /// <summary>Remontée de cette voie (dB).</summary>
+            public double Gain;
+            public VoieSeule(double fe) { basH = new Biquad2(true, 150, fe); basB = new Biquad2(false, 500, fe); }
+
+            public void Suivre(double x, double bande, CompresseurPas m)
+            {
+                double b = basB.Passer(basH.Passer(x)), q = bande * bande; b *= b;
+                basRapide = b > basRapide ? m.rfMonte * basRapide + (1 - m.rfMonte) * b : m.rfDescendRapide * basRapide + (1 - m.rfDescendRapide) * b;
+                basLent = m.rfLent * basLent + (1 - m.rfLent) * b;
+                rapide = q > rapide ? m.rfMonte * rapide + (1 - m.rfMonte) * q : m.rfDescendRapide * rapide + (1 - m.rfDescendRapide) * q;
+                lent = m.rfLent * lent + (1 - m.rfLent) * q;
+                crete = Math.Max(q, crete * m.rfCrete);
+                // les niveaux en dB sont pris un échantillon sur quatre (12 par ms) : assez pour suivre, quatre fois moins de calcul
+                if (tour++ % 4 == 0)
+                {
+                    double r = 10 * Math.Log10(rapide + 1e-18), monteeBas = 10 * Math.Log10((basRapide + 1e-16) / (basLent + 1e-16));
+                    voulu = r < -70 ? 0 : m.RenfortMax * Bref(r - 0.5 * Math.Max(0, monteeBas - 2), 10 * Math.Log10(lent + 1e-18), m.largeurBref, m.seuilBref);
+                    faible = Faible(Math.Max(r, 10 * Math.Log10(crete + 1e-18) - 3));
+                }
+                double v = voulu * faible;
+                Gain = v > Gain ? m.rgMonte * Gain + (1 - m.rgMonte) * v : m.rgDescend * Gain + (1 - m.rgDescend) * v;
+            }
+        }
         // pas de voyant pendant 150 ms après un son fort (la traîne d'un tir ou d'une explosion, encore remontée un instant,
         // n'est pas un pas), ni pendant les 300 premières ms (le démarrage du son serait pris pour un son bref)
         private readonly int voyantPause; private int voyantAttente;
@@ -415,7 +451,7 @@ namespace NettoyagePC
             }
             seuilArmeStereo = Style == StyleNet ? 14 : 24; seuilArmeCentre = Style == StyleNet ? 26 : 36;
             double fe = Math.Max(8000, frequence);
-            aNiveau = Math.Exp(-1 / (0.005 * fe));
+            aNiveau = Math.Exp(-1 / (0.005 * fe)); feVoies = fe;
             // Puissant : l'attaque du pas passe avant que le compresseur réagisse (10 ms : un pas qui claque, plus précis ;
             // le limiteur tient les crêtes), et le renforceur s'ajoute après le compresseur, qui ne l'annule plus
             attaque = Math.Exp(-1 / ((Style == StyleNet ? 0.0015 : 0.010) * fe));
@@ -689,6 +725,7 @@ namespace NettoyagePC
                         MesurerMono(aNiveau);
                         double garde2 = 1 - (1 - PoidsCentreEnMouvement) * bouge * PartMono;
                         poidsVoie[0] *= garde2; poidsVoie[1] *= garde2;
+                        for (int c = canaux >= 6 ? 4 : 2; c < canaux && c < 16; c++) (voiesSeules[c] ?? (voiesSeules[c] = new VoieSeule(feVoies))).Suivre(t[b + c], bufPas[c], this);
                     }
                     // voyant de l'overlay : de quel côté vient le pas remonté (rien ne change dans le son)
                     if (canaux >= 4)
@@ -716,6 +753,9 @@ namespace NettoyagePC
                             kpc = gp > 0.001 ? Math.Pow(10, gp * poidsVoie[c] / 20) - 1 : 0;
                             kcc = gc > 0.001 ? Math.Pow(10, gc * poidsVoie[c] / 20) - 1 : 0;
                         }
+                        // le plus fort des deux jugements : celui de toutes les voies, ou celui de cette voie seule
+                        double seule = voiesSeules[c] != null && canaux >= 4 ? voiesSeules[c].Gain : 0;
+                        if (seule > 0.001 && seule > gp * poidsVoie[c]) kpc = Math.Pow(10, seule / 20) - 1;
                         double ajout = ajoutPasHaut[c].Passer(bufPas[c]) * kpc + bufChoc[c] * kcc;
                         if (renfortApres) ajoutRenfort[c] = ajout;      // ajouté après le compresseur (il ne l'annule plus)
                         else t[b + c] = (float)(t[b + c] + ajout);
