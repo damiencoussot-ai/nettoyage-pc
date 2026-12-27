@@ -9,12 +9,14 @@ on:
   push:
     paths:
       - 'src/Noyau/InstallationCable.cs'
+      - 'src/Noyau/CableMulticanal.cs'
       - 'src/Noyau/Elevation.cs'
       - 'tests/Velox.Tests/VbCableReel.cs'
       - '.github/workflows/essai-vbcable.yml'
   pull_request:
     paths:
       - 'src/Noyau/InstallationCable.cs'
+      - 'src/Noyau/CableMulticanal.cs'
       - 'src/Noyau/Elevation.cs'
       - 'tests/Velox.Tests/VbCableReel.cs'
       - '.github/workflows/essai-vbcable.yml'
@@ -67,6 +69,21 @@ jobs:
           Set-Service Audiosrv -StartupType Automatic
           Start-Service AudioEndpointBuilder, Audiosrv
           Get-Service AudioEndpointBuilder, Audiosrv | Format-Table Name, Status
+
+      # refusé par défaut sur une machine GitHub : sans lui, capter le câble donne « accès refusé » (0x80070005)
+      - name: Micro autorisé pour les applications de bureau
+        shell: pwsh
+        run: |
+          foreach ($r in 'HKLM:', 'HKCU:') {
+            $c = "$r\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
+            foreach ($k in $c, "$c\NonPackaged") {
+              New-Item $k -Force | Out-Null
+              Set-ItemProperty $k -Name Value -Value Allow -Type String
+            }
+          }
+          $p = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy'
+          New-Item $p -Force | Out-Null
+          Set-ItemProperty $p -Name LetAppsAccessMicrophone -Value 1 -Type DWord
 
       - name: Installation par Velox (téléchargement, signature, silencieux, détection)
         shell: pwsh
