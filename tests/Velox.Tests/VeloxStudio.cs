@@ -51,6 +51,17 @@ namespace Velox.Tests
             Assert.False(r.Traite(true)); Assert.False(r.Traite(false));
         }
 
+        /// <summary>Son transmis tel quel : « sans Velox » et « avec Velox » seraient identiques, aucune mort n'est gardée.</summary>
+        [Theory]
+        [InlineData(true, false, true, true)]
+        [InlineData(true, true, true, true)]
+        [InlineData(false, true, true, false)]
+        [InlineData(true, false, false, false)]
+        public void Pas_boostes_coupe_aucune_mort_n_est_gardee(bool actif, bool relais, bool mort, bool garde)
+        {
+            Assert.Equal(garde, new ReglagesMoteurSon { Actif = actif, Relais = relais, Mort = mort }.GardeLesMorts);
+        }
+
         [Fact]
         public void Le_mode_tournoi_n_empeche_pas_de_garder_Velox_Studio_branche()
         {

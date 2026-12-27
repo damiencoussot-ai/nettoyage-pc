@@ -357,6 +357,7 @@ namespace NettoyagePC.Nouveau
                 new[] { "Son", "Écouter la démo, voir le classement Velox Sync", "1" },
                 new[] { "", "Pas boostés : pas remontés, explosions retenues", "0" },
                 new[] { "", "Studio son : égaliseur, profils, un réglage par jeu", "0" },
+                new[] { "", "Réécouter ma mort : les 30 dernières secondes, sans et avec Velox", "0" },
                 new[] { "", "Appliquer le réglage d'un autre joueur (Velox Sync)", "0" },
                 new[] { "", "Mode streamer : son normal pour tes viewers", "0" },
                 new[] { "Jeu", "Mode jeu, overlay, profil Gamer", "1" },

@@ -7,6 +7,10 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.36", "Velox Studio, la sortie audio de ton jeu : un clic dans le Studio son, puis choisis « Velox Studio » dans le menu audio du jeu. Si tu coupes Pas boostés, ton jeu garde son son normal, sans rien changer.",
+                "Réécouter ma mort : après une mort, appuie sur F10 et Velox garde les 30 dernières secondes. Après ta partie, réécoute-les sans et avec Velox, et vois si le son venait de la gauche ou de la droite. Rien ne s'affiche pendant que tu joues.",
+                "QG Gamer refait : un grand bouton JOUER active le mode jeu puis lance ton jeu, L'Onde montre le son en direct, et les autres boutons sont rangés dans le menu « Outils de jeu ».",
+                "Page Premium : avec un abonnement ou l'essai, elle devient ton espace membre, avec ta licence, tes réglages de son par jeu à partager et tes outils. Sans abonnement, elle commence par une démo du son à écouter."),
             N("5.35", "Plus fluide : Velox et ses rubriques s'ouvrent plus vite, surtout la première fois. Laissé ouvert sous un jeu en plein écran, le Studio son se met au repos tout seul, et revient dès que tu quittes le jeu.",
                 "L'Onde, dans le Studio son : ton son en direct devient un relief animé, avec les explosions à gauche et les pas à droite. Les réglages glissent et les jauges bougent en direct.",
                 "Pas boostés, style Net : un pas juste devant ou derrière toi est remonté autant qu'un pas sur le côté. En 5.1 et 7.1, la remontée vise les enceintes qui portent le pas.",

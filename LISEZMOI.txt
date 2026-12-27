@@ -1,9 +1,9 @@
-VELOX 5.35
+VELOX 5.36
 ==========
 
 Installation
 ------------
-1. Double-clique sur « Velox-Setup-5.35.exe ».
+1. Double-clique sur « Velox-Setup-5.36.exe ».
 2. Windows peut afficher « Windows a protégé votre ordinateur » (SmartScreen) : clique sur
    « Informations complémentaires » puis « Exécuter quand même ». C'est normal pour un programme
    qui n'est pas signé par un éditeur connu.
@@ -23,6 +23,13 @@ l'égaliseur « Audio jeu » et sa ligne dans la configuration d'Equalizer APO.
 
 Le détail complet de chaque version est sur la page des versions :
 https://github.com/damiencoussot-ai/nettoyage-pc/releases
+
+Nouveautés de la version 5.36
+------------------------------
+- Velox Studio, la sortie audio de ton jeu : un clic dans le Studio son, puis choisis « Velox Studio » dans le menu audio du jeu. Si tu coupes Pas boostés, ton jeu garde son son normal, sans rien changer.
+- Réécouter ma mort : après une mort, appuie sur F10 et Velox garde les 30 dernières secondes. Après ta partie, réécoute-les sans et avec Velox, et vois si le son venait de la gauche ou de la droite. Rien ne s'affiche pendant que tu joues.
+- QG Gamer refait : un grand bouton JOUER active le mode jeu puis lance ton jeu, L'Onde montre le son en direct, et les autres boutons sont rangés dans le menu « Outils de jeu ».
+- Page Premium : avec un abonnement ou l'essai, elle devient ton espace membre, avec ta licence, tes réglages de son par jeu à partager et tes outils. Sans abonnement, elle commence par une démo du son à écouter.
 
 Nouveautés de la version 5.35
 ------------------------------

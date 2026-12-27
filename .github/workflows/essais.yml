@@ -55,7 +55,7 @@ jobs:
         shell: pwsh
         run: |
           foreach ($c in @(@('avec', 'true'), @('sans', 'false'))) {
-            dotnet publish nouvelle-interface/NettoyagePC.Nouveau.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "-p:PublishReadyToRun=$($c[1])" -p:InformationalVersion=5.35 -p:IncludeSourceRevisionInInformationalVersion=false -o $c[0]
+            dotnet publish nouvelle-interface/NettoyagePC.Nouveau.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "-p:PublishReadyToRun=$($c[1])" -p:InformationalVersion=5.36 -p:IncludeSourceRevisionInInformationalVersion=false -o $c[0]
             if ($LASTEXITCODE -ne 0) { throw "Compilation en échec" }
             "{0} : {1:N1} Mo" -f $c[0], ((Get-Item "$($c[0])\NettoyagePC.exe").Length / 1MB)
           }

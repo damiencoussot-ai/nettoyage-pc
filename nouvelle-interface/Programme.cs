@@ -99,6 +99,8 @@ namespace NettoyagePC.Nouveau
             if (args.Length > 0 && args[0] == "--autocontrole") return Captures.AutoControle();
             // (réglage) fluidité : ouverture de chaque rubrique et processeur utilisé au repos
             if (args.Length >= 2 && args[0] == "--mesurer-interface") return MesureInterface.Executer(args[1], Array.IndexOf(args, "--gamer") >= 0, Array.IndexOf(args, "--reel") >= 0);
+            // (réglage) ce que « Réécouter ma mort » dit d'un instant d'un enregistrement stéréo : --analyser-mort son.wav secondes
+            if (args.Length >= 3 && args[0] == "--analyser-mort") return ReecouteMort.AnalyserFichier(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture));
             // (réglage) passe un fichier WAV 16 bits par le traitement de Pas boostés : --traiter-wav entree sortie force [arme] [style] [bouge : 1 = en marche tout le long]
             if (args.Length >= 1 && args[0] == "--mesurer-son")
             {
@@ -293,6 +295,17 @@ namespace NettoyagePC.Nouveau
             releve.Windows.Add(new SortieWindows { Id = "{0.0.0.00000000}.{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}", Guid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", Nom = "Haut-parleurs (Realtek(R) Audio)" });
             releve.Windows.Add(new SortieWindows { Id = "{0.0.0.00000000}.{12345678-90ab-cdef-1234-567890abcdef}", Guid = "12345678-90ab-cdef-1234-567890abcdef", Nom = "Voicemeeter Input (VB-Audio Voicemeeter VAIO)" });
             return r;
+        }
+
+        /// <summary>(captures) Une mort fabriquée : des sons au centre, un échange à gauche, puis des tirs à droite et le silence.</summary>
+        private static AnalyseMort ExempleMort()
+        {
+            const int fe = 48000; var t = new float[2 * 32 * fe]; var a = new Random(5);
+            Action<double, double, double, double> son = (debut, fin, g, d) => { for (int i = (int)(debut * fe); i < (int)(fin * fe); i++) { double e = 0.35 + 0.65 * Math.Exp(-((i / (double)fe) % 0.11) / 0.03); t[2 * i] += (float)(g * e * (a.NextDouble() * 2 - 1)); t[2 * i + 1] += (float)(d * e * (a.NextDouble() * 2 - 1)); } };
+            son(0, 30, 0.004, 0.004);
+            for (double p = 1; p < 27; p += 0.42) { double c = 0.02 + 0.015 * Math.Sin(p); son(p, p + 0.09, c, c); }
+            son(8, 9.4, 0.3, 0.09); son(11, 11.8, 0.16, 0.16); son(17, 18.1, 0.22, 0.2); son(25.9, 26.5, 0.05, 0.16); son(28.2, 29.9, 0.12, 0.42);
+            return ReecouteMort.Analyser(t, fe, 30.6);
         }
 
         /// <summary>(captures) Voicemeeter Banana lancé, avec des niveaux d'exemple.</summary>
@@ -2263,6 +2276,33 @@ namespace NettoyagePC.Nouveau
                     if (!partiesVues || !casqueFerme || !casqueOuvert) { erreurs++; rapport.AppendLine("ERREUR : audio : mode Simple, dernières parties ou « Changer » (parties " + partiesVues + ", casque fermé " + casqueFerme + ", ouvert " + casqueOuvert + ")"); }
                     foreach (var defil in f.GetVisualDescendants().OfType<ScrollViewer>().Where(x => x.Content is AudioJeu5).Take(1)) defil.Offset = new Vector(0, 0);
                     Capturer(f, dossier, "sombre-audio-simple-parties.png", rapport, ref erreurs);
+                    // « Réécouter ma mort » : aucune, puis cachée pendant le jeu, puis ouverte (côté, frise, boutons)
+                    {
+                        Func<System.Collections.Generic.List<string>> textesMort = () => { for (int k = 0; k < 4; k++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } return f.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToList(); };
+                        bool aucune = textesMort().Any(t => t.StartsWith("Aucune mort gardée pour l'instant.", StringComparison.Ordinal));
+                        AudioJeu5.Exemple.Morts = new System.Collections.Generic.List<MortGardee>
+                        {
+                            new MortGardee { Base = "m3", Jeu = "cod", Quand = DateTime.Now.Date.AddMinutes(8), Reglage = "Net Ultra (force 130), ton arme 1" },
+                            new MortGardee { Base = "m2", Jeu = "cod", Quand = DateTime.Now.Date.AddMinutes(2), Reglage = "Net Ultra (force 130), ton arme 1" },
+                            new MortGardee { Base = "m1", Jeu = "cod", Quand = hier.AddHours(21).AddMinutes(46), Reglage = "Net Ultra (force 130), ton arme 1" },
+                        };
+                        var pageMort = f.GetVisualDescendants().OfType<AudioJeu5>().First();
+                        pageMort.MettreAJour();
+                        var tj = textesMort();
+                        bool enJeu = tj.Any(t => t.StartsWith("3 morts gardées. Reviens dans Velox après ta partie", StringComparison.Ordinal)) && !tj.Any(t => t.Contains("ça venait")) && !f.GetVisualDescendants().OfType<FriseMort5>().Any();
+                        AudioJeu5.ExempleAnalyseMort = ExempleMort();
+                        pageMort.MettreAJour();
+                        var ta = textesMort();
+                        bool ouverte = ta.Contains("Juste avant, ça venait de la droite.") && ta.Contains("▶ Sans Velox") && ta.Contains("▶ Avec Velox") && f.GetVisualDescendants().OfType<FriseMort5>().Count(x => x.IsEffectivelyVisible) == 1;
+                        if (!aucune || !enJeu || !ouverte) { erreurs++; rapport.AppendLine("ERREUR : audio : réécouter ma mort (aucune " + aucune + ", cachée en jeu " + enJeu + ", ouverte " + ouverte + ")"); }
+                        Action cadrer = () => { var frise = f.GetVisualDescendants().OfType<FriseMort5>().FirstOrDefault(); if (frise != null) frise.BringIntoView(new Rect(0, -330, 10, 700)); for (int k = 0; k < 3; k++) Dispatcher.UIThread.RunJobs(); };
+                        cadrer(); Capturer(f, dossier, "sombre-audio-mort.png", rapport, ref erreurs);
+                        f.Width = 1000; f.Height = 760; textesMort(); cadrer();
+                        Capturer(f, dossier, "petit-audio-mort.png", rapport, ref erreurs);
+                        f.Width = 1240; f.Height = 800;
+                        AudioJeu5.Exemple.Morts = new System.Collections.Generic.List<MortGardee>(); AudioJeu5.ExempleAnalyseMort = null;
+                        foreach (var defil in f.GetVisualDescendants().OfType<ScrollViewer>().Where(x => x.Content is AudioJeu5).Take(1)) defil.Offset = new Vector(0, 0);
+                    }
                     f.Width = 1000; f.Height = 760; f.Afficher("Audio", false);
                     Capturer(f, dossier, "petit-audio-simple.png", rapport, ref erreurs);
                     f.Width = 1240; f.Height = 800;

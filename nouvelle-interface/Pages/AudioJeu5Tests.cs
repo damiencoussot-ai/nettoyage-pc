@@ -117,14 +117,14 @@ namespace NettoyagePC.Nouveau
 
         // ------------------------------------------------------------------ lecture
 
-        private void JouerTest(float[] son, int canaux, Action<long> debut, Action fin)
+        private void JouerTest(float[] son, int canaux, Action<long> debut, Action fin, int fe = DemoAudio.Frequence)
         {
             ArreterTest();
             if (!OperatingSystem.IsWindows()) return;
             var cts = new CancellationTokenSource(); lectureTest = cts;
             string sortie = MoteurSon.SortieCasque();
             var f = F;
-            Task.Run(() => MoteurSon.JouerSur(sortie, son, canaux, DemoAudio.Frequence, cts.Token, debut)).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+            Task.Run(() => MoteurSon.JouerSur(sortie, son, canaux, fe, cts.Token, debut)).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
                 string err = t.IsFaulted ? (t.Exception.InnerException ?? t.Exception).Message : t.Result;
                 if (err != "") f.Statut(Langue.T(err), true);
