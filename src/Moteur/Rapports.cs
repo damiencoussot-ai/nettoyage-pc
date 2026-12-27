@@ -143,7 +143,7 @@ namespace NettoyagePC
             // peut modifier (Program Files), sinon n'importe quel programme pourrait le remplacer.
             if (!Chemins.EstInstalle)
             {
-                Ecrire("Opération impossible : l'entretien automatique ne peut être activé que si Velox est installé (dossier Program Files). Installe-le avec NettoyagePC-Setup puis réactive l'entretien automatique.");
+                Ecrire("Opération impossible : l'entretien automatique ne peut être activé que si Velox est installé (dossier Program Files). Installe-le avec Velox-Setup puis réactive l'entretien automatique.");
                 return;
             }
             if (TacheExisteNom(TacheAncienne)) Programmes.Executer(schtasks, "/Delete /TN \"" + TacheAncienne + "\" /F", 30000);

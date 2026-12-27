@@ -31,4 +31,4 @@ jobs:
         run: dotnet publish nouvelle-interface/NettoyagePC.Nouveau.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=false -o ${{ runner.temp }}\velox
       - name: Essai
         shell: pwsh
-        run: tests/nettoyage/essai-nettoyage.ps1 -Exe "${{ runner.temp }}\velox\NettoyagePC.exe" ${{ matrix.options }}
+        run: tests/nettoyage/essai-nettoyage.ps1 -Exe "${{ runner.temp }}\velox\Velox.exe" ${{ matrix.options }}

@@ -2,7 +2,7 @@
 // après l'ouverture de session. Le bureau arrive plus vite et rien ne manque.
 // Fonctionnement : le programme est désactivé au démarrage de Windows (même réglage que le Gestionnaire des tâches),
 // noté dans demarrage-differe.json, et une seule entrée « Velox Demarrage differe » (compte de l'utilisateur, sans
-// droits d'administrateur) lance « NettoyagePC.exe --demarrage-differe » à chaque ouverture de session.
+// droits d'administrateur) lance « Velox.exe --demarrage-differe » à chaque ouverture de session.
 // Sécurité : le fichier ne contient que l'emplacement de l'entrée (clé et nom). La commande lancée est relue à cet
 // emplacement au moment du lancement, jamais copiée : modifier le fichier ne permet pas de lancer autre chose.
 using System;

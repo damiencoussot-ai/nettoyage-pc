@@ -91,7 +91,7 @@ namespace NettoyagePC
             string dest = O.Destination;
             if (string.IsNullOrEmpty(dest) || !Directory.Exists(dest)) { Ecrire("  ATTENTION : destination introuvable (clé USB débranchée ?)."); return; }
             if (Protection.CheminProtege(dest) || !Protection.CheminSansLien(Path.Combine(dest, "x"))) { Ecrire("  ATTENTION : cette destination n'est pas autorisée (dossier du système ou lien)."); return; }
-            string dossier = Path.Combine(dest, "Kit-NettoyagePC-" + Regex.Replace(Environment.MachineName, @"[^\w\-]", "_") + "-" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm"));
+            string dossier = Path.Combine(dest, "Kit-Velox-" + Regex.Replace(Environment.MachineName, @"[^\w\-]", "_") + "-" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm"));
             if (Directory.Exists(dossier)) dossier += "-" + Guid.NewGuid().ToString("N").Substring(0, 4);
             Directory.CreateDirectory(dossier);
             if (!Protection.CheminSansLien(Path.Combine(dossier, "x"))) { Ecrire("  ATTENTION : dossier du kit invalide (lien) : arrêt."); return; }

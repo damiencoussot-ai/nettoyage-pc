@@ -17,8 +17,8 @@ Velox est un logiciel pour Windows qui fait deux choses :
 Velox s'appelait **Nettoyage PC** avant la version 5.7 : c'était au départ un simple outil de nettoyage, et le
 nettoyage reste au cœur de Velox. Le nom du dépôt n'a pas changé exprès : la mise à jour intégrée de Velox, la
 fiche winget, le site et les anciens liens de téléchargement pointent tous vers `damiencoussot-ai/nettoyage-pc`.
-Pour la même raison, Velox s'installe encore dans `C:\Program Files\Nettoyage PC`, et chaque version publie aussi
-un `NettoyagePC-Setup.exe` pour les PC qui ont gardé l'ancienne version.
+Pour la même raison, chaque version publie aussi un `NettoyagePC-Setup.exe` pour les PC qui ont gardé l'ancienne
+version. Depuis la 5.36, le programme s'appelle `Velox.exe` et s'installe dans `C:\Program Files\Velox`.
 
 - **Site officiel** : https://damiencoussot-ai.github.io/nettoyage-pc/
 - **Télécharger la dernière version** : https://github.com/damiencoussot-ai/nettoyage-pc/releases/latest

@@ -43,7 +43,7 @@ namespace NettoyagePC
         public string Titre { get { return Rang.Nom; } }
     }
 
-    /// <summary>Journal du profil Gamer (Documents\NettoyagePC\journal-jeu.txt) : « date;événement ».</summary>
+    /// <summary>Journal du profil Gamer (Documents\Velox\journal-jeu.txt) : « date;événement ».</summary>
     internal static class JournalJeu
     {
         private static string Fichier { get { return Chemins.Fichier("journal-jeu.txt"); } }

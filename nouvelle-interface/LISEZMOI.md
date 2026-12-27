@@ -9,7 +9,7 @@ les animations (anneau, menu, transitions) sont fluides et s'arrêtent quand la 
 - Fait : fenêtre (menu, en-tête), accueil avec le vrai bilan du PC (calculé en arrière-plan) et les
   mesures en direct, actions du moteur (simulation par défaut, question avant toute action réelle,
   panneau de progression avec « Arrêter »). Les autres rubriques arrivent une à une.
-- `NettoyagePC --captures DOSSIER [--reel]` : rendu sans écran de la fenêtre en PNG (thèmes sombre et clair) ;
+- `Velox --captures DOSSIER [--reel]` : rendu sans écran de la fenêtre en PNG (thèmes sombre et clair) ;
   avec `--reel` (Windows), l'accueil montre le vrai bilan du PC, en lecture seule.
 - Les modes sans fenêtre sont ceux de la version 4 : `--moteur ...`, `--commande ...`, `--etat`, `--verifier-cle`.
 

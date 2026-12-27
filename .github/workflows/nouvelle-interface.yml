@@ -9,9 +9,9 @@ on:
     branches: [ interface-avalonia ]
   workflow_dispatch:
 
-# un seul envoi à la fois : un nouvel envoi annule la fabrication dépassée (les résultats sont remplacés)
+# un seul envoi à la fois par branche : un nouvel envoi annule la fabrication dépassée de sa branche, jamais celle d'une autre
 concurrency:
-  group: nouvelle-interface
+  group: nouvelle-interface-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -44,7 +44,7 @@ jobs:
           set -o pipefail
           # phrases affichées en anglais / espagnol sans traduction dans traductions.tsv (liste de contrôle)
           export NP_TRADUCTIONS_MANQUANTES="$PWD/captures/traductions-manquantes.txt"
-          dotnet sortie-avalonia/NettoyagePC.dll --captures captures 2>&1 | tee captures.txt
+          dotnet sortie-avalonia/Velox.dll --captures captures 2>&1 | tee captures.txt
 
       - name: Résultats sur la branche captures-avalonia
         if: always()
@@ -84,15 +84,15 @@ jobs:
         run: |
           dotnet publish nouvelle-interface/NettoyagePC.Nouveau.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publie 2>&1 | Tee-Object publication.txt
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          $f = Get-Item publie\NettoyagePC.exe
-          "NettoyagePC.exe : {0:N1} Mo" -f ($f.Length / 1MB) | Tee-Object -Append taille.txt
+          $f = Get-Item publie\Velox.exe
+          "Velox.exe : {0:N1} Mo" -f ($f.Length / 1MB) | Tee-Object -Append taille.txt
 
       - name: Programme (artefact)
         if: steps.publication.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: NettoyagePC-5-apercu
-          path: publie/NettoyagePC.exe
+          name: Velox-5-apercu
+          path: publie/Velox.exe
 
       # Programme chiffré pour un essai sur le PC de l'éditeur : seul l'environnement de travail de Claude a la clé privée.
       # Le fichier poussé sur la branche « essai-v5-chiffre » est illisible sans elle : rien n'est publié en clair.
@@ -117,10 +117,10 @@ jobs:
           -----END PUBLIC KEY-----
           FIN
           openssl rand -hex 32 > cle.txt
-          openssl enc -aes-256-cbc -pbkdf2 -salt -in publie/NettoyagePC.exe -out chiffre/NettoyagePC.exe.chiffre -pass file:cle.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in publie/Velox.exe -out chiffre/Velox.exe.chiffre -pass file:cle.txt
           openssl pkeyutl -encrypt -pubin -inkey publique.pem -pkeyopt rsa_padding_mode:oaep -in cle.txt -out chiffre/cle.chiffree
           rm -f cle.txt
-          sha256sum publie/NettoyagePC.exe | cut -d' ' -f1 > chiffre/empreinte.txt
+          sha256sum publie/Velox.exe | cut -d' ' -f1 > chiffre/empreinte.txt
           echo "$GITHUB_SHA" > chiffre/commit.txt
           cd chiffre
           git init -q
@@ -144,7 +144,7 @@ jobs:
           # et l'essai de la planète capturait un écran noir (« affichée : NON », écart 0)
           powercfg /change monitor-timeout-ac 0 2>$null; powercfg /change standby-timeout-ac 0 2>$null
           Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name ScreenSaveActive -Value 0 -ErrorAction SilentlyContinue
-          $exe = (Resolve-Path publie\NettoyagePC.exe).Path
+          $exe = (Resolve-Path publie\Velox.exe).Path
           $global:echecs = 0
           function Lancer($nom, $arguments, $delai, $attendu = 0) {
             $chrono = [Diagnostics.Stopwatch]::StartNew()
@@ -183,18 +183,21 @@ jobs:
           New-Item -ItemType Directory -Force essais-windows | Out-Null
           $log = 'essais-windows\installation.txt'
           function Noter($t) { $t | Tee-Object -Append $log }
-          function Fermer() { Get-Process NettoyagePC -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
+          function Fermer() { Get-Process Velox, NettoyagePC -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
           $mk = 'C:\Program Files (x86)\NSIS\makensis.exe'
           if (-not (Test-Path $mk)) { choco install nsis -y --no-progress | Out-Null }
-          Copy-Item publie\NettoyagePC.exe . -Force
-          & $mk /V2 /DV5 "/DVERSION=5.35" "/DVERSION4=5.35.0.0" installateur.nsi
+          Copy-Item publie\Velox.exe . -Force
+          & $mk /V2 /DV5 "/DVERSION=5.36" "/DVERSION4=5.36.0.0" installateur.nsi
           if ($LASTEXITCODE -ne 0) { throw "makensis a échoué" }
           # nom tiré de la version réellement fabriquée (avant : un nom figé « 5.2 » faisait échouer cet essai en silence)
-          $setup5 = (Get-ChildItem 'NettoyagePC-Setup-5*.exe' | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+          $setup5 = (Get-ChildItem 'Velox-Setup-5*.exe' | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
           if (-not $setup5) { throw "installateur introuvable" }
           Noter ("installateur {0} : {1:N1} Mo" -f (Split-Path $setup5 -Leaf), ((Get-Item $setup5).Length / 1MB))
-          $dossier = Join-Path $env:ProgramFiles 'Nettoyage PC'
-          $exe = Join-Path $dossier 'NettoyagePC.exe'
+          $dossier = Join-Path $env:ProgramFiles 'Velox'
+          $exe = Join-Path $dossier 'Velox.exe'
+          # installation d'avant la 5.36 (celle que l'installateur doit reprendre puis retirer)
+          $ancien = Join-Path $env:ProgramFiles 'Nettoyage PC'
+          $exeAncien = Join-Path $ancien 'NettoyagePC.exe'
 
           # 1. version 4 publiée
           # dernière version 4 publiée (pas « latest » : une publication sans fichier ou une version 5 peut l'être)
@@ -207,26 +210,44 @@ jobs:
           Invoke-WebRequest $a.browser_download_url -OutFile setup4.exe
           $p = Start-Process .\setup4.exe -ArgumentList '/S' -Wait -PassThru
           Fermer
-          Noter ("version publiée de départ ({0}) : installateur code {1}, programme {2}" -f $a.name, $p.ExitCode, (Get-Item $exe).VersionInfo.ProductVersion)
-          $p = Start-Process $exe -ArgumentList '--moteur --planifier' -Wait -PassThru -WindowStyle Hidden
+          Noter ("version publiée de départ ({0}) : installateur code {1}, programme {2}" -f $a.name, $p.ExitCode, (Get-Item $exeAncien).VersionInfo.ProductVersion)
+          $p = Start-Process $exeAncien -ArgumentList '--moteur --planifier' -Wait -PassThru -WindowStyle Hidden
           $tache = Get-ScheduledTask -TaskName 'Velox - *','Nettoyage PC*' -ErrorAction SilentlyContinue | Select-Object -First 1
           Noter ("entretien automatique (version 4) : code {0}, tâche {1}" -f $p.ExitCode, $(if ($tache) { $tache.TaskName } else { 'absente' }))
 
+          # comme sur un vrai PC : outils téléchargés, planète au démarrage, applications à jour, et installateur lancé depuis « maj »
+          New-Item -ItemType Directory -Force "$ancien\outils\vbcable", "$ancien\maj" | Out-Null; Set-Content "$ancien\outils\vbcable\temoin.txt" 'x'
+          New-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Force -ErrorAction SilentlyContinue | Out-Null
+          Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Velox Planete' -Value "`"$exeAncien`" --planete"
+          Start-Process $exeAncien -ArgumentList '--moteur --planifier-apps' -Wait -WindowStyle Hidden
+          $maj = Join-Path "$ancien\maj" (Split-Path $setup5 -Leaf); Copy-Item $setup5 $maj
+
           # 2. version 5 par-dessus
           $chrono = [Diagnostics.Stopwatch]::StartNew()
-          $p = Start-Process $setup5 -ArgumentList '/S' -Wait -PassThru
-          Fermer
+          $p = Start-Process $maj -ArgumentList '/S' -WorkingDirectory $ancien -PassThru; $null = $p.Handle; $p.WaitForExit()
+          Start-Sleep 3; Fermer
           $v = (Get-Item $exe).VersionInfo
           Noter ("version 5 : installateur code {0} en {1} s, programme {2} ({3:N1} Mo)" -f $p.ExitCode, [int]$chrono.Elapsed.TotalSeconds, $v.ProductVersion, ((Get-Item $exe).Length / 1MB))
           if ($p.ExitCode -ne 0) { throw "installation de la version 5 en échec" }
           if (-not $v.ProductVersion.StartsWith('5')) { throw "le programme installé n'est pas la version 5" }
-          $prec = Join-Path $dossier 'precedente\NettoyagePC.exe'
-          Noter ("version précédente gardée : {0}" -f $(if (Test-Path $prec) { (Get-Item $prec).VersionInfo.ProductVersion } else { 'non' }))
           foreach ($f in 'legal\LICENCE.txt', 'Desinstaller.exe', 'LISEZMOI.txt') { if (-not (Test-Path (Join-Path $dossier $f))) { throw "fichier absent après l'installation : $f" } }
           $cle = Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NettoyagePC'
           Noter ("Applications installées : {0} {1}" -f $cle.DisplayName, $cle.DisplayVersion)
           $tache = Get-ScheduledTask -TaskName 'Velox - *','Nettoyage PC*' -ErrorAction SilentlyContinue | Select-Object -First 1
           if ($tache) { Noter ("entretien automatique (version 5) : {0} -> {1} {2}" -f $tache.TaskName, $tache.Actions[0].Execute, $tache.Actions[0].Arguments) } else { Noter 'entretien automatique (version 5) : tâche absente' }
+
+          # 2 bis. le nom que montre Windows (mélangeur de volume, Gestionnaire des tâches) et plus rien de l'ancienne installation
+          if ($v.FileDescription -ne 'Velox' -or $v.ProductName -ne 'Velox') { throw "nom montré par Windows : $($v.FileDescription) / $($v.ProductName)" }
+          if (Test-Path "$ancien\NettoyagePC.exe") { throw "l'ancien programme est resté" }
+          if (-not (Test-Path "$dossier\outils\vbcable\temoin.txt")) { throw "le dossier des outils n'a pas suivi" }
+          $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          if ($run.'Velox Planete' -notlike "*$exe*") { throw "démarrage de Windows : $($run.'Velox Planete')" }
+          $visees = @(Get-ScheduledTask -TaskName 'Velox - *','Nettoyage PC*' -ErrorAction SilentlyContinue | ForEach-Object { $_.Actions[0].Execute })
+          if ($visees.Count -lt 4 -or ($visees | Where-Object { $_ -ne $exe })) { throw "entretien automatique : $($visees -join ', ')" }
+          $sh = New-Object -ComObject WScript.Shell
+          foreach ($l in "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Velox.lnk", "$env:PUBLIC\Desktop\Velox.lnk") { if ($sh.CreateShortcut($l).TargetPath -ne $exe) { throw "raccourci $l -> $($sh.CreateShortcut($l).TargetPath)" } }
+          if ((Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NettoyagePC').InstallLocation -ne $dossier) { throw "dossier d'installation mal noté" }
+          Noter ("ancien dossier : {0}" -f $(if (Test-Path $ancien) { 'reste ' + ((Get-ChildItem $ancien -Recurse -File | ForEach-Object Name) -join ', ') + ' (effacé au redémarrage)' } else { 'retiré' }))
 
           # 3. le programme installé fonctionne
           $p = Start-Process $exe -ArgumentList '--autocontrole' -Wait -PassThru
@@ -247,9 +268,10 @@ jobs:
           $chrono = [Diagnostics.Stopwatch]::StartNew()
           $p = Start-Process $setup5 -ArgumentList '/S' -Wait -PassThru
           Start-Sleep 3
-          $relance = @(Get-Process NettoyagePC -ErrorAction SilentlyContinue).Count
+          $relance = @(Get-Process Velox -ErrorAction SilentlyContinue).Count
           Noter ("mise à jour avec Velox ouvert : installateur code {0} en {1} s, Velox relancé : {2}" -f $p.ExitCode, [int]$chrono.Elapsed.TotalSeconds, $(if ($relance -gt 0) { 'oui' } else { 'non' }))
           if ($p.ExitCode -ne 0) { throw "mise à jour avec Velox ouvert : échec" }
+          if (-not (Test-Path "$dossier\precedente\Velox.exe")) { throw "version précédente non gardée" }
           Fermer
           $p = Start-Process (Join-Path $dossier 'Desinstaller.exe') -ArgumentList '/S', "_?=$dossier" -Wait -PassThru   # _?= : le désinstalleur ne se relance pas depuis TEMP, donc -Wait attend vraiment la fin
           Start-Sleep 5
@@ -262,8 +284,8 @@ jobs:
         if: steps.installation.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: NettoyagePC-Setup-apercu
-          path: NettoyagePC-Setup-5*.exe
+          name: Velox-Setup-apercu
+          path: Velox-Setup-5*.exe
 
       - name: Résultats sur la branche captures-avalonia-windows
         if: always()

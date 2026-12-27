@@ -65,7 +65,7 @@ namespace NettoyagePC.Nouveau
             {
                 try
                 {
-                    string fichier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "NettoyagePC-rapport-" + DateTime.Now.ToString("yyyy-MM-dd-HHmm") + ".txt");
+                    string fichier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Velox-rapport-" + DateTime.Now.ToString("yyyy-MM-dd-HHmm") + ".txt");
                     File.WriteAllText(fichier, apercu.Text ?? "", new System.Text.UTF8Encoding(true));
                     f.Statut(Langue.F("Rapport enregistré sur le Bureau : {0}", Path.GetFileName(fichier)));
                 }

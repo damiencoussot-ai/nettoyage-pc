@@ -42,7 +42,7 @@ namespace NettoyagePC
         /// <summary>Dossier de test sur le disque choisi (le dossier temporaire sur le disque de Windows).</summary>
         public static string DossierTest(string racine)
         {
-            string dossier = racine == Path.GetPathRoot(Path.GetTempPath()) ? Path.GetTempPath() : Path.Combine(racine, "NettoyagePC-test");
+            string dossier = racine == Path.GetPathRoot(Path.GetTempPath()) ? Path.GetTempPath() : Path.Combine(racine, "Velox-test");
             try { Directory.CreateDirectory(dossier); } catch { dossier = Path.GetTempPath(); }
             return dossier;
         }

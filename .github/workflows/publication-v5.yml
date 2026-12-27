@@ -68,19 +68,19 @@ jobs:
         run: |
           dotnet publish nouvelle-interface/NettoyagePC.Nouveau.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "-p:InformationalVersion=${{ steps.version.outputs.version }}" -p:IncludeSourceRevisionInInformationalVersion=false -o publie
           if ($LASTEXITCODE -ne 0) { throw "Compilation en échec" }
-          "NettoyagePC.exe : {0:N1} Mo" -f ((Get-Item publie\NettoyagePC.exe).Length / 1MB)
+          "Velox.exe : {0:N1} Mo" -f ((Get-Item publie\Velox.exe).Length / 1MB)
 
       - name: Auto-contrôle (fenêtre et pages, deux thèmes, deux langues)
         shell: pwsh
         run: |
-          $p = Start-Process publie\NettoyagePC.exe -ArgumentList '--autocontrole' -Wait -PassThru
+          $p = Start-Process publie\Velox.exe -ArgumentList '--autocontrole' -Wait -PassThru
           Get-Content "$env:LOCALAPPDATA\NettoyagePC\demarrage.log" -ErrorAction SilentlyContinue | Select-Object -Last 20
           if ($p.ExitCode -ne 0) { throw "Auto-contrôle en échec (code $($p.ExitCode))" }
 
       - name: Moteur en simulation
         shell: pwsh
         run: |
-          $p = Start-Process publie\NettoyagePC.exe -ArgumentList '--moteur', '--simulation' -Wait -PassThru -RedirectStandardOutput moteur.txt
+          $p = Start-Process publie\Velox.exe -ArgumentList '--moteur', '--simulation' -Wait -PassThru -RedirectStandardOutput moteur.txt
           Get-Content moteur.txt -Tail 25
           if ($p.ExitCode -ne 0) { throw "Moteur en échec (code $($p.ExitCode))" }
 
@@ -95,7 +95,7 @@ jobs:
           if (-not $env:SIGNATURE_PFX) { Write-Host "Pas de certificat : programme non signé."; exit 0 }
           [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\velox.pfx", [Convert]::FromBase64String($env:SIGNATURE_PFX))
           $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
-          & $st.FullName sign /f "$env:RUNNER_TEMP\velox.pfx" /p $env:SIGNATURE_MDP /fd sha256 /tr http://timestamp.digicert.com /td sha256 /d Velox publie\NettoyagePC.exe
+          & $st.FullName sign /f "$env:RUNNER_TEMP\velox.pfx" /p $env:SIGNATURE_MDP /fd sha256 /tr http://timestamp.digicert.com /td sha256 /d Velox publie\Velox.exe
           $code = $LASTEXITCODE
           Remove-Item "$env:RUNNER_TEMP\velox.pfx" -Force
           if ($code -ne 0) { throw "Signature du programme en échec" }
@@ -120,10 +120,10 @@ jobs:
         run: |
           $mk = 'C:\Program Files (x86)\NSIS\makensis.exe'
           if (-not (Test-Path $mk)) { choco install nsis -y --no-progress | Out-Null }
-          Copy-Item publie\NettoyagePC.exe . -Force
+          Copy-Item publie\Velox.exe . -Force
           & $mk /V2 /DV5 "/DVERSION=${{ steps.version.outputs.version }}" "/DVERSION4=${{ steps.version.outputs.version4 }}" installateur.nsi
           if ($LASTEXITCODE -ne 0) { throw "makensis a échoué" }
-          $f = "NettoyagePC-Setup-${{ steps.version.outputs.version }}.exe"
+          $f = "Velox-Setup-${{ steps.version.outputs.version }}.exe"
           # installateur signé avec le même certificat (avant le calcul de l'empreinte)
           if ($env:SIGNATURE_PFX) {
             [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\velox.pfx", [Convert]::FromBase64String($env:SIGNATURE_PFX))
@@ -134,13 +134,14 @@ jobs:
             if ($code -ne 0) { throw "Signature de l'installateur en échec" }
           }
           $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToUpper()
-          Set-Content "NettoyagePC-Setup-${{ steps.version.outputs.version }}.sha256" "$h  $f" -Encoding ascii
-          # même installateur sous le nom Velox (celui que donnent winget, le site et la mise à jour de la 5.9.5 et plus)
-          Copy-Item $f "Velox-Setup-${{ steps.version.outputs.version }}.exe" -Force
-          Set-Content "Velox-Setup-${{ steps.version.outputs.version }}.sha256" "$h  Velox-Setup-${{ steps.version.outputs.version }}.exe" -Encoding ascii
+          Set-Content "Velox-Setup-${{ steps.version.outputs.version }}.sha256" "$h  $f" -Encoding ascii
+          # même installateur sous l'ancien nom : les versions d'avant la 5.9.5 ne se mettent à jour qu'avec lui
+          $vieux = "NettoyagePC-Setup-${{ steps.version.outputs.version }}"
+          Copy-Item $f "$vieux.exe" -Force
+          Set-Content "$vieux.sha256" "$h  $vieux.exe" -Encoding ascii
           Write-Host "SHA256 : $h"
-          # copie au nom fixe (bouton « Télécharger » du site) : seulement pour une version normale
-          if ('${{ steps.version.outputs.beta }}' -ne 'true') { Copy-Item $f NettoyagePC-Setup.exe }
+          # copie au nom fixe (bouton « Télécharger » du site ; NettoyagePC-Setup.exe pour les anciens liens) : seulement pour une version normale
+          if ('${{ steps.version.outputs.beta }}' -ne 'true') { Copy-Item $f Velox-Setup.exe; Copy-Item $f NettoyagePC-Setup.exe }
 
       - name: Fiche winget de la version
         shell: pwsh
@@ -167,11 +168,11 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           function Noter($t) { Write-Host "::notice::$t" }
-          function Fermer() { Get-Process NettoyagePC -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
+          function Fermer() { Get-Process Velox, NettoyagePC -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
           try {
-            $dossier = Join-Path $env:ProgramFiles 'Nettoyage PC'
-            $exe = Join-Path $dossier 'NettoyagePC.exe'
-            $setup5 = (Resolve-Path "NettoyagePC-Setup-${{ steps.version.outputs.version }}.exe").Path
+            $dossier = Join-Path $env:ProgramFiles 'Velox'
+            $exe = Join-Path $dossier 'Velox.exe'
+            $setup5 = (Resolve-Path "Velox-Setup-${{ steps.version.outputs.version }}.exe").Path
             # dernière version 4 publiée (pas « latest » : une publication sans fichier ou une version 5 peut l'être)
             $rel = Invoke-RestMethod "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases?per_page=30" -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }
             $a = $rel | Where-Object { -not $_.draft -and -not $_.prerelease } | ForEach-Object { $_.assets } | Where-Object { $_.name -match '^NettoyagePC-Setup-4[\d.]*\.exe$' } | Select-Object -First 1
@@ -182,12 +183,16 @@ jobs:
             Invoke-WebRequest $a.browser_download_url -OutFile setup4.exe
             $p = Start-Process (Resolve-Path .\setup4.exe).Path -ArgumentList '/S' -Wait -PassThru
             Fermer
-            Noter ("Version publiée installée : {0} (code {1})" -f (Get-Item $exe).VersionInfo.ProductVersion, $p.ExitCode)
+            # programme d'avant la 5.36 : NettoyagePC.exe, dans « Nettoyage PC »
+            $exeAncien = Join-Path $env:ProgramFiles 'Nettoyage PC\NettoyagePC.exe'
+            $depart = if (Test-Path $exeAncien) { $exeAncien } else { $exe }
+            Noter ("Version publiée installée : {0} (code {1})" -f (Get-Item $depart).VersionInfo.ProductVersion, $p.ExitCode)
             $p = Start-Process $setup5 -ArgumentList '/S' -Wait -PassThru
             Fermer
             if ($p.ExitCode -ne 0) { throw "Installation silencieuse en échec (code $($p.ExitCode))" }
             $v = (Get-Item $exe).VersionInfo.ProductVersion
             Noter "Version installée : $v"
+            if ((Get-Item $exe).VersionInfo.FileDescription -ne 'Velox' -or (Test-Path $exeAncien)) { throw "L'ancien nom est encore là après la mise à jour" }
             if (-not $v.StartsWith('${{ steps.version.outputs.version }}')) { throw "Version installée inattendue : $v" }
             foreach ($f in 'legal\LICENCE.txt', 'Desinstaller.exe') { if (-not (Test-Path (Join-Path $dossier $f))) { throw "Fichier absent après l'installation : $f" } }
             $p = Start-Process $exe -ArgumentList '--autocontrole' -Wait -PassThru
@@ -204,7 +209,7 @@ jobs:
       - name: Fichiers de la version
         uses: actions/upload-artifact@v4
         with:
-          name: NettoyagePC-${{ steps.version.outputs.version }}
+          name: Velox-${{ steps.version.outputs.version }}
           path: |
             NettoyagePC-Setup-*.exe
             NettoyagePC-Setup-*.sha256
@@ -234,7 +239,7 @@ jobs:
           -----END PUBLIC KEY-----
           FIN
           openssl rand -hex 32 > cle.txt
-          openssl enc -aes-256-cbc -pbkdf2 -salt -in "NettoyagePC-Setup-$v.exe" -out chiffre/setup.chiffre -pass file:cle.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in "Velox-Setup-$v.exe" -out chiffre/setup.chiffre -pass file:cle.txt
           openssl pkeyutl -encrypt -pubin -inkey publique.pem -pkeyopt rsa_padding_mode:oaep -in cle.txt -out chiffre/cle.chiffree
           rm -f cle.txt
           cp "NettoyagePC-Setup-$v.sha256" "Velox-Setup-$v.sha256" chiffre/
@@ -276,6 +281,7 @@ jobs:
             Velox-Setup-${{ steps.version.outputs.version }}.sha256
             NettoyagePC-Setup-${{ steps.version.outputs.version }}.exe
             NettoyagePC-Setup-${{ steps.version.outputs.version }}.sha256
+            Velox-Setup.exe
             NettoyagePC-Setup.exe
 
       # Envoi au catalogue winget de Microsoft (dépôt microsoft/winget-pkgs) : seulement si l'éditeur a créé le secret

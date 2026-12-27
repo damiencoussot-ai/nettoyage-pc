@@ -43,6 +43,105 @@ namespace Velox.Tests
             sortie.WriteLine("copie gardée : " + garde);
             Assert.True(File.Exists(garde), "copie de l'installateur absente de " + InstallationCable.Dossier);
             try { Directory.Delete(dossier, true); } catch { }
+            Septun();
+        }
+
+        /// <summary>7.1 à travers le vrai câble : la bonne sortie en premier, puis un son sur chaque voie, capté d'abord avec
+        /// l'entrée en stéréo (ce qui se passait avant), puis avec l'entrée réglée par Velox.</summary>
+        private void Septun()
+        {
+            var cables = new System.Collections.Generic.List<CableVirtuel>();
+            for (int i = 0; i < 60 && cables.Count == 0; i++) { cables = MoteurSon.Cables(); if (cables.Count == 0) Thread.Sleep(500); }
+            foreach (var s in AudioWindows.Lister()) sortie.WriteLine("sortie « " + s.Nom + " » forme " + AudioWindows.Forme(s.Id) + ", " + MoteurSon.CanauxDe(s.Id) + " voies");
+            foreach (var c in cables) sortie.WriteLine("câble : " + c.Sortie + " → " + c.Entree + " (" + MoteurSon.CanauxDe(c.Entree) + " voies)");
+            Assert.NotEmpty(cables);
+            Assert.Equal(1, AudioWindows.Forme(cables[0].Sortie));
+            string so = cables[0].Sortie, en = cables[0].Entree;
+            Assert.Equal("", MoteurSon.RegleCanaux(so, 8));
+            Assert.Equal(8, MoteurSon.CanauxDe(so));
+            // une capture ouverte pendant le changement : la coupure doit être vue par le moteur, qui rouvre alors la capture
+            Assert.Equal("", MoteurSon.RegleCanaux(en, 6));
+            Thread.Sleep(1000);
+            string coupure = "";
+            Capter(en, 3000, () => Assert.Equal("", MoteurSon.RegleCanaux(en, 2)), x => coupure = x);
+            sortie.WriteLine("capture ouverte pendant le changement : " + coupure);
+            Assert.Contains("88890004", coupure);
+            Thread.Sleep(1000);
+            foreach (int n in new[] { 2, 8 })
+            {
+                string e = MoteurSon.RegleCanaux(en, n);
+                sortie.WriteLine("entrée réglée sur " + n + " : " + (e == "" ? "fait" : e) + ", lue " + MoteurSon.CanauxDe(en));
+                Assert.Equal("", e); Assert.Equal(n, MoteurSon.CanauxDe(en));
+                // Windows ferme pendant un instant tout flux ouvert juste après un changement de format (0x88890004) :
+                // même attente d'une seconde que le moteur avant de rouvrir la capture
+                Thread.Sleep(1000);
+                for (int voie = 0; voie < 8; voie++)
+                {
+                    var t = new float[48000 * 8];
+                    for (int i = 0; i < 48000; i++) t[i * 8 + voie] = (float)(0.5 * Math.Sin(2 * Math.PI * 440 * i / 48000));
+                    string joue = null;
+                    var fil = new Thread(() => joue = MoteurSon.JouerSur(so, t, 8, 48000, CancellationToken.None));
+                    var cretes = Capter(en, 1500, () => fil.Start());
+                    fil.Join(5000);
+                    sortie.WriteLine("  voie " + voie + " (lecture : " + joue + ") → " + string.Join(" ", System.Linq.Enumerable.Select(cretes, x => x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))));
+                    Assert.Equal("", joue);
+                    if (n == 8) for (int k = 0; k < 8; k++) Assert.True(k == voie ? cretes[k] > 0.2f : cretes[k] < 0.05f, "voie " + voie + " captée sur " + k + " : " + cretes[k]);
+                }
+            }
+            // le chemin du moteur vers un casque stéréo : chaque voie garde son niveau et son côté (le mélange de Windows baissait
+            // tout de 13 dB et laissait l'arrière gauche à 4 dB de l'arrière droit). La deuxième sortie du câble sert de casque.
+            string casque = cables[1].Sortie;
+            Assert.Equal(en, cables[1].Entree); Assert.Equal(2, MoteurSon.CanauxDe(casque)); Assert.Equal(8, MoteurSon.CanauxDe(en));
+            for (int voie = 0; voie < 8; voie++)
+            {
+                var c = MoteurSon.EssaiCasqueStereo(en, casque, voie);
+                sortie.WriteLine("  moteur vers casque stéréo, voie " + voie + " → " + string.Join(" ", System.Linq.Enumerable.Select(c, x => x.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture))));
+                float g = voie == 2 ? 0.354f : voie == 3 || voie % 2 == 1 ? 0 : 0.5f, dr = voie == 2 ? 0.354f : voie == 3 || voie % 2 == 0 ? 0 : 0.5f;
+                Assert.InRange(c[0], g - 0.03f, g + 0.03f); Assert.InRange(c[1], dr - 0.03f, dr + 0.03f);
+            }
+        }
+
+        /// <summary>Crête de chaque voie captée pendant « ms » (mode partagé, format de l'appareil, comme le moteur).</summary>
+        private static float[] Capter(string id, int ms, Action pret, Action<string> coupee = null)
+        {
+            var e = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom(); IMMDevice d; object o; IntPtr f;
+            Assert.Equal(0, e.GetDevice(id, out d));
+            var iid = new Guid("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2");
+            Assert.Equal(0, d.Activate(ref iid, 0x17, IntPtr.Zero, out o));
+            var c = (IAudioClient)o;
+            Assert.Equal(0, c.GetMixFormat(out f));
+            int n = System.Runtime.InteropServices.Marshal.ReadInt16(f, 2);
+            Assert.Equal(0, c.Initialize(0, 0, 5000000, 0, f, IntPtr.Zero));
+            iid = new Guid("C8ADBD64-E71E-48a0-A4DE-185C395CD317");
+            Assert.Equal(0, c.GetService(ref iid, out o));
+            var lu = (IAudioCaptureClient)o; var cretes = new float[n];
+            Assert.Equal(0, c.Start());
+            pret();
+            var fin = DateTime.UtcNow.AddMilliseconds(ms);
+            while (DateTime.UtcNow < fin)
+            {
+                int paquet = 0;
+                while (true)
+                {
+                    try { paquet = MoteurSon.PaquetSuivant(lu); }
+                    catch (InvalidOperationException x) when (coupee != null) { coupee(x.Message); fin = DateTime.MinValue; break; }
+                    if (paquet == 0) break;
+                    IntPtr p; int images, drapeaux; long a, b;
+                    Assert.Equal(0, lu.GetBuffer(out p, out images, out drapeaux, out a, out b));
+                    if ((drapeaux & 2) == 0)
+                    {
+                        var t = new float[images * n];
+                        System.Runtime.InteropServices.Marshal.Copy(p, t, 0, t.Length);
+                        for (int i = 0; i < t.Length; i++) cretes[i % n] = Math.Max(cretes[i % n], Math.Abs(t[i]));
+                    }
+                    lu.ReleaseBuffer(images);
+                }
+                Thread.Sleep(5);
+            }
+            c.Stop();
+            foreach (object x in new object[] { lu, c, d, e }) AudioWindows.Liberer(x);
+            System.Runtime.InteropServices.Marshal.FreeCoTaskMem(f);
+            return cretes;
         }
     }
 }

@@ -1,6 +1,6 @@
 ﻿# Essai réel du nettoyage de Velox, à lancer seulement sur une machine jetable (Windows de GitHub Actions) : pose de faux
 # caches et de faux fichiers personnels, lance le moteur, puis vérifie ce qui est parti et ce qui est resté.
-# Usage : essai-nettoyage.ps1 -Exe chemin\NettoyagePC.exe [-Profond] (nettoyage profond : beaucoup plus long)
+# Usage : essai-nettoyage.ps1 -Exe chemin\Velox.exe [-Profond] (nettoyage profond : beaucoup plus long)
 param([Parameter(Mandatory)][string]$Exe, [switch]$Profond)
 $ErrorActionPreference = 'Stop'
 if (-not $env:GITHUB_ACTIONS) { throw 'Seulement sur GitHub Actions : ce script pose et efface de faux fichiers dans le profil.' }
@@ -77,12 +77,12 @@ function Moteur([string[]]$options, [string]$titre) {
   [void]$p.Handle   # sans cela, ExitCode reste vide
   while (-not $p.WaitForExit(60000)) {
     $m = [int]((Get-Date) - $debut).TotalMinutes
-    $etape = Get-ChildItem "$doc\NettoyagePC\journal_*.txt" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Encoding utf8 -Tail 1
+    $etape = Get-ChildItem "$doc\Velox\journal_*.txt" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Encoding utf8 -Tail 1
     $actifs = Get-Process dism, dismhost, cleanmgr, TiWorker -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $([int]$_.CPU) s" }
     Write-Host "$m min | $etape | $($actifs -join ', ')"
     if ($m -ge 25) { $p.Kill(); Write-Host "ÉCHEC  $titre : pas fini après $m min"; $script:echecs++; return }
   }
-  $j = Get-ChildItem "$doc\NettoyagePC\journal_*.txt" | Sort-Object LastWriteTime | Select-Object -Last 1
+  $j = Get-ChildItem "$doc\Velox\journal_*.txt" | Sort-Object LastWriteTime | Select-Object -Last 1
   Write-Host "`n===== $titre : code $($p.ExitCode), $([int]((Get-Date) - $debut).TotalSeconds) s =====" 
   $t = Get-Content $j -Encoding utf8; $t | ForEach-Object { Write-Host $_ }
   if ($p.ExitCode -ne 0) { throw "Le moteur a échoué ($titre)" }

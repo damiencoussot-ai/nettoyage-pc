@@ -79,16 +79,20 @@ namespace NettoyagePC
         /// Vrai si cette sortie est le son d'un écran (HDMI / DisplayPort) : son « facteur de forme »
         /// (PKEY_AudioEndpoint_FormFactor) vaut DigitalAudioDisplayDevice (9). Faux si illisible.
         /// </summary>
-        public static bool EstEcran(string id)
+        public static bool EstEcran(string id) { return Forme(id) == 9; }
+
+        /// <summary>« Facteur de forme » de cette sortie (PKEY_AudioEndpoint_FormFactor) : 1 haut-parleurs, 2 sortie ligne,
+        /// 3 casque, 9 son d'un écran… -1 si illisible.</summary>
+        public static int Forme(string id)
         {
             string g = GuidDe(id);
-            if (g == "" || !Natif.EstWindows) return false;
+            if (g == "" || !Natif.EstWindows) return -1;
             try
             {
                 object v = Registre.Lire(@"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render\{" + g + @"}\Properties", "{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},0");
-                return v is int n && n == 9;
+                return v is int n ? n : -1;
             }
-            catch { return false; }
+            catch { return -1; }
         }
 
         private static string Defaut(IMMDeviceEnumerator e, int role)
@@ -140,16 +144,22 @@ namespace NettoyagePC
         }
 
         /// <summary>
-        /// Le changement passe par un petit processus à part (« NettoyagePC.exe --sortie-audio-defaut ») : l'interface de
+        /// Le changement passe par un petit processus à part (« Velox.exe --sortie-audio-defaut ») : l'interface de
         /// Windows utilisée n'est pas documentée, et si elle se comportait mal sur un PC, seul ce processus s'arrêterait,
         /// pas Velox.
         /// </summary>
         private static string Changer(string id, params int[] roles)
         {
             if (!IdValide(id)) return "Cette sortie n'est plus branchée ou n'est plus active.";
+            return LancerCommande("--sortie-audio-defaut " + id + " " + string.Join(",", roles));
+        }
+
+        /// <summary>Lance un réglage audio de Windows dans un processus Velox à part. "" si c'est fait, sinon la raison.</summary>
+        internal static string LancerCommande(string arguments)
+        {
             try
             {
-                var psi = new System.Diagnostics.ProcessStartInfo(Chemins.Exe, "--sortie-audio-defaut " + id + " " + string.Join(",", roles))
+                var psi = new System.Diagnostics.ProcessStartInfo(Chemins.Exe, arguments)
                 { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 };
                 using (var p = System.Diagnostics.Process.Start(psi))
                 {
@@ -485,7 +495,7 @@ namespace NettoyagePC
 
     /// <summary>
     /// L'écoute du son (spectre, VU-mètre) et la lecture de Voicemeeter tournent dans un petit processus à part
-    /// (« NettoyagePC.exe --ecoute-audio PID ») qui envoie ses relevés ligne par ligne. Elles passent par des interfaces
+    /// (« Velox.exe --ecoute-audio PID ») qui envoie ses relevés ligne par ligne. Elles passent par des interfaces
     /// natives (API audio de Windows, bibliothèque de Voicemeeter) : si l'une d'elles se comportait mal sur un PC, seul ce
     /// processus s'arrêterait, et Velox resterait ouvert (le spectre affiche alors qu'il est indisponible).
     /// </summary>

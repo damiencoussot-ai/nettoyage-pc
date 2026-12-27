@@ -1,8 +1,8 @@
 ; ============================================================
 ;  Velox (anciennement Nettoyage PC) - installateur Windows (NSIS)
-;  /DV5 : installateur de la version 5 (programme .NET 10 autonome, nouvelle interface). Même dossier, même
-;  programme NettoyagePC.exe, mêmes réglages et même historique : la version 4 en place est remplacée (et gardée
-;  dans « precedente » jusqu'à ce que la version 5 ait passé son contrôle de démarrage).
+;  /DV5 : installateur de la version 5 (programme .NET 10 autonome). Depuis la 5.36, le programme s'appelle Velox.exe et
+;  s'installe dans Program Files\Velox. Une installation d'avant (NettoyagePC.exe, dans Program Files\Nettoyage PC) reste
+;  intacte jusqu'à ce que la nouvelle ait passé son contrôle de démarrage, puis elle est retirée. Mêmes réglages, même Premium.
 ; ============================================================
 Unicode true
 SetCompressor /SOLID lzma
@@ -12,8 +12,9 @@ SetCompressor /SOLID lzma
 !include "WinVer.nsh"
 
 !define NOM        "Velox"
-; ancien nom : le dossier dans Program Files et les tâches planifiées le gardent (mises à jour sans rien casser)
+; ancien nom : dossier de Program Files, programme, raccourcis et tâches d'une installation d'avant, à reprendre puis à retirer
 !define ANCIEN_NOM "Nettoyage PC"
+!define ANCIEN_EXE "NettoyagePC.exe"
 !ifndef VERSION
   !define VERSION "4.6"
 !endif
@@ -21,15 +22,21 @@ SetCompressor /SOLID lzma
   !define VERSION4 "4.6.0.0"
 !endif
 !define EDITEUR    "Damien"
+; (nom interne de la clé, jamais affiché : les versions déjà installées et winget la cherchent sous ce nom)
 !define CLE_DESINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\NettoyagePC"
+!define CLE_RUN "Software\Microsoft\Windows\CurrentVersion\Run"
+; 0 : première installation ; 1 : Velox.exe remplacé (copie dans « precedente ») ; 2 : passage depuis NettoyagePC.exe
 Var Precedente
+; dossier d'avant (Program Files\Nettoyage PC), et programme à lancer à la fin
+Var AncienDossier
+Var ALancer
 Var MoteurArrete
 ; 1 : Velox a déjà été lancé par la case « Lancer » de la dernière page (pas de second lancement)
 Var DejaLance
 
 Name "${NOM} ${VERSION}"
-OutFile "NettoyagePC-Setup-${VERSION}.exe"
-InstallDir "$PROGRAMFILES64\${ANCIEN_NOM}"
+OutFile "Velox-Setup-${VERSION}.exe"
+InstallDir "$PROGRAMFILES64\${NOM}"
 InstallDirRegKey HKLM "${CLE_DESINST}" "InstallLocation"
 RequestExecutionLevel admin
 BrandingText "${NOM} ${VERSION}"
@@ -43,8 +50,8 @@ VIAddVersionKey /LANG=1036 "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=1036 "LegalCopyright" "${EDITEUR}"
 
 ; --- Apparence
-!define MUI_ICON "NettoyagePC.ico"
-!define MUI_UNICON "NettoyagePC.ico"
+!define MUI_ICON "Velox.ico"
+!define MUI_UNICON "Velox.ico"
 !define MUI_HEADERIMAGE
 !define MUI_HEADERIMAGE_RIGHT
 !define MUI_HEADERIMAGE_BITMAP "bandeau.bmp"
@@ -87,6 +94,11 @@ Function .onInit
         Abort
     ${EndIf}
     SetRegView 64
+    ; installation d'avant le changement de nom : elle passe dans le dossier Velox
+    StrCpy $AncienDossier "$PROGRAMFILES64\${ANCIEN_NOM}"
+    ${If} $INSTDIR == $AncienDossier
+        StrCpy $INSTDIR "$PROGRAMFILES64\${NOM}"
+    ${EndIf}
 !ifndef V5
     ; .NET Framework 4.8 (présent dans Windows 10 1903 et plus récent, et dans Windows 11)
     ReadRegDWORD $0 HKLM "SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" "Release"
@@ -111,18 +123,32 @@ Function .onInstSuccess
     ${If} $DejaLance == 1
         ; déjà lancé par la case « Lancer » : un second lancement ouvrait un deuxième processus pour rien au démarrage
     ${ElseIf} ${Silent}
-        Exec '"$WINDIR\explorer.exe" "$INSTDIR\NettoyagePC.exe"'
+        Exec '"$WINDIR\explorer.exe" "$ALancer"'
     ${ElseIf} $MoteurArrete == 1
         ; « Pas boostés » était allumé (sans son moteur, le son n'arrive plus au casque), ou Velox était ouvert et
         ; l'installation l'a fermé : Velox est relancé tout de suite, même si la case « Lancer » est décochée.
-        Exec '"$WINDIR\explorer.exe" "$INSTDIR\NettoyagePC.exe"'
+        Exec '"$WINDIR\explorer.exe" "$ALancer"'
     ${EndIf}
 FunctionEnd
 
 Function LancerAppli
     ; lancé par l'Explorateur : l'application démarre avec les droits normaux, pas ceux de l'installateur
-    Exec '"$WINDIR\explorer.exe" "$INSTDIR\NettoyagePC.exe"'
+    Exec '"$WINDIR\explorer.exe" "$ALancer"'
     StrCpy $DejaLance 1
+FunctionEnd
+
+; $6 = 1 si le programme $5 est encore ouvert
+Function EstOuvert
+    StrCpy $6 0
+    IfFileExists "$5" 0 libre
+    ClearErrors
+    FileOpen $0 "$5" a
+    IfErrors 0 +3
+        StrCpy $6 1
+        Goto libre
+    FileClose $0
+    libre:
+    ClearErrors
 FunctionEnd
 
 ; Attend que Velox soit fermé (mise à jour lancée depuis l'application) avant de remplacer le programme
@@ -167,11 +193,15 @@ Function AttendreFermeture
     StrCpy $1 0
     StrCpy $4 0
     boucle:
-        IfFileExists "$INSTDIR\NettoyagePC.exe" 0 fini
-        ClearErrors
-        FileOpen $0 "$INSTDIR\NettoyagePC.exe" a
-        IfErrors occupe
-        FileClose $0
+        StrCpy $5 "$INSTDIR\Velox.exe"
+        Call EstOuvert
+        StrCmp $6 1 occupe
+        StrCpy $5 "$INSTDIR\${ANCIEN_EXE}"
+        Call EstOuvert
+        StrCmp $6 1 occupe
+        StrCpy $5 "$AncienDossier\${ANCIEN_EXE}"
+        Call EstOuvert
+        StrCmp $6 1 occupe
         Goto fini
     occupe:
         ; installation lancée à la main alors que Velox est ouvert (fenêtre, icône près de l'horloge, outil en cours) :
@@ -183,7 +213,7 @@ Function AttendreFermeture
             MessageBox MB_OKCANCEL|MB_ICONINFORMATION "${NOM} est ouvert.$\r$\n$\r$\nClique sur OK : l'installation le ferme, installe la mise à jour, puis le relance à la fin." IDOK fermer
             Abort
         fermer:
-            nsExec::Exec '"$SYSDIR\taskkill.exe" /F /T /IM NettoyagePC.exe'
+            nsExec::Exec '"$SYSDIR\taskkill.exe" /F /T /IM Velox.exe /IM ${ANCIEN_EXE}'
             Pop $0
             StrCpy $MoteurArrete 1
             Sleep 1500
@@ -196,13 +226,13 @@ Function AttendreFermeture
         Goto boucle
     trop:
         ${If} ${Silent}
-            nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM NettoyagePC.exe'
+            nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM Velox.exe /IM ${ANCIEN_EXE}'
             Pop $0
             Sleep 1500
             Goto fini
         ${EndIf}
         ; toujours bloqué après la fermeture (rare : antivirus qui analyse le fichier, autre session Windows) : nouvel essai
-        nsExec::Exec '"$SYSDIR\taskkill.exe" /F /T /IM NettoyagePC.exe'
+        nsExec::Exec '"$SYSDIR\taskkill.exe" /F /T /IM Velox.exe /IM ${ANCIEN_EXE}'
         Pop $0
         MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "${NOM} n'a pas pu être fermé (un antivirus analyse peut-être le fichier, ou Velox est ouvert dans une autre session Windows).$\r$\n$\r$\nAttends quelques secondes, puis clique sur Réessayer." IDRETRY recommencer
         Abort
@@ -212,6 +242,68 @@ Function AttendreFermeture
     fini:
 FunctionEnd
 
+; Une entrée du démarrage de Windows déjà en place vise le nouveau programme (Velox les revérifie à son ouverture)
+!macro MajDemarrage VALEUR OPTION
+    ReadRegStr $0 HKCU "${CLE_RUN}" "${VALEUR}"
+    ${If} $0 != ""
+        WriteRegStr HKCU "${CLE_RUN}" "${VALEUR}" '"$INSTDIR\Velox.exe" ${OPTION}'
+    ${EndIf}
+!macroend
+
+; Après le contrôle de la nouvelle version : l'installation d'avant le changement de nom (Nettoyage PC -> Velox) est retirée
+Function RetirerAncienne
+    !insertmacro MajDemarrage "NettoyagePC-Gardien" "--gardien"
+    !insertmacro MajDemarrage "Velox Gardien" "--gardien"
+    !insertmacro MajDemarrage "Velox Planete" "--planete"
+    !insertmacro MajDemarrage "Velox Demarrage differe" "--demarrage-differe"
+
+    ; même dossier (choisi à la main) : versions 3 (PowerShell) à 5.35
+    Delete /REBOOTOK "$INSTDIR\${ANCIEN_EXE}"
+    Delete "$INSTDIR\NettoyagePC.ico"
+    Delete "$INSTDIR\NettoyagePC.ps1"
+    Delete "$INSTDIR\nettoyage-pc-complet.ps1"
+    RMDir /r "$INSTDIR\modules"
+    RMDir /r "$INSTDIR\cache"
+
+    ${If} ${FileExists} "$AncienDossier\*.*"
+        ; outils téléchargés (PresentMon, Equalizer APO) et installateur de VB-Cable, le seul moyen de retirer ce pilote :
+        ; déplacés d'abord, et l'ancien dossier d'outils n'est effacé que si la copie est complète
+        ${If} ${FileExists} "$AncienDossier\outils\*.*"
+            CreateDirectory "$PROGRAMFILES64\${NOM}"
+            ClearErrors
+            ${IfNot} ${FileExists} "$PROGRAMFILES64\${NOM}\outils\*.*"
+                Rename "$AncienDossier\outils" "$PROGRAMFILES64\${NOM}\outils"
+            ${EndIf}
+            ${If} ${FileExists} "$AncienDossier\outils\*.*"
+                CreateDirectory "$PROGRAMFILES64\${NOM}\outils"
+                ClearErrors
+                CopyFiles /SILENT "$AncienDossier\outils\*.*" "$PROGRAMFILES64\${NOM}\outils"
+                ${IfNot} ${Errors}
+                    RMDir /r /REBOOTOK "$AncienDossier\outils"
+                ${EndIf}
+            ${EndIf}
+        ${EndIf}
+        Delete /REBOOTOK "$AncienDossier\${ANCIEN_EXE}"
+        Delete "$AncienDossier\NettoyagePC.ico"
+        Delete "$AncienDossier\NettoyagePC.ps1"
+        Delete "$AncienDossier\nettoyage-pc-complet.ps1"
+        Delete "$AncienDossier\Velox.ico"
+        Delete "$AncienDossier\LISEZMOI.txt"
+        Delete "$AncienDossier\mise-a-jour.json"
+        Delete "$AncienDossier\Desinstaller.exe"
+        RMDir /r "$AncienDossier\modules"
+        RMDir /r "$AncienDossier\cache"
+        RMDir /r "$AncienDossier\precedente"
+        RMDir /r "$AncienDossier\legal"
+        ; mise à jour lancée depuis Velox : cet installateur tourne depuis « maj », Windows l'efface au prochain démarrage
+        RMDir /r /REBOOTOK "$AncienDossier\maj"
+        RMDir /REBOOTOK "$AncienDossier"
+    ${EndIf}
+    ; un reste à effacer n'est pas une raison de demander un redémarrage
+    SetRebootFlag false
+    ClearErrors
+FunctionEnd
+
 ; --- Sections
 Section "${NOM} (obligatoire)" SecPrincipal
     SectionIn RO
@@ -219,23 +311,25 @@ Section "${NOM} (obligatoire)" SecPrincipal
     SetOutPath "$INSTDIR"
     Call AttendreFermeture
 
-    ; --- Retour arrière : la version en place est mise de côté avant d'être remplacée
+    ; --- Retour arrière : la version en place est mise de côté avant d'être remplacée. Une installation d'avant le
+    ; changement de nom n'est pas touchée ici : elle est retirée plus bas, une fois la nouvelle contrôlée.
     StrCpy $Precedente 0
+    StrCpy $ALancer "$INSTDIR\Velox.exe"
     RMDir /r "$INSTDIR\precedente"
-    IfFileExists "$INSTDIR\NettoyagePC.exe" 0 sansPrecedente
+    ${If} ${FileExists} "$INSTDIR\Velox.exe"
         CreateDirectory "$INSTDIR\precedente"
-        CopyFiles /SILENT "$INSTDIR\NettoyagePC.exe" "$INSTDIR\precedente"
+        CopyFiles /SILENT "$INSTDIR\Velox.exe" "$INSTDIR\precedente"
         CopyFiles /SILENT "$INSTDIR\LISEZMOI.txt" "$INSTDIR\precedente"
-        IfFileExists "$INSTDIR\NettoyagePC.ps1" 0 +5
-            CopyFiles /SILENT "$INSTDIR\NettoyagePC.ps1" "$INSTDIR\precedente"
-            CopyFiles /SILENT "$INSTDIR\nettoyage-pc-complet.ps1" "$INSTDIR\precedente"
-            CreateDirectory "$INSTDIR\precedente\modules"
-            CopyFiles /SILENT "$INSTDIR\modules\*.*" "$INSTDIR\precedente\modules"
         StrCpy $Precedente 1
-    sansPrecedente:
+    ${ElseIf} ${FileExists} "$INSTDIR\${ANCIEN_EXE}"
+        StrCpy $Precedente 2
+        StrCpy $7 "$INSTDIR\${ANCIEN_EXE}"
+    ${ElseIf} ${FileExists} "$AncienDossier\${ANCIEN_EXE}"
+        StrCpy $Precedente 2
+        StrCpy $7 "$AncienDossier\${ANCIEN_EXE}"
+    ${EndIf}
 
-    File "NettoyagePC.exe"
-    File "NettoyagePC.ico"
+    File "Velox.exe"
     ; nouveau nom de fichier pour l'icône Velox : Windows garde en cache l'image d'un fichier par son chemin,
     ; un nouveau fichier oblige les raccourcis à montrer le nouveau logo
     File "Velox.ico"
@@ -249,16 +343,25 @@ Section "${NOM} (obligatoire)" SecPrincipal
     SetOutPath "$INSTDIR"
 
     ; --- Auto-contrôle de la nouvelle version (fenêtre et pages créées sans être affichées) ; échec = retour à la version précédente
-    ExecWait '"$INSTDIR\NettoyagePC.exe" --autocontrole' $0
+    ExecWait '"$INSTDIR\Velox.exe" --autocontrole' $0
     ${If} $0 != 0
-        ${If} $Precedente == 1
-            CopyFiles /SILENT "$INSTDIR\precedente\NettoyagePC.exe" "$INSTDIR"
-            CopyFiles /SILENT "$INSTDIR\precedente\LISEZMOI.txt" "$INSTDIR"
-            IfFileExists "$INSTDIR\precedente\NettoyagePC.ps1" 0 +5
-                CopyFiles /SILENT "$INSTDIR\precedente\NettoyagePC.ps1" "$INSTDIR"
-                CopyFiles /SILENT "$INSTDIR\precedente\nettoyage-pc-complet.ps1" "$INSTDIR"
-                CreateDirectory "$INSTDIR\modules"
-                CopyFiles /SILENT "$INSTDIR\precedente\modules\*.*" "$INSTDIR\modules"
+        ${If} $Precedente != 0
+            ${If} $Precedente == 1
+                CopyFiles /SILENT "$INSTDIR\precedente\Velox.exe" "$INSTDIR"
+                CopyFiles /SILENT "$INSTDIR\precedente\LISEZMOI.txt" "$INSTDIR"
+            ${Else}
+                ; l'ancienne installation est toujours complète : la nouvelle est retirée, l'ancienne sera relancée
+                StrCpy $ALancer $7
+                Delete "$INSTDIR\Velox.exe"
+                ${If} $7 == "$AncienDossier\${ANCIEN_EXE}"
+                    SetOutPath "$TEMP"
+                    Delete "$INSTDIR\Velox.ico"
+                    Delete "$INSTDIR\LISEZMOI.txt"
+                    Delete "$INSTDIR\mise-a-jour.json"
+                    RMDir /r "$INSTDIR\legal"
+                    RMDir "$INSTDIR"
+                ${EndIf}
+            ${EndIf}
             MessageBox MB_ICONEXCLAMATION "La nouvelle version de ${NOM} n'a pas passé son contrôle de démarrage (code $0) : la version précédente a été remise en place, rien n'est perdu.$\r$\n$\r$\nDétails : %LOCALAPPDATA%\NettoyagePC\demarrage.log" /SD IDOK
             SetErrorLevel 2
             Goto fin
@@ -267,26 +370,27 @@ Section "${NOM} (obligatoire)" SecPrincipal
         ${EndIf}
     ${EndIf}
 
-    ; Fichiers de la version 3 (PowerShell) : remplacés par le programme unique
-    Delete "$INSTDIR\NettoyagePC.ps1"
-    Delete "$INSTDIR\nettoyage-pc-complet.ps1"
-    RMDir /r "$INSTDIR\modules"
-    RMDir /r "$INSTDIR\cache"
+    Call RetirerAncienne
     WriteUninstaller "$INSTDIR\Desinstaller.exe"
 
     ; Menu Démarrer
-    CreateShortcut "$SMPROGRAMS\${NOM}.lnk" "$INSTDIR\NettoyagePC.exe" "" "$INSTDIR\Velox.ico" 0 SW_SHOWNORMAL "" "Nettoyage, optimisation et sécurité du PC"
+    CreateShortcut "$SMPROGRAMS\${NOM}.lnk" "$INSTDIR\Velox.exe" "" "$INSTDIR\Velox.ico" 0 SW_SHOWNORMAL "" "Nettoyage, optimisation et sécurité du PC"
     Delete "$SMPROGRAMS\${NOM} (mode limité).lnk"
     ; Changement de nom (Nettoyage PC -> Velox) : les anciens raccourcis sont remplacés par des raccourcis « Velox »
     Delete "$SMPROGRAMS\${ANCIEN_NOM}.lnk"
     Delete "$SMPROGRAMS\${ANCIEN_NOM} (mode limité).lnk"
     IfFileExists "$DESKTOP\${ANCIEN_NOM}.lnk" 0 +3
         Delete "$DESKTOP\${ANCIEN_NOM}.lnk"
-        CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\NettoyagePC.exe" "" "$INSTDIR\Velox.ico" 0 SW_SHOWNORMAL "" "Nettoyage, optimisation et sécurité du PC"
+        CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\Velox.exe" "" "$INSTDIR\Velox.ico" 0 SW_SHOWNORMAL "" "Nettoyage, optimisation et sécurité du PC"
+    ; raccourci « Velox » déjà sur le Bureau : il visait NettoyagePC.exe
+    IfFileExists "$DESKTOP\${NOM}.lnk" 0 +2
+        CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\Velox.exe" "" "$INSTDIR\Velox.ico" 0 SW_SHOWNORMAL "" "Nettoyage, optimisation et sécurité du PC"
     SetShellVarContext current
+    IfFileExists "$DESKTOP\${NOM}.lnk" 0 +2
+        CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\Velox.exe" "" "$INSTDIR\Velox.ico" 0 SW_SHOWNORMAL "" "Nettoyage, optimisation et sécurité du PC"
     IfFileExists "$DESKTOP\${ANCIEN_NOM}.lnk" 0 +3
         Delete "$DESKTOP\${ANCIEN_NOM}.lnk"
-        CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\NettoyagePC.exe" "" "$INSTDIR\Velox.ico" 0 SW_SHOWNORMAL "" "Nettoyage, optimisation et sécurité du PC"
+        CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\Velox.exe" "" "$INSTDIR\Velox.ico" 0 SW_SHOWNORMAL "" "Nettoyage, optimisation et sécurité du PC"
     SetShellVarContext all
 
     ; Paramètres > Applications installées
@@ -315,7 +419,17 @@ Section "${NOM} (obligatoire)" SecPrincipal
     ${If} $0 == 0
     ${OrIf} $1 == 0
     ${OrIf} $2 == 0
-        nsExec::ExecToLog '"$INSTDIR\NettoyagePC.exe" --moteur --planifier'
+        nsExec::ExecToLog '"$INSTDIR\Velox.exe" --moteur --planifier'
+        Pop $0
+    ${EndIf}
+    ; mises à jour automatiques des applications (Premium) : tâche à part, qui visait aussi l'ancien programme
+    nsExec::Exec '"$SYSDIR\schtasks.exe" /Query /TN "Velox - applications (Premium)"'
+    Pop $0
+    nsExec::Exec '"$SYSDIR\schtasks.exe" /Query /TN "Nettoyage PC - applications (Premium)"'
+    Pop $1
+    ${If} $0 == 0
+    ${OrIf} $1 == 0
+        nsExec::ExecToLog '"$INSTDIR\Velox.exe" --moteur --planifier-apps'
         Pop $0
     ${EndIf}
     fin:
@@ -323,7 +437,10 @@ SectionEnd
 
 Section "Raccourci sur le Bureau" SecBureau
     SetShellVarContext all
-    CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\NettoyagePC.exe" "" "$INSTDIR\Velox.ico" 0 SW_SHOWNORMAL "" "Nettoyage, optimisation et sécurité du PC"
+    ; (retour à une version d'avant : Velox.exe n'est plus là, son raccourci d'origine reste en place)
+    ${If} ${FileExists} "$INSTDIR\Velox.exe"
+        CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\Velox.exe" "" "$INSTDIR\Velox.ico" 0 SW_SHOWNORMAL "" "Nettoyage, optimisation et sécurité du PC"
+    ${EndIf}
 SectionEnd
 
 LangString DESC_Principal ${LANG_FRENCH} "Le logiciel (interface, moteur et entretien automatique), l'entrée du menu Démarrer et la désinstallation."
@@ -340,9 +457,9 @@ FunctionEnd
 
 Section "Uninstall"
     SetShellVarContext all
-    ; Retire l'entretien automatique (tâches planifiées, qui gardent l'ancien nom « Nettoyage PC »)
-    IfFileExists "$INSTDIR\NettoyagePC.exe" 0 +3
-        nsExec::ExecToLog '"$INSTDIR\NettoyagePC.exe" --moteur --deplanifier --deplanifier-apps'
+    ; Retire l'entretien automatique (tâches planifiées, sous leur nom actuel ou d'avant)
+    IfFileExists "$INSTDIR\Velox.exe" 0 +3
+        nsExec::ExecToLog '"$INSTDIR\Velox.exe" --moteur --deplanifier --deplanifier-apps'
         Pop $0
     nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -Command "Get-ScheduledTask -TaskName ''Nettoyage PC*'',''Velox - *'' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$$false"'
     Pop $0
@@ -350,8 +467,8 @@ Section "Uninstall"
     ; Audio : retire le fichier de l'égaliseur (MW_optimizer.txt) et sa ligne Include du dossier d'Equalizer APO
     ; (le reste de config.txt n'est pas touché ; sans Equalizer APO, rien n'est fait), et coupe l'égaliseur de
     ; Voicemeeter si Velox l'avait allumé
-    ${If} ${FileExists} "$INSTDIR\NettoyagePC.exe"
-        nsExec::ExecToLog '"$INSTDIR\NettoyagePC.exe" --retirer-audio-jeu'
+    ${If} ${FileExists} "$INSTDIR\Velox.exe"
+        nsExec::ExecToLog '"$INSTDIR\Velox.exe" --retirer-audio-jeu'
         Pop $0
     ${EndIf}
 
@@ -362,7 +479,8 @@ Section "Uninstall"
         System::Call 'kernel32::CloseHandle(p r2)'
         Sleep 1500
     ${EndIf}
-    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "NettoyagePC-Gardien"
+    DeleteRegValue HKCU "${CLE_RUN}" "Velox Gardien"
+    DeleteRegValue HKCU "${CLE_RUN}" "NettoyagePC-Gardien"
 
     ; Arrête la planète en fond d'écran et retire son lancement automatique (Windows remet son propre fond)
     System::Call 'kernel32::OpenEventW(i 0x0002, i 0, w "Local\NettoyagePC-Planete-Arret") p .r2'
@@ -374,20 +492,20 @@ Section "Uninstall"
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Velox Planete"
 
     ; Moteur « Pas boostés » (processus à part, sans fenêtre) : arrêté par son signal, puis tout Velox encore ouvert est
-    ; fermé. Sans cela, NettoyagePC.exe restait sur le disque si le moteur mettait plus de 1,5 s à s'arrêter.
+    ; fermé. Sans cela, le programme restait sur le disque si le moteur mettait plus de 1,5 s à s'arrêter.
     System::Call 'kernel32::OpenEventW(i 0x0002, i 0, w "Local\VeloxMoteurSon-Arret") p .r2'
     ${If} $2 P<> 0
         System::Call 'kernel32::SetEvent(p r2)'
         System::Call 'kernel32::CloseHandle(p r2)'
         Sleep 1500
     ${EndIf}
-    nsExec::Exec '"$SYSDIR\taskkill.exe" /F /T /IM NettoyagePC.exe'
+    nsExec::Exec '"$SYSDIR\taskkill.exe" /F /T /IM Velox.exe /IM ${ANCIEN_EXE}'
     Pop $0
     Sleep 500
 
     ; VB-Cable (pilote de son de VB-Audio, installé par Velox pour « Pas boostés ») n'a pas de désinstalleur dans
     ; Paramètres : on le retire avec son installateur, gardé dans outils\vbcable. Sans ce dossier, plus moyen de l'enlever.
-    StrCpy $5 "$PROGRAMFILES64\${ANCIEN_NOM}\outils\vbcable"
+    StrCpy $5 "$PROGRAMFILES64\${NOM}\outils\vbcable"
     StrCpy $6 ""
     IfFileExists "$5\VBCABLE_Setup_x64.exe" 0 +2
         StrCpy $6 "$5\VBCABLE_Setup_x64.exe"
@@ -411,15 +529,10 @@ Section "Uninstall"
     Delete "$DESKTOP\${ANCIEN_NOM}.lnk"
     SetShellVarContext current
 
-    Delete "$INSTDIR\NettoyagePC.exe"
-    Delete "$INSTDIR\NettoyagePC.ps1"
-    Delete "$INSTDIR\nettoyage-pc-complet.ps1"
-    Delete "$INSTDIR\NettoyagePC.ico"
+    Delete "$INSTDIR\Velox.exe"
     Delete "$INSTDIR\Velox.ico"
     Delete "$INSTDIR\LISEZMOI.txt"
     Delete "$INSTDIR\mise-a-jour.json"
-    RMDir /r "$INSTDIR\modules"
-    RMDir /r "$INSTDIR\cache"
     RMDir /r "$INSTDIR\maj"
     RMDir /r "$INSTDIR\precedente"
     RMDir /r "$INSTDIR\legal"
@@ -433,9 +546,13 @@ Section "Uninstall"
 
     DeleteRegKey HKLM "${CLE_DESINST}"
 
-    ; Journaux : supprimés seulement si l'utilisateur le demande
-    IfFileExists "$DOCUMENTS\NettoyagePC\*.*" 0 fin
-        MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Supprimer aussi les journaux et rapports de Velox ?$\r$\n($DOCUMENTS\NettoyagePC)" /SD IDNO IDNO fin
-        RMDir /r "$DOCUMENTS\NettoyagePC"
+    ; Journaux : supprimés seulement si l'utilisateur le demande (parametres.json : c'est bien le dossier de Velox)
+    StrCpy $5 "$DOCUMENTS\Velox"
+    ${IfNot} ${FileExists} "$5\parametres.json"
+        StrCpy $5 "$DOCUMENTS\NettoyagePC"
+    ${EndIf}
+    IfFileExists "$5\*.*" 0 fin
+        MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Supprimer aussi les journaux et rapports de Velox ?$\r$\n($5)" /SD IDNO IDNO fin
+        RMDir /r "$5"
     fin:
 SectionEnd

@@ -514,7 +514,7 @@ namespace NettoyagePC.Nouveau
             ExtendClientAreaTitleBarHeightHint = -1;
             // agrandie, une fenêtre sans barre déborde un peu de l'écran : on rentre le contenu d'autant
             PropertyChanged += (s, e) => { if (e.Property == OffScreenMarginProperty || e.Property == WindowStateProperty) AjusterMarges(); };
-            try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://NettoyagePC/Assets/NettoyagePC.ico"))); } catch { }
+            try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Velox/Assets/Velox.ico"))); } catch { }
             DefinirRubriques();
             // taille, position et dernière rubrique de la fois d'avant ; le × peut laisser Velox en fond (raccourcis en jeu)
             Retenir = OperatingSystem.IsWindows() && !source.Immediat && App.FichierEssaiDemarrage == null && !Installation5.Apercu;
@@ -522,6 +522,9 @@ namespace NettoyagePC.Nouveau
             Closing += (s, e) => SurFermeture(e);
             Construire();
             Horloge.Fenetre = this;
+            Action surLicence = () => Avalonia.Threading.Dispatcher.UIThread.Post(ActualiserPremium);
+            Licence.Change += surLicence;
+            Closed += (s, e) => Licence.Change -= surLicence;
             // profil Gamer : raccourci Ctrl+Alt+O de l'overlay en jeu, et suivi des sessions de mode jeu
             PremiereOuverture(() => { try { Overlay5.Initialiser(this); } catch (Exception ex) { JournalDemarrage.Erreur("overlay en jeu", ex); } });
             // Audio jeu : veille de l'Auto Warzone et de la sortie par défaut (rien n'est lu tant que l'outil ne sert pas)
@@ -554,6 +557,27 @@ namespace NettoyagePC.Nouveau
             Opened += h;
         }
 
+        private static string PastillePremium { get { return Licence.Premium && !Licence.EnEssai ? "" : "PRO"; } }
+
+        private static string SousPremium
+        {
+            get { return Langue.T(!Licence.Premium ? "Entends les pas ennemis, et bien plus." : Licence.EnEssai ? "Ton essai gratuit." : "Ton espace membre."); }
+        }
+
+        /// <summary>Licence activée, retirée ou finie : la pastille « PRO » du menu et le sous-titre de Premium suivent.</summary>
+        private void ActualiserPremium()
+        {
+            foreach (var cle in new[] { "Premium", "Audio" })
+            {
+                ElementMenu e;
+                if (menu.TryGetValue(cle, out e) && e.Pastille != PastillePremium) { e.Pastille = PastillePremium; e.InvalidateVisual(); }
+            }
+            var r = Rubriques.FirstOrDefault(x => x.Cle == "Premium");
+            if (r == null) return;
+            r.Sous = SousPremium;
+            if (PageActive == "Premium" && !ModeSimple && sousTitre != null) sousTitre.Text = r.Sous;
+        }
+
         private void DefinirRubriques()
         {
             Rubriques.Add(new Rubrique { Cle = "Accueil", Nom = Langue.T("Accueil"), Sous = Langue.T("L'état de ton PC en un coup d'œil."), Page = () => new PageAccueil(this) });
@@ -561,7 +585,7 @@ namespace NettoyagePC.Nouveau
             Rubriques.Add(new Rubrique { Cle = "Accelerer", Nom = Langue.T("Accélérer"), Sous = Langue.T("Démarrage, jeux, pilotes et applications."), Page = () => PageAccelerer.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "Proteger", Nom = Langue.T("Protéger"), Sous = Langue.T("Antivirus, bouclier anti-arnaque, sauvegarde et confidentialité."), Page = () => PageProteger.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "Outils", Nom = Langue.T("Outils"), Sous = Langue.T("Matériel, plein potentiel, réseau et aide à distance."), Page = () => PageOutils.Creer(this) });
-            Rubriques.Add(new Rubrique { Cle = "Premium", Nom = Langue.T("Premium"), Sous = Langue.T("Les outils des pros, débloqués d'un coup."), Page = () => new PagePremium5(this) });
+            Rubriques.Add(new Rubrique { Cle = "Premium", Nom = Langue.T("Premium"), Sous = SousPremium, Page = () => new PagePremium5(this) });
             Rubriques.Add(new Rubrique { Cle = "Audio", Nom = Langue.T("Studio son"), Sous = Langue.T("Studio son : entends chaque pas dans tes jeux."), Page = () => AudioJeu5.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "FondEcran", Nom = Langue.T("Fond d'écran"), Sous = Langue.T("Ta planète vivante, derrière tes icônes."), Page = () => Planete5.Creer(this) });
             Rubriques.Add(new Rubrique { Cle = "Assistance", Nom = Langue.T("Aide"), Sous = Langue.T("Un souci ? Velox vérifie ton PC et te dit quoi faire."), Page = () => Depannage5.Creer(this) });
@@ -609,7 +633,7 @@ namespace NettoyagePC.Nouveau
             var grille = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
             // logo et nom
             var tete = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 22, 0, 18), Spacing = 10 };
-            try { tete.Children.Add(new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://NettoyagePC/Assets/logo.png"))), Width = 32, Height = 32, VerticalAlignment = VerticalAlignment.Center }); } catch { }
+            try { tete.Children.Add(new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Velox/Assets/logo.png"))), Width = 32, Height = 32, VerticalAlignment = VerticalAlignment.Center }); } catch { }
             var noms = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             noms.Children.Add(new TextBlock { Text = Habillage.Hud || Habillage.Arrondi ? "VELOX" : "Velox", FontFamily = Habillage.Affichage, FontSize = 17, FontWeight = Habillage.Hud ? FontWeight.Bold : FontWeight.SemiBold, Foreground = Brushes.White });
             string version = Installation5.Apercu ? Langue.T("Version 5.0 · aperçu") : Langue.T("Version") + " " + Appli.Version;
@@ -632,7 +656,7 @@ namespace NettoyagePC.Nouveau
             foreach (var r in Rubriques)
             {
                 var e = new ElementMenu(r.Cle, r.Nom, r.EnBas ? 0 : ++n, Habillage.Arrondi ? (r.EnBas ? 36 : 50) : r.EnBas ? 36 : 42) { Margin = new Thickness(Habillage.Arrondi ? 2 : 5, 0, 0, 0) };
-                if (r.Cle == "Premium" || r.Cle == "Audio") e.Pastille = "PRO";
+                if (r.Cle == "Premium" || r.Cle == "Audio") e.Pastille = PastillePremium;
                 e.Clic += x => Afficher(x.Cle, true);
                 menu[r.Cle] = e;
                 (r.EnBas ? bas : haut).Children.Add(e);
@@ -987,7 +1011,7 @@ namespace NettoyagePC.Nouveau
             b.Clic += () =>
             {
                 if (Moteur.Lignes.Count > 0 || Moteur.EnCours) { MontrerPanneauAction(); return; }
-                Demander("Aucune action depuis l'ouverture", "Le détail de chaque nettoyage et de chaque bilan est enregistré dans Documents\\NettoyagePC (gardé 60 jours).", "Ouvrir le dossier", "Fermer", oui =>
+                Demander("Aucune action depuis l'ouverture", "Le détail de chaque nettoyage et de chaque bilan est enregistré dans Documents\\Velox (gardé 60 jours).", "Ouvrir le dossier", "Fermer", oui =>
                 {
                     if (oui) { try { Chemins.CreerDonnees(); Programmes.Ouvrir(Chemins.Donnees); } catch { } }
                 });
@@ -1031,7 +1055,7 @@ namespace NettoyagePC.Nouveau
             b.Clic += () =>
             {
                 if (Moteur.Lignes.Count > 0 || Moteur.EnCours) { MontrerPanneauAction(); return; }
-                Demander("Aucune action depuis l'ouverture", "Le détail de chaque nettoyage et de chaque bilan est enregistré dans Documents\\NettoyagePC (gardé 60 jours).", "Ouvrir le dossier", "Fermer", oui =>
+                Demander("Aucune action depuis l'ouverture", "Le détail de chaque nettoyage et de chaque bilan est enregistré dans Documents\\Velox (gardé 60 jours).", "Ouvrir le dossier", "Fermer", oui =>
                 {
                     if (oui) { try { Chemins.CreerDonnees(); Programmes.Ouvrir(Chemins.Donnees); } catch { } }
                 });

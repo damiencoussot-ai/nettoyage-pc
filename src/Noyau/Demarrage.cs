@@ -33,6 +33,7 @@ namespace NettoyagePC
             // (Audio jeu) processus à part : écoute du son et relevés de Voicemeeter, changement de la sortie par défaut
             if (args[0] == "--ecoute-audio") return EcouteDirecte.Executer(args);
             if (args[0] == "--sortie-audio-defaut") return AudioWindows.ChangerEnProcessus(args);
+            if (args[0] == MoteurSon.CommandeCanaux) return MoteurSon.CanauxEnProcessus(args);
             // (Audio jeu) moteur « Pas boostés » : processus à part, indépendant de la fenêtre
             if (args[0] == "--moteur-son") return MoteurSon.Executer();
             if (args[0] == "--retirer-audio-jeu")

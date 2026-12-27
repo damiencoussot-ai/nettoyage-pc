@@ -87,7 +87,7 @@ namespace NettoyagePC.Nouveau.Planete
             }, null, 300, 2000);
         }
 
-        /// <summary>Un nettoyage de Velox laisse un journal (Documents\NettoyagePC\journal_*.txt) : un nettoyage réel
+        /// <summary>Un nettoyage de Velox laisse un journal (Documents\Velox\journal_*.txt) : un nettoyage réel
         /// fait aujourd'hui (pas une simple analyse) compte pour la mission « nettoyer », même s'il a libéré peu de place.</summary>
         private void JournalNettoyage()
         {

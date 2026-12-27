@@ -17,7 +17,7 @@ namespace NettoyagePC
 #if !NET5_0_OR_GREATER
         public static readonly string Version = "4.6";   // version 4 (lu par la fabrication : .github/workflows/fabrication.yml)
 #else
-        public static readonly string Version = "5.35";   // version 5
+        public static readonly string Version = "5.36";   // version 5
 #endif
         public const string Depot = "damiencoussot-ai/nettoyage-pc";
 
@@ -72,7 +72,7 @@ namespace NettoyagePC
     {
 #if NET5_0_OR_GREATER
         // version 5 (un seul fichier) : l'emplacement de l'assembly est vide, on prend celui du programme
-        public static string Exe { get { return Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "NettoyagePC.exe"); } }
+        public static string Exe { get { return Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Velox.exe"); } }
 #else
         public static string Exe { get { return Assembly.GetExecutingAssembly().Location; } }
 #endif
@@ -101,11 +101,46 @@ namespace NettoyagePC
             }
         }
 
-        /// <summary>Documents\NettoyagePC : journaux, rapports, historique, réglages (mêmes fichiers que la version 3).</summary>
-        public static string Donnees { get { return Path.Combine(Documents, "NettoyagePC"); } }
+        /// <summary>Documents\Velox : journaux, rapports, historique, réglages. Tant que l'ancien dossier (Documents\Velox)
+        /// n'a pas pu être renommé (fichier ouvert, ou dossier « Velox » qui n'est pas le nôtre), c'est lui qui sert.</summary>
+        public static string Donnees { get { return DonneesDans(Documents); } }
+        internal static string DonneesDans(string documents)
+        {
+            string nouveau = Path.Combine(documents, "Velox"), ancien = Path.Combine(documents, "NettoyagePC");
+            return File.Exists(Path.Combine(nouveau, "parametres.json")) || !Directory.Exists(ancien) ? nouveau : ancien;
+        }
+
+        /// <summary>À l'ouverture de la fenêtre (droits normaux) : Documents\NettoyagePC devient Documents\Velox. Un renommage, pas une
+        /// copie : tout passe d'un coup ou rien ne bouge, et l'essai suivant se fait à la prochaine ouverture.</summary>
+        public static bool RenommerDonnees() { return RenommerDossier(Path.Combine(Documents, "NettoyagePC"), Path.Combine(Documents, "Velox")); }
+        internal static bool RenommerDossier(string ancien, string nouveau)
+        {
+            try
+            {
+                if (!Directory.Exists(ancien) || Directory.Exists(nouveau) || File.Exists(nouveau)) return false;
+                if ((File.GetAttributes(ancien) & FileAttributes.ReparsePoint) != 0 && !Protection.CheminSansLien(Path.Combine(ancien, "x"))) return false;
+                Directory.Move(ancien, nouveau);
+                return true;
+            }
+            catch (Exception ex) { JournalDemarrage.Noter("Dossier gardé sous son ancien nom pour l'instant (" + ex.GetType().Name + ")"); return false; }
+        }
+
+        /// <summary>Dossier des sauvegardes sur une clé ou un disque : « Velox-Sauvegarde », ou celui d'avant s'il est encore là.</summary>
+        public static string Sauvegardes(string racine)
+        {
+            string nouveau = Path.Combine(racine, "Velox-Sauvegarde"), ancien = Path.Combine(racine, "NettoyagePC-Sauvegarde");
+            return !Directory.Exists(nouveau) && Directory.Exists(ancien) ? ancien : nouveau;
+        }
+        /// <summary>Avant d'écrire une sauvegarde : l'ancien dossier est renommé, pour continuer la même sauvegarde.</summary>
+        public static string PreparerSauvegardes(string racine)
+        {
+            RenommerDossier(Path.Combine(racine, "NettoyagePC-Sauvegarde"), Path.Combine(racine, "Velox-Sauvegarde"));
+            return Sauvegardes(racine);
+        }
         public static string Fichier(string nom) { return Path.Combine(Donnees, nom); }
 
-        /// <summary>Dossier local de l'application (journal de démarrage, état).</summary>
+        /// <summary>Dossier local de l'application (journal de démarrage, état). Dossier caché de Windows : il garde son nom d'origine,
+        /// la licence et l'essai Premium en dépendent.</summary>
         public static string Local { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NettoyagePC"); } }
 
         /// <summary>Mesures d'un outil retiré (Coût en électricité, 5.35) : plus rien ne les lit ni ne les vide, elles sont effacées.</summary>
@@ -562,7 +597,7 @@ namespace NettoyagePC
         }
     }
 
-    /// <summary>Réglages de l'application (Documents\NettoyagePC\parametres.json).</summary>
+    /// <summary>Réglages de l'application (Documents\Velox\parametres.json).</summary>
     internal class Parametres
     {
         public bool VerifAuto = true;
@@ -579,6 +614,7 @@ namespace NettoyagePC
         public bool AnnonceArrondiVue; // 5.22 : annonce du style arrondi déjà montrée
         public bool AnnonceVeloxVue;   // 5.7 : annonce du nouveau nom (Nettoyage PC devient Velox) déjà montrée
         public string ProfilUsage = "";     // version 5 : profil d'utilisation choisi (gamer, bureautique, famille)
+        public string JeuQg = "";   // 5.36, QG Gamer : jeu lancé par JOUER quand la personne en a choisi un
         public bool SonsGamer;     // profil Gamer : petits sons (BOOST, succès) ; coupés par défaut
         public bool OverlayJeu;    // profil Gamer : overlay en jeu affiché (Ctrl+Alt+O)
         public string SuccesVus;   // profil Gamer : succès déjà annoncés (noms séparés par « | ») ; null = jamais regardé
@@ -629,6 +665,7 @@ namespace NettoyagePC
                 p.AnnonceHudVue = Json.Bool(d, "AnnonceHudVue"); p.AnnonceArrondiVue = Json.Bool(d, "AnnonceArrondiVue"); p.AnnonceVeloxVue = Json.Bool(d, "AnnonceVeloxVue");
                 string pr = Json.Texte(d, "Profil"); if (pr == "gamer" || pr == "bureautique" || pr == "famille") p.ProfilUsage = pr;
                 p.ResumeSemaine = Json.Texte(d, "ResumeSemaine");
+                string jq = Json.Texte(d, "JeuQg"); p.JeuQg = jq.Length <= 200 ? jq : "";
                 p.SonsGamer = Json.Bool(d, "SonsGamer"); p.OverlayJeu = Json.Bool(d, "OverlayJeu");
                 if (d.ContainsKey("SuccesVus")) { string sv = Json.Texte(d, "SuccesVus"); p.SuccesVus = sv.Length <= 2000 ? sv : ""; }
                 if (d.ContainsKey("Favoris")) { string fv = Json.Texte(d, "Favoris"); p.Favoris = System.Text.RegularExpressions.Regex.IsMatch(fv, "^[a-z0-9,]{0,600}$") ? fv : ""; }
@@ -661,7 +698,7 @@ namespace NettoyagePC
                     { "Pseudo", Pseudo }, { "ProfilCree", ProfilCree } };
                 if (Favoris != null) d["Favoris"] = Favoris;
                 d["Style"] = Style; d["StyleChoisi"] = StyleChoisi; d["AnnonceHudVue"] = AnnonceHudVue; d["AnnonceArrondiVue"] = AnnonceArrondiVue; d["AnnonceVeloxVue"] = AnnonceVeloxVue; d["Profil"] = ProfilUsage; d["ResumeSemaine"] = ResumeSemaine;
-                d["SonsGamer"] = SonsGamer; d["OverlayJeu"] = OverlayJeu;
+                d["JeuQg"] = JeuQg; d["SonsGamer"] = SonsGamer; d["OverlayJeu"] = OverlayJeu;
                 if (SuccesVus != null) d["SuccesVus"] = SuccesVus;
                 d["SansStatutDiscord"] = SansStatutDiscord; d["RapportErreurs"] = RapportErreurs; d["ViderCorbeille"] = ViderCorbeille; d["Autopilote"] = Autopilote; d["OverlayCoin"] = OverlayCoin; d["OverlayLibre"] = OverlayLibre; d["OverlayX"] = OverlayX; d["OverlayY"] = OverlayY; d["OverlayVoyantPas"] = OverlayVoyantPas; d["OverlayPing"] = OverlayPing; d["OverlayRegionPing"] = OverlayRegionPing ?? ""; d["OverlayCacheStream"] = OverlayCacheStream; d["AvisDemande"] = AvisDemande; d["PremiereUtilisation"] = PremiereUtilisation ?? "";
                 FichierSur.EcrireInterface(Fichier, Json.Ecrire(d));

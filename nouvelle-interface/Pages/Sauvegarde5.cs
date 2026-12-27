@@ -98,7 +98,7 @@ namespace NettoyagePC.Nouveau
                 {
                     cbDest.SelectedIndex = 0;
                     if (avant != null) for (int i = 0; i < cbDest.Items.Count; i++) if (((Destination)cbDest.Items[i]).Chemin == avant) cbDest.SelectedIndex = i;
-                    tDest.Text = Langue.T("La sauvegarde sera rangée dans un dossier « NettoyagePC-Sauvegarde », daté, sur cette destination.");
+                    tDest.Text = Langue.T("La sauvegarde sera rangée dans un dossier « Velox-Sauvegarde », daté, sur cette destination.");
                 }
                 else tDest.Text = Langue.T("Aucune clé USB ni disque externe détecté : branche-en un puis clique sur « Actualiser », ou choisis « Autre dossier... ».");
                 MettreAJourTotal();
@@ -205,7 +205,7 @@ namespace NettoyagePC.Nouveau
         {
             string dossier = null;
             if (dernierDossier != null && Directory.Exists(dernierDossier)) dossier = Path.GetDirectoryName(dernierDossier);
-            else if (Choisie != null) dossier = Path.Combine(Choisie.Chemin, "NettoyagePC-Sauvegarde");
+            else if (Choisie != null) dossier = Chemins.Sauvegardes(Choisie.Chemin);
             if (dossier != null && Directory.Exists(dossier)) Programmes.Ouvrir(dossier);
             else F.Demander("Aucune sauvegarde trouvée", "Aucune sauvegarde sur cette destination (clé débranchée ?).", "Compris", null, r => { });
         }

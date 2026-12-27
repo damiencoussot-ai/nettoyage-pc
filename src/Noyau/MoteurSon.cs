@@ -4,7 +4,7 @@
 // faibles remontent par rapport aux sons forts, puis un limiteur empêche toute saturation.
 //
 // Chemin du son : le jeu joue dans un câble virtuel (VB-Cable, gratuit, sortie par défaut de Windows) ; le moteur, dans
-// un processus à part (« NettoyagePC.exe --moteur-son »), capte ce câble, traite le son et le joue sur ton casque.
+// un processus à part (« Velox.exe --moteur-son »), capte ce câble, traite le son et le joue sur ton casque.
 // L'égaliseur et la calibration du casque restent dans Equalizer APO, sur le casque, après le moteur (pas de double
 // traitement). Ce fichier contient le traitement (sans Windows, essayé hors ligne sur la scène de jeu) et ses réglages.
 using System;
@@ -20,6 +20,17 @@ namespace NettoyagePC
     internal sealed class ReglagesMoteurSon
     {
         public bool Actif;
+        /// <summary>« Velox Studio » reste branché : « Pas boostés » est coupé, mais le moteur continue de transmettre au casque,
+        /// tel quel, le son qui entre dans le câble. Un jeu réglé sur « Velox Studio » garde donc son son. Sans effet tant que
+        /// « Pas boostés » est allumé.</summary>
+        public bool Relais;
+        /// <summary>Le moteur doit tourner : « Pas boostés » allumé, ou « Velox Studio » gardé branché.</summary>
+        public bool Tourne { get { return Actif || Relais; } }
+        /// <summary>Le son est traité en ce moment (sinon il passe tel quel).</summary>
+        public bool Traite(bool jeu) { return Actif && (!JeuxSeulement || jeu); }
+        /// <summary>« Réécouter ma mort » est en service. Jamais quand « Velox Studio » est seulement gardé branché : le son
+        /// n'est pas traité, « sans Velox » et « avec Velox » seraient identiques.</summary>
+        public bool GardeLesMorts { get { return Actif && Mort; } }
         /// <summary>Force de 0 à 130 (Léger 35, Fort 65, Extrême 100, Ultra 130). Base : Ultra (5.26).</summary>
         public int Force = ForceDeBase;
         /// <summary>Compression seulement quand un jeu reconnu tourne (sinon le son passe tel quel).</summary>
@@ -48,6 +59,9 @@ namespace NettoyagePC
         /// <summary>« Mode tournoi » : le réglage du son est verrouillé (ni raccourci, ni bouton ne le change) jusqu'à ce que le
         /// joueur coupe ce mode. Le voyant des pas de l'overlay est caché.</summary>
         public bool Tournoi;
+        /// <summary>« Réécouter ma mort » : une touche (code Windows : F8, F10 ou F11) met de côté les 30 dernières secondes.</summary>
+        public bool Mort = true;
+        public int ToucheMort = ReecouteMort.ToucheDeBase;
         public Dictionary<string, int[]> ParJeu = new Dictionary<string, int[]>();
         private static readonly Regex CleJeu = new Regex("^[a-z0-9]{1,24}$");
 
@@ -103,6 +117,7 @@ namespace NettoyagePC
                             kv.Value.Length == 4 ? Math.Max(CommeGeneral, Math.Min(1, kv.Value[3])) : CommeGeneral };
             ParJeu = pj;
             TouchesPas = DeplacementJoueur.Nettoyer(TouchesPas);
+            if (Array.IndexOf(ReecouteMort.Touches, ToucheMort) < 0) ToucheMort = ReecouteMort.ToucheDeBase;
             if (!AudioWindows.IdValide(Destination)) Destination = "";
             if (!AudioWindows.IdEntreeValide(Source)) Source = "";
             if (!AudioWindows.IdValide(DefautAvant)) DefautAvant = "";
@@ -113,9 +128,9 @@ namespace NettoyagePC
         {
             return NettoyagePC.Json.Ecrire(new Dictionary<string, object>
             {
-                { "Actif", Actif }, { "Force", Force }, { "JeuxSeulement", JeuxSeulement },
+                { "Actif", Actif }, { "Relais", Relais }, { "Force", Force }, { "JeuxSeulement", JeuxSeulement },
                 { "Source", Source }, { "Destination", Destination }, { "DefautAvant", DefautAvant }, { "Arme", Arme }, { "Style", Style },
-                { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "Tournoi", Tournoi }, { "TouchesPas", TouchesPas == null ? null : (object)TouchesPas.Select(x => (object)x).ToArray() }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)kv.Value.Select(x => (object)x).ToArray()) },
+                { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "Tournoi", Tournoi }, { "Mort", Mort }, { "ToucheMort", ToucheMort }, { "TouchesPas", TouchesPas == null ? null : (object)TouchesPas.Select(x => (object)x).ToArray() }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)kv.Value.Select(x => (object)x).ToArray()) },
             });
         }
 
@@ -130,6 +145,7 @@ namespace NettoyagePC
                 if (d.Count > 0) { r.Force = ForceAvant526; r.Style = StyleAvant526; }
                 object o;
                 if (d.TryGetValue("Actif", out o) && o is bool a) r.Actif = a;
+                if (d.TryGetValue("Relais", out o) && o is bool rl) r.Relais = rl;
                 if (d.TryGetValue("Force", out o)) r.Force = (int)Math.Round(Convert.ToDouble(o, CultureInfo.InvariantCulture));
                 if (d.TryGetValue("JeuxSeulement", out o) && o is bool j) r.JeuxSeulement = j;
                 if (d.TryGetValue("Source", out o)) r.Source = Convert.ToString(o, CultureInfo.InvariantCulture) ?? "";
@@ -141,6 +157,8 @@ namespace NettoyagePC
                 if (d.TryGetValue("RenommerAuRallumage", out o) && o is bool ra) r.RenommerAuRallumage = ra;
                 if (d.TryGetValue("MesPas", out o) && o is bool mp) r.MesPas = mp;
                 if (d.TryGetValue("Tournoi", out o) && o is bool tn) r.Tournoi = tn;
+                if (d.TryGetValue("Mort", out o) && o is bool mo) r.Mort = mo;
+                if (d.TryGetValue("ToucheMort", out o)) r.ToucheMort = (int)Math.Round(Convert.ToDouble(o, CultureInfo.InvariantCulture));
                 if (d.TryGetValue("TouchesPas", out o) && o is System.Collections.IEnumerable tp && !(o is string))
                 {
                     var l = new List<int>();
@@ -168,7 +186,8 @@ namespace NettoyagePC
         public string SignatureSon()
         {
             var c = Copie();
-            c.Actif = false; c.Source = ""; c.Destination = ""; c.DefautAvant = ""; c.RenommerAuRallumage = false; c.Tournoi = false;
+            c.Actif = false; c.Relais = false; c.Source = ""; c.Destination = ""; c.DefautAvant = ""; c.RenommerAuRallumage = false; c.Tournoi = false;
+            c.Mort = true; c.ToucheMort = ReecouteMort.ToucheDeBase;   // garder un son ne change pas ce qu'on entend
             return c.Json();
         }
     }
@@ -309,6 +328,42 @@ namespace NettoyagePC
 
         /// <summary>Part de la remontée (0 à 1) d'une voie, selon son écart (dB) avec la voie la plus forte.</summary>
         internal static double PoidsVoie(double ecartDb) { return Math.Max(0, Math.Min(1, (EcartVoieNulle - ecartDb) / (EcartVoieNulle - EcartVoiePleine))); }
+        // 5.1 / 7.1, arrière et côtés : chaque voie est aussi jugée seule. Le jugement commun (le plus fort de toutes les voies)
+        // ne voyait plus un pas derrière dès qu'on se battait devant : ni bref ni faible à côté du tir, il n'était pas remonté
+        // (damien, 27/12/2026 : des pas derrière lui pas entendus avant de mourir). L'écho d'un tir monte aussi dans les graves
+        // (150 à 500 Hz), un pas presque pas : la montée des graves retient la remontée. Mesuré sur 4 min de vraies parties
+        // mises en 7.1, un pas derrière toutes les 0,37 s, Extrême : en plein combat, 23 % ressortent au lieu de 3 % en Net,
+        // 48 % au lieu de 7 % en Puissant ; au calme, 99 % au lieu de 94 %. La stéréo n'est pas concernée.
+        private readonly double feVoies;
+        private readonly VoieSeule[] voiesSeules = new VoieSeule[16];
+
+        private sealed class VoieSeule
+        {
+            private readonly Biquad2 basH, basB;
+            private double basRapide = 1e-12, basLent = 1e-12, rapide = 1e-12, lent = 1e-12, crete, voulu, faible = 1; private int tour;
+            /// <summary>Remontée de cette voie (dB).</summary>
+            public double Gain;
+            public VoieSeule(double fe) { basH = new Biquad2(true, 150, fe); basB = new Biquad2(false, 500, fe); }
+
+            public void Suivre(double x, double bande, CompresseurPas m)
+            {
+                double b = basB.Passer(basH.Passer(x)), q = bande * bande; b *= b;
+                basRapide = b > basRapide ? m.rfMonte * basRapide + (1 - m.rfMonte) * b : m.rfDescendRapide * basRapide + (1 - m.rfDescendRapide) * b;
+                basLent = m.rfLent * basLent + (1 - m.rfLent) * b;
+                rapide = q > rapide ? m.rfMonte * rapide + (1 - m.rfMonte) * q : m.rfDescendRapide * rapide + (1 - m.rfDescendRapide) * q;
+                lent = m.rfLent * lent + (1 - m.rfLent) * q;
+                crete = Math.Max(q, crete * m.rfCrete);
+                // les niveaux en dB sont pris un échantillon sur quatre (12 par ms) : assez pour suivre, quatre fois moins de calcul
+                if (tour++ % 4 == 0)
+                {
+                    double r = 10 * Math.Log10(rapide + 1e-18), monteeBas = 10 * Math.Log10((basRapide + 1e-16) / (basLent + 1e-16));
+                    voulu = r < -70 ? 0 : m.RenfortMax * Bref(r - 0.5 * Math.Max(0, monteeBas - 2), 10 * Math.Log10(lent + 1e-18), m.largeurBref, m.seuilBref);
+                    faible = Faible(Math.Max(r, 10 * Math.Log10(crete + 1e-18) - 3));
+                }
+                double v = voulu * faible;
+                Gain = v > Gain ? m.rgMonte * Gain + (1 - m.rgMonte) * v : m.rgDescend * Gain + (1 - m.rgDescend) * v;
+            }
+        }
         // pas de voyant pendant 150 ms après un son fort (la traîne d'un tir ou d'une explosion, encore remontée un instant,
         // n'est pas un pas), ni pendant les 300 premières ms (le démarrage du son serait pris pour un son bref)
         private readonly int voyantPause; private int voyantAttente;
@@ -396,7 +451,7 @@ namespace NettoyagePC
             }
             seuilArmeStereo = Style == StyleNet ? 14 : 24; seuilArmeCentre = Style == StyleNet ? 26 : 36;
             double fe = Math.Max(8000, frequence);
-            aNiveau = Math.Exp(-1 / (0.005 * fe));
+            aNiveau = Math.Exp(-1 / (0.005 * fe)); feVoies = fe;
             // Puissant : l'attaque du pas passe avant que le compresseur réagisse (10 ms : un pas qui claque, plus précis ;
             // le limiteur tient les crêtes), et le renforceur s'ajoute après le compresseur, qui ne l'annule plus
             attaque = Math.Exp(-1 / ((Style == StyleNet ? 0.0015 : 0.010) * fe));
@@ -670,6 +725,7 @@ namespace NettoyagePC
                         MesurerMono(aNiveau);
                         double garde2 = 1 - (1 - PoidsCentreEnMouvement) * bouge * PartMono;
                         poidsVoie[0] *= garde2; poidsVoie[1] *= garde2;
+                        for (int c = canaux >= 6 ? 4 : 2; c < canaux && c < 16; c++) (voiesSeules[c] ?? (voiesSeules[c] = new VoieSeule(feVoies))).Suivre(t[b + c], bufPas[c], this);
                     }
                     // voyant de l'overlay : de quel côté vient le pas remonté (rien ne change dans le son)
                     if (canaux >= 4)
@@ -697,6 +753,9 @@ namespace NettoyagePC
                             kpc = gp > 0.001 ? Math.Pow(10, gp * poidsVoie[c] / 20) - 1 : 0;
                             kcc = gc > 0.001 ? Math.Pow(10, gc * poidsVoie[c] / 20) - 1 : 0;
                         }
+                        // le plus fort des deux jugements : celui de toutes les voies, ou celui de cette voie seule
+                        double seule = voiesSeules[c] != null && canaux >= 4 ? voiesSeules[c].Gain : 0;
+                        if (seule > 0.001 && seule > gp * poidsVoie[c]) kpc = Math.Pow(10, seule / 20) - 1;
                         double ajout = ajoutPasHaut[c].Passer(bufPas[c]) * kpc + bufChoc[c] * kcc;
                         if (renfortApres) ajoutRenfort[c] = ajout;      // ajouté après le compresseur (il ne l'annule plus)
                         else t[b + c] = (float)(t[b + c] + ajout);

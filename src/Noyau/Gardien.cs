@@ -70,7 +70,8 @@ namespace NettoyagePC
     internal static class Gardien
     {
         public const string NomMutex = @"Local\NettoyagePC-Gardien", NomArret = @"Local\NettoyagePC-Gardien-Arret", NomRecharger = @"Local\NettoyagePC-Gardien-Recharger";
-        private const string CleRun = @"Software\Microsoft\Windows\CurrentVersion\Run", ValeurRun = "NettoyagePC-Gardien";
+        private const string CleRun = @"Software\Microsoft\Windows\CurrentVersion\Run", ValeurRun = "Velox Gardien", AncienneValeurRun = "NettoyagePC-Gardien";
+        private const string CleAppro = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
         public const string FichierMarqueur = ".nettoyagepc-sauvegarde";
 
         public static bool EnCours
@@ -87,7 +88,7 @@ namespace NettoyagePC
 
         public static bool LancementAutomatique
         {
-            get { try { using (var k = Registry.CurrentUser.OpenSubKey(CleRun)) return k != null && k.GetValue(ValeurRun) != null; } catch { return false; } }
+            get { try { using (var k = Registry.CurrentUser.OpenSubKey(CleRun)) return k != null && (k.GetValue(ValeurRun) ?? k.GetValue(AncienneValeurRun)) != null; } catch { return false; } }
         }
 
         private static void Signaler(string nom)
@@ -99,6 +100,7 @@ namespace NettoyagePC
         public static string Activer()
         {
             if (!Licence.Premium) return "le gardien fait partie de Premium";
+            RenommerEntree();
             try { using (var k = Registry.CurrentUser.CreateSubKey(CleRun)) k.SetValue(ValeurRun, "\"" + Chemins.Exe + "\" --gardien"); }
             catch (Exception ex) { return "impossible de programmer le lancement automatique : " + ex.Message; }
             var r = ReglagesGardien.Lire(); r.Actif = true; r.Ecrire();
@@ -106,9 +108,31 @@ namespace NettoyagePC
             return "";
         }
 
+        /// <summary>L'entrée du démarrage de Windows « NettoyagePC-Gardien » devient « Velox Gardien » ; si elle avait été coupée dans le
+        /// Gestionnaire des tâches, elle reste coupée.</summary>
+        public static void RenommerEntree()
+        {
+            if (!Natif.EstWindows) return;
+            try
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(CleRun, true))
+                {
+                    if (k == null || k.GetValue(AncienneValeurRun) == null) return;
+                    using (var a = Registry.CurrentUser.OpenSubKey(CleAppro, true))
+                    {
+                        var etat = a == null ? null : a.GetValue(AncienneValeurRun) as byte[];
+                        if (etat != null) { a.SetValue(ValeurRun, etat, RegistryValueKind.Binary); a.DeleteValue(AncienneValeurRun, false); }
+                    }
+                    k.SetValue(ValeurRun, "\"" + Chemins.Exe + "\" --gardien");
+                    k.DeleteValue(AncienneValeurRun, false);
+                }
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("entrée du gardien au démarrage", ex); }
+        }
+
         public static void Desactiver()
         {
-            try { using (var k = Registry.CurrentUser.OpenSubKey(CleRun, true)) if (k != null && k.GetValue(ValeurRun) != null) k.DeleteValue(ValeurRun, false); } catch { }
+            try { using (var k = Registry.CurrentUser.OpenSubKey(CleRun, true)) if (k != null) { k.DeleteValue(ValeurRun, false); k.DeleteValue(AncienneValeurRun, false); } } catch { }
             var r = ReglagesGardien.Lire(); r.Actif = false; r.Ecrire();
             Arreter();
         }
@@ -125,6 +149,7 @@ namespace NettoyagePC
         {
             try
             {
+                RenommerEntree();
                 if (!Licence.Premium) return;
                 var r = ReglagesGardien.Lire();
                 if (!r.Actif) return;
@@ -149,7 +174,7 @@ namespace NettoyagePC
                 {
                     if (!d.IsReady || string.Equals(d.Name, systeme, StringComparison.OrdinalIgnoreCase)) continue;
                     if (d.DriveType != DriveType.Removable && d.DriveType != DriveType.Fixed && d.DriveType != DriveType.Network) continue;
-                    string m = Path.Combine(d.RootDirectory.FullName, "NettoyagePC-Sauvegarde", FichierMarqueur);
+                    string m = Path.Combine(Chemins.Sauvegardes(d.RootDirectory.FullName), FichierMarqueur);
                     if (File.Exists(m) && File.ReadAllText(m).Trim() == id) return d.RootDirectory.FullName;
                 }
                 catch { }
@@ -161,7 +186,7 @@ namespace NettoyagePC
         public static string MarquerDestination(string racine, string idExistant)
         {
             string id = string.IsNullOrEmpty(idExistant) ? Guid.NewGuid().ToString("N") : idExistant;
-            string dossier = Path.Combine(racine, "NettoyagePC-Sauvegarde");
+            string dossier = Chemins.PreparerSauvegardes(racine);
             Directory.CreateDirectory(dossier);
             string m = Path.Combine(dossier, FichierMarqueur);
             // marqueur déjà là (même clé choisie à nouveau) : il est caché, et Windows refuse d'écrire dans un fichier caché

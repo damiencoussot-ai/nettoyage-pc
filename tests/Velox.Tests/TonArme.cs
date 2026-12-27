@@ -9,11 +9,14 @@ namespace Velox.Tests
         /// <summary>Tu tires en rafale pendant qu'un ennemi marche sur ta gauche : le pas ressort davantage.</summary>
         [Theory]
         [InlineData(1, false, 2.5)] [InlineData(2, false, 4.5)]
-        [InlineData(1, true, 4)] [InlineData(2, true, 7)]
+        [InlineData(1, true, 4)] [InlineData(2, true, 5)]
         public void Pas_ennemi_pendant_que_tu_tires(int arme, bool septUn, double gainMin)
         {
             MoteurSon.MesurerArme(arme, septUn, out double sans, out double avec, out float crete);
             Assert.True(avec >= sans + gainMin, $"part du pas {sans:F1} → {avec:F1} dB");
+            // 7.1 : depuis que chaque voie est jugée seule, le pas ressort déjà sans « ton arme » (−12 dB au lieu de −24) ; l'écart
+            // est donc plus petit, mais le résultat final bien meilleur (−7 dB au lieu de −16)
+            if (septUn) Assert.True(avec >= -9, $"part du pas {avec:F1} dB");
             Assert.True(crete <= CompresseurPas.Plafond + 1e-6);
         }
 

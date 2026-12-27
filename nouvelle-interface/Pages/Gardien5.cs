@@ -27,6 +27,9 @@ namespace NettoyagePC.Nouveau
         /// <summary>(captures) réglages d'exemple, sans lire ni écrire le fichier des réglages.</summary>
         public static ReglagesGardien Exemple;
 
+        /// <summary>Ouvre la fenêtre du gardien ; « apres » est appelé à sa fermeture.</summary>
+        public static void OuvrirPuis(FenetrePrincipale f, Action apres) { var g = new Gardien5(f); g.fenetre = f.Ouvrir("Gardien en temps réel", g, 820); g.fenetre.Fermee += apres; }
+
         public static void Ouvrir(FenetrePrincipale f) { var g = new Gardien5(f); g.fenetre = f.Ouvrir("Gardien en temps réel", g, 820); }
 
         private Gardien5(FenetrePrincipale f)
@@ -143,7 +146,7 @@ namespace NettoyagePC.Nouveau
             string derniere = der != null && DateTime.TryParse(Json.Texte(der, "Date"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out d)
                 ? Langue.T("Dernière sauvegarde automatique") + " : " + d.ToLocalTime().ToString("dd/MM/yyyy HH:mm") + " (" + Format.Taille(Json.Long(der, "Octets")) + " " + Langue.T("de nouveautés") + ")."
                 : Langue.T("Aucune sauvegarde automatique pour l'instant.");
-            tSauvegarde.Text = Langue.F("Seuls les fichiers nouveaux ou modifiés sont copiés, dans le dossier « {0} ». Un fichier effacé du PC reste dans la sauvegarde. La copie se fait en arrière-plan : la clé peut être débranchée dès que la notification « terminée » apparaît.", "NettoyagePC-Sauvegarde\\" + Environment.MachineName + "\\Automatique") + "\n" + derniere;
+            tSauvegarde.Text = Langue.F("Seuls les fichiers nouveaux ou modifiés sont copiés, dans le dossier « {0} ». Un fichier effacé du PC reste dans la sauvegarde. La copie se fait en arrière-plan : la clé peut être débranchée dès que la notification « terminée » apparaît.", "Velox-Sauvegarde\\" + Environment.MachineName + "\\Automatique") + "\n" + derniere;
         }
 
         private const string AvecVersion4 = "Dans cet aperçu de la version 5, le gardien s'active depuis la version 4 installée (Premium > Gardien en temps réel) : Windows doit le lancer depuis le programme installé, pas depuis ce fichier d'aperçu. Tes réglages ci-dessous sont communs aux deux versions.";
@@ -151,25 +154,31 @@ namespace NettoyagePC.Nouveau
         private void Basculer()
         {
             if (Exemple != null) return;
-            if (R.Actif)
+            if (!R.Actif && !Enregistrer(false)) return;
+            Commuter(F, !R.Actif, actif => { R.Actif = actif; ActualiserEtat(); });
+        }
+
+        /// <summary>Active ou désactive le gardien, avec les mêmes questions partout (fenêtre du gardien, espace membre).
+        /// « apres » reçoit le nouvel état, seulement s'il a changé.</summary>
+        internal static void Commuter(FenetrePrincipale f, bool activer, Action<bool> apres)
+        {
+            if (!activer)
             {
-                F.Demander("Désactiver le gardien ?", "Il ne démarrera plus avec Windows. Tu peux le réactiver à tout moment.", "Désactiver", "Annuler", oui =>
+                f.Demander("Désactiver le gardien ?", "Il ne démarrera plus avec Windows. Tu peux le réactiver à tout moment.", "Désactiver", "Annuler", oui =>
                 {
                     if (!oui) return;
-                    try { Gardien.Desactiver(); R.Actif = false; } catch (Exception ex) { F.Demander("Gardien", ex.Message, "Compris", null, r => { }, true); }
-                    ActualiserEtat();
-                    F.Statut("Gardien désactivé : il ne démarrera plus avec Windows.");
+                    try { Gardien.Desactiver(); } catch (Exception ex) { f.Demander("Gardien", ex.Message, "Compris", null, r => { }, true); return; }
+                    apres(false);
+                    f.Statut("Gardien désactivé : il ne démarrera plus avec Windows.");
                 });
             }
             else
             {
-                if (!Enregistrer(false)) return;
-                if (Installation5.Apercu) { F.Demander("Activer le gardien", AvecVersion4, "Compris", null, r => { }); return; }
+                if (Installation5.Apercu) { f.Demander("Activer le gardien", AvecVersion4, "Compris", null, r => { }); return; }
                 string r = Gardien.Activer();
-                if (r != "") { F.Demander("Le gardien n'a pas pu être activé", Langue.T(r), "Compris", null, x => { }, true); return; }
-                R.Actif = true;
-                ActualiserEtat();
-                F.Demander("Gardien activé ✔", "Son icône apparaît près de l'horloge (parfois cachée derrière la petite flèche « ^ »). Il démarrera tout seul à chaque ouverture de session.", "Compris", null, x => { });
+                if (r != "") { f.Demander("Le gardien n'a pas pu être activé", Langue.T(r), "Compris", null, x => { }, true); return; }
+                apres(true);
+                f.Demander("Gardien activé ✔", "Son icône apparaît près de l'horloge (parfois cachée derrière la petite flèche « ^ »). Il démarrera tout seul à chaque ouverture de session.", "Compris", null, x => { });
             }
         }
 

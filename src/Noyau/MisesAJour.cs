@@ -126,7 +126,7 @@ namespace NettoyagePC
                 throw new InvalidOperationException("cette version ne peut pas être installée automatiquement : son empreinte de sécurité (fichier .sha256) est absente ou elle ne vient pas de la page officielle.");
             string dossier = Path.Combine(Path.GetTempPath(), "NettoyagePC-maj-" + Guid.NewGuid().ToString("N").Substring(0, 12));
             Directory.CreateDirectory(dossier);
-            string cible = Path.Combine(dossier, "NettoyagePC-Setup-" + v.Version + ".exe");
+            string cible = Path.Combine(dossier, "Velox-Setup-" + v.Version + ".exe");
             string attendu;
             using (var w = Client())
             {
@@ -168,7 +168,7 @@ namespace NettoyagePC
             if (!Regex.IsMatch(empreinte ?? "", "^[A-F0-9]{64}$") || !File.Exists(fichier)) return 3;
             string nom = Path.GetFileName(fichier);
             if (!Regex.IsMatch(nom, @"^(NettoyagePC|Velox)-Setup-\d+(\.\d+){1,3}\.exe$")) return 3;
-            string dst = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Nettoyage PC", "maj");
+            string dst = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Velox", "maj");
             Directory.CreateDirectory(dst);
             string f = Path.Combine(dst, nom);
             // les installateurs des mises à jour précédentes restaient là (plusieurs dizaines de Mo à chaque version) : ménage

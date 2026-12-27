@@ -99,6 +99,8 @@ namespace NettoyagePC.Nouveau
             if (args.Length > 0 && args[0] == "--autocontrole") return Captures.AutoControle();
             // (réglage) fluidité : ouverture de chaque rubrique et processeur utilisé au repos
             if (args.Length >= 2 && args[0] == "--mesurer-interface") return MesureInterface.Executer(args[1], Array.IndexOf(args, "--gamer") >= 0, Array.IndexOf(args, "--reel") >= 0);
+            // (réglage) ce que « Réécouter ma mort » dit d'un instant d'un enregistrement stéréo : --analyser-mort son.wav secondes
+            if (args.Length >= 3 && args[0] == "--analyser-mort") return ReecouteMort.AnalyserFichier(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture));
             // (réglage) passe un fichier WAV 16 bits par le traitement de Pas boostés : --traiter-wav entree sortie force [arme] [style] [bouge : 1 = en marche tout le long]
             if (args.Length >= 1 && args[0] == "--mesurer-son")
             {
@@ -136,6 +138,8 @@ namespace NettoyagePC.Nouveau
             }
             AppDomain.CurrentDomain.UnhandledException += (s, e) => JournalDemarrage.Erreur("fatale (version 5)", e.ExceptionObject as Exception);
             string couleur = "aurore";
+            // Documents\NettoyagePC devient Documents\Velox (une seule fois, avant la première lecture des réglages)
+            if (!Installation5.Apercu && App.FichierEssaiDemarrage == null && Appli.DossierAutotest == null && Chemins.RenommerDonnees()) JournalDemarrage.Noter("Dossier des réglages renommé : " + Chemins.Donnees);
             try
             {
                 var reglages = Parametres.Lire();
@@ -160,11 +164,12 @@ namespace NettoyagePC.Nouveau
                 {
                     try { Gardien.DemarrerSiBesoin(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du gardien", ex); }
                     Chemins.EffacerRestes();
+                    if (Chemins.EstInstalle) Epingles.Corriger();
                     DemarrageDiffere.Verifier();   // entrée du démarrage différé à jour (programme déplacé ou mis à jour)
                     // planète arrêtée par l'installateur (mise à jour) : elle revient tout de suite, pas seulement à la prochaine session
                     // (allumée par défaut : au premier lancement après l'installation, elle s'installe aussi au démarrage de Windows)
                     try { if (Planete.ReglagesPlanete.Lire().Active) Planete.ReglagesPlanete.Activer(true); } catch (Exception ex) { JournalDemarrage.Erreur("relance de la planète", ex); }
-                    try { if (MoteurSon.Lire().Actif && (!MoteurSon.EnMarche() || !Licence.Premium)) MoteurSon.Surveiller(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du moteur audio", ex); }
+                    try { if (MoteurSon.Lire().Tourne && (!MoteurSon.EnMarche() || !Licence.Premium)) MoteurSon.Surveiller(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du moteur audio", ex); }
                 });
                 // Premium perdu pendant que Velox est ouvert (clé désactivée vue à la vérification, essai fini) : coupé aussi
                 Licence.Change += () =>
@@ -200,6 +205,14 @@ namespace NettoyagePC.Nouveau
     public static class Captures
     {
         /// <summary>(captures) question de l'optimisation complète, comme au vrai lancement.</summary>
+        /// <summary>Réglages de son d'exemple pour l'espace membre : trois jeux et le réglage général.</summary>
+        private static ReglagesMoteurSon SonDeMembre()
+        {
+            var son = new ReglagesMoteurSon { Actif = true };
+            son.ParJeu["cod"] = new[] { 130, 1, 0, 1 }; son.ParJeu["fortnite"] = new[] { 100, 1, 0, 1 }; son.ParJeu["valorant"] = new[] { 65, 0, 0, 1 };
+            return son;
+        }
+
         private static string QuestionComplete() { return CatalogueActions.Creer()["complet"].Confirmer; }
 
         private static void Capturer(FenetrePrincipale f, string dossier, string nom, System.Text.StringBuilder rapport, ref int erreurs)
@@ -285,6 +298,17 @@ namespace NettoyagePC.Nouveau
             releve.Windows.Add(new SortieWindows { Id = "{0.0.0.00000000}.{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}", Guid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", Nom = "Haut-parleurs (Realtek(R) Audio)" });
             releve.Windows.Add(new SortieWindows { Id = "{0.0.0.00000000}.{12345678-90ab-cdef-1234-567890abcdef}", Guid = "12345678-90ab-cdef-1234-567890abcdef", Nom = "Voicemeeter Input (VB-Audio Voicemeeter VAIO)" });
             return r;
+        }
+
+        /// <summary>(captures) Une mort fabriquée : des sons au centre, un échange à gauche, puis des tirs à droite et le silence.</summary>
+        private static AnalyseMort ExempleMort()
+        {
+            const int fe = 48000; var t = new float[2 * 32 * fe]; var a = new Random(5);
+            Action<double, double, double, double> son = (debut, fin, g, d) => { for (int i = (int)(debut * fe); i < (int)(fin * fe); i++) { double e = 0.35 + 0.65 * Math.Exp(-((i / (double)fe) % 0.11) / 0.03); t[2 * i] += (float)(g * e * (a.NextDouble() * 2 - 1)); t[2 * i + 1] += (float)(d * e * (a.NextDouble() * 2 - 1)); } };
+            son(0, 30, 0.004, 0.004);
+            for (double p = 1; p < 27; p += 0.42) { double c = 0.02 + 0.015 * Math.Sin(p); son(p, p + 0.09, c, c); }
+            son(8, 9.4, 0.3, 0.09); son(11, 11.8, 0.16, 0.16); son(17, 18.1, 0.22, 0.2); son(25.9, 26.5, 0.05, 0.16); son(28.2, 29.9, 0.12, 0.42);
+            return ReecouteMort.Analyser(t, fe, 30.6);
         }
 
         /// <summary>(captures) Voicemeeter Banana lancé, avec des niveaux d'exemple.</summary>
@@ -1660,10 +1684,56 @@ namespace NettoyagePC.Nouveau
                 Capturer(f, dossier, "sombre-gamer-session.png", rapport, ref erreurs);
                 f.ChangerTheme(true); f.Afficher("Accueil", false);
                 ExempleAudioJeu(out AudioJeu5.Exemple, true);   // carte Pas boostés allumée, avec son relief
-                f.Ouvrir("QG GAMER", new QgGamer5(f), 1120);
-                for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
-                Capturer(f, dossier, "sombre-gamer-qg.png", rapport, ref erreurs);
-                if (!f.GetVisualDescendants().OfType<Onde5>().Any(x => x.IsEffectivelyVisible)) { erreurs++; rapport.AppendLine("ERREUR : QG Gamer : relief du son absent de la carte Pas boostés"); }
+                {
+                    // QG Gamer refait (5.36) : avant la partie, menu ouvert, mode jeu prêt, en partie, version gratuite, petite fenêtre, thème clair
+                    var exQg = AudioJeu5.Exemple; string idQg = exQg.Cables[0].Sortie;
+                    exQg.Windows.Add(new SortieWindows { Id = idQg, Guid = AudioWindows.GuidDe(idQg), Nom = "Velox Studio (VB-Audio Virtual Cable)" });
+                    f.Pseudo = "Damien";
+                    Action<QgModele5.Moment, bool, string, string[]> qg = (moment, gratuit, fichier, attendus) =>
+                    {
+                        QgGamer5.ExempleMoment = moment; QgGamer5.ExempleGratuit = gratuit;
+                        f.Afficher("Outils", false); f.Afficher("Accueil", false); Pomper();
+                        int e = 0; Capturer(f, dossier, fichier, rapport, ref e); erreurs += e;
+                        var vus = f.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToList();
+                        foreach (var a in attendus) if (!vus.Contains(a)) { erreurs++; rapport.AppendLine("ERREUR : QG Gamer, " + fichier + " : « " + a + " » absent"); }
+                        if (f.GetVisualDescendants().OfType<Onde5>().Count(x => x.IsEffectivelyVisible) != 1) { erreurs++; rapport.AppendLine("ERREUR : QG Gamer, " + fichier + " : l'Onde est absente"); }
+                        // rien ne déborde : la colonne tient dans la scène, chaque texte dans sa carte
+                        foreach (var q in f.GetVisualDescendants().OfType<QgGamer5>())
+                            foreach (var d in q.Debordements()) { erreurs++; rapport.AppendLine("ERREUR : QG Gamer, " + fichier + " : déborde : " + d); }
+                    };
+                    var A = QgModele5.Moment.Avant;
+                    qg(A, false, "sombre-gamer-qg.png", new[] { "JOUER", "Prêt à jouer, Damien ?", "Velox Studio", "Branché", "Pas boostés", "Outils de jeu" });
+                    f.GetVisualDescendants().OfType<QgGamer5>().First().OuvrirMenu(); Pomper();
+                    Capturer(f, dossier, "sombre-gamer-qg-menu.png", rapport, ref erreurs);
+                    foreach (var a in new[] { "Réglages des jeux", "Diagnostic sur 100", "Preuve en FPS", "Boîte noire", "Overlay", "FPS en direct", "Boost auto", "Autopilote", "Sons", "Succès", "Carte de joueur", "Partager sur Discord" })
+                        if (!f.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == a)) { erreurs++; rapport.AppendLine("ERREUR : QG Gamer : « " + a + " » absent du menu"); }
+                    f.GetVisualDescendants().OfType<QgGamer5>().First().FermerMenu();
+                    qg(QgModele5.Moment.EnPartie, false, "sombre-gamer-qg-partie.png", new[] { "Partie en cours", "Explosions tenues", "Arrêter le mode jeu", "Call of Duty / Warzone détecté" });
+                    qg(QgModele5.Moment.Pret, false, "sombre-gamer-qg-pret.png", new[] { "Mode jeu activé", "Lancer Call of Duty" });
+                    qg(A, true, "sombre-gamer-qg-gratuit.png", new[] { "JOUER", "Inclus dans Premium" });
+                    double lQg = f.Width, hQg = f.Height; f.Width = 980; f.Height = 640;
+                    qg(A, false, "mini-gamer-qg.png", new[] { "JOUER" });
+                    qg(QgModele5.Moment.EnPartie, false, "mini-gamer-qg-partie.png", new[] { "Partie en cours" });
+                    f.GetVisualDescendants().OfType<QgGamer5>().First().OuvrirMenu(); Pomper();
+                    Capturer(f, dossier, "mini-gamer-qg-menu.png", rapport, ref erreurs);
+                    f.GetVisualDescendants().OfType<QgGamer5>().First().FermerMenu();
+                    foreach (var code in new[] { "en", "es" })
+                    {
+                        Langue.Choisir(code);
+                        qg(A, false, "mini-gamer-qg-" + code + ".png", new string[0]); qg(QgModele5.Moment.Pret, false, "mini-gamer-qg-pret-" + code + ".png", new string[0]);
+                    }
+                    Langue.Choisir("fr");
+                    f.Width = lQg; f.Height = hQg;
+                    Habillage.ChoisirCouleur("aurore"); f.ChangerTheme(false);
+                    qg(A, false, "clair-gamer-qg.png", new[] { "JOUER" });
+                    f.GetVisualDescendants().OfType<QgGamer5>().First().OuvrirMenu(); Pomper();
+                    Capturer(f, dossier, "clair-gamer-qg-menu.png", rapport, ref erreurs);
+                    f.GetVisualDescendants().OfType<QgGamer5>().First().FermerMenu();
+                    Habillage.ChoisirStyle("hud"); Habillage.ChoisirCouleur("aurore"); f.ChangerTheme(true);
+                    qg(A, false, "hud-gamer-qg.png", new[] { "JOUER" });
+                    Habillage.ChoisirStyle("arrondi"); Habillage.ChoisirCouleur("aurore"); f.ChangerTheme(true);
+                    QgGamer5.ExempleMoment = A; QgGamer5.ExempleGratuit = false; f.Pseudo = "";
+                }
                 AudioJeu5.Exemple = null;
                 f.ChangerTheme(true); f.Afficher("Accueil", false);
                 Progression5.OuvrirCarte(f);
@@ -1694,7 +1764,7 @@ namespace NettoyagePC.Nouveau
                     new EtatFonction { Id = "modejeuauto", Nom = "Mode jeu automatique", Groupe = EtatFonctions.Automatique, Actif = true, Premium = true, Detail = "Se lance tout seul avec tes jeux." },
                     new EtatFonction { Id = "majappsauto", Nom = "Mises à jour automatiques des applications", Groupe = EtatFonctions.Automatique, Actif = false, Premium = true, Detail = "Désactivées." },
                     new EtatFonction { Id = "appareils", Nom = "Surveillance du réseau", Groupe = EtatFonctions.Automatique, Actif = true, Premium = true, Detail = "Alerte quand un appareil inconnu se connecte à ta box." },
-                    new EtatFonction { Id = "donnees", Nom = "Dossier de Velox", Groupe = EtatFonctions.Application, Actif = true, Detail = @"C:\Users\Camille\Documents\NettoyagePC" },
+                    new EtatFonction { Id = "donnees", Nom = "Dossier de Velox", Groupe = EtatFonctions.Application, Actif = true, Detail = @"C:\Users\Camille\Documents\Velox" },
                     new EtatFonction { Id = "reglages", Nom = "Fichier des réglages", Groupe = EtatFonctions.Application, Actif = true, Detail = "Lu sans problème." },
                     new EtatFonction { Id = "erreurs", Nom = "Erreurs récentes", Groupe = EtatFonctions.Application, Actif = true, Detail = "Aucune erreur ces 7 derniers jours." },
                 };
@@ -2136,6 +2206,32 @@ namespace NettoyagePC.Nouveau
                         && !visibles.Contains("Affichage :") && !visibles.Any(t => t.StartsWith("D'autres traitements sont actifs", StringComparison.Ordinal));
                     if (!simpleOk) { erreurs++; rapport.AppendLine("ERREUR : audio : mode Simple (modules experts encore visibles, ou essentiels cachés)"); }
                     Capturer(f, dossier, "sombre-audio-simple.png", rapport, ref erreurs);
+                    // carte « Velox Studio » : à nommer, branché, Pas boostés coupé (son normal), débranché
+                    {
+                        var ex = AudioJeu5.Exemple; string idCable = ex.Cables[0].Sortie;
+                        Func<string, string, bool> etatStudioVu = (attendu, fichier) =>
+                        {
+                            f.Afficher("Accueil", false); f.Afficher("Audio", false); Pomper();
+                            var vs = f.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToList();
+                            int err = 0;
+                            if (fichier != null) Capturer(f, dossier, fichier, rapport, ref err);
+                            return err == 0 && vs.Contains(attendu) && vs.Contains("DANS LE MENU DE TON JEU") && vs.Any(t => AudioJeu5.PorteNomStudio(t));
+                        };
+                        bool aNommer = etatStudioVu("Mettre Velox Studio dans mes jeux", null);
+                        var nommee = new SortieWindows { Id = idCable, Guid = AudioWindows.GuidDe(idCable), Nom = "Velox Studio (VB-Audio Virtual Cable)" };
+                        ex.Windows.Add(nommee);
+                        bool branche = etatStudioVu("Branché sur Pas boostés", "sombre-audio-studio-branche.png");
+                        double lAvant = f.Width, hAvant = f.Height; f.Width = 980; f.Height = 640;
+                        bool petit = etatStudioVu("Branché sur Pas boostés", "mini-audio-studio.png");
+                        f.Width = lAvant; f.Height = hAvant;
+                        ex.Moteur.Actif = false; ex.Moteur.Relais = true;
+                        bool normal = etatStudioVu("Branché, son normal", "sombre-audio-studio-son-normal.png");
+                        ex.Moteur.Relais = false;
+                        bool debranche = etatStudioVu("Rebrancher Velox Studio", null);
+                        ex.Moteur.Actif = true; ex.Windows.Remove(nommee);
+                        f.Afficher("Accueil", false); f.Afficher("Audio", false); Pomper();
+                        if (!aNommer || !branche || !petit || !normal || !debranche) { erreurs++; rapport.AppendLine("ERREUR : audio : carte Velox Studio (à nommer " + aNommer + ", branché " + branche + ", petit " + petit + ", son normal " + normal + ", débranché " + debranche + ")"); }
+                    }
                     // l'Onde et les réglages animés : la force change, l'animation se joue, et tout finit comme sans animation ;
                     // le coût d'une image du relief est noté
                     try
@@ -2183,6 +2279,33 @@ namespace NettoyagePC.Nouveau
                     if (!partiesVues || !casqueFerme || !casqueOuvert) { erreurs++; rapport.AppendLine("ERREUR : audio : mode Simple, dernières parties ou « Changer » (parties " + partiesVues + ", casque fermé " + casqueFerme + ", ouvert " + casqueOuvert + ")"); }
                     foreach (var defil in f.GetVisualDescendants().OfType<ScrollViewer>().Where(x => x.Content is AudioJeu5).Take(1)) defil.Offset = new Vector(0, 0);
                     Capturer(f, dossier, "sombre-audio-simple-parties.png", rapport, ref erreurs);
+                    // « Réécouter ma mort » : aucune, puis cachée pendant le jeu, puis ouverte (côté, frise, boutons)
+                    {
+                        Func<System.Collections.Generic.List<string>> textesMort = () => { for (int k = 0; k < 4; k++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } return f.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToList(); };
+                        bool aucune = textesMort().Any(t => t.StartsWith("Aucune mort gardée pour l'instant.", StringComparison.Ordinal));
+                        AudioJeu5.Exemple.Morts = new System.Collections.Generic.List<MortGardee>
+                        {
+                            new MortGardee { Base = "m3", Jeu = "cod", Quand = DateTime.Now.Date.AddMinutes(8), Reglage = "Net Ultra (force 130), ton arme 1" },
+                            new MortGardee { Base = "m2", Jeu = "cod", Quand = DateTime.Now.Date.AddMinutes(2), Reglage = "Net Ultra (force 130), ton arme 1" },
+                            new MortGardee { Base = "m1", Jeu = "cod", Quand = hier.AddHours(21).AddMinutes(46), Reglage = "Net Ultra (force 130), ton arme 1" },
+                        };
+                        var pageMort = f.GetVisualDescendants().OfType<AudioJeu5>().First();
+                        pageMort.MettreAJour();
+                        var tj = textesMort();
+                        bool enJeu = tj.Any(t => t.StartsWith("3 morts gardées. Reviens dans Velox après ta partie", StringComparison.Ordinal)) && !tj.Any(t => t.Contains("ça venait")) && !f.GetVisualDescendants().OfType<FriseMort5>().Any();
+                        AudioJeu5.ExempleAnalyseMort = ExempleMort();
+                        pageMort.MettreAJour();
+                        var ta = textesMort();
+                        bool ouverte = ta.Contains("Juste avant, ça venait de la droite.") && ta.Contains("▶ Sans Velox") && ta.Contains("▶ Avec Velox") && f.GetVisualDescendants().OfType<FriseMort5>().Count(x => x.IsEffectivelyVisible) == 1;
+                        if (!aucune || !enJeu || !ouverte) { erreurs++; rapport.AppendLine("ERREUR : audio : réécouter ma mort (aucune " + aucune + ", cachée en jeu " + enJeu + ", ouverte " + ouverte + ")"); }
+                        Action cadrer = () => { var frise = f.GetVisualDescendants().OfType<FriseMort5>().FirstOrDefault(); if (frise != null) frise.BringIntoView(new Rect(0, -330, 10, 700)); for (int k = 0; k < 3; k++) Dispatcher.UIThread.RunJobs(); };
+                        cadrer(); Capturer(f, dossier, "sombre-audio-mort.png", rapport, ref erreurs);
+                        f.Width = 1000; f.Height = 760; textesMort(); cadrer();
+                        Capturer(f, dossier, "petit-audio-mort.png", rapport, ref erreurs);
+                        f.Width = 1240; f.Height = 800;
+                        AudioJeu5.Exemple.Morts = new System.Collections.Generic.List<MortGardee>(); AudioJeu5.ExempleAnalyseMort = null;
+                        foreach (var defil in f.GetVisualDescendants().OfType<ScrollViewer>().Where(x => x.Content is AudioJeu5).Take(1)) defil.Offset = new Vector(0, 0);
+                    }
                     f.Width = 1000; f.Height = 760; f.Afficher("Audio", false);
                     Capturer(f, dossier, "petit-audio-simple.png", rapport, ref erreurs);
                     f.Width = 1240; f.Height = 800;
@@ -2326,6 +2449,37 @@ namespace NettoyagePC.Nouveau
                 f.ViderCalques();
             }
             catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : premium : " + ex); }
+
+            // Premium de haut en bas : sans abonnement, puis l'espace membre (clé achetée, clé offerte, essai), petite fenêtre
+            // et thème clair ; réglages d'exemple, rien n'est lu ni modifié
+            try
+            {
+                Licence.PourCaptures = true;
+                PagePremium5.ExempleSon = SonDeMembre();
+                PagePremium5.ExempleAutomatismes = new EtatAutomatismes { Gardien = new ReglagesGardien { Actif = true, ModeJeuAuto = true }, Applications = true };
+                foreach (var c in new[]
+                {
+                    Tuple.Create("", true, 1240, 1980, "sombre-premium-gratuit"), Tuple.Create("", true, 980, 2300, "sombre-premium-gratuit-petite"), Tuple.Create("", false, 1240, 1980, "clair-premium-gratuit"),
+                    Tuple.Create("boutique", true, 1240, 1180, "sombre-membre"), Tuple.Create("boutique", true, 980, 1560, "sombre-membre-petite"), Tuple.Create("boutique", false, 1240, 1180, "clair-membre"),
+                    Tuple.Create("offerte", true, 1240, 1180, "sombre-membre-cle-offerte"), Tuple.Create("essai", true, 1240, 1180, "sombre-membre-essai"),
+                })
+                {
+                    Licence.SimulerPourAutotest(c.Item1);
+                    f.Width = c.Item3; f.Height = c.Item4;
+                    f.ChangerTheme(c.Item2); f.Afficher("Premium", false);
+                    Capturer(f, dossier, c.Item5 + ".png", rapport, ref erreurs);
+                    var textes = f.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToList();
+                    bool membre = c.Item1 != "", prixVu = textes.Any(t => t == Boutique.Prix), reglagesVus = textes.Contains("Tes réglages de son"), placesVues = textes.Any(t => t.StartsWith("Active sur "));
+                    if (prixVu == membre || reglagesVus != membre || placesVues != (c.Item1 == "boutique")) { erreurs++; rapport.AppendLine("ERREUR : espace membre (" + c.Item5 + ") : prix " + prixVu + ", réglages " + reglagesVus + ", places " + placesVues); }
+                }
+            }
+            catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : espace membre : " + ex); }
+            finally
+            {
+                PagePremium5.ExempleSon = null; PagePremium5.ExempleAutomatismes = null;
+                Licence.SimulerPourAutotest(""); Licence.PourCaptures = false;
+                f.Width = 1240; f.Height = 800; f.ChangerTheme(true);
+            }
 
             // carte de l'espace disque, sur le dossier du programme (rien n'est modifié)
             try
@@ -2503,6 +2657,21 @@ namespace NettoyagePC.Nouveau
                         g.Afficher(cle, false);
                         Capturer(g, dossier, code + "-" + cle + ".png", rapport, ref erreurs);
                     }
+                    // l'espace membre et l'essai aussi, dans la fenêtre la plus étroite
+                    try
+                    {
+                        Licence.PourCaptures = true; PagePremium5.ExempleSon = SonDeMembre();
+                        PagePremium5.ExempleAutomatismes = new EtatAutomatismes { Gardien = new ReglagesGardien { Actif = true, ModeJeuAuto = true }, Applications = true };
+                        double largeur = g.Width, hauteur = g.Height;
+                        g.Width = 980; g.Height = 1560;
+                        foreach (var type in new[] { "boutique", "essai" })
+                        {
+                            Licence.SimulerPourAutotest(type); g.Afficher("Premium", false);
+                            Capturer(g, dossier, code + (type == "essai" ? "-membre-essai.png" : "-membre.png"), rapport, ref erreurs);
+                        }
+                        g.Width = largeur; g.Height = hauteur;
+                    }
+                    finally { PagePremium5.ExempleSon = null; PagePremium5.ExempleAutomatismes = null; Licence.SimulerPourAutotest(""); Licence.PourCaptures = false; }
                     // tous les onglets et rubriques sont affichés une fois (sans capture) pour la liste des phrases non traduites
                     foreach (var o in FenetrePrincipale.Onglets5)
                     {

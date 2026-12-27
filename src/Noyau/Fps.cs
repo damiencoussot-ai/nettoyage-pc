@@ -40,7 +40,7 @@ namespace NettoyagePC
     {
         private const string Depot = "GameTechDev/PresentMon";
         private static readonly Regex NomOfficiel = new Regex(@"^PresentMon-\d+(\.\d+){1,3}-x64\.exe$", RegexOptions.IgnoreCase);
-        public static string DossierOutils { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Nettoyage PC", "outils"); } }
+        public static string DossierOutils { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Velox", "outils"); } }
         public static string Exe { get { return Path.Combine(DossierOutils, "PresentMon.exe"); } }
         public static string Csv { get { return Path.Combine(DossierOutils, "mesures", "derniere.csv"); } }
         private static string FichierHistorique { get { return Path.Combine(Chemins.Local, "fps.json"); } }
@@ -395,7 +395,7 @@ namespace NettoyagePC
                     double ms;
                     if (!double.TryParse(c[iT], NumberStyles.Float, CultureInfo.InvariantCulture, out ms) || ms <= 0 || ms > 5000) continue;
                     string app = iA >= 0 && iA < c.Length ? c[iA] : "";
-                    if (app.Equals("dwm.exe", StringComparison.OrdinalIgnoreCase) || app.Equals("NettoyagePC.exe", StringComparison.OrdinalIgnoreCase)) continue;   // le bureau et Velox lui-même
+                    if (app.Equals("dwm.exe", StringComparison.OrdinalIgnoreCase) || app.Equals("Velox.exe", StringComparison.OrdinalIgnoreCase)) continue;   // le bureau et Velox lui-même
                     string cle = (iP >= 0 && iP < c.Length ? c[iP] : "") + "|" + (iC >= 0 && iC < c.Length ? c[iC] : "");
                     double s; somme.TryGetValue(cle, out s); somme[cle] = s + ms;
                     int k; nombre.TryGetValue(cle, out k); nombre[cle] = k + 1;
@@ -475,7 +475,7 @@ namespace NettoyagePC
         }
 
         private static readonly HashSet<string> Ignorer = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        { "explorer", "ApplicationFrameHost", "TextInputHost", "SystemSettings", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost", "LockApp", "Taskmgr", "NettoyagePC", "steamwebhelper", "msedgewebview2" };
+        { "explorer", "ApplicationFrameHost", "TextInputHost", "SystemSettings", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost", "LockApp", "Taskmgr", "Velox", "NettoyagePC", "steamwebhelper", "msedgewebview2" };
 
         /// <summary>Fenêtres ouvertes (les jeux reconnus d'abord) : ce qu'on peut mesurer.</summary>
         public static List<CibleJeu> FenetresOuvertes()

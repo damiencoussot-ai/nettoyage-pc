@@ -1,5 +1,6 @@
 // Velox - Studio son, mode Simple (maquette A « Console ») : un seul écran pour l'essentiel.
 //  - en-tête : jeu détecté, interrupteur de l'égaliseur et choix Simple / Expert ;
+//  - « Velox Studio » : la sortie à choisir dans le jeu, à la place de « Par défaut » (AudioJeu5Studio) ;
 //  - « L'Onde » : le vrai son envoyé au casque, dessiné en relief (Onde5) ;
 //  - trois cartes : Pas boostés (bouton, quatre touches de force, style Puissant / Net, réécoute), tes propres sons (ton
 //    arme, mes pas) et le direct (explosions tenues, ton arme, retard ajouté, stéréo ou 7.1) ;
@@ -329,14 +330,16 @@ namespace NettoyagePC.Nouveau
             string probleme = diag.Where(x => !x.Item1).Select(x => x.Item2).FirstOrDefault() ?? "";
             var p = AudioJeu.ProfilDe(r.Gains);
             var parties = (v.Parties ?? new List<PartieJouee>()).AsEnumerable().Reverse().Take(5).ToList();
-            string sig = string.Join("|", cable, m.Actif, forceVue, armeVue, styleVu, mesPasVu, pasOccupe, et.Marche, et.Erreur, guideComplet, jeu, r.Actif, r.CalibActive, r.CalibNom, r.CalibSource,
+            var studio = LireStudio(v);
+            string sig = string.Join("|", studio, nomOccupe, AudioJeu.JeuVise(v.Jeu, r).Nom, cable, m.Actif, forceVue, armeVue, styleVu, mesPasVu, pasOccupe, et.Marche, et.Erreur, guideComplet, jeu, r.Actif, r.CalibActive, r.CalibNom, r.CalibSource,
                 AudioJeu.NomProfil(r), ok, probleme, string.Join(";", parties.Select(x => x.Ligne())), DateTime.Now.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
             if (sig != signatureSimple)
             {
                 signatureSimple = sig;
                 zoneSimple.Children.Clear();
                 zoneSimple.Children.Add(EnTeteSimple(jeu));
-                if (cable) zoneSimple.Children.Add(CarteOnde());
+                grilleStudio = null; menuStudio = null;
+                if (cable) { zoneSimple.Children.Add(CarteStudio(v, studio)); zoneSimple.Children.Add(CarteOnde()); }
                 zoneSimple.Children.Add(Heros(m, et, cable, forceVue, styleVu, armeVue, mesPasVu));
                 zoneSimple.Children.Add(Cartes(p, ok, probleme));
                 zoneSimple.Children.Add(DernieresParties(parties));
@@ -668,6 +671,7 @@ namespace NettoyagePC.Nouveau
         /// <summary>En étroit : le direct passe sous la force, et les trois cartes l'une sous l'autre.</summary>
         private void AjusterSimple(double largeur)
         {
+            AjusterStudio(largeur);
             if (grilleHeros != null && tuilesHeros != null)
             {
                 // large : trois cartes côte à côte ; moyen : Pas boostés, puis les deux autres ; étroit : l'une sous l'autre
