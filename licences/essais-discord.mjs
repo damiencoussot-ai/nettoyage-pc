@@ -218,6 +218,7 @@ const texteVitrine = vitrine ? vitrine.corps.embeds.reduce((s, e) => s + e.title
 ok(vitrine && texteVitrine < 6000 && vitrine.corps.embeds.every((e) => e.description.length <= 4096 && e.title.length <= 256), 'vitrine : dans les limites de Discord');
 ok(vitrine && vitrine.corps.components[0].components.map((b) => b.custom_id).join() === 'telecharger,essai,premium', 'vitrine : boutons Télécharger, Essai, S\'abonner');
 ok(vitrine && vitrine.corps.embeds[4].title.includes('9,99 €/mois'), 'vitrine : prix 9,99 €/mois');
+ok(!/Réécouter ma mort|JOUER|espace membre/.test(JSON.stringify(messagesPublies)), 'version publiée inconnue : aucune nouveauté de la 5.36');
 const nb1 = serveur.salons.length, msg1 = serveur.messages; appelsOrg.length = 0;
 const page2 = await organiser();
 ok(serveur.salons.length === nb1 && serveur.messages === msg1 && /Terminé/.test(page2), 'organiser relancé : rien en double, messages mis à jour (' + appelsOrg.length + ' appels)');
@@ -286,7 +287,8 @@ r = await interaction({ type: 2, guild_id: GU, member: { user: { id: U }, permis
 j = await r.json(); ok(j.data.flags === 64 && /GitHub ne répond pas/.test(j.data.content) && !JSON.stringify(j).includes('github.io'), '/telecharger : GitHub injoignable, message clair');
 // annonce de version (GitHub simulé)
 const gh = fetchMock.get('https://api.github.com');
-gh.intercept({ method: 'GET', path: '/repos/damiencoussot-ai/nettoyage-pc/releases/latest' }).reply(200, { tag_name: 'v5.9.7', html_url: 'https://github.com/damiencoussot-ai/nettoyage-pc/releases/tag/v5.9.7', body: 'Velox 5.9.7\n\n- Nouveau\n\nSHA256 de Velox-Setup-5.9.7.exe : voir', published_at: '2026-11-07T12:00:00Z', assets: [{ name: 'NettoyagePC-Setup-5.9.7.exe', size: 42813979, browser_download_url: 'https://github.com/damiencoussot-ai/nettoyage-pc/releases/download/v5.9.7/NettoyagePC-Setup-5.9.7.exe' }, { name: 'Velox-Setup-5.9.7.exe', size: 42813979, digest: 'sha256:' + 'ab'.repeat(32), browser_download_url: 'https://github.com/damiencoussot-ai/nettoyage-pc/releases/download/v5.9.7/Velox-Setup-5.9.7.exe' }] }).persist();
+let derniere = '5.9.7';
+gh.intercept({ method: 'GET', path: '/repos/damiencoussot-ai/nettoyage-pc/releases/latest' }).reply(200, () => ({ tag_name: `v${derniere}`, html_url: `https://github.com/damiencoussot-ai/nettoyage-pc/releases/tag/v${derniere}`, body: `Velox ${derniere}\n\n- Nouveau\n\nSHA256 de Velox-Setup-${derniere}.exe : voir`, published_at: '2026-11-07T12:00:00Z', assets: [{ name: `NettoyagePC-Setup-${derniere}.exe`, size: 42813979, browser_download_url: `https://github.com/damiencoussot-ai/nettoyage-pc/releases/download/v${derniere}/NettoyagePC-Setup-${derniere}.exe` }, { name: `Velox-Setup-${derniere}.exe`, size: 42813979, digest: 'sha256:' + 'ab'.repeat(32), browser_download_url: `https://github.com/damiencoussot-ai/nettoyage-pc/releases/download/v${derniere}/Velox-Setup-${derniere}.exe` }] })).persist();
 // /telecharger : lien direct vers l'installateur de la dernière version, sans passer par le site
 r = await interaction({ type: 2, guild_id: GU, member: { user: { id: U }, permissions: '0' }, data: { name: 'telecharger' } });
 j = await r.json();
@@ -308,5 +310,15 @@ const sched = await mf.getWorker(); const nAv2 = appels.length;
 try { await sched.scheduled({ cron: '0 * * * *' }); } catch (e) { console.log('scheduled', e.message); }
 await new Promise((x) => setTimeout(x, 300));
 ok(appels.length === nAv2, 'Cron : pas de deuxième annonce pour la même version');
+// sortie de la 5.36 : le Cron l'annonce, puis met à jour les messages du bot (modifiés, jamais republiés)
+ok(!appels.slice(nAv, nAv2).some((a) => /Réécouter ma mort|JOUER/.test(a)), 'version 5.9.7 (avant la 5.36) : aucune nouveauté de la 5.36');
+derniere = '5.36'; const nAv3 = appels.length;
+try { await sched.scheduled({ cron: '0 * * * *' }); } catch (e) { console.log('scheduled', e.message); }
+await new Promise((x) => setTimeout(x, 600));
+const suite = appels.slice(nAv3), modifs = suite.filter((a) => a.startsWith('PATCH /api/v10/channels/'));
+ok(suite.filter((a) => a.startsWith('POST /api/v10/channels/')).length === 1 && modifs.length === 6, 'sortie de la 5.36 : une annonce, 6 messages modifiés, aucun republié');
+const vit = modifs.map((a) => JSON.parse(a.replace(/^PATCH \S+ /, ''))).find((c) => c.embeds.length === 5);
+ok(vit && /Réécouter ma mort/.test(vit.embeds[2].description) && /JOUER/.test(vit.embeds[3].description), 'sortie de la 5.36 : la vitrine montre ses nouveautés');
+ok(vit && vit.embeds.reduce((s, e) => s + e.title.length + e.description.length + ((e.footer || {}).text || '').length, 0) < 6000, 'vitrine 5.36 : dans la limite de Discord');
 await mf.dispose(); srv.close();
 console.log(echecs === 0 ? 'TOUT OK (' + n + ')' : echecs + ' échec(s) sur ' + n);

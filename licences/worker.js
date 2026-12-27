@@ -1134,7 +1134,16 @@ async function annoncerVersion(env, forcer) {
   const m = await appelDiscord(env, 'POST', '/channels/' + salon + '/messages', msg);
   if (!m) return 'Discord a refusé le message (le bot a-t-il le droit d\'écrire dans #mises-à-jour ?).';
   await env.LICENCES.put('annonce:derniere', tag);
+  await rafraichirMessages(env, etat, version);
   return 'Version ' + version + ' annoncée dans #mises-à-jour.';
+}
+
+/** Après l'annonce d'une version : les messages du bot déjà publiés montrent aussi ses nouveautés (modifiés, donc sans notification). */
+async function rafraichirMessages(env, etat, version) {
+  for (const [cle, salon, contenu] of messagesServeur(env, etat, version)) {
+    const m = (etat.messages || {})[cle];
+    if (m && m.canal === (etat.salons || {})[salon]) await appelDiscord(env, 'PATCH', '/channels/' + m.canal + '/messages/' + m.id, contenu);
+  }
 }
 
 async function installerCommandes(env) {
@@ -1282,7 +1291,8 @@ async function organiserServeur(env) {
     if (etat.salons.bienvenue) await api('PATCH', '/guilds/' + G, { system_channel_id: etat.salons.bienvenue });
     await env.LICENCES.put('serveur', JSON.stringify(etat));
     // 4. messages du bot (modifiés s'ils existent déjà)
-    for (const [cle, salon, contenu] of messagesServeur(env, etat)) {
+    const publiee = await derniereVersion(env);
+    for (const [cle, salon, contenu] of messagesServeur(env, etat, publiee ? publiee.version : '')) {
       if (!etat.salons[salon]) continue;
       const ancien = etat.messages[cle];
       let m = null;
@@ -1301,7 +1311,15 @@ async function organiserServeur(env) {
     '\nLes anciennes catégories vides (« Salons textuels », « Salons vocaux ») sont descendues en bas : tu peux les supprimer toi-même.';
 }
 
-function messagesServeur(env, etat) {
+/** Vrai si « version » (5.36, 5.9.7…) est au moins « mini », nombre par nombre : 5.9 est avant 5.36. */
+function auMoins(version, mini) {
+  const a = String(version || '').split('.').map(Number), b = mini.split('.').map(Number);
+  for (let k = 0; k < b.length; k++) { const x = a[k] || 0; if (x !== b[k]) return x > b[k]; }
+  return true;
+}
+/** « version » = dernière version publiée : les nouveautés de la 5.36 n'apparaissent pas avant sa sortie. */
+function messagesServeur(env, etat, version) {
+  const v536 = auMoins(version, '5.36');
   const G = env.DISCORD_GUILD_ID, s = etat.salons, lien = (c) => 'https://discord.com/channels/' + G + '/' + c;
   const m = (c) => (s[c] ? '<#' + s[c] + '>' : '#' + c);
   const sansMention = { parse: [] };
@@ -1341,13 +1359,14 @@ function messagesServeur(env, etat) {
         description: 'Fait pour les jeux de tir (**Call of Duty / Warzone**, Valorant, CS2, Apex…). Inclus dans Premium.\n\n' +
           '👣 **Pas boostés** : les pas remontent, les explosions et les tirs sont tenus. Quatre forces, deux styles (Puissant ou Net)\n' +
           '🤫 **Ton arme** et **Mes pas plus discrets** : tes propres sons prennent moins de place\n🌊 **L\'Onde** : le son du jeu en relief animé, en direct\n' +
+          (v536 ? '🎮 **Velox Studio** : la sortie audio à choisir dans ton jeu, en stéréo ou en 7.1\n💀 **Réécouter ma mort** : appuie sur F10 après une mort, puis réécoute les 30 dernières secondes après ta partie\n' : '') +
           '🔁 **Réécouter sans / avec** : tes 10 dernières secondes de partie, au même volume\n🔗 **Velox Sync** : partage ton réglage avec un code à coller ici\n' +
           '🎥 **Mode streamer** : tu entends les pas remontés, tes viewers entendent le son normal\n⌨️ **En pleine partie** : Ctrl+Alt+F6 (marche / arrêt), F7 / F8 (moins / plus fort)\n\n' +
           '**Le jeu n\'est jamais touché** : Velox règle seulement le son de Windows, et tout s\'annule. Il faut VB-Cable (gratuit), Velox t\'aide à l\'installer.',
         image: { url: SITE + 'img/studio-simple.webp' } },
       { title: '🎮 Pour les joueurs', color: OR,
         description: '🩺 **Diagnostic sur 100** : Velox note ton PC pour jouer, avec un bouton pour chaque correction\n' +
-          '🏆 **QG Gamer** : ton rang, tes succès, tes défis du jour, et ta carte à montrer ici avec `/score`\n' +
+          (v536 ? '▶️ **Bouton JOUER** : il active le mode jeu, puis lance ton jeu\n' : '') + '🏆 **QG Gamer** : ton rang, tes succès, tes défis du jour, et ta carte à montrer ici avec `/score`\n' +
           '⚡ **BOOST** : le mode jeu explique ce qu\'il fait, ligne par ligne\n📊 **Overlay en jeu** : place-le où tu veux (Ctrl+Alt+M), avec ton ping\n' +
           '🌐 **Test réseau pour les jeux** : ton ping quand la connexion est chargée, noté de A+ à F\n' +
           '💎 **Mode jeu automatique** et **Preuve en FPS** : tes images par seconde mesurées avant / après',
@@ -1370,7 +1389,7 @@ function messagesServeur(env, etat) {
     ['acheter', 'acheter', { allowed_mentions: sansMention, embeds: [{
       title: '💎 Velox Premium · ' + PRIX_COURT, color: OR,
       description: '**Tous les outils de pro débloqués d\'un coup :**\n' +
-        '🎧 Studio son : Pas boostés, L\'Onde, Velox Sync et mode streamer\n🎮 Mode jeu automatique dès que tu lances un jeu\n🛡️ Gardien en temps réel (alerte quand un programme abuse)\n📈 Preuve en FPS avant / après\n' +
+        '🎧 Studio son : Pas boostés, L\'Onde, Velox Sync et mode streamer\n' + (v536 ? '💀 Réécouter ma mort, et Velox Studio en 7.1\n👤 Ton espace membre dans Velox : licence, réglages de son par jeu, outils\n' : '') + '🎮 Mode jeu automatique dès que tu lances un jeu\n🛡️ Gardien en temps réel (alerte quand un programme abuse)\n📈 Preuve en FPS avant / après\n' +
         '💾 Sauvegarde automatique de tes dossiers\n🔄 Mise à jour automatique de tes applications\n…et bien plus.\n\n' +
         '**Comment ça marche ?**\n1. Clique sur **S\'abonner** (ou tape `/premium`)\n2. Paie en toute sécurité avec **Stripe**\n3. Ta clé arrive **en message privé** + le rôle 💎 Premium\n4. Dans Velox : onglet **Premium** → **J\'ai une clé**',
       footer: { text: 'Sans engagement · rétractation 14 jours · clé valable sur ' + LIMITE_PC + ' PC' } }],
