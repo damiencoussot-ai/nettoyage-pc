@@ -753,6 +753,7 @@ namespace NettoyagePC
                                 if (enrLong != null) enrLong.Ajouter(copieSans, tampon, images);
                             }
                             else { relais.Garder(tampon, images); memoire.Remplir(tampon, images); }   // réécoute : le son du jeu est remplacé par l'enregistrement
+                            OndeSon.Publier(tampon, images, canaux, fe);   // pour le relief du Studio son (rien si personne ne le regarde)
                             if (gainSortie != 1) for (int i = 0; i < n; i++) tampon[i] *= gainSortie;   // et remis : c'est le volume d'écoute
                             int manques = ren.Manques, pertes = ren.Pertes;
                             Jouer(ren, tampon, images, canaux, fe, flottant);

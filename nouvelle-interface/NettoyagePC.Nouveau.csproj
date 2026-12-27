@@ -10,13 +10,17 @@
     <AssemblyName>NettoyagePC</AssemblyName>
     <RootNamespace>NettoyagePC.Nouveau</RootNamespace>
     <ApplicationIcon>Assets\NettoyagePC.ico</ApplicationIcon>
-    <Version>5.14</Version>
-    <InformationalVersion>5.0-apercu</InformationalVersion>
+    <!-- numéro écrit une seule fois, dans Base.cs (les propriétés du programme restaient en 5.14) -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../src/Noyau/Base.cs')), '(?&lt;=string Version = &quot;)5[0-9.]+(?=&quot;)'))</Version>
+    <InformationalVersion>$(Version)-essai</InformationalVersion>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- programme en un seul fichier : compressé (environ moitié moins gros), ressources en français, anglais et espagnol seulement -->
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- programme publié pour Windows : code déjà compilé (ReadyToRun), Velox et chaque rubrique s'ouvrent sans attendre
+         le compilateur de .NET ; fichier plus gros d'environ 30 % -->
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
     <SatelliteResourceLanguages>fr;en;es</SatelliteResourceLanguages>
     <!-- moteur de la version 4 : API propres à Windows (CA1416), WebRequest (SYSLIB0014), champs remplis par réflexion (CS0649) -->
     <NoWarn>$(NoWarn);CS1591;CA1416;SYSLIB0014;CS0649;CS0168;CS0219;CS0414;CS0162</NoWarn>

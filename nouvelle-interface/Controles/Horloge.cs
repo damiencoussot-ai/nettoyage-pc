@@ -19,6 +19,7 @@ namespace NettoyagePC.Nouveau
         public static Avalonia.Controls.TopLevel Fenetre;
         private static int generation;
         private static bool demande;
+        private static long derniereAmbiance = -1000;
 
         public static long Maintenant { get { return montre.ElapsedMilliseconds; } }
 
@@ -85,8 +86,12 @@ namespace NettoyagePC.Nouveau
                 try { continuer = animations[i](t); } catch { continuer = false; }
                 if (!continuer) animations.RemoveAt(i);
             }
-            if (!enPause && Habillage.Animations)
+            // ambiances : 60 images par seconde au plus, même sur un écran 144 ou 240 Hz (l'œil n'y gagne rien, le PC si)
+            if (!enPause && Habillage.Animations && t - derniereAmbiance >= 15)
+            {
+                derniereAmbiance = t;
                 foreach (var a in ambiances.ToArray()) { try { a(t); } catch { } }
+            }
             if (minuteur != null && !Utile) minuteur.Stop();
         }
     }

@@ -24,7 +24,6 @@ Velox Premium est une licence logicielle qui débloque, dans Velox, les outils s
 - Santé prédictive : erreurs du matériel et du disque, arrêts brutaux, usure des SSD, batterie et température, avec leur tendance ;
 - Assistant local : questions sur le PC traitées par un modèle d'intelligence artificielle qui fonctionne sur l'ordinateur grâce au logiciel tiers gratuit Ollama, à installer séparément (rien n'est envoyé à l'Éditeur) ;
 - Preuve en FPS : mesure des images par seconde des jeux avec l'outil libre PresentMon d'Intel, téléchargé depuis sa page officielle au premier usage ;
-- Coût en électricité : estimation de la consommation du PC et de chaque application, en kWh et en euros ;
 - Analyse du démarrage : durée des démarrages sur 90 jours et ce qui les ralentit ;
 - Analyse des plantages : écrans bleus, arrêts brutaux, applications qui plantent et erreurs matérielles, expliqués simplement ;
 - Gardien en temps réel : alertes (nouveau programme au démarrage, disque presque plein, antivirus désactivé, mémoire saturée, surchauffe) et nettoyage léger automatique ;
@@ -42,7 +41,7 @@ Configuration nécessaire et fonctionnement :
 - une connexion Internet pour activer la clé ; la licence est ensuite revérifiée environ une fois par semaine et reste active 45 jours sans Internet ;
 - mesure technique de protection : la clé ne peut être active que sur 3 ordinateurs à la fois (le bouton « Retirer la licence de ce PC » libère une place) ;
 - certains outils dépendent du matériel : par exemple, la santé de la batterie ne concerne que les ordinateurs portables ;
-- l'assistant local nécessite le logiciel Ollama et un ordinateur assez puissant (8 Go de mémoire vive au moins) ; le coût en électricité est une estimation, pas une mesure ; les prévisions de la santé prédictive sont des tendances, sans garantie.
+- l'assistant local nécessite le logiciel Ollama et un ordinateur assez puissant (8 Go de mémoire vive au moins) ; les prévisions de la santé prédictive sont des tendances, sans garantie.
 
 Essai gratuit : avant d'acheter, vous pouvez essayer Premium gratuitement pendant 7 jours (une fois par ordinateur, sans paiement ni coordonnées) pour vérifier qu'il vous convient et fonctionne sur votre ordinateur.
 

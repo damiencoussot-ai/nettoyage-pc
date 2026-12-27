@@ -451,7 +451,7 @@ namespace NettoyagePC
                         case "windows": return "Un service de Windows travaillait en arrière-plan. Si ça revient à chaque partie, redémarre le PC avant de jouer et vérifie que Windows a fini ses mises à jour.";
                     }
                     return "Ce programme a pris du processeur ou du disque au moment des saccades. Ferme-le avant de jouer si tu n'en as pas besoin.";
-                case "memoire": return "Quand la mémoire vive est pleine, Windows écrit sur le disque et le jeu se fige un instant. Ferme les programmes inutiles avant de jouer, ou libère la mémoire juste avant la partie.";
+                case "memoire": return "Quand la mémoire vive est pleine, Windows écrit sur le disque et le jeu se fige un instant. Ferme les programmes inutiles avant de jouer.";
                 case "disque": return "Le jeu attendait le disque, souvent en chargeant une nouvelle zone. Sur un disque dur classique c'est fréquent : installe le jeu sur un SSD si tu en as un.";
                 case "processeur": return "Le processeur n'arrivait plus à suivre. Baisse dans le jeu les réglages qui pèsent sur lui (distance d'affichage, foule, physique), ou ferme ce qui tourne à côté.";
             }
@@ -472,7 +472,7 @@ namespace NettoyagePC
                         case "onedrive": bouton = "Réglages jeu par jeu"; return "outil:reglagesjeux";
                     }
                     return "";
-                case "memoire": bouton = "Libérer la mémoire"; return "action:ramlib";
+                case "memoire": bouton = "Voir qui l'occupe"; return "outil:coupable";
                 case "disque": bouton = "Voir mes jeux"; return "outil:mesjeux";
             }
             return "";

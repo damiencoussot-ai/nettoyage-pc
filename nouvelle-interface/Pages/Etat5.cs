@@ -222,7 +222,6 @@ namespace NettoyagePC.Nouveau
                     case "gardien": case "sauvegardeauto": texte = "Régler"; faire = () => outil("gardien"); break;
                     case "modejeuauto": texte = "Régler"; faire = () => outil("modejeu"); break;
                     case "majappsauto": texte = "Régler"; faire = () => outil("majapps"); break;
-                    case "bulletin": texte = "Voir"; faire = () => outil("bulletin"); break;
                     case "appareils": texte = "Voir"; faire = () => outil("reseau"); break;
                     case "modejeu": texte = "Terminer"; faire = () => { fermer(); f.LancerAction("finmodejeu", () => Actualiser(f)); }; break;
                     case "donnees": texte = "Ouvrir"; faire = () => { Chemins.CreerDonnees(); Programmes.Ouvrir(Chemins.Donnees); }; break;

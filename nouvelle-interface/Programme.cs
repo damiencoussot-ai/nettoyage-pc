@@ -97,6 +97,8 @@ namespace NettoyagePC.Nouveau
             }
             // contrôle après installation (lancé par l'installateur) : fenêtre et pages construites sans rien afficher
             if (args.Length > 0 && args[0] == "--autocontrole") return Captures.AutoControle();
+            // (réglage) fluidité : ouverture de chaque rubrique et processeur utilisé au repos
+            if (args.Length >= 2 && args[0] == "--mesurer-interface") return MesureInterface.Executer(args[1], Array.IndexOf(args, "--gamer") >= 0, Array.IndexOf(args, "--reel") >= 0);
             // (réglage) passe un fichier WAV 16 bits par le traitement de Pas boostés : --traiter-wav entree sortie force [arme] [style] [bouge : 1 = en marche tout le long]
             if (args.Length >= 1 && args[0] == "--mesurer-son")
             {
@@ -157,6 +159,7 @@ namespace NettoyagePC.Nouveau
                 System.Threading.Tasks.Task.Run(() =>
                 {
                     try { Gardien.DemarrerSiBesoin(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du gardien", ex); }
+                    Chemins.EffacerRestes();
                     DemarrageDiffere.Verifier();   // entrée du démarrage différé à jour (programme déplacé ou mis à jour)
                     // planète arrêtée par l'installateur (mise à jour) : elle revient tout de suite, pas seulement à la prochaine session
                     // (allumée par défaut : au premier lancement après l'installation, elle s'installe aussi au démarrage de Windows)
@@ -1599,11 +1602,6 @@ namespace NettoyagePC.Nouveau
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-signaler.png", rapport, ref erreurs);
                 f.ViderCalques();
-                // 5.6 : moniteur en direct, widget de bureau, visite guidée
-                Moniteur5.Exemple = true; Moniteur5.Ouvrir(f);
-                for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
-                Capturer(f, dossier, "sombre-moniteur.png", rapport, ref erreurs);
-                f.ViderCalques(); Moniteur5.Exemple = false;
                 // planète vivante et le Témoin : données d'exemple (rien n'est mesuré ni écrit)
                 Planete5.Exemple = true; Planete5.Ouvrir(f);
                 for (int k = 0; k < 20; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
@@ -1661,9 +1659,12 @@ namespace NettoyagePC.Nouveau
                 for (int k = 0; k < 6; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-gamer-session.png", rapport, ref erreurs);
                 f.ChangerTheme(true); f.Afficher("Accueil", false);
+                ExempleAudioJeu(out AudioJeu5.Exemple, true);   // carte Pas boostés allumée, avec son relief
                 f.Ouvrir("QG GAMER", new QgGamer5(f), 1120);
                 for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
                 Capturer(f, dossier, "sombre-gamer-qg.png", rapport, ref erreurs);
+                if (!f.GetVisualDescendants().OfType<Onde5>().Any(x => x.IsEffectivelyVisible)) { erreurs++; rapport.AppendLine("ERREUR : QG Gamer : relief du son absent de la carte Pas boostés"); }
+                AudioJeu5.Exemple = null;
                 f.ChangerTheme(true); f.Afficher("Accueil", false);
                 Progression5.OuvrirCarte(f);
                 for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(50); }
@@ -1692,7 +1693,6 @@ namespace NettoyagePC.Nouveau
                     new EtatFonction { Id = "sauvegardeauto", Nom = "Sauvegarde automatique", Groupe = EtatFonctions.Automatique, Actif = true, Premium = true, Detail = Langue.F("Dernière sauvegarde : {0}.", DateTime.Now.AddDays(-1).ToString("dd/MM/yyyy") + " 18:42") },
                     new EtatFonction { Id = "modejeuauto", Nom = "Mode jeu automatique", Groupe = EtatFonctions.Automatique, Actif = true, Premium = true, Detail = "Se lance tout seul avec tes jeux." },
                     new EtatFonction { Id = "majappsauto", Nom = "Mises à jour automatiques des applications", Groupe = EtatFonctions.Automatique, Actif = false, Premium = true, Detail = "Désactivées." },
-                    new EtatFonction { Id = "bulletin", Nom = "Bulletin mensuel du PC", Groupe = EtatFonctions.Automatique, Actif = true, Premium = true, Detail = Langue.F("Dernier bulletin : {0}.", "01/11/2026") },
                     new EtatFonction { Id = "appareils", Nom = "Surveillance du réseau", Groupe = EtatFonctions.Automatique, Actif = true, Premium = true, Detail = "Alerte quand un appareil inconnu se connecte à ta box." },
                     new EtatFonction { Id = "donnees", Nom = "Dossier de Velox", Groupe = EtatFonctions.Application, Actif = true, Detail = @"C:\Users\Camille\Documents\NettoyagePC" },
                     new EtatFonction { Id = "reglages", Nom = "Fichier des réglages", Groupe = EtatFonctions.Application, Actif = true, Detail = "Lu sans problème." },
@@ -1857,24 +1857,6 @@ namespace NettoyagePC.Nouveau
                 Capturer(f, dossier, "sombre-sante.png", rapport, ref erreurs);
                 f.ViderCalques(); Sante5.Exemple = null;
 
-                var jours = new System.Collections.Generic.List<JourEnergie>();
-                for (int d = 29; d >= 0; d--)
-                {
-                    var je = new JourEnergie { Jour = j.AddDays(-d), Minutes = 300 + hasard.Next(0, 360), MinutesInactif = 60 + hasard.Next(0, 120) };
-                    je.WhInactif = je.MinutesInactif * 1.4;
-                    je.Apps[Energie.NomSysteme] = je.Minutes * 1.1;
-                    je.Apps["Cyberpunk2077"] = d % 3 == 0 ? 0 : 380 + hasard.Next(0, 420);
-                    je.Apps["chrome"] = 90 + hasard.Next(0, 80);
-                    je.Apps["Discord"] = 25 + hasard.Next(0, 20);
-                    je.Apps["Code"] = 30 + hasard.Next(0, 40);
-                    je.Wh = je.Apps.Values.Sum();
-                    jours.Add(je);
-                }
-                Energie5.Exemple = jours;
-                Energie5.Ouvrir(f);
-                Capturer(f, dossier, "sombre-energie.png", rapport, ref erreurs);
-                f.ViderCalques(); Energie5.Exemple = null;
-
                 Gardien5.Exemple = new ReglagesGardien { Actif = true, SauvegardeAuto = true };
                 Gardien5.Ouvrir(f);
                 Capturer(f, dossier, "sombre-gardien.png", rapport, ref erreurs);
@@ -1908,7 +1890,7 @@ namespace NettoyagePC.Nouveau
                 Capturer(f, dossier, "sombre-assistant.png", rapport, ref erreurs);
                 f.ViderCalques(); Assistant5.Essai = false;
             }
-            catch (Exception ex) { Batterie5.Exemple = null; Sante5.Exemple = null; Energie5.Exemple = null; Gardien5.Exemple = null; Enqueteur5.Exemple = null; Benchmark5.Exemple = null; Assistant5.Essai = false; erreurs++; rapport.AppendLine("ERREUR : outils Premium : " + ex); }
+            catch (Exception ex) { Batterie5.Exemple = null; Sante5.Exemple = null; Gardien5.Exemple = null; Enqueteur5.Exemple = null; Benchmark5.Exemple = null; Assistant5.Essai = false; erreurs++; rapport.AppendLine("ERREUR : outils Premium : " + ex); }
 
             // outils Premium de la 5.2, avec des données d'exemple (rien n'est lu ni modifié)
             try
@@ -2013,11 +1995,6 @@ namespace NettoyagePC.Nouveau
                 Capturer(f, dossier, "sombre-photos.png", rapport, ref erreurs);
                 f.ViderCalques(); Photos5.Exemple = null;
 
-                Bulletin5.Exemple = new System.Collections.Generic.List<string> { "octobre 2026", "septembre 2026", "août 2026" };
-                Bulletin5.Ouvrir(f);
-                Capturer(f, dossier, "sombre-bulletin.png", rapport, ref erreurs);
-                f.ViderCalques(); Bulletin5.Exemple = null;
-
                 ReseauPremium5.ExempleAppareils = new System.Collections.Generic.List<AppareilReseau>
                 {
                     new AppareilReseau { Ip = "192.168.1.254", Mac = "A4:3E:51:0C:22:10", Nom = "livebox", Box = true, Connu = true, Premier = maintenant.AddDays(-40) },
@@ -2039,7 +2016,7 @@ namespace NettoyagePC.Nouveau
                 f.ViderCalques(); ReseauPremium5.ExempleAppareils = null; ReseauPremium5.ExempleApps = null;
                 Gardien5.Exemple = null;
             }
-            catch (Exception ex) { ModeJeu5.Exemple = null; MajApps5.Exemple = null; Photos5.Exemple = null; Bulletin5.Exemple = null; ReseauPremium5.ExempleAppareils = null; ReseauPremium5.ExempleApps = null; Gardien5.Exemple = null; erreurs++; rapport.AppendLine("ERREUR : outils Premium 5.2 : " + ex); }
+            catch (Exception ex) { ModeJeu5.Exemple = null; MajApps5.Exemple = null; Photos5.Exemple = null; ReseauPremium5.ExempleAppareils = null; ReseauPremium5.ExempleApps = null; Gardien5.Exemple = null; erreurs++; rapport.AppendLine("ERREUR : outils Premium 5.2 : " + ex); }
 
             // Audio (Premium) : la rubrique « Studio son », sous Premium dans le menu ; la page verrouillée sans Premium, puis
             // (aperçu) déverrouillée avec un relevé d'exemple : rien n'est lu ni écrit. Favoris, carte des Jeux et Ctrl+K.
@@ -2154,11 +2131,38 @@ namespace NettoyagePC.Nouveau
                     var visibles = f.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToList();
                     var vusSimple = f.GetVisualDescendants().Where(x => x.IsEffectivelyVisible).ToList();
                     bool simpleOk = visibles.Contains("ACTIF") && visibles.Contains("▶ Réécouter sans / avec") && visibles.Contains("Tout fonctionne") && visibles.Contains("Compétitif")
-                        && visibles.Contains("Call of Duty / Warzone détecté") && visibles.Contains("conseillé") && visibles.Contains("Ultra") && visibles.Contains("EN DIRECT") && visibles.Contains("Retard ajouté") && vusSimple.OfType<Marche5>().Count() == 1
+                        && visibles.Contains("Call of Duty / Warzone détecté") && visibles.Contains("conseillé") && visibles.Contains("Ultra") && visibles.Contains("EN DIRECT") && visibles.Contains("Retard ajouté") && vusSimple.OfType<Marche5>().Count() == 1 && vusSimple.OfType<Onde5>().Count() == 1 && visibles.Contains("Son du jeu en direct")
                         && !visibles.Contains("COMPARER") && !visibles.Contains("Pas boostés : actif") && !visibles.Contains("Inversion gauche / droite") && !visibles.Contains("Voir le fichier écrit") && visibles.Contains("Tous les réglages (Expert) ›")
                         && !visibles.Contains("Affichage :") && !visibles.Any(t => t.StartsWith("D'autres traitements sont actifs", StringComparison.Ordinal));
                     if (!simpleOk) { erreurs++; rapport.AppendLine("ERREUR : audio : mode Simple (modules experts encore visibles, ou essentiels cachés)"); }
                     Capturer(f, dossier, "sombre-audio-simple.png", rapport, ref erreurs);
+                    // l'Onde et les réglages animés : la force change, l'animation se joue, et tout finit comme sans animation ;
+                    // le coût d'une image du relief est noté
+                    try
+                    {
+                        Habillage.Animations = true;
+                        var m5 = AudioJeu5.Exemple.Moteur; string cle5 = AudioJeu5.Exemple.MoteurEtat.JeuCle; int forceAvant, armeAvant, styleAvant; bool mesAvant; m5.Effectifs(cle5, out forceAvant, out armeAvant, out styleAvant, out mesAvant);
+                        AudioJeu5.AppliquerReglagePas(m5, cle5, 35, null, 1 - styleAvant);
+                        f.GetVisualDescendants().OfType<AudioJeu5>().First().MettreAJour();
+                        var fin = System.Diagnostics.Stopwatch.StartNew();
+                        bool milieu = false;
+                        while (fin.ElapsedMilliseconds < 900) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); milieu |= f.GetVisualDescendants().OfType<Border>().Any(x => x.IsEffectivelyVisible && x.Opacity > 0.3 && x.Opacity < 0.95 && x.Child is StackPanel); System.Threading.Thread.Sleep(5); }
+                        var textes = f.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).ToList();
+                        Func<string, bool> plein = nom => textes.Any(t => t.Text == nom && t.GetVisualAncestors().OfType<Border>().Take(2).Any(x => x.Opacity == 1 && x.Background != null && x.Background != Avalonia.Media.Brushes.Transparent) && t.FontWeight == Avalonia.Media.FontWeight.Bold);
+                        bool finie = plein("Léger") && plein(1 - styleAvant == 1 ? "Puissant" : "Net");
+                        if (!milieu || !finie) { erreurs++; rapport.AppendLine("ERREUR : audio : réglages animés (animation vue " + milieu + ", état final " + finie + ")"); }
+                        var onde = f.GetVisualDescendants().OfType<Onde5>().First(x => x.IsEffectivelyVisible);
+                        var son = Enumerable.Range(0, 8192).Select(i => (float)(0.3 * Math.Sin(i * 0.26) + 0.2 * Math.Sin(i * 0.012))).ToArray();
+                        onde.Source = () => AnalyseurSpectre.Analyser(son, 48000);
+                        var cible = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize((int)onde.Bounds.Width, (int)onde.Bounds.Height));
+                        for (int k = 0; k < 30; k++) { onde.Image(k * 33); cible.Render(onde); }
+                        var montre = System.Diagnostics.Stopwatch.StartNew();
+                        for (int k = 30; k < 150; k++) { onde.Image(k * 33); cible.Render(onde); }
+                        rapport.AppendLine("Onde : " + (montre.Elapsed.TotalMilliseconds / 120).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " ms par image (calcul et dessin par le processeur)");
+                        cible.Dispose();
+                        AudioJeu5.AppliquerReglagePas(m5, cle5, forceAvant, null, styleAvant);
+                    }
+                    finally { Habillage.Animations = false; }
                     // dernières parties remplies, « Changer » du casque (le module s'ouvre), puis petite fenêtre et thème clair
                     var hier = DateTime.Now.Date.AddDays(-1);
                     AudioJeu5.Exemple.Parties = new System.Collections.Generic.List<PartieJouee>

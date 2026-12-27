@@ -17,7 +17,7 @@ namespace NettoyagePC
 #if !NET5_0_OR_GREATER
         public static readonly string Version = "4.6";   // version 4 (lu par la fabrication : .github/workflows/fabrication.yml)
 #else
-        public static readonly string Version = "5.34";   // version 5
+        public static readonly string Version = "5.35";   // version 5
 #endif
         public const string Depot = "damiencoussot-ai/nettoyage-pc";
 
@@ -107,6 +107,13 @@ namespace NettoyagePC
 
         /// <summary>Dossier local de l'application (journal de démarrage, état).</summary>
         public static string Local { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NettoyagePC"); } }
+
+        /// <summary>Mesures d'un outil retiré (Coût en électricité, 5.35) : plus rien ne les lit ni ne les vide, elles sont effacées.</summary>
+        public static void EffacerRestes(string dossier = null)
+        {
+            foreach (var nom in new[] { "energie.json", "energie-prix.txt" })
+                try { File.Delete(Path.Combine(dossier ?? Local, nom)); } catch { }
+        }
 
         public static string Windows
         {

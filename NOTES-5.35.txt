@@ -1,0 +1,16 @@
+Velox 5.35 — plus fluide, et ton son en images
+
+Les nouveautés
+- Plus fluide : Velox et ses rubriques s'ouvrent plus vite, surtout la première fois. Laissé ouvert sous un jeu en plein écran, le Studio son se met au repos tout seul, et revient dès que tu quittes le jeu.
+- [Premium] L'Onde, dans le Studio son : ton son en direct devient un relief animé, avec les explosions à gauche et les pas à droite. Les réglages glissent et les jauges bougent en direct.
+- [Premium] Pas boostés, style Net : un pas juste devant ou derrière toi est remonté autant qu'un pas sur le côté. En 5.1 et 7.1, la remontée vise les enceintes qui portent le pas.
+- [Premium] Pas boostés : le retard ajouté baisse petit à petit quand le son est stable, et remonte au premier signe de craquement.
+- Studio son plus simple : « Ton arme » et « Mes pas plus discrets » sont dans l'écran Simple, le mode Expert est rangé en trois blocs, et l'accueil Gamer montre l'état de Pas boostés.
+- Planète plus légère : elle consomme moins sur tous les PC, s'arrête dès que des fenêtres la cachent, et simplifie son décor toute seule sur un PC modeste.
+- Menu : la rubrique ouverte est entourée d'un trait de lumière qui tourne. Le pointillé après un clic a disparu, et plus rien ne se chevauche dans une petite fenêtre.
+- Essai Premium de 7 jours : une fois par PC, et il demande Internet au lancement.
+- Nettoyage : les shaders de tes jeux sont gardés, pour éviter des saccades au retour en jeu. Le nettoyage rapide est aussi plus court : il ne prépare plus de rapport.
+- Nettoyage profond : il ne reste plus bloqué quand l'outil « Nettoyage de disque » de Windows ne répond plus.
+- Velox plus simple : six outils peu utiles sont retirés (Libérer la RAM, Compatibilité de ce PC, Rapport du PC et, dans Premium, Coût en électricité, Bulletin mensuel et Moniteur en direct).
+
+Tes réglages, ton historique, ta planète et Premium sont conservés.

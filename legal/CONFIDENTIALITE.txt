@@ -1,5 +1,5 @@
 ﻿POLITIQUE DE CONFIDENTIALITÉ DE VELOX
-Version du 25 décembre 2026
+Version du 27 décembre 2026
 
 
 EN BREF
@@ -28,7 +28,7 @@ Ces informations sont créées et gardées uniquement sur votre ordinateur. L'É
 - votre profil : le pseudo et la couleur choisis (fichier parametres.json du même dossier) ;
 - l'historique des modifications, qui permet de les annuler ;
 - vos réglages, les mesures de performances, l'état du gardien et des sauvegardes automatiques (dossier %LOCALAPPDATA%\NettoyagePC) ;
-- pour les outils Premium que vous utilisez : une « photo » quotidienne de la configuration du PC pour l'enquêteur (programmes au démarrage, services, réglages, gardée 150 jours), les mesures de santé (usure des SSD, température maximale de la carte graphique), les mesures de FPS, et l'estimation de consommation électrique par application (relevée par le gardien si l'option est cochée, gardée 400 jours), dans ce même dossier ;
+- pour les outils Premium que vous utilisez : une « photo » quotidienne de la configuration du PC pour l'enquêteur (programmes au démarrage, services, réglages, gardée 150 jours), les mesures de santé (usure des SSD, température maximale de la carte graphique) et les mesures de FPS, dans ce même dossier ;
 - les conversations avec l'assistant local ne sont pas enregistrées : elles s'effacent à la fermeture de sa fenêtre ;
 - le carnet du Témoin : vos réponses aux questions du soir, les engagements repérés, leurs vérifications (tenu, à moitié, pas tenu), vos rappels et les dernières discussions avec le Témoin (dossier %LOCALAPPDATA%\NettoyagePC\temoin), gardés jusqu'à ce que vous les supprimiez (bouton « Supprimer » du carnet, ou suppression du dossier) ;
 - la Planète vivante : ses réglages et sa « vitalité » (fichiers planete.json et planete-reglages.json). Elle lit sur place l'état du PC (processeur, mémoire, disque, fichiers temporaires, programmes ouverts, réseau) sans rien en garder ni en envoyer ;
@@ -45,12 +45,18 @@ Le logiciel interroge le service GitHub (GitHub, Inc.), qui héberge Velox, pour
 
 Si vous utilisez la « Preuve en FPS », le logiciel télécharge aussi, au premier usage, l'outil libre PresentMon d'Intel depuis sa page officielle sur GitHub (github.com/GameTechDev/PresentMon), selon les mêmes règles.
 
-3.2 Licence Premium achetée
+3.2 Licence Premium achetée et essai gratuit
 À l'activation d'une clé, puis environ une fois par semaine, le logiciel envoie au service de licences de l'Éditeur (hébergé par Cloudflare, Inc.) :
 - votre clé de licence ;
 - un identifiant d'ordinateur pseudonyme (du type « PC-1A2B3C4D », calculé à partir de Windows, sans votre nom ni le nom de l'ordinateur) ;
 - et, comme pour toute connexion, votre adresse IP.
-En retour, il reçoit l'état de la licence, ainsi que le nom et l'adresse e-mail de l'acheteur, affichés dans l'onglet Premium. Le service de licences conserve, pour chaque clé : le nom et l'adresse e-mail de l'acheteur, le numéro de la commande, la date, l'état de la clé (active, remboursée...) et la liste des ordinateurs activés (identifiants pseudonymes). Base légale : l'exécution du contrat de licence (vérifier que la clé est valide et respecter la limite de 3 ordinateurs). Les clés offertes et l'essai gratuit sont vérifiés sur votre ordinateur, sans Internet.
+En retour, il reçoit l'état de la licence, ainsi que le nom et l'adresse e-mail de l'acheteur, affichés dans l'onglet Premium. Le service de licences conserve, pour chaque clé : le nom et l'adresse e-mail de l'acheteur, le numéro de la commande, la date, l'état de la clé (active, remboursée...) et la liste des ordinateurs activés (identifiants pseudonymes). Base légale : l'exécution du contrat de licence (vérifier que la clé est valide et respecter la limite de 3 ordinateurs). Les clés offertes sont vérifiées sur votre ordinateur, sans Internet.
+
+Essai gratuit de Premium : au lancement de l'essai gratuit, puis au plus une fois par jour et à chaque ouverture du logiciel pendant les 7 jours de l'essai, le logiciel envoie au même service de licences :
+- une ou deux empreintes de votre ordinateur, calculées à partir de l'identifiant de Windows et de celui de la carte mère : ces identifiants et le numéro de série ne sont jamais envoyés, et l'empreinte ne contient ni votre nom ni le nom de l'ordinateur ;
+- le temps écoulé depuis le début de l'essai ;
+- et, comme pour toute connexion, votre adresse IP.
+Le service conserve uniquement ces empreintes et la date de début de l'essai, pendant 3 ans, pour que l'essai ne soit lancé qu'une fois par ordinateur. L'adresse IP n'est pas conservée : elle sert, sous forme d'empreinte effacée au bout d'environ une journée, à limiter le nombre d'essais lancés depuis une même connexion. Base légale : l'intérêt légitime de l'Éditeur à éviter les essais répétés. Si vous ne lancez pas l'essai, rien de tout cela n'est envoyé.
 
 3.3 Achat
 L'achat se fait sur la page de paiement de Stripe (service Managed Payments). La vente est faite par Sold through Link, LLC (service « Link » du groupe Stripe), revendeur de l'Éditeur, qui collecte les données nécessaires au paiement et à la facture (nom, adresse e-mail, pays, moyen de paiement) et en est responsable pour le paiement, selon sa propre politique : https://link.com/privacy-center

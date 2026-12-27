@@ -148,7 +148,7 @@ namespace NettoyagePC.Nouveau
             contenu.Children.Add(gauche);
             var boost = new BoutonNoyau(ModeJeuActif() ? "Stop boost" : "Boost", true, 190, 56) { TaillePolice = 19, Capitales = true, VerticalAlignment = VerticalAlignment.Center };
             boost.Clic += () => Boost(f, () => boost.Changer(ModeJeuActif() ? "Stop boost" : "Boost"));
-            ToolTip.SetTip(boost, Langue.T("Lance le mode jeu : alimentation « Performances élevées » et mémoire vive libérée. Rien n'est fermé. Avec Premium, « Boost auto » le lance tout seul quand un jeu s'ouvre."));
+            ToolTip.SetTip(boost, Langue.T("Lance le mode jeu : alimentation « Performances élevées ». Rien n'est fermé. Avec Premium, « Boost auto » le lance tout seul quand un jeu s'ouvre."));
             // halo qui pulse derrière BOOST (invite à cliquer), 30 images par seconde
             var halo = new Border { Margin = new Thickness(6), Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)), BoxShadow = BoxShadows.Parse("0 0 28 6 #FF2BD6"), IsHitTestVisible = false };
             var zoneBoost = new Panel { VerticalAlignment = VerticalAlignment.Center, Children = { halo, boost } };

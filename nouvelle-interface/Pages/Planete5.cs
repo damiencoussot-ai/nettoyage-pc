@@ -149,8 +149,8 @@ namespace NettoyagePC.Nouveau
             // ---- ton PC : pour tous les PC, du plus modeste au plus puissant
             var pc = Section("Ton PC", "Choisis selon ton ordinateur. Pendant un jeu ou une vidéo en plein écran, la planète s'arrête toute seule.");
             var profils = new[] { "auto", "econome", "modeste" };
-            var profil = Choix(new[] { "Automatique : fluide, jusqu'à 60 images par seconde (conseillé)", "Économe : 30 images par seconde", "PC modeste : 20 images par seconde, sans effets lourds" }, Math.Max(0, Array.IndexOf(profils, r.Profil)));
-            profil.SelectionChanged += (s, e) => { if (Exemple) return; var rr = ReglagesPlanete.Lire(); rr.Profil = profils[Math.Max(0, profil.SelectedIndex)]; rr.Ecrire(); Relancer(); };
+            var profil = Choix(new[] { "Automatique : 30 images par seconde, 60 quand ta souris la touche, et elle s'allège seule si ton PC peine (conseillé)", "Économe : 30 images par seconde", "PC modeste : 15 images par seconde, décor simplifié" }, Math.Max(0, Array.IndexOf(profils, r.Profil)));
+            profil.SelectionChanged += (s, e) => { if (Exemple) return; var rr = ReglagesPlanete.Lire(); rr.Profil = profils[Math.Max(0, profil.SelectedIndex)]; rr.Ecrire(); BilanRythme.Oublier(); Relancer(); };
             pc.Children.Add(Ligne("Profil", profil));
             tDiagnostic = Aide("");
             pc.Children.Add(tDiagnostic);
@@ -342,8 +342,14 @@ namespace NettoyagePC.Nouveau
             {
                 var rg = Exemple ? new ReglagesPlanete() : ReglagesPlanete.LireCache();
                 int nEcrans = 1; try { nEcrans = TopLevel.GetTopLevel(this)?.Screens?.ScreenCount ?? 1; } catch { }
-                tDiagnostic.Text = string.Format(Langue.T("Sur ce PC : {0} écran(s) ; jusqu'à {1} images par seconde ; elle ralentit toute seule si elle coûte trop, sur batterie et pendant les jeux."), nEcrans, rg.FpsProfil)
+                tDiagnostic.Text = string.Format(Langue.T("Sur ce PC : {0} écran(s). Elle ralentit toute seule si elle coûte trop ou sur batterie, et s'arrête pendant les jeux ou quand des fenêtres la cachent."), nEcrans)
                     + " " + (marche ? Langue.T("En marche.") : Langue.T("Pas en marche."));
+                var bilan = marche ? BilanRythme.Lire() : null;
+                if (bilan != null)
+                {
+                    tDiagnostic.Text += " " + string.Format(Langue.T("Dernière mesure : {0} images par seconde, {1} % du processeur."), bilan.Ips, bilan.Cpu.ToString("0.0", Langue.Culture));
+                    if (bilan.Allege && rg.Profil == "auto") tDiagnostic.Text += " " + Langue.T("Ce PC peine avec elle : Velox a déjà simplifié son décor. Le profil « PC modeste » la rend encore plus légère.");
+                }
             }
             bActiver.Changer(marche || active ? "Retirer du fond d'écran" : "Mettre en fond d'écran");
             bActiver.Principal = !(marche || active); bActiver.InvalidateVisual();

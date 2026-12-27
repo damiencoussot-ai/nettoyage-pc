@@ -131,7 +131,7 @@ const c2 = JSON.stringify({ id: 'evt_2', type: 'charge.refunded', livemode: true
 await mf.dispatchFetch(B + '/stripe', { method: 'POST', body: c2, headers: { 'Stripe-Signature': 't=' + t + ',v1=' + sig2 } });
 ok(appels.some((a) => a.startsWith('DELETE /api/v10/guilds/')), 'remboursement : rôle Premium retiré');
 r = await mf.dispatchFetch(B + '/admin', { method: 'POST', body: new URLSearchParams({ jeton: ADMIN, action: 'commandes-discord' }).toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-const h = await r.text(); await pause(); ok(/7 commandes installées/.test(h), 'installation des commandes depuis /admin');
+const h = await r.text(); await pause(); ok(/9 commandes installées/.test(h), 'installation des commandes depuis /admin');
 const cmds = JSON.parse(appels.filter((a) => a.startsWith('PUT /api/v10/applications/111111111111111111/commands')).pop().replace(/^PUT \S+ /, ''));
 const cmdOff = cmds.find((c) => c.name === 'cle-offerte'), cmdAvis = cmds.find((c) => c.name === 'avis');
 ok(cmdOff.options[1].name === 'duree' && cmdOff.options[1].required && cmdOff.options[1].choices.map((c) => c.value).join() === '7,30,90,365,0', '/cle-offerte : durée obligatoire (7, 30, 90, 365 jours ou à vie)');

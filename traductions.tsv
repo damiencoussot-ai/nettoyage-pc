@@ -22,12 +22,9 @@ Optimisation complète	Full optimization	Optimización completa
 Analyse complète (sans modification)	Full analysis (no changes)	Análisis completo (sin cambios)
 Optimisation des disques	Disk optimization	Optimización de discos
 Vérification des disques	Disk check	Comprobación de discos
-Libération de la RAM	Freeing RAM	Liberación de la RAM
 Infos mémoire vive	Memory info	Información de la memoria
 Test des barrettes	Memory test	Prueba de los módulos
-Rapport du PC	PC report	Informe del PC
 Analyse (sans modification)	Analysis (no changes)	Análisis (sin cambios)
-Compatibilité de ce PC	This PC's compatibility	Compatibilidad de este PC
 Planification	Scheduling	Programación
 Suppression de la planification	Removing the schedule	Eliminación de la programación
 Bilan d'optimisation	Optimization check-up	Diagnóstico de optimización
@@ -297,7 +294,6 @@ Créer le raccourci	Create the shortcut	Crear el acceso directo
 À propos	About	Acerca de
 Version, éditeur, page officielle et engagements de Velox.	Velox's version, publisher, official page and commitments.	Versión, editor, página oficial y compromisos de Velox.
 Afficher	Show	Mostrar
-Version de Windows, matériel, disques, antivirus : ce que Velox a détecté et les fonctions disponibles sur ce PC.	Windows version, hardware, disks, antivirus: what Velox detected and the features available on this PC.	Versión de Windows, hardware, discos, antivirus: lo que ha detectado Velox y las funciones disponibles en este PC.
 Vérifier	Check	Comprobar
 Ouvrir le journal	Open the log	Abrir el registro
 Aide	Help	Ayuda
@@ -369,7 +365,6 @@ Les téléchargements de plus de 90 jours sont rangés ici au lieu d'être suppr
 Nettoyage rapide chaque dimanche à 10h, optimisation complète toutes les 4 semaines. Fonctionne même si l'application est fermée.	Quick cleanup every Sunday at 10 am, full optimization every 4 weeks. Works even when the app is closed.	Limpieza rápida cada domingo a las 10, optimización completa cada 4 semanas. Funciona aunque la aplicación esté cerrada.
 Une carte en couleurs de ce qui remplit ton disque : clique pour entrer dans les dossiers les plus lourds.	A colored map of what fills your disk: click to enter the heaviest folders.	Un mapa en colores de lo que llena tu disco: pulsa para entrar en las carpetas más pesadas.
 Ouvrir la carte	Open the map	Abrir el mapa
-Avant de jouer : performances maximales et mémoire vive libérée. Un clic pour revenir comme avant après ta partie.	Before playing: maximum performance and freed memory. One click to go back to normal after your game.	Antes de jugar: máximo rendimiento y memoria liberada. Un clic para volver a la normalidad tras la partida.
 Activer le mode jeu	Turn on game mode	Activar el modo juego
 Terminer le mode jeu	End game mode	Terminar el modo juego
 Durée du démarrage, programmes au démarrage, mode d'alimentation, mises à jour disponibles : des conseils concrets, sans rien modifier.	Startup time, startup programs, power mode, available updates: practical advice, without changing anything.	Duración del inicio, programas al inicio, modo de energía, actualizaciones disponibles: consejos concretos, sin cambiar nada.
@@ -378,8 +373,6 @@ Met à jour tes logiciels avec winget, l'outil officiel de Microsoft. Corrige au
 Mettre à jour	Update	Actualizar
 Active le mode d'alimentation « Performances élevées » pour un PC plus réactif. Réversible à tout moment.	Turns on the "High performance" power mode for a snappier PC. Reversible at any time.	Activa el modo de energía «Alto rendimiento» para un PC más ágil. Reversible en cualquier momento.
 Revient au mode d'alimentation par défaut de Windows, plus économe (conseillé sur portable).	Goes back to Windows' default power mode, more economical (recommended on laptops).	Vuelve al modo de energía predeterminado de Windows, más económico (recomendado en portátiles).
-Libérer la RAM	Free up RAM	Liberar la RAM
-Libère la mémoire vive inutilisée, idéal juste avant un jeu ou une application gourmande. Effet temporaire.	Frees unused memory, ideal just before a game or a heavy app. Temporary effect.	Libera la memoria sin uso, ideal justo antes de un juego o una aplicación pesada. Efecto temporal.
 Libérer	Free up	Liberar
 Tes barrettes (capacité, type, vitesse), applications les plus gourmandes et erreurs matérielles.	Your memory modules (capacity, type, speed), heaviest apps and hardware errors.	Tus módulos (capacidad, tipo, velocidad), aplicaciones más pesadas y errores de hardware.
 Tester les barrettes	Test the memory	Probar los módulos
@@ -414,9 +407,6 @@ Vérifier les disques	Check disks	Comprobar los discos
 Comme « Optimiser », plus l'analyse du système de fichiers de chaque disque, en lecture seule.	Like "Optimize", plus a read-only file system scan of each disk.	Como «Optimizar», más el análisis del sistema de archivos de cada disco, en solo lectura.
 Chaque dossier est un rectangle proportionnel à sa taille : tu vois d'un coup d'œil ce qui remplit ton disque. Clique pour entrer dans un dossier.	Each folder is a rectangle proportional to its size: you see at a glance what fills your disk. Click to enter a folder.	Cada carpeta es un rectángulo proporcional a su tamaño: ves de un vistazo lo que llena tu disco. Pulsa para entrar en una carpeta.
 Afficher la carte	Show the map	Mostrar el mapa
-Rapport complet du PC	Full PC report	Informe completo del PC
-Espace disque, gros fichiers, doublons, dossiers lourds, programmes volumineux. Enregistré dans tes Documents.	Disk space, large files, duplicates, heavy folders, large programs. Saved in your Documents.	Espacio en disco, archivos grandes, duplicados, carpetas pesadas, programas voluminosos. Guardado en tus Documentos.
-Générer le rapport	Generate the report	Generar el informe
 Choisis où chercher puis clique sur « Rechercher les doublons ». Rien n'est supprimé sans ta confirmation.	Choose where to search then click "Find duplicates". Nothing is deleted without your confirmation.	Elige dónde buscar y pulsa «Buscar duplicados». No se borra nada sin tu confirmación.
 Vérifie la liste : une copie de chaque fichier est toujours gardée. Juste avant, chaque fichier est revérifié (contenu toujours identique à la copie gardée) ; s'il a changé, il n'est pas touché.	Check the list: one copy of each file is always kept. Just before, each file is checked again (content still identical to the kept copy); if it changed, it isn't touched.	Revisa la lista: siempre se conserva una copia de cada archivo. Justo antes, cada archivo se vuelve a comprobar (contenido idéntico a la copia conservada); si ha cambiado, no se toca.
 Parcourir...	Browse...	Examinar...
@@ -791,6 +781,10 @@ Tu as 7 jours pour tout essayer. Commence par le gardien en temps réel ou l'ana
 L'essai gratuit n'a pas pu démarrer	The free trial could not start	No se pudo iniciar la prueba gratuita
 l'essai gratuit a déjà été utilisé sur ce PC	the free trial has already been used on this PC	la prueba gratuita ya se usó en este PC
 impossible d'enregistrer le début de l'essai	could not save the start of the trial	no se pudo guardar el inicio de la prueba
+connexion à Internet nécessaire pour lancer l'essai (vérifie ta connexion, puis réessaie)	an Internet connection is needed to start the trial (check your connection, then try again)	se necesita conexión a Internet para iniciar la prueba (comprueba tu conexión y vuelve a intentarlo)
+trop d'essais ont été lancés aujourd'hui depuis cette connexion : réessaie demain	too many trials were started today from this connection: try again tomorrow	hoy se han iniciado demasiadas pruebas desde esta conexión: vuelve a intentarlo mañana
+Essai gratuit repris ✔	Free trial resumed ✔	Prueba gratuita reanudada ✔
+L'essai avait déjà commencé sur ce PC : il te reste {0} jour(s).	The trial had already started on this PC: you have {0} day(s) left.	La prueba ya había empezado en este PC: te quedan {0} día(s).
 {0} TTC une seule fois · sans abonnement · toutes les versions 4 et 5 · {1} PC	{0} incl. VAT, once · no subscription · all version 4 and 5 releases · {1} PCs	{0} IVA incl., una sola vez · sin suscripción · todas las versiones 4 y 5 · {1} PC
 ✦  Gardien en temps réel, avec nettoyage léger automatique quand le disque se remplit	✦  Real-time guardian, with automatic light cleanup when the disk fills up	✦  Guardián en tiempo real, con limpieza ligera automática cuando el disco se llena
 ✦  Sauvegarde automatique dès que ta clé USB est branchée	✦  Automatic backup as soon as your USB stick is plugged in	✦  Copia de seguridad automática en cuanto conectas tu memoria USB
@@ -1357,28 +1351,10 @@ Rien de grave : {0} points à surveiller	Nothing serious: {0} things to keep an 
 par semaine, sur 3 mois	per week, over 3 months	por semana, en 3 meses
 maximum du jour	daily maximum	máximo del día
 évolution	trend	evolución
-Consommation par jour (kWh), 30 derniers jours	Consumption per day (kWh), last 30 days	Consumo por día (kWh), últimos 30 días
-Ce qui consomme le plus (30 derniers jours)	What uses the most (last 30 days)	Lo que más consume (últimos 30 días)
 Coût en électricité	Electricity cost	Coste de electricidad
-Combien ton PC te coûte en électricité, et quelles applications consomment le plus. C'est une estimation (activité du processeur et de la carte graphique, sans les écrans) : seule une prise wattmètre donne la valeur exacte.	How much your PC costs you in electricity, and which apps use the most. It's an estimate (processor and graphics card activity, displays not included): only a plug-in power meter gives the exact value.	Cuánto te cuesta tu PC en electricidad y qué aplicaciones consumen más. Es una estimación (actividad del procesador y de la tarjeta gráfica, sin las pantallas): solo un enchufe medidor da el valor exacto.
-Prix du kWh (voir ta facture) :	Price per kWh (see your bill):	Precio del kWh (mira tu factura):
-Pour payer moins	To pay less	Para pagar menos
-Réglages de mise en veille	Sleep settings	Ajustes de suspensión
-● Mesure en cours (le gardien relève l'activité chaque minute)	● Measuring (the guardian records activity every minute)	● Midiendo (el guardián registra la actividad cada minuto)
-Le gardien est arrêté : active-le pour mesurer la consommation.	The guardian is off: turn it on to measure consumption.	El guardián está detenido: actívalo para medir el consumo.
-La mesure de consommation est désactivée dans les réglages du gardien.	Consumption measurement is turned off in the guardian settings.	La medición del consumo está desactivada en los ajustes del guardián.
 Aujourd'hui	Today	Hoy
-{0} h allumé	{0} h on	{0} h encendido
 7 derniers jours	Last 7 days	Últimos 7 días
 30 derniers jours	Last 30 days	Últimos 30 días
-Sur un an, à ce rythme	Over a year, at this rate	En un año, a este ritmo
-Pas encore de mesure : le gardien relève l'activité du PC chaque minute.	No measurement yet: the guardian records the PC's activity every minute.	Aún no hay mediciones: el guardián registra la actividad del PC cada minuto.
-Windows et PC allumé (au repos)	Windows and PC switched on (idle)	Windows y PC encendido (en reposo)
-•  Ton PC reste allumé {0} h par jour en moyenne sans que personne ne s'en serve. Une mise en veille automatique après 15 à 30 minutes économiserait environ {1} par an.	•  Your PC stays on {0} h a day on average with nobody using it. Automatic sleep after 15 to 30 minutes would save about {1} a year.	•  Tu PC se queda encendido {0} h al día de media sin que nadie lo use. Una suspensión automática tras 15 a 30 minutos ahorraría unos {1} al año.
-•  « {0} » représente {1} % de la consommation. Si c'est un jeu : limiter les images par seconde à la fréquence de ton écran (et activer FreeSync / G-Sync) réduit nettement la consommation de la carte graphique, sans différence visible.	•  "{0}" accounts for {1}% of consumption. If it's a game: capping frames per second at your display's refresh rate (and turning on FreeSync / G-Sync) clearly reduces the graphics card's consumption, with no visible difference.	•  «{0}» supone el {1} % del consumo. Si es un juego: limitar las imágenes por segundo a la frecuencia de tu pantalla (y activar FreeSync / G-Sync) reduce claramente el consumo de la tarjeta gráfica, sin diferencia visible.
-•  Éteins (ou mets en veille) le PC la nuit : un PC de bureau allumé pour rien consomme autant qu'une ampoule halogène.	•  Turn off (or put to sleep) the PC at night: a desktop PC left on for nothing uses as much as a halogen bulb.	•  Apaga (o suspende) el PC por la noche: un PC de sobremesa encendido para nada consume tanto como una bombilla halógena.
-•  Le mode d'alimentation « Équilibré » consomme moins que « Performances élevées » sans ralentir l'usage courant (Accélérer > Optimisation).	•  The "Balanced" power mode uses less than "High performance" without slowing down everyday use (Speed up > Optimization).	•  El modo de energía «Equilibrado» consume menos que «Alto rendimiento» sin ralentizar el uso diario (Acelerar > Optimización).
-Base de calcul : processeur {0} ({1} W), carte graphique {2}, reste du PC {3} W, pertes de l'alimentation comprises. Écrans non comptés.	Basis of calculation: processor {0} ({1} W), graphics card {2}, rest of the PC {3} W, power supply losses included. Displays not counted.	Base de cálculo: procesador {0} ({1} W), tarjeta gráfica {2}, resto del PC {3} W, pérdidas de la fuente incluidas. Pantallas no contadas.
 intégrée	integrated	integrada
 la page officielle de PresentMon ne propose pas de version pour ce PC.	PresentMon's official page doesn't offer a version for this PC.	la página oficial de PresentMon no ofrece una versión para este PC.
 le fichier téléchargé ne correspond pas à la version officielle (téléchargement corrompu ou modifié). Rien n'a été installé.	the downloaded file doesn't match the official version (corrupted or modified download). Nothing was installed.	el archivo descargado no coincide con la versión oficial (descarga dañada o modificada). No se ha instalado nada.
@@ -1470,7 +1446,6 @@ Commandes pour un assistant vocal	Commands for a voice assistant	Comandos para u
 bouclier anti-arnaque	anti-scam shield	escudo antiestafas
 pourquoi mon PC ralentit	why my PC is slowing down	por qué va lento mi PC
 santé prédictive du matériel	predictive hardware health	salud predictiva del hardware
-coût en électricité	electricity cost	coste de electricidad
 mesure des FPS dans un jeu	FPS measurement in a game	medición de FPS en un juego
 gardien en temps réel	real-time guardian	guardián en tiempo real
 Pas encore assez de mesures.	Not enough measurements yet.	Aún no hay suficientes mediciones.
@@ -1479,7 +1454,6 @@ Pas encore de mesures.	No measurements yet.	Aún no hay mediciones.
 Ce logiciel permet de voir ou de contrôler ton écran à distance. Si c'est toi qui l'as ouvert pour un proche ou ton informaticien, tout va bien. Si un inconnu te l'a demandé au téléphone, c'est une arnaque : clique ici.	This software lets someone see or control your screen remotely. If you opened it yourself for a relative or your IT person, all is well. If a stranger asked you to on the phone, it's a scam: click here.	Este programa permite ver o controlar tu pantalla a distancia. Si lo abriste tú para un familiar o tu técnico, todo va bien. Si un desconocido te lo pidió por teléfono, es una estafa: haz clic aquí.
 un logiciel de prise en main à distance s'ouvre (anti-arnaque)	remote-control software opens (anti-scam)	se abre un programa de control remoto (antiestafas)
 le matériel montre des signes de faiblesse (erreurs du disque, du processeur, arrêts brutaux)	the hardware shows signs of weakness (disk or processor errors, sudden shutdowns)	el hardware muestra señales de debilidad (errores del disco o del procesador, apagados bruscos)
-Estimer la consommation électrique du PC et de chaque application (Coût en électricité)	Estimate the electricity use of the PC and of each app (Electricity cost)	Estimar el consumo eléctrico del PC y de cada aplicación (Coste de electricidad)
 Les outils des pros : gardien, enquêteur, santé prédictive, assistant, FPS, sauvegarde automatique.	Pro tools: guardian, investigator, predictive health, assistant, FPS, automatic backup.	Herramientas de profesional: guardián, investigador, salud predictiva, asistente, FPS, copia automática.
 L'enquêteur retrace tout ce qui a changé (applications, pilotes, mises à jour, démarrage, réglages) et le compare aux performances : il désigne le coupable.	The investigator traces everything that changed (apps, drivers, updates, startup, settings) and compares it with performance: it points out the culprit.	El investigador repasa todo lo que ha cambiado (aplicaciones, controladores, actualizaciones, inicio, ajustes) y lo compara con el rendimiento: señala al culpable.
 Enquêter	Investigate	Investigar
@@ -1488,15 +1462,11 @@ Assistant local	Local assistant	Asistente local
 Pose tes questions sur ton PC avec tes mots. L'IA tourne sur ton PC (Ollama) : rien ne part sur Internet. Compatible assistant vocal (ORION).	Ask questions about your PC in your own words. The AI runs on your PC (Ollama): nothing goes over the Internet. Works with a voice assistant (ORION).	Haz preguntas sobre tu PC con tus palabras. La IA funciona en tu PC (Ollama): nada sale a Internet. Compatible con asistente de voz (ORION).
 Discuter	Chat	Conversar
 Mesure les images par seconde réelles de tes jeux (moyenne, 1 % et 0,1 % les plus lents) avant et après un réglage : le vrai gain, en chiffres.	Measures your games' real frames per second (average, slowest 1% and 0.1%) before and after a tweak: the real gain, in numbers.	Mide las imágenes por segundo reales de tus juegos (media, 1 % y 0,1 % más lentas) antes y después de un ajuste: la ganancia real, en cifras.
-Combien ton PC te coûte chaque mois en euros, quelles applications consomment le plus, et comment payer moins.	How much your PC costs you each month, which apps use the most, and how to pay less.	Cuánto te cuesta tu PC cada mes, qué aplicaciones consumen más y cómo pagar menos.
-● Mesure en cours	● Measuring	● Midiendo
 {0} outils de pro, débloqués d'un coup	{0} pro tools, unlocked at once	{0} herramientas profesionales, desbloqueadas de una vez
 Bouclier anti-arnaque, plein potentiel du matériel	Anti-scam shield, full hardware potential	Escudo antiestafas, máximo potencial del hardware
 Enquêteur « Pourquoi mon PC ralentit ? », santé prédictive	"Why is my PC slowing down?" investigator, predictive health	Investigador «¿Por qué va lento mi PC?», salud predictiva
-Assistant local (IA sur ton PC), preuve en FPS, coût en électricité	Local assistant (AI on your PC), FPS proof, electricity cost	Asistente local (IA en tu PC), prueba en FPS, coste de electricidad
 ✦  « Pourquoi mon PC ralentit ? » : l'enquêteur qui trouve le coupable	✦  "Why is my PC slowing down?": the investigator that finds the culprit	✦  «¿Por qué va lento mi PC?»: el investigador que encuentra al culpable
 ✦  Santé prédictive : les signes d'une panne, repérés avant qu'elle arrive	✦  Predictive health: the signs of a failure, spotted before it happens	✦  Salud predictiva: las señales de una avería, detectadas antes de que ocurra
-✦  Assistant local (IA sur ton PC), preuve en FPS, coût en électricité	✦  Local assistant (AI on your PC), FPS proof, electricity cost	✦  Asistente local (IA en tu PC), prueba en FPS, coste de electricidad
 ✦  Sauvegarde automatique, plantages, démarrage, performances, kit de réinstallation, batterie, thèmes	✦  Automatic backup, crashes, startup, performance, reinstall kit, battery, themes	✦  Copia automática, bloqueos, arranque, rendimiento, kit de reinstalación, batería, temas
 On t'appelle pour « réparer » ton PC ? Clique ici	Someone calling to "fix" your PC? Click here	¿Te llaman para «reparar» tu PC? Haz clic aquí
 Faux technicien au téléphone ? Repère les logiciels qui permettent de prendre la main sur ton PC (AnyDesk, TeamViewer...) et dit quoi faire.	Fake technician on the phone? Spots the software that lets someone take control of your PC (AnyDesk, TeamViewer...) and tells you what to do.	¿Falso técnico al teléfono? Detecta los programas que permiten tomar el control de tu PC (AnyDesk, TeamViewer...) y te dice qué hacer.
@@ -1766,7 +1736,6 @@ Carte graphique et mises à jour de Windows : tu choisis ce qui s'installe.	Grap
 Carte mère :	Motherboard:	Placa base:
 Ce dossier n'existe pas	This folder does not exist	Esta carpeta no existe
 Ce fichier n'a que des copies de sauvegarde : rien n'est proposé. Coche toi-même la copie à mettre à la corbeille en dessous.	This file only has backup copies: nothing is suggested. Tick the copy to move to the Recycle Bin yourself below.	Este archivo solo tiene copias de seguridad: no se propone nada. Marca tú mismo abajo la copia que quieres mandar a la papelera.
-Ce que ton matériel permet : Windows 11, TPM, Secure Boot, virtualisation.	What your hardware supports: Windows 11, TPM, Secure Boot, virtualization.	Lo que permite tu hardware: Windows 11, TPM, Secure Boot, virtualización.
 Ce qui prend de la place, avec une carte de l'espace occupé.	What takes up space, with a map of the used space.	Lo que ocupa espacio, con un mapa del espacio ocupado.
 Ce sont ceux de ta box.	Those are your router's.	Son los de tu router.
 Ce sont des services de Windows : désinstalle-les depuis Accélérer > Applications si tu ne t'en sers pas.	These are Windows services: uninstall them from Speed up > Apps if you don't use them.	Son servicios de Windows: desinstálalos desde Acelerar > Aplicaciones si no los usas.
@@ -1794,7 +1763,6 @@ Clique sur « Optimiser en 1 clic » pour tout faire d'un coup, ou choisis ci-de
 Clique sur « Oui » dans la fenêtre de Windows pour continuer.	Click "Yes" in the Windows window to continue.	Pulsa «Sí» en la ventana de Windows para continuar.
 Coche au moins une mise à jour dans la liste.	Tick at least one update in the list.	Marca al menos una actualización de la lista.
 Colle-le (Ctrl+V) dans un e-mail ou un message pour la personne qui t'aide. Il ne contient ni mot de passe ni fichier personnel.	Paste it (Ctrl+V) into an e-mail or a message for the person helping you. It contains no password and no personal file.	Pégalo (Ctrl+V) en un correo o un mensaje para la persona que te ayuda. No contiene contraseñas ni archivos personales.
-Combien le PC coûte par jour, par mois et par an.	How much the PC costs per day, per month and per year.	Cuánto cuesta el PC al día, al mes y al año.
 Comment veux-tu qu'on t'appelle ? (facultatif)	What should we call you? (optional)	¿Cómo quieres que te llamemos? (opcional)
 Comment veux-tu utiliser Velox ?	How do you want to use Velox?	¿Cómo quieres usar Velox?
 Comparaison du contenu…	Comparing contents…	Comparando el contenido…
@@ -2103,7 +2071,6 @@ Plus réactif, consommation un peu plus élevée (autonomie réduite sur portabl
 Réparer Windows ?	Repair Windows?	¿Reparar Windows?
 SSD : ReTrim (rapide, jamais de défragmentation). Disques durs : défragmentation (peut être long).	SSD: ReTrim (fast, never defragmented). Hard drives: defragmentation (can take a while).	SSD: ReTrim (rápido, nunca se desfragmenta). Discos duros: desfragmentación (puede tardar).
 Temporaires et caches supprimés, téléchargements de plus de 90 jours rangés dans « _A_verifier ». La Corbeille n'est vidée que si tu l'actives dans les Réglages. Ferme tes navigateurs pour un meilleur résultat.	Temporary files and caches deleted, downloads older than 90 days moved to "_A_verifier". The Recycle Bin is only emptied if you turn that on in Settings. Close your browsers for a better result.	Temporales y cachés eliminados, descargas de más de 90 días apartadas en «_A_verifier». La papelera solo se vacía si lo activas en Ajustes. Cierra los navegadores para un mejor resultado.
-Un point de restauration est créé d'abord. Puis : nettoyage, nettoyage profond de Windows, optimisation des disques, libération de la RAM, bilans d'optimisation et de sécurité.	A restore point is created first. Then: cleanup, deep Windows cleanup, disk optimization, freeing RAM, optimization and security check-ups.	Primero se crea un punto de restauración. Después: limpieza, limpieza profunda de Windows, optimización de los discos, liberación de la RAM, revisiones de optimización y de seguridad.
 Un point de restauration est créé, puis DISM et SFC vérifient et réparent les fichiers système (20 à 50 minutes). Évite d'éteindre le PC pendant l'opération.	A restore point is created, then DISM and SFC check and repair the system files (20 to 50 minutes). Avoid turning off the PC during the operation.	Se crea un punto de restauración y luego DISM y SFC comprueban y reparan los archivos del sistema (de 20 a 50 minutos). Evita apagar el PC durante la operación.
 winget, l'outil officiel de Microsoft, télécharge les nouvelles versions depuis les éditeurs. Ferme si possible les applications concernées. Cela peut durer longtemps.	winget, Microsoft's official tool, downloads the new versions from the publishers. Close the apps concerned if you can. This can take a long time.	winget, la herramienta oficial de Microsoft, descarga las nuevas versiones desde los editores. Cierra si puedes las aplicaciones afectadas. Puede tardar mucho.
 Un point de restauration est créé d'abord.	A restore point is created first.	Primero se crea un punto de restauración.
@@ -2249,15 +2216,6 @@ Mettre {0} photo(s) à la Corbeille ?	Move {0} photo(s) to the Recycle Bin?	¿Mo
 Simulation : {0} photo(s) iraient à la Corbeille, rien n'est modifié.	Simulation: {0} photo(s) would go to the Recycle Bin, nothing is changed.	Simulación: {0} foto(s) irían a la Papelera, no se cambia nada.
 {0} photo(s) mises à la Corbeille ({1}).	{0} photo(s) moved to the Recycle Bin ({1}).	{0} foto(s) movidas a la Papelera ({1}).
 Bulletin mensuel du PC	Monthly PC report	Informe mensual del PC
-Chaque mois, une page claire sur la santé de ton PC : note, espace gagné, temps de démarrage, températures, santé du matériel et parties jouées. Elle reste sur ce PC (Documents\NettoyagePC\Bulletins) : garde-la, imprime-la ou envoie-la à la personne qui t'aide.	Every month, a clear page about your PC's health: score, space gained, startup time, temperatures, hardware health and games played. It stays on this PC (Documents\NettoyagePC\Bulletins): keep it, print it or send it to the person helping you.	Cada mes, una página clara sobre la salud de tu PC: nota, espacio ganado, tiempo de arranque, temperaturas, salud del hardware y partidas jugadas. Se queda en este PC (Documents\NettoyagePC\Bulletins): guárdala, imprímela o envíala a quien te ayuda.
-Créer le bulletin automatiquement au début de chaque mois (gardien)	Create the report automatically at the start of each month (guardian)	Crear el informe automáticamente a principios de cada mes (guardián)
-Créer le bulletin de ce mois	Create this month's report	Crear el informe de este mes
-Bulletins enregistrés	Saved reports	Informes guardados
-Mois	Month	Mes
-Double-clique sur un bulletin pour l'ouvrir dans ton navigateur (Ctrl+P pour l'imprimer ou l'enregistrer en PDF).	Double-click a report to open it in your browser (Ctrl+P to print it or save it as PDF).	Haz doble clic en un informe para abrirlo en tu navegador (Ctrl+P para imprimirlo o guardarlo en PDF).
-Création du bulletin (bilan, santé du matériel)…	Creating the report (check-up, hardware health)…	Creando el informe (balance, salud del hardware)…
-Le bulletin n'a pas pu être créé (détails : journal de démarrage).	The report couldn't be created (details: startup log).	No se pudo crear el informe (detalles: registro de inicio).
-Bulletin créé : il s'ouvre dans ton navigateur.	Report created: it opens in your browser.	Informe creado: se abre en tu navegador.
 Surveillance du réseau	Network monitoring	Vigilancia de la red
 Qui est connecté à ta box, et quelles applications de ce PC parlent à Internet en ce moment. Rien n'est bloqué ni modifié : c'est pour repérer un appareil inconnu sur ton Wi-Fi ou une application qui se connecte en cachette.	Who's connected to your router, and which apps on this PC are talking to the Internet right now. Nothing is blocked or changed: it's to spot an unknown device on your Wi-Fi or an app connecting behind your back.	Quién está conectado a tu router y qué aplicaciones de este PC hablan con Internet ahora mismo. No se bloquea ni se cambia nada: sirve para detectar un dispositivo desconocido en tu Wi-Fi o una aplicación que se conecta a escondidas.
 Me prévenir quand un nouvel appareil se connecte à mon réseau (le gardien vérifie toutes les 30 minutes)	Tell me when a new device connects to my network (the guardian checks every 30 minutes)	Avisarme cuando un nuevo dispositivo se conecte a mi red (el guardián lo comprueba cada 30 minutos)
@@ -2285,29 +2243,12 @@ Sélectionne d'abord un appareil dans la liste.	Select a device in the list firs
 mode « Performances élevées »	"High performance" mode	modo «Alto rendimiento»
 {0} h {1:00}	{0} h {1:00}	{0} h {1:00}
 {0} min	{0} min	{0} min
-Bulletin du PC	PC report	Informe del PC
-PC « {0} » · Windows {1} · créé le {2} par Velox {3}	PC "{0}" · Windows {1} · created on {2} by Velox {3}	PC «{0}» · Windows {1} · creado el {2} por Velox {3}
-note du PC aujourd'hui	PC score today	nota del PC hoy
-libérés ce mois-ci ({0} nettoyage(s))	freed this month ({0} cleanup(s))	liberados este mes ({0} limpieza(s))
-démarrage moyen de Windows	average Windows startup	arranque medio de Windows
-carte graphique, au plus chaud	graphics card, at its hottest	tarjeta gráfica, en su punto más caliente
-libres sur le disque de Windows	free on the Windows disk	libres en el disco de Windows
-de jeu en mode jeu automatique ({0} partie(s))	of gaming in automatic game mode ({0} game(s))	de juego en modo juego automático ({0} partida(s))
-Démarrage stable : {0} s en moyenne, comme le mois d'avant.	Stable startup: {0} s on average, same as the month before.	Arranque estable: {0} s de media, como el mes anterior.
-Démarrage plus rapide : {0} s en moyenne, contre {1} s le mois d'avant.	Faster startup: {0} s on average, versus {1} s the month before.	Arranque más rápido: {0} s de media, frente a {1} s el mes anterior.
-Démarrage plus lent : {0} s en moyenne, contre {1} s le mois d'avant. L'Analyse du démarrage (Premium) dit ce qui le ralentit.	Slower startup: {0} s on average, versus {1} s the month before. The Startup analysis (Premium) tells you what slows it down.	Arranque más lento: {0} s de media, frente a {1} s el mes anterior. El Análisis del inicio (Premium) dice qué lo ralentiza.
-Le bilan du PC	The PC check-up	El balance del PC
-Bilan indisponible.	Check-up unavailable.	Balance no disponible.
-Santé du matériel	Hardware health	Salud del hardware
-Parties jouées (mode jeu automatique)	Games played (automatic game mode)	Partidas jugadas (modo juego automático)
-Ce bulletin est enregistré sur ce PC seulement (Documents\NettoyagePC\Bulletins). Velox n'envoie rien sur Internet.	This report is saved on this PC only (Documents\NettoyagePC\Bulletins). Velox sends nothing over the Internet.	Este informe se guarda solo en este PC (Documents\NettoyagePC\Bulletins). Velox no envía nada por Internet.
 Mode jeu activé	Game mode on	Modo juego activado
 Pour « {0} » : {1}. Tout revient comme avant quand tu fermes le jeu.	For "{0}": {1}. Everything goes back to how it was when you close the game.	Para «{0}»: {1}. Todo vuelve a como estaba cuando cierras el juego.
 Pour « {0} ». Ton PC est déjà en mode performances : rien à changer. Tout revient comme avant quand tu fermes le jeu.	For "{0}". Your PC is already in performance mode: nothing to change. Everything goes back to how it was when you close the game.	Para «{0}». Tu PC ya está en modo rendimiento: nada que cambiar. Todo vuelve a como estaba cuando cierras el juego.
 Mode jeu terminé	Game mode ended	Modo juego terminado
 {0} de jeu sur « {1} ». Ton PC est revenu comme avant.	{0} of gaming on "{1}". Your PC is back to how it was.	{0} de juego en «{1}». Tu PC ha vuelto a como estaba.
 Ton bulletin de {0} est prêt	Your {0} report is ready	Tu informe de {0} está listo
-Note du PC, espace gagné, démarrage, températures et santé du mois. Clique pour l'ouvrir (il est aussi dans Documents\NettoyagePC\Bulletins).	PC score, space gained, startup, temperatures and health for the month. Click to open it (it's also in Documents\NettoyagePC\Bulletins).	Nota del PC, espacio ganado, arranque, temperaturas y salud del mes. Haz clic para abrirlo (también está en Documents\NettoyagePC\Bulletins).
 Nouvel appareil sur ton réseau	New device on your network	Nuevo dispositivo en tu red
 {0} nouveaux appareils sur ton réseau	{0} new devices on your network	{0} nuevos dispositivos en tu red
 {0}. Si tu ne le reconnais pas (téléphone d'un invité, objet connecté...), change le mot de passe du Wi-Fi de ta box. Clique pour voir la liste.	{0}. If you don't recognize it (a guest's phone, a smart device...), change your router's Wi-Fi password. Click to see the list.	{0}. Si no lo reconoces (teléfono de un invitado, objeto conectado...), cambia la contraseña del Wi-Fi de tu router. Haz clic para ver la lista.
@@ -2321,7 +2262,6 @@ Mises à jour automatiques	Automatic updates	Actualizaciones automáticas
 Chaque semaine, tes applications se mettent à jour par winget, l'outil officiel de Microsoft (souvent des correctifs de sécurité). Tu choisis celles à exclure.	Every week, your apps are updated by winget, Microsoft's official tool (often security fixes). You choose which ones to exclude.	Cada semana, tus aplicaciones se actualizan con winget, la herramienta oficial de Microsoft (a menudo parches de seguridad). Tú eliges cuáles excluir.
 Photos en double	Duplicate photos	Fotos duplicadas
 Rafales, copies redimensionnées, photos un peu retouchées : Velox garde la meilleure et propose les autres pour la Corbeille.	Bursts, resized copies, slightly edited photos: Velox keeps the best one and suggests the others for the Recycle Bin.	Ráfagas, copias redimensionadas, fotos un poco retocadas: Velox conserva la mejor y propone las demás para la Papelera.
-Chaque mois, une page claire : note, espace gagné, démarrage, températures, santé du matériel. À garder, imprimer ou envoyer à un proche.	Every month, a clear page: score, space gained, startup, temperatures, hardware health. To keep, print or send to a loved one.	Cada mes, una página clara: nota, espacio ganado, arranque, temperaturas, salud del hardware. Para guardar, imprimir o enviar a un familiar.
 Alerte quand un appareil inconnu se connecte à ta box, et liste des applications connectées à Internet en ce moment.	Alerts when an unknown device connects to your router, and lists the apps connected to the Internet right now.	Avisa cuando un dispositivo desconocido se conecta a tu router y lista las aplicaciones conectadas a Internet ahora mismo.
 Surveiller	Monitor	Vigilar
 Mode jeu automatique (Premium) : quand un jeu se lance, le PC passe en mode performances et OneDrive peut se mettre en pause ; quand le jeu se ferme, tout revient comme avant.	Automatic game mode (Premium): when a game starts, the PC switches to performance mode and OneDrive can pause; when the game closes, everything goes back to how it was.	Modo juego automático (Premium): cuando se inicia un juego, el PC pasa a modo rendimiento y OneDrive puede pausarse; cuando el juego se cierra, todo vuelve a como estaba.
@@ -2329,9 +2269,7 @@ Mises à jour automatiques des applications (Premium) : chaque mercredi, winget 
 Photos en double et presque identiques (Premium) : rafales, copies redimensionnées, photos retouchées. La meilleure est gardée, les autres vont à la Corbeille si tu le confirmes.	Duplicate and near-identical photos (Premium): bursts, resized copies, edited photos. The best one is kept, the others go to the Recycle Bin if you confirm.	Fotos duplicadas y casi idénticas (Premium): ráfagas, copias redimensionadas, fotos retocadas. Se conserva la mejor, las demás van a la Papelera si lo confirmas.
 Bulletin mensuel du PC (Premium) : note, espace gagné, démarrage, températures et santé du matériel, sur une page à garder ou à imprimer.	Monthly PC report (Premium): score, space gained, startup, temperatures and hardware health, on a page to keep or print.	Informe mensual del PC (Premium): nota, espacio ganado, arranque, temperaturas y salud del hardware, en una página para guardar o imprimir.
 Surveillance du réseau (Premium) : alerte quand un appareil inconnu se connecte à ta box, et liste des applications connectées à Internet.	Network monitoring (Premium): alerts when an unknown device connects to your router, and lists the apps connected to the Internet.	Vigilancia de la red (Premium): avisa cuando un dispositivo desconocido se conecta a tu router y lista las aplicaciones conectadas a Internet.
-Ton bulletin mensuel est prêt ({0})	Your monthly report is ready ({0})	Tu informe mensual está listo ({0})
 Chaque action te demande ton accord avant de se lancer.	Every action asks for your OK before it starts.	Cada acción te pide permiso antes de empezar.
-Avant de jouer : performances maximales et mémoire vive libérée. Un clic pour revenir comme avant après ta partie. Avec Premium, le mode jeu automatique le fait tout seul à chaque jeu.	Before playing: maximum performance and freed memory. One click to go back to normal after your game. With Premium, automatic game mode does it by itself for every game.	Antes de jugar: máximo rendimiento y memoria liberada. Un clic para volver a la normalidad tras la partida. Con Premium, el modo juego automático lo hace solo en cada juego.
 Met à jour tes logiciels avec winget, l'outil officiel de Microsoft. Corrige aussi des failles de sécurité. Avec Premium, c'est automatique chaque semaine.	Updates your software with winget, Microsoft's official tool. Also fixes security holes. With Premium, it's automatic every week.	Actualiza tus programas con winget, la herramienta oficial de Microsoft. También corrige fallos de seguridad. Con Premium, es automático cada semana.
 {0} programme(s) désactivé(s), {1} n'ont pas pu l'être : ils concernent tous les comptes et demandent les droits d'administrateur (Gestionnaire des tâches, onglet Démarrage).	{0} program(s) disabled, {1} could not be: they apply to all accounts and need administrator rights (Task Manager, Startup tab).	{0} programa(s) desactivado(s), {1} no se pudieron: afectan a todas las cuentas y requieren derechos de administrador (Administrador de tareas, pestaña Inicio).
 Analyse du système de fichiers, en lecture seule.	File system check, read-only.	Análisis del sistema de archivos, solo lectura.
@@ -2339,7 +2277,6 @@ Antivirus, pare-feu, Secure Boot, mises à jour.	Antivirus, firewall, Secure Boo
 Applications, pilotes et Wi-Fi à remettre en place.	Apps, drivers and Wi-Fi to put back in place.	Aplicaciones, controladores y Wi-Fi para volver a instalar.
 Aucun favori pour l'instant : choisis-en dans la liste ci-dessous.	No favorites yet: pick some from the list below.	Aún no hay favoritos: elige algunos en la lista de abajo.
 Barrettes, applications gourmandes, erreurs.	Memory sticks, heavy apps, errors.	Módulos, aplicaciones pesadas, errores.
-Ce que ton PC te coûte chaque mois.	What your PC costs you each month.	Lo que te cuesta tu PC cada mes.
 Ce qui remplit ton disque, d'un coup d'œil.	What fills your drive, at a glance.	Lo que llena tu disco, de un vistazo.
 Ce qui se lance avec Windows, et ce qui peut attendre.	What starts with Windows, and what can wait.	Lo que se inicia con Windows, y lo que puede esperar.
 Celles à vérifier dans Chrome, Edge, Firefox...	The ones to check in Chrome, Edge, Firefox...	Las que hay que revisar en Chrome, Edge, Firefox...
@@ -2351,9 +2288,7 @@ Des conseils concrets, sans rien modifier.	Practical advice, without changing an
 Diagnostic de mémoire Windows (redémarrage).	Windows Memory Diagnostic (restart).	Diagnóstico de memoria de Windows (reinicio).
 Dès que ton disque externe est branché.	As soon as your external drive is plugged in.	En cuanto conectas tu disco externo.
 Débit, serveurs DNS et réseau.	Speed, DNS servers and network.	Velocidad, servidores DNS y red.
-Espace, gros fichiers, doublons, dans tes Documents.	Space, large files, duplicates, saved in your Documents.	Espacio, archivos grandes, duplicados, en tus Documentos.
 Fichiers temporaires, caches, corbeille.	Temporary files, caches, Recycle Bin.	Archivos temporales, cachés, papelera.
-Juste avant un jeu ou une application gourmande.	Right before a game or a heavy app.	Justo antes de un juego o una aplicación pesada.
 L'enquêteur désigne le coupable.	The investigator names the culprit.	El investigador señala al culpable.
 L'espace récupérable, sans rien supprimer.	The space you can recover, without deleting anything.	El espacio recuperable, sin eliminar nada.
 Le mode jeu tout seul, à chaque partie.	Game mode on its own, every time you play.	El modo juego solo, en cada partida.
@@ -2385,12 +2320,10 @@ Tes questions sur ton PC, sans Internet.	Your questions about your PC, without I
 Test de la connexion	Connection test	Prueba de conexión
 Tout le rapide, plus Windows Update et DISM.	All of the quick cleanup, plus Windows Update and DISM.	Toda la limpieza rápida, más Windows Update y DISM.
 Tu as déjà {0} favoris : retires-en un pour en ajouter un autre.	You already have {0} favorites: remove one to add another.	Ya tienes {0} favoritos: quita uno para añadir otro.
-Une page claire sur ton PC, chaque mois.	A clear page about your PC, every month.	Una página clara sobre tu PC, cada mes.
 Usure, cycles et autonomie réelle.	Wear, cycles and real battery life.	Desgaste, ciclos y autonomía real.
 Usure, température et erreurs (SMART).	Wear, temperature and errors (SMART).	Desgaste, temperatura y errores (SMART).
 Veille sur ton PC en continu.	Watches over your PC continuously.	Vigila tu PC de forma continua.
 Vitesse réelle des barrettes, profil EXPO / XMP.	Real memory speed, EXPO / XMP profile.	Velocidad real de los módulos, perfil EXPO / XMP.
-Windows 11, TPM, Secure Boot, virtualisation.	Windows 11, TPM, Secure Boot, virtualization.	Windows 11, TPM, Secure Boot, virtualización.
 essai gratuit	free trial	prueba gratuita
 essai gratuit 7 jours	7-day free trial	prueba gratuita de 7 días
 « {0} » ajouté à tes favoris : il est sur l'accueil.	"{0}" added to your favorites: it's on the home page.	«{0}» añadido a tus favoritos: está en el inicio.
@@ -2409,11 +2342,9 @@ Activé, mais il ne tourne pas en ce moment.	Turned on, but it isn't running rig
 Alerte quand un appareil inconnu se connecte à ta box.	Alerts you when an unknown device connects to your router.	Avisa cuando un dispositivo desconocido se conecta a tu router.
 Aucune erreur ces 7 derniers jours.	No errors in the last 7 days.	Ningún error en los últimos 7 días.
 Avec le gardien activé, alerte pour les appareils inconnus.	With the guardian on, alerts for unknown devices.	Con el guardián activado, avisos de dispositivos desconocidos.
-Avec le gardien activé, un bulletin chaque début de mois.	With the guardian on, a report at the start of each month.	Con el guardián activado, un boletín a principios de cada mes.
 Ce qui est activé	What's turned on	Lo que está activado
 Chaque mercredi à 19 h. Dernière fois : {0}.	Every Wednesday at 7 pm. Last time: {0}.	Cada miércoles a las 19 h. Última vez: {0}.
 Chaque mercredi à 19 h. Pas encore lancées.	Every Wednesday at 7 pm. Not run yet.	Cada miércoles a las 19 h. Aún no se han ejecutado.
-Dernier bulletin : {0}.	Last report: {0}.	Último boletín: {0}.
 Dernière sauvegarde : {0}.	Last backup: {0}.	Última copia: {0}.
 Dossier de Velox	Velox folder	Carpeta de Velox
 Découvrir	Discover	Descubrir
@@ -2432,7 +2363,6 @@ Impossible d'écrire dans « {0} » :	Can't write to "{0}":	No se puede escribir
 Le gardien est désactivé : cette fonction ne se fait pas.	The guardian is off: this feature isn't running.	El guardián está desactivado: esta función no se realiza.
 Le gardien est réactivé : il se lancera à chaque ouverture de session.	The guardian is back on: it will start every time you sign in.	El guardián está reactivado: se iniciará en cada inicio de sesión.
 Le gardien se relance…	The guardian is restarting…	El guardián se está reiniciando…
-Le premier arrive au début du mois prochain.	The first one arrives at the start of next month.	El primero llega a principios del mes que viene.
 Lu sans problème.	Read without any problem.	Leído sin problemas.
 Montrer le journal	Show the log	Mostrar el registro
 Nettoyage rapide chaque dimanche, optimisation complète toutes les 4 semaines, surveillance des disques.	Quick cleanup every Sunday, full optimization every 4 weeks, drive monitoring.	Limpieza rápida cada domingo, optimización completa cada 4 semanas, vigilancia de los discos.
@@ -2525,7 +2455,6 @@ Avant / après	Before / after	Antes / después
 Avant / après : tes derniers nettoyages	Before / after: your latest cleanups	Antes / después: tus últimas limpiezas
 Ce qui peut être amélioré sur ton PC, chacune avec son bouton pour la régler.	What can be improved on your PC, each with its button to fix it.	Lo que se puede mejorar en tu PC, cada una con su botón para resolverla.
 Clique ici ou appuie sur Ctrl+K, puis tape son nom : il s'ouvre directement.	Click here or press Ctrl+K, then type its name: it opens right away.	Haz clic aquí o pulsa Ctrl+K y escribe su nombre: se abre directamente.
-Courbes du PC sur 60 secondes.	Your PC's curves over 60 seconds.	Curvas del PC en 60 segundos.
 EN DIRECT	LIVE	EN DIRECTO
 Faire la visite (30 s)	Take the tour (30 s)	Hacer la visita (30 s)
 Fermer le widget	Close the widget	Cerrar el widget
@@ -2533,16 +2462,13 @@ Indice non mesuré	Score not measured	Índice no medido
 Indice {0} → {1}	Score {0} → {1}	Índice {0} → {1}
 L'indice de ton PC	Your PC's score	El índice de tu PC
 L'indice et les mesures toujours visibles.	The score and readings always in sight.	El índice y las medidas siempre visibles.
-LIBRE SUR LE DISQUE DE WINDOWS	FREE ON THE WINDOWS DRIVE	LIBRE EN EL DISCO DE WINDOWS
 Le premier apparaît ici après ce nettoyage.	The first one appears here after this cleanup.	La primera aparece aquí después de esta limpieza.
 Le widget est affiché sur le bureau.	The widget is shown on the desktop.	El widget se muestra en el escritorio.
-Les 60 dernières secondes, mises à jour chaque seconde. Rien n'est modifié : Velox ne fait que lire les compteurs de Windows.	The last 60 seconds, updated every second. Nothing is changed: Velox only reads Windows counters.	Los últimos 60 segundos, actualizados cada segundo. No se modifica nada: Velox solo lee los contadores de Windows.
 Les alertes	Alerts	Las alertas
 Les rubriques	The sections	Las secciones
 Moniteur en direct	Live monitor	Monitor en directo
 Nettoyer, Accélérer, Protéger, Outils, Premium et Audio, toujours ici, dans le même ordre. Ctrl+1 à Ctrl+7 les ouvrent au clavier.	Clean, Speed up, Protect, Tools, Premium and Audio, always here, in the same order. Ctrl+1 to Ctrl+7 open them from the keyboard.	Limpiar, Acelerar, Proteger, Herramientas, Premium y Audio, siempre aquí, en el mismo orden. Ctrl+1 a Ctrl+7 las abren con el teclado.
 Passer la visite	Skip the tour	Saltar la visita
-Processeur, mémoire vive, disque et température sur les 60 dernières secondes, en courbes : tu vois tout de suite ce qui fait chauffer ou ramer ton PC.	Processor, memory, disk and temperature over the last 60 seconds, as curves: you instantly see what makes your PC heat up or lag.	Procesador, memoria, disco y temperatura en los últimos 60 segundos, en curvas: ves enseguida qué calienta o ralentiza tu PC.
 Suivant	Next	Siguiente
 Tes derniers nettoyages comparés	Your latest cleanups compared	Tus últimas limpiezas comparadas
 Tes outils préférés, lancés en un clic. Une bulle verte montre ceux qui sont activés. L'étoile ☆ sur chaque outil l'ajoute ici.	Your favorite tools, launched in one click. A green bubble shows the ones that are on. The ☆ star on each tool adds it here.	Tus herramientas preferidas, con un clic. Una burbuja verde muestra las que están activadas. La estrella ☆ de cada herramienta la añade aquí.
@@ -2556,7 +2482,6 @@ Visite terminée. Tu peux la revoir à tout moment avec Ctrl+K, « Visite guidé
 Widget de bureau	Desktop widget	Widget de escritorio
 Widget de bureau fermé.	Desktop widget closed.	Widget de escritorio cerrado.
 Widget de bureau ouvert en bas à droite de l'écran : fais-le glisser pour le déplacer.	Desktop widget open at the bottom right of the screen: drag it to move it.	Widget de escritorio abierto abajo a la derecha de la pantalla: arrástralo para moverlo.
-moy. {0} · max {1}	avg {0} · max {1}	media {0} · máx {1}
 Profond	Deep	Profunda
 Lancer la visite	Start the tour	Iniciar la visita
 Visite guidée de 30 secondes, Moniteur en direct et Widget de bureau (Premium), comparaison avant / après de chaque nettoyage.	30-second guided tour, Live monitor and Desktop widget (Premium), before / after comparison of each cleanup.	Visita guiada de 30 segundos, Monitor en directo y Widget de escritorio (Premium), comparación antes / después de cada limpieza.
@@ -2581,7 +2506,6 @@ Disque de Windows	Windows drive	Disco de Windows
 Enregistrer sur le Bureau	Save to the Desktop	Guardar en el Escritorio
 Envoyer par e-mail	Send by e-mail	Enviar por correo
 Espace libéré et indice des 7 derniers jours	Space freed and score over the last 7 days	Espacio liberado e índice de los últimos 7 días
-Favoris : Mode jeu, Preuve en FPS, Libérer la RAM, Réglages des jeux, Mettre à jour les applications, Moniteur en direct	Favorites: Game mode, FPS proof, Free up RAM, Game settings, Update apps, Live monitor	Favoritos: Modo juego, Prueba en FPS, Liberar RAM, Ajustes de juegos, Actualizar aplicaciones, Monitor en directo
 Favoris : Nettoyage rapide, Bilan de sécurité, Bouclier anti-arnaque, Analyse antivirus rapide, Sauvegarde, Aide à distance	Favorites: Quick cleanup, Security check, Anti-scam shield, Quick antivirus scan, Backup, Remote help	Favoritos: Limpieza rápida, Revisión de seguridad, Escudo antiestafa, Análisis antivirus rápido, Copia de seguridad, Ayuda remota
 Favoris : Nettoyage rapide, Mettre à jour les applications, Sauvegarde, Bilan de sécurité, Carte de l'espace disque, Extensions des navigateurs	Favorites: Quick cleanup, Update apps, Backup, Security check, Disk space map, Browser extensions	Favoritos: Limpieza rápida, Actualizar aplicaciones, Copia de seguridad, Revisión de seguridad, Mapa del espacio en disco, Extensiones de navegadores
 Ferme-les si possible avant. Windows demande une seule autorisation pour toutes.	Close them first if you can. Windows asks for permission only once for all of them.	Ciérralas antes si puedes. Windows pide un solo permiso para todas.
@@ -2591,7 +2515,6 @@ Gamer	Gamer	Gamer
 Gamer, Bureautique ou PC familial	Gamer, Office or Family PC	Gamer, Ofimática o PC familiar
 Gamer, Bureautique ou PC familial : règle d'un coup tes favoris et ce que le gardien surveille.	Gamer, Office or Family PC: sets your favorites and what the guardian watches in one go.	Gamer, Ofimática o PC familiar: ajusta de una vez tus favoritos y lo que vigila el guardián.
 Gardien (Premium) : alerte anti-arnaque, appareils inconnus sur la box, antivirus coupé	Guardian (Premium): anti-scam alert, unknown devices on the router, antivirus off	Guardián (Premium): alerta antiestafa, dispositivos desconocidos en el router, antivirus desactivado
-Gardien (Premium) : bulletin mensuel et surveillance du disque	Guardian (Premium): monthly report and drive monitoring	Guardián (Premium): boletín mensual y vigilancia del disco
 Gardien (Premium) : mode jeu automatique, OneDrive en pause pendant les parties	Guardian (Premium): automatic game mode, OneDrive paused while you play	Guardián (Premium): modo juego automático, OneDrive en pausa durante las partidas
 Il a consommé une grande partie de son endurance. Garde une sauvegarde à jour et prévois son remplacement.	It has used up much of its endurance. Keep an up-to-date backup and plan to replace it.	Ha consumido gran parte de su resistencia. Mantén una copia de seguridad al día y prevé su sustitución.
 Impossible d'enregistrer le rapport :	Can't save the report:	No se puede guardar el informe:
@@ -2649,7 +2572,6 @@ Un bogue, une fenêtre qui se ferme ? Envoie un rapport anonyme à l'éditeur : 
 Un disque signale un problème de santé. Copie tes documents et photos sur un autre support, puis prévois son remplacement.	A drive reports a health problem. Copy your documents and photos to another device, then plan to replace it.	Un disco indica un problema de salud. Copia tus documentos y fotos en otro soporte y prevé su sustitución.
 Un profil règle d'un coup tes favoris et, avec Premium, ce que le gardien surveille. Rien n'est supprimé, et tu peux tout changer ensuite à la main.	A profile sets your favorites and, with Premium, what the guardian watches, in one go. Nothing is deleted, and you can change everything by hand afterwards.	Un perfil ajusta de una vez tus favoritos y, con Premium, lo que vigila el guardián. No se elimina nada y puedes cambiarlo todo a mano después.
 Voir les mises à jour	See the updates	Ver las actualizaciones
-Windows 10 ne reçoit plus de mises à jour de sécurité gratuites. La page Compatibilité de ce PC dit si ton matériel peut passer à Windows 11.	Windows 10 no longer gets free security updates. The PC compatibility page tells you if your hardware can move to Windows 11.	Windows 10 ya no recibe actualizaciones de seguridad gratuitas. La página Compatibilidad de este PC indica si tu hardware puede pasar a Windows 11.
 Windows est sur un disque dur classique. Un SSD rend le démarrage et l'ouverture des applications 3 à 5 fois plus rapides : c'est l'amélioration la plus visible.	Windows is on a traditional hard drive. An SSD makes startup and opening apps 3 to 5 times faster: it's the most noticeable upgrade.	Windows está en un disco duro clásico. Un SSD hace el inicio y la apertura de aplicaciones de 3 a 5 veces más rápidos: es la mejora más visible.
 aucun nettoyage cette semaine	no cleanup this week	ninguna limpieza esta semana
 carte dédiée	dedicated card	tarjeta dedicada
@@ -2760,7 +2682,6 @@ SYSTÈME PRÊT	SYSTEM READY	SISTEMA LISTO
 Calcul de ton rang…	Calculating your rank…	Calculando tu rango…
 Mode jeu actif	Game mode on	Modo juego activo
 Boost	Boost	Boost
-Lance le mode jeu : alimentation « Performances élevées » et mémoire vive libérée. Rien n'est fermé. Avec Premium, « Boost auto » le lance tout seul quand un jeu s'ouvre.	Starts game mode: "High performance" power plan and memory freed. Nothing is closed. With Premium, "Auto boost" starts it by itself when a game opens.	Activa el modo juego: plan de energía «Alto rendimiento» y memoria liberada. No se cierra nada. Con Premium, «Boost auto» lo inicia solo cuando se abre un juego.
 RANG : {0}  ·  NIV. {1}  ·  {2} XP  ·  {3}/{4} SUCCÈS	RANK: {0}  ·  LVL {1}  ·  {2} XP  ·  {3}/{4} ACHIEVEMENTS	RANGO: {0}  ·  NIV. {1}  ·  {2} XP  ·  {3}/{4} LOGROS
 INITIALISATION DU MODE JEU	INITIALISING GAME MODE	INICIANDO EL MODO JUEGO
 BOOST ENGAGÉ	BOOST ENGAGED	BOOST ACTIVADO
@@ -3108,7 +3029,6 @@ Dans l'overlay en jeu (Ctrl+Alt+O, profil Gamer) : un voyant gauche, centre ou d
 Surchauffe : {0}. Baisse les réglages graphiques du jeu ou vérifie les ventilateurs.	Overheating: {0}. Lower the game's graphics settings or check the fans.	Sobrecalentamiento: {0}. Baja los ajustes gráficos del juego o revisa los ventiladores.
 carte graphique à {0} °C	graphics card at {0} °C	tarjeta gráfica a {0} °C
 processeur à {0} °C	processor at {0} °C	procesador a {0} °C
-Libère la mémoire vive inutilisée, idéal juste avant un jeu ou une application gourmande. Effet temporaire. « Infos » montre tes barrettes et les applications les plus gourmandes.	Frees unused memory, ideal right before a game or a heavy app. Temporary effect. "Info" shows your memory sticks and the hungriest apps.	Libera la memoria no usada, ideal justo antes de un juego o una aplicación pesada. Efecto temporal. «Info» muestra tus módulos y las aplicaciones que más consumen.
 Infos	Info	Info
 Désinstallation de « {0} » lancée : termine les étapes dans sa fenêtre. Velox te montrera ensuite ce qu'il a laissé.	Uninstall of "{0}" started: finish the steps in its window. Velox will then show you what it left behind.	Desinstalación de «{0}» iniciada: termina los pasos en su ventana. Velox te mostrará después lo que ha dejado.
 Fichiers temporaires, caches de Windows, des navigateurs et des applications, vieux téléchargements rangés à part. La Corbeille n'est vidée que si tu l'actives dans les Réglages. « En profondeur » ajoute Windows Update, le Nettoyage de disque de Windows et DISM, avec un point de restauration avant.	Temporary files, Windows, browser and app caches, old downloads set aside. The Recycle Bin is only emptied if you turn that on in Settings. "Deep" adds Windows Update, Windows Disk Cleanup and DISM, with a restore point first.	Archivos temporales, cachés de Windows, navegadores y aplicaciones, descargas antiguas apartadas. La papelera solo se vacía si lo activas en Ajustes. «A fondo» añade Windows Update, el Liberador de espacio de Windows y DISM, con un punto de restauración antes.
@@ -3177,12 +3097,10 @@ Le navigateur est resté ouvert pendant la partie. Ferme-le, ou au moins les ong
 Le lanceur de jeux travaillait en arrière-plan, sans doute un téléchargement ou une mise à jour d'un autre jeu. Mets ses téléchargements en pause pendant que tu joues.	The game launcher was working in the background, probably downloading or updating another game. Pause its downloads while you play.	El lanzador de juegos trabajaba en segundo plano, seguramente una descarga o actualización de otro juego. Pausa sus descargas mientras juegas.
 Un service de Windows travaillait en arrière-plan. Si ça revient à chaque partie, redémarre le PC avant de jouer et vérifie que Windows a fini ses mises à jour.	A Windows service was working in the background. If it happens every game, restart the PC before playing and check Windows has finished updating.	Un servicio de Windows trabajaba en segundo plano. Si pasa en cada partida, reinicia el PC antes de jugar y comprueba que Windows ha terminado de actualizarse.
 Ce programme a pris du processeur ou du disque au moment des saccades. Ferme-le avant de jouer si tu n'en as pas besoin.	This program used the processor or the disk when the stutters happened. Close it before playing if you don't need it.	Este programa usó el procesador o el disco en el momento de los tirones. Ciérralo antes de jugar si no lo necesitas.
-Quand la mémoire vive est pleine, Windows écrit sur le disque et le jeu se fige un instant. Ferme les programmes inutiles avant de jouer, ou libère la mémoire juste avant la partie.	When memory is full, Windows writes to the disk and the game freezes for a moment. Close programs you don't need before playing, or free up memory just before the game.	Cuando la memoria está llena, Windows escribe en el disco y el juego se congela un instante. Cierra los programas que no necesites antes de jugar, o libera memoria justo antes de la partida.
 Le jeu attendait le disque, souvent en chargeant une nouvelle zone. Sur un disque dur classique c'est fréquent : installe le jeu sur un SSD si tu en as un.	The game was waiting for the disk, often while loading a new area. On a classic hard drive that's common: install the game on an SSD if you have one.	El juego esperaba al disco, a menudo al cargar una zona nueva. En un disco duro clásico es frecuente: instala el juego en un SSD si tienes uno.
 Le processeur n'arrivait plus à suivre. Baisse dans le jeu les réglages qui pèsent sur lui (distance d'affichage, foule, physique), ou ferme ce qui tourne à côté.	The processor couldn't keep up. Lower the in-game settings that weigh on it (view distance, crowds, physics), or close what's running alongside.	El procesador no daba abasto. Baja en el juego los ajustes que más le pesan (distancia de visión, multitudes, física) o cierra lo que esté abierto al lado.
 Velox n'a rien vu d'anormal sur le PC à ces instants : c'est probablement le jeu lui-même (chargement d'une zone, préparation des effets graphiques). C'est fréquent les premières minutes ou après une mise à jour du jeu.	Velox saw nothing unusual on the PC at those moments: it's probably the game itself (loading an area, preparing graphics effects). That's common in the first minutes or after a game update.	Velox no vio nada anormal en el PC en esos instantes: probablemente es el propio juego (carga de una zona, preparación de efectos gráficos). Es frecuente en los primeros minutos o tras una actualización del juego.
 Heures d'activité	Active hours	Horas activas
-Libérer la mémoire	Free up memory	Liberar memoria
 Partie parfaitement fluide : aucune saccade.	Perfectly smooth game: no stutter.	Partida perfectamente fluida: ningún tirón.
 Partie fluide : très peu de saccades.	Smooth game: very few stutters.	Partida fluida: muy pocos tirones.
 Quelques saccades pendant la partie.	A few stutters during the game.	Algunos tirones durante la partida.
@@ -3258,7 +3176,6 @@ disque plein, stockage saturé, espace insuffisant : le nettoyage et les gros fi
 Internet est lent	Internet is slow	Internet va lento
 connexion lente, Wi-Fi faible, ping élevé, ça coupe : les outils réseau	slow connection, weak Wi-Fi, high ping, dropouts: the network tools	conexión lenta, Wi-Fi débil, ping alto, cortes: las herramientas de red
 Mon PC chauffe ou fait du bruit	My PC runs hot or is noisy	Mi PC se calienta o hace ruido
-ventilateurs bruyants, surchauffe, température : le moniteur en direct	noisy fans, overheating, temperature: the live monitor	ventiladores ruidosos, sobrecalentamiento, temperatura: el monitor en directo
 Mon PC plante	My PC crashes	Mi PC se cuelga
 écran bleu, redémarre tout seul, se bloque : l'analyse des plantages	blue screen, restarts by itself, locks up: the crash analysis	pantalla azul, se reinicia solo, se bloquea: el análisis de cuelgues
 Pourquoi ton jeu a saccadé.	Why your game stuttered.	Por qué tu juego dio tirones.
@@ -4770,12 +4687,15 @@ Vraie météo	Real weather	Tiempo real
 Facultatif : seul le nom de ta ville part au service gratuit Open-Meteo, puis la planète suit la pluie, la neige et les nuages de chez toi.	Optional: only your city name is sent to the free Open-Meteo service, then the planet follows the rain, snow and clouds where you live.	Opcional: solo el nombre de tu ciudad se envía al servicio gratuito Open-Meteo; después el planeta sigue la lluvia, la nieve y las nubes de tu zona.
 Ton PC	Your PC	Tu PC
 Choisis selon ton ordinateur. Pendant un jeu ou une vidéo en plein écran, la planète s'arrête toute seule.	Pick what suits your computer. During a game or a full-screen video, the planet pauses by itself.	Elige según tu ordenador. Durante un juego o un vídeo a pantalla completa, el planeta se detiene solo.
-Automatique : fluide, jusqu'à 60 images par seconde (conseillé)	Automatic: smooth, up to 60 frames per second (recommended)	Automático: fluido, hasta 60 imágenes por segundo (recomendado)
-PC modeste : 20 images par seconde, sans effets lourds	Modest PC: 20 frames per second, no heavy effects	PC modesto: 20 imágenes por segundo, sin efectos pesados
+Automatique : 30 images par seconde, 60 quand ta souris la touche, et elle s'allège seule si ton PC peine (conseillé)	Automatic: 30 frames per second, 60 when your mouse touches it, and it lightens itself if your PC struggles (recommended)	Automático: 30 imágenes por segundo, 60 cuando la tocas con el ratón, y se aligera sola si a tu PC le cuesta (recomendado)
+PC modeste : 15 images par seconde, décor simplifié	Modest PC: 15 frames per second, simplified scenery	PC modesto: 15 imágenes por segundo, decorado simplificado
 Relancer la planète	Restart the planet	Reiniciar el planeta
 Mets d'abord la planète en fond d'écran.	First set the planet as your wallpaper.	Primero pon el planeta como fondo de pantalla.
 Toujours là : elle se relance toute seule si besoin, et sur batterie elle ralentit. Le ciel suit la vraie heure, et elle réagit quand ta souris passe dessus. Elle ne modifie rien d'elle-même : fermer un programme demande deux clics, et le nettoyage passe par la page Nettoyer, comme d'habitude.	Always there: it restarts by itself if needed and slows down on battery. The sky follows the real time, and it reacts when your mouse passes over it. It never changes anything on its own: closing a program takes two clicks, and cleaning goes through the Clean page, as usual.	Siempre ahí: se reinicia sola si hace falta y va más lenta con batería. El cielo sigue la hora real y reacciona cuando pasas el ratón por encima. No cambia nada por sí sola: cerrar un programa requiere dos clics y la limpieza pasa por la página Limpiar, como siempre.
-Sur ce PC : {0} écran(s) ; jusqu'à {1} images par seconde ; elle ralentit toute seule si elle coûte trop, sur batterie et pendant les jeux.	On this PC: {0} screen(s); up to {1} frames per second; it slows down by itself if it costs too much, on battery and during games.	En este PC: {0} pantalla(s); hasta {1} imágenes por segundo; va más lenta sola si consume demasiado, con batería y durante los juegos.
+Sur ce PC : {0} écran(s). Elle ralentit toute seule si elle coûte trop ou sur batterie, et s'arrête pendant les jeux ou quand des fenêtres la cachent.	On this PC: {0} screen(s). It slows down by itself if it costs too much or on battery, and stops during games or when windows hide it.	En este PC: {0} pantalla(s). Va más lenta sola si consume demasiado o con batería, y se detiene durante los juegos o cuando otras ventanas la tapan.
+Dernière mesure : {0} images par seconde, {1} % du processeur.	Last reading: {0} frames per second, {1} % of the processor.	Última medida: {0} imágenes por segundo, {1} % del procesador.
+Ce PC peine avec elle : Velox a déjà simplifié son décor. Le profil « PC modeste » la rend encore plus légère.	This PC struggles with it: Velox has already simplified its scenery. The “Modest PC” profile makes it lighter still.	A este PC le cuesta: Velox ya ha simplificado su decorado. El perfil «PC modesto» la hace aún más ligera.
+Planète plus légère : elle consomme moins sur tous les PC, s'arrête dès que des fenêtres la cachent, et simplifie son décor toute seule sur un PC modeste.	Lighter planet: it uses less on every PC, stops as soon as windows hide it, and simplifies its scenery by itself on a modest PC.	Planeta más ligero: consume menos en todos los PC, se detiene en cuanto otras ventanas lo tapan y simplifica solo su decorado en un PC modesto.
 En marche.	Running.	En marcha.
 Pas en marche.	Not running.	Detenido.
 Nouvel onglet « Fond d'écran » dans le menu : place ta planète à gauche, au centre ou à droite, choisis sa taille, son thème, les noms des créatures, le ciel sur tous tes écrans, et un profil pour ton PC (Automatique, Économe, PC modeste).	New “Wallpaper” tab in the menu: place your planet on the left, centre or right, pick its size, theme, creature names, the sky on all your screens, and a profile for your PC (Automatic, Economy, Modest PC).	Nueva pestaña «Fondo de pantalla» en el menú: coloca tu planeta a la izquierda, en el centro o a la derecha, elige su tamaño, su tema, los nombres de las criaturas, el cielo en todas tus pantallas y un perfil para tu PC (Automático, Ahorro, PC modesto).
@@ -5090,3 +5010,35 @@ Son traité en direct	Sound processed live	Sonido procesado en directo
 Allume-le dans le Studio son.	Turn it on in the Sound studio.	Actívalo en el Estudio de sonido.
 En jeu : Ctrl+Alt+F6 allume ou coupe Pas boostés, Ctrl+Alt+F7 et F8 changent la force.	In game: Ctrl+Alt+F6 turns Boosted footsteps on or off, Ctrl+Alt+F7 and F8 change the strength.	En el juego: Ctrl+Alt+F6 activa o desactiva Pasos potenciados, Ctrl+Alt+F7 y F8 cambian la fuerza.
 Tes propres pas sont moins remontés pendant que tu te déplaces. Arrête-toi pour écouter : tout est de nouveau remonté en plein.	Your own footsteps are boosted less while you move. Stop to listen: everything is fully boosted again.	Tus propios pasos se realzan menos mientras te mueves. Párate a escuchar: todo vuelve a realzarse por completo.
+Explosions	Explosions	Explosiones
+Plafond	Ceiling	Techo
+Plafond coupé	Ceiling off	Techo desactivado
+Sans Velox	Without Velox	Sin Velox
+Avec Velox	With Velox	Con Velox
+Son du jeu en direct	Live game sound	Sonido del juego en directo
+Relief du son	Sound landscape	Relieve del sonido
+Le son que tu entends, en direct : les graves à gauche, les aigus à droite. Le trait est le plafond des explosions, il s'éclaire quand Velox en retient une.	The sound you hear, live: low sounds on the left, high sounds on the right. The line is the explosion ceiling; it lights up when Velox holds one back.	El sonido que oyes, en directo: los graves a la izquierda, los agudos a la derecha. La línea es el techo de las explosiones; se ilumina cuando Velox retiene una.
+Mesure sur cette scène…	Measuring on this scene…	Midiendo en esta escena…
+# Nouveautés de la version 5.35
+Plus fluide : Velox et ses rubriques s'ouvrent plus vite, surtout la première fois. Laissé ouvert sous un jeu en plein écran, le Studio son se met au repos tout seul, et revient dès que tu quittes le jeu.	Smoother: Velox and its sections open faster, especially the first time. Left open under a full-screen game, the Sound studio rests by itself, and comes back as soon as you leave the game.	Más fluido: Velox y sus secciones se abren más rápido, sobre todo la primera vez. Si queda abierto debajo de un juego en pantalla completa, el Estudio de sonido descansa solo y vuelve en cuanto sales del juego.
+L'Onde, dans le Studio son : ton son en direct devient un relief animé, avec les explosions à gauche et les pas à droite. Les réglages glissent et les jauges bougent en direct.	The Wave, in the Sound studio: your live sound becomes an animated relief, with explosions on the left and footsteps on the right. Settings slide and gauges move live.	La Onda, en el Estudio de sonido: tu sonido en directo se convierte en un relieve animado, con las explosiones a la izquierda y los pasos a la derecha. Los ajustes se deslizan y los indicadores se mueven en directo.
+Pas boostés, style Net : un pas juste devant ou derrière toi est remonté autant qu'un pas sur le côté. En 5.1 et 7.1, la remontée vise les enceintes qui portent le pas.	Boosted footsteps, Clear style: a footstep right in front of or behind you is raised as much as one to the side. In 5.1 and 7.1, the boost targets the speakers that carry the footstep.	Pasos potenciados, estilo Limpio: un paso justo delante o detrás de ti se realza tanto como uno al lado. En 5.1 y 7.1, el realce apunta a los altavoces que llevan el paso.
+Pas boostés : le retard ajouté baisse petit à petit quand le son est stable, et remonte au premier signe de craquement.	Boosted footsteps: the added delay goes down little by little when the sound is stable, and goes back up at the first sign of crackling.	Pasos potenciados: el retardo añadido baja poco a poco cuando el sonido es estable, y vuelve a subir a la primera señal de crujido.
+Studio son plus simple : « Ton arme » et « Mes pas plus discrets » sont dans l'écran Simple, le mode Expert est rangé en trois blocs, et l'accueil Gamer montre l'état de Pas boostés.	Simpler Sound studio: your weapon and quieter own footsteps are on the Simple screen, Expert mode is sorted into three blocks, and the Gamer home shows the state of Boosted footsteps.	Estudio de sonido más sencillo: tu arma y tus pasos más discretos están en la pantalla Simple, el modo Experto se ordena en tres bloques y el inicio Gamer muestra el estado de Pasos potenciados.
+Menu : la rubrique ouverte est entourée d'un trait de lumière qui tourne. Le pointillé après un clic a disparu, et plus rien ne se chevauche dans une petite fenêtre.	Menu: the open section is circled by a moving trail of light. The dotted line after a click is gone, and nothing overlaps in a small window anymore.	Menú: la sección abierta está rodeada por un trazo de luz que gira. La línea de puntos tras un clic ha desaparecido, y ya nada se superpone en una ventana pequeña.
+Essai Premium de 7 jours : une fois par PC, et il demande Internet au lancement.	7-day Premium trial: once per PC, and it needs Internet when it starts.	Prueba Premium de 7 días: una vez por PC, y necesita Internet al iniciarla.
+Un point de restauration est créé d'abord. Puis : nettoyage, nettoyage profond de Windows, optimisation des disques, bilans d'optimisation et de sécurité.	A restore point is created first. Then: cleanup, deep Windows cleanup, disk optimization, optimization and security check-ups.	Primero se crea un punto de restauración. Después: limpieza, limpieza profunda de Windows, optimización de los discos, revisiones de optimización y de seguridad.
+Avant de jouer : performances maximales. Un clic pour revenir comme avant après ta partie. Avec Premium, le mode jeu automatique le fait tout seul à chaque jeu.	Before playing: maximum performance. One click to go back to normal after your game. With Premium, automatic game mode does it by itself for every game.	Antes de jugar: máximo rendimiento. Un clic para volver a la normalidad tras la partida. Con Premium, el modo juego automático lo hace solo en cada juego.
+Assistant local (IA sur ton PC), preuve en FPS	Local assistant (AI on your PC), FPS proof	Asistente local (IA en tu PC), prueba en FPS
+✦  Assistant local (IA sur ton PC), preuve en FPS	✦  Local assistant (AI on your PC), FPS proof	✦  Asistente local (IA en tu PC), prueba en FPS
+Gardien (Premium) : surveillance du disque	Guardian (Premium): drive monitoring	Guardián (Premium): vigilancia del disco
+Windows 10 ne reçoit plus de mises à jour de sécurité gratuites. Paramètres > Windows Update dit si ton matériel peut passer à Windows 11.	Windows 10 no longer gets free security updates. Settings > Windows Update tells you if your hardware can move to Windows 11.	Windows 10 ya no recibe actualizaciones de seguridad gratuitas. Configuración > Windows Update indica si tu hardware puede pasar a Windows 11.
+Lance le mode jeu : alimentation « Performances élevées ». Rien n'est fermé. Avec Premium, « Boost auto » le lance tout seul quand un jeu s'ouvre.	Starts game mode: "High performance" power plan. Nothing is closed. With Premium, "Auto boost" starts it by itself when a game opens.	Activa el modo juego: plan de energía «Alto rendimiento». No se cierra nada. Con Premium, «Boost auto» lo inicia solo cuando se abre un juego.
+Quand la mémoire vive est pleine, Windows écrit sur le disque et le jeu se fige un instant. Ferme les programmes inutiles avant de jouer.	When memory is full, Windows writes to the disk and the game freezes for a moment. Close programs you don't need before playing.	Cuando la memoria está llena, Windows escribe en el disco y el juego se congela un instante. Cierra los programas que no necesites antes de jugar.
+ventilateurs bruyants, surchauffe, température : la santé prédictive	noisy fans, overheating, temperature: predictive health	ventiladores ruidosos, sobrecalentamiento, temperatura: la salud predictiva
+Favoris : Mode jeu, Preuve en FPS, Boîte noire du jeu, Réglages des jeux, Mettre à jour les applications, Ping des serveurs de jeu	Favorites: Game mode, FPS proof, Game black box, Game settings, Update apps, Game server ping	Favoritos: Modo juego, Prueba en FPS, Caja negra del juego, Ajustes de juegos, Actualizar aplicaciones, Ping de los servidores de juego
+Voir qui l'occupe	See what's using it	Ver qué la ocupa
+Tes barrettes, la mémoire utilisée, les applications les plus gourmandes et les erreurs relevées par Windows. Lecture seule.	Your memory sticks, the memory in use, the most demanding apps and the errors Windows recorded. Read-only.	Tus módulos, la memoria en uso, las aplicaciones que más consumen y los errores registrados por Windows. Solo lectura.
+Nettoyage : les shaders de tes jeux sont gardés, pour éviter des saccades au retour en jeu. Le nettoyage rapide est aussi plus court : il ne prépare plus de rapport.	Cleanup: your games' shaders are kept, to avoid stutters when you play again. The quick cleanup is also shorter: it no longer prepares a report.	Limpieza: los shaders de tus juegos se conservan, para evitar tirones al volver a jugar. La limpieza rápida también es más corta: ya no prepara un informe.
+Velox plus simple : six outils peu utiles sont retirés (Libérer la RAM, Compatibilité de ce PC, Rapport du PC et, dans Premium, Coût en électricité, Bulletin mensuel et Moniteur en direct).	A simpler Velox: six tools of little use are removed (Free up RAM, This PC's compatibility, PC report and, in Premium, Electricity cost, Monthly report and Live monitor).	Velox más sencillo: se retiran seis herramientas poco útiles (Liberar la RAM, Compatibilidad de este PC, Informe del PC y, en Premium, Coste de electricidad, Boletín mensual y Monitor en directo).
+Nettoyage profond : il ne reste plus bloqué quand l'outil « Nettoyage de disque » de Windows ne répond plus.	Deep cleanup: it no longer gets stuck when Windows' Disk Cleanup tool stops responding.	Limpieza profunda: ya no se queda bloqueada cuando el Liberador de espacio en disco de Windows deja de responder.

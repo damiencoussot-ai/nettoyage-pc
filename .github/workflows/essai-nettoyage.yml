@@ -1,0 +1,34 @@
+# Le nettoyage de Velox essayé pour de vrai sur un Windows jetable : faux caches, faux documents, puis contrôle de ce qui
+# est parti et de ce qui est resté. À la main, ou à chaque changement de cet essai.
+name: Essai du nettoyage
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ 'claude/**' ]
+    paths: [ 'tests/nettoyage/**', '.github/workflows/essai-nettoyage.yml' ]
+
+permissions:
+  contents: read
+
+jobs:
+  nettoyage:
+    name: ${{ matrix.essai }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { essai: rapide, options: '' }
+          - { essai: profond, options: '-Profond' }
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Programme
+        run: dotnet publish nouvelle-interface/NettoyagePC.Nouveau.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=false -o ${{ runner.temp }}\velox
+      - name: Essai
+        shell: pwsh
+        run: tests/nettoyage/essai-nettoyage.ps1 -Exe "${{ runner.temp }}\velox\NettoyagePC.exe" ${{ matrix.options }}

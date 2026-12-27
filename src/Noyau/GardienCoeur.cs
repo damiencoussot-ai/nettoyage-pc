@@ -1,5 +1,5 @@
 // Velox - cœur du gardien en temps réel (Premium) : vérifications légères toutes les minutes (mémoire, chaleur,
-// démarrage, disque, antivirus, anti-arnaque, santé, électricité, sauvegarde automatique). Il ne ferme jamais rien et ne
+// démarrage, disque, antivirus, anti-arnaque, santé, sauvegarde automatique). Il ne ferme jamais rien et ne
 // modifie rien d'autre que le nettoyage léger automatique (si activé) ; il prévient par une notification.
 // L'icône près de l'horloge (et ses notifications) est fournie par l'interface : WinForms en version 4, native en version 5.
 using System;
@@ -29,7 +29,6 @@ namespace NettoyagePC
         private int tick;
         private int occupe;                     // vérification ou tâche de fond en cours (0 / 1)
         private int memoireHaute, chaleur;
-        private Energie.Releveur energie;
         private double chaleurMaxJour; private DateTime jourChaleur = DateTime.Today; private bool chaleurANoter;
         public DateTime PauseJusqua = DateTime.MinValue;
         private bool tacheEnCours;
@@ -59,8 +58,6 @@ namespace NettoyagePC
         public void Pause() { PauseJusqua = DateTime.Now.AddHours(1); S.Infobulle(Langue.T("Velox : gardien en pause")); }
 
         public void Recharger() { R = ReglagesGardien.Lire(); if (!R.Actif) S.Quitter(); }
-
-        public void Arreter() { try { if (energie != null) energie.Enregistrer(); } catch { } }
 
         public static void OuvrirAppli(string args)
         {
@@ -103,13 +100,11 @@ namespace NettoyagePC
                     if (R.SauvegardeAuto && n % 5 == 3) S.SurUi(() => LancerSauvegarde(false));
                     if (R.Antivirus && n % 30 == 2) VerifierAntivirus();
                     if (R.Arnaque) VerifierAccesDistant();
-                    if (R.Energie) { if (energie == null) energie = new Energie.Releveur(); energie.Mesurer(); }
                     if (R.Sante && n % 720 == 61) VerifierSante();
                     if (R.RappelMensuel && n % 120 == 17) VerifierEntretienMensuel();
                     if (!JeuRapide && (R.ModeJeuAuto || ModeJeuAuto.Actif)) VerifierModeJeu(1);
                     VerifierAudioJeu();
                     MoteurSon.Surveiller();   // « Pas boostés » : moteur relancé s'il s'est arrêté
-                    if (R.Bulletin && n % 120 == 47) VerifierBulletin();
                     if (R.NouveauxAppareils && n % 30 == 23) VerifierAppareils();
                     if (R.ResumeSemaine && n % 120 == 77) VerifierResumeSemaine();
                     if (n % 360 == 5) Instantanes.PrendreSiBesoin();
@@ -219,7 +214,7 @@ namespace NettoyagePC
                 Noter("nettoyageAuto");
                 long avant = d.AvailableFreeSpace;
                 tacheEnCours = true;
-                try { LancerMoteur(new[] { "--leger", "--sans-rapport" }, 30); } finally { tacheEnCours = false; }
+                try { LancerMoteur(new[] { "--leger" }, 30); } finally { tacheEnCours = false; }
                 long apres = avant; try { apres = new DriveInfo(lecteur).AvailableFreeSpace; } catch { }
                 long libere = Math.Max(0, apres - avant);
                 if (libere >= 50L * 1048576)
@@ -341,21 +336,6 @@ namespace NettoyagePC
         }
 
         private string derniereErreurAudio = "";
-
-        // ------------------------------------------------------------ Bulletin mensuel
-        private void VerifierBulletin()
-        {
-            // les premiers jours du mois : le bulletin du mois précédent, une seule fois
-            var precedent = DateTime.Now.AddMonths(-1);
-            precedent = new DateTime(precedent.Year, precedent.Month, 1);
-            if (File.Exists(Bulletin.Fichier(precedent))) return;
-            if (Date("bulletin") != DateTime.MinValue && Date("bulletin") >= new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1)) return;
-            Noter("bulletin");
-            string f;
-            try { f = Bulletin.Creer(precedent); } catch (Exception ex) { JournalDemarrage.Erreur("bulletin mensuel", ex); return; }
-            string mois = precedent.ToString("MMMM yyyy", Langue.Culture);
-            S.SurUi(() => Notifier(Langue.F("Ton bulletin mensuel est prêt ({0})", mois), "Note du PC, espace gagné, démarrage, températures et santé du mois. Clique pour l'ouvrir (il est aussi dans Documents\\NettoyagePC\\Bulletins).", 0, () => Programmes.Ouvrir(f)));
-        }
 
         // ------------------------------------------------------------ Résumé de la semaine
         private void VerifierResumeSemaine()

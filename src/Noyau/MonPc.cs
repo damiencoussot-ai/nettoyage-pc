@@ -110,7 +110,7 @@ namespace NettoyagePC
             if (m != null && m.Bridee) Conseil(f, 1, Langue.F("Active le profil {0}", m.Profil), "Tes barrettes tournent moins vite que prévu. Le guide pas à pas est dans Outils > Matériel > Mémoire vive et BIOS.");
             if (librePct >= 0 && librePct < 15) Conseil(f, 1, "Libère de la place sur le disque de Windows", "Moins de 15 % libres ralentit Windows et ses mises à jour. Lance un nettoyage, ou ajoute un second disque pour tes jeux et vidéos.");
             if (usureMax >= 80 && !disqueMalade) Conseil(f, 2, "Ton SSD vieillit", "Il a consommé une grande partie de son endurance. Garde une sauvegarde à jour et prévois son remplacement.");
-            if (w10) Conseil(f, 2, "Passe à Windows 11", "Windows 10 ne reçoit plus de mises à jour de sécurité gratuites. La page Compatibilité de ce PC dit si ton matériel peut passer à Windows 11.");
+            if (w10) Conseil(f, 2, "Passe à Windows 11", "Windows 10 ne reçoit plus de mises à jour de sécurité gratuites. Paramètres > Windows Update dit si ton matériel peut passer à Windows 11.");
             if (gpu != null && gpu.Integree && !portable) Conseil(f, 3, "Pour les jeux : une carte graphique dédiée", "La puce graphique intégrée suffit pour la vidéo et la bureautique ; pour jouer, une carte graphique dédiée change tout.");
             if (f.AgeAnnees >= 8) Conseil(f, 3, "Un PC de plus de 8 ans", "S'il te convient, garde-le : un SSD et de la mémoire vive lui donnent souvent une seconde jeunesse.");
             f.Conseils = f.Conseils.OrderBy(c => c.Priorite).ToList();

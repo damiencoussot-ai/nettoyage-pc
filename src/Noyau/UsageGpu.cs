@@ -17,6 +17,38 @@ namespace NettoyagePC
         /// <summary>Les compteurs « GPU Engine » de Windows coûtent cher à lire (une ligne par programme et par moteur de la
         /// carte) : lus au plus toutes les 3 s (1,5 s avant), l'overlay garde la dernière valeur entre deux.</summary>
         internal const int IntervalleMs = 3000;
+        private static Dictionary<string, CounterSample> avantProcessus;
+        /// <summary>Part de la carte graphique prise par UN programme depuis l'appel précédent (0 à 100), ou -1 si Windows ne la
+        /// donne pas (première lecture, machine sans carte). À appeler rarement : la lecture elle-même coûte cher.</summary>
+        public static double DuProcessus(int pid)
+        {
+            if (indisponible || !OperatingSystem.IsWindows()) return -1;
+            lock (verrou)
+            {
+                try
+                {
+                    string debut = "pid_" + pid + "_";
+                    var c = new PerformanceCounterCategory("GPU Engine").ReadCategory()["Utilization Percentage"];
+                    if (c == null) { indisponible = true; return -1; }
+                    var maintenant = new Dictionary<string, CounterSample>(StringComparer.OrdinalIgnoreCase);
+                    foreach (InstanceData i in c.Values)
+                        if (i.InstanceName.StartsWith(debut, StringComparison.OrdinalIgnoreCase)) maintenant[i.InstanceName] = i.Sample;
+                    double max = -1;
+                    if (avantProcessus != null)
+                        foreach (var kv in maintenant)
+                        {
+                            CounterSample a;
+                            if (!avantProcessus.TryGetValue(kv.Key, out a)) continue;
+                            double v = CounterSample.Calculate(a, kv.Value);
+                            if (!double.IsNaN(v) && v > max) max = v;
+                        }
+                    avantProcessus = maintenant;
+                    return max < 0 ? -1 : Math.Min(100, max);
+                }
+                catch (InvalidOperationException) { indisponible = true; return -1; }
+                catch (Exception ex) { indisponible = true; JournalDemarrage.Noter("Utilisation GPU non lue : " + ex.GetType().Name + " " + ex.Message); return -1; }
+            }
+        }
         private static readonly Regex Carte = new Regex(@"luid_0x[0-9a-f]+_0x[0-9a-f]+_phys_\d+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         /// <summary>Utilisation 3D de la carte graphique la plus occupée (0 à 100), ou -1 si Windows ne la donne pas.

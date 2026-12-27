@@ -195,7 +195,7 @@ namespace NettoyagePC.Nouveau
         }
 
         // ---- « Pas boostés » : allumé ou non, force et style, sans quitter l'accueil
-        private TextBlock tPas, tPasDetail; private Border pointPas; private bool lecturePas;
+        private TextBlock tPas, tPasDetail; private Border pointPas, cadreOndePas; private Onde5 ondePas; private bool lecturePas;
 
         private Control CartePas()
         {
@@ -207,9 +207,17 @@ namespace NettoyagePC.Nouveau
             var regler = new BoutonNoyau("Régler", false, 0, 30) { TaillePolice = 12, Capitales = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
             ToolTip.SetTip(regler, Langue.T("Ouvrir le Studio son"));
             regler.Clic += () => F.Afficher("Audio", true);
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-            Grid.SetColumn(textes, 1); Grid.SetColumn(regler, 2);
-            g.Children.Add(pointPas); g.Children.Add(textes); g.Children.Add(regler);
+            // le relief du son en petit, seulement quand Pas boostés tourne (rien n'est lu sinon)
+            ondePas = new Onde5(true) { Source = OndeSon.Spectre };
+            cadreOndePas = new Border { Height = 64, CornerRadius = new CornerRadius(10), ClipToBounds = true, Child = ondePas, Margin = new Thickness(0, 9, 0, 0), IsVisible = false };
+            long derniereOnde = -1000;
+            Action<long> imageOnde = ms => { if (ms - derniereOnde < 33) return; derniereOnde = ms; ondePas.Image(ms); };
+            cadreOndePas.AttachedToVisualTree += (o, e) => Horloge.Ambiance(imageOnde);
+            cadreOndePas.DetachedFromVisualTree += (o, e) => Horloge.RetirerAmbiance(imageOnde);
+            if (Exemple != null) ondePas.Exemple();
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto") };
+            Grid.SetColumn(textes, 1); Grid.SetColumn(regler, 2); Grid.SetRow(cadreOndePas, 1); Grid.SetColumnSpan(cadreOndePas, 3);
+            g.Children.Add(cadreOndePas); g.Children.Add(pointPas); g.Children.Add(textes); g.Children.Add(regler);
             return new Border { Child = g, Padding = new Thickness(12, 9), Margin = new Thickness(0, 8, 0, 0), CornerRadius = new CornerRadius(Habillage.Arrondi ? 12 : 3), Background = Habillage.Pinceau(P.Accent, P.Sombre ? 16 : 10), BorderBrush = Habillage.Pinceau(P.Accent, 60), BorderThickness = new Thickness(1) };
         }
 
@@ -240,6 +248,7 @@ namespace NettoyagePC.Nouveau
 
         private void MontrerPas(Tuple<string, string, bool> e)
         {
+            cadreOndePas.IsVisible = e.Item3;
             if (tPas.Text == e.Item1 && tPasDetail.Text == e.Item2) return;
             tPas.Text = e.Item1; tPasDetail.Text = e.Item2; ToolTip.SetTip(tPas, e.Item1); ToolTip.SetTip(tPasDetail, e.Item2);
             pointPas.Background = Habillage.Pinceau(e.Item3 ? Habillage.P.Vert : Habillage.P.Discret);

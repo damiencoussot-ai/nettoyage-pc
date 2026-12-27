@@ -1,9 +1,9 @@
-VELOX 5.25
+VELOX 5.35
 ==========
 
 Installation
 ------------
-1. Double-clique sur « Velox-Setup-5.25.exe ».
+1. Double-clique sur « Velox-Setup-5.35.exe ».
 2. Windows peut afficher « Windows a protégé votre ordinateur » (SmartScreen) : clique sur
    « Informations complémentaires » puis « Exécuter quand même ». C'est normal pour un programme
    qui n'est pas signé par un éditeur connu.
@@ -23,6 +23,20 @@ l'égaliseur « Audio jeu » et sa ligne dans la configuration d'Equalizer APO.
 
 Le détail complet de chaque version est sur la page des versions :
 https://github.com/damiencoussot-ai/nettoyage-pc/releases
+
+Nouveautés de la version 5.35
+------------------------------
+- Plus fluide : Velox et ses rubriques s'ouvrent plus vite, surtout la première fois. Laissé ouvert sous un jeu en plein écran, le Studio son se met au repos tout seul, et revient dès que tu quittes le jeu.
+- L'Onde, dans le Studio son : ton son en direct devient un relief animé, avec les explosions à gauche et les pas à droite. Les réglages glissent et les jauges bougent en direct.
+- Pas boostés, style Net : un pas juste devant ou derrière toi est remonté autant qu'un pas sur le côté. En 5.1 et 7.1, la remontée vise les enceintes qui portent le pas.
+- Pas boostés : le retard ajouté baisse petit à petit quand le son est stable, et remonte au premier signe de craquement.
+- Studio son plus simple : « Ton arme » et « Mes pas plus discrets » sont dans l'écran Simple, le mode Expert est rangé en trois blocs, et l'accueil Gamer montre l'état de Pas boostés.
+- Planète plus légère : elle consomme moins sur tous les PC, s'arrête dès que des fenêtres la cachent, et simplifie son décor toute seule sur un PC modeste.
+- Menu : la rubrique ouverte est entourée d'un trait de lumière qui tourne. Le pointillé après un clic a disparu, et plus rien ne se chevauche dans une petite fenêtre.
+- Essai Premium de 7 jours : une fois par PC, et il demande Internet au lancement.
+- Nettoyage : les shaders de tes jeux sont gardés, pour éviter des saccades au retour en jeu. Le nettoyage rapide est aussi plus court : il ne prépare plus de rapport.
+- Nettoyage profond : il ne reste plus bloqué quand l'outil « Nettoyage de disque » de Windows ne répond plus.
+- Velox plus simple : six outils peu utiles sont retirés (Libérer la RAM, Compatibilité de ce PC, Rapport du PC et, dans Premium, Coût en électricité, Bulletin mensuel et Moniteur en direct).
 
 Nouveautés de la version 5.34
 ------------------------------
@@ -480,8 +494,7 @@ Velox s'adapte tout seul à la configuration du PC :
   standard, le mot de passe d'un administrateur du PC).
 - Ce qui manque sur un PC (winget, Microsoft Defender quand un autre antivirus est installé,
   points de restauration, outils de stockage...) est détecté : le bouton concerné l'indique
-  au lieu d'échouer. Réglages > Plus d'options > « Compatibilité de ce PC » affiche tout ce qui
-  a été détecté.
+  au lieu d'échouer.
 
 Prise en main
 -------------
@@ -492,8 +505,8 @@ visible ; le bouton « Plus d'options » montre le reste (il reste ouvert si tu 
 - ACCUEIL     : score de santé sur 100, processeur, RAM, disque et température en direct, et les
                 points à vérifier avec un bouton pour corriger chacun. « Optimiser en 1 clic »
                 fait tout ; « Analyser sans rien modifier » montre ce qui serait fait.
-- NETTOYER    : Nettoyage (rapide, profond ; en plus : anciens pilotes, rapport complet,
-                téléchargements à vérifier) | Disques et gros fichiers (optimisation, vérification,
+- NETTOYER    : Nettoyage (rapide, profond ; en plus : anciens pilotes, téléchargements
+                à vérifier) | Disques et gros fichiers (optimisation, vérification,
                 carte de l'espace disque, gros fichiers) | Doublons (tu vérifies et tu confirmes).
 - ACCÉLÉRER   : Optimisation (mode jeu, bilan, mise à jour des applications, mode d'alimentation ;
                 en plus : mémoire vive) | Démarrage | Applications (dont les applications
@@ -510,7 +523,7 @@ visible ; le bouton « Plus d'options » montre le reste (il reste ouvert si tu 
                 orange quand une nouvelle version est disponible).
 - HISTORIQUE  : graphiques, et tout ce que le logiciel a modifié avec un bouton « Annuler ».
 - RÉGLAGES    : apparence, couleur, langue, mode simple, entretien automatique, informations
-                légales (en plus : raccourci sur le Bureau, à propos, compatibilité de ce PC).
+                légales (en plus : raccourci sur le Bureau, à propos).
 
 - RECHERCHE (Ctrl+K) : la barre « Que veux-tu faire ? » en haut trouve n'importe quelle action,
   page ou outil en tapant quelques lettres. Ctrl+1 à Ctrl+9 ouvrent les rubriques, F5 actualise

@@ -1,4 +1,4 @@
-// Velox - moteur : mémoire vive (barrettes, utilisation, libération)
+// Velox - moteur : mémoire vive (barrettes, utilisation)
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -147,45 +147,6 @@ namespace NettoyagePC
             }
             else Ecrire("  Aucun test mémoire de Windows enregistré : le bouton « Test des barrettes » permet de tester les barrettes.");
 
-            if (O.LibererRam)
-            {
-                Ecrire();
-                if (O.Simulation)
-                {
-                    Ecrire("  Libération prévue (simulation, rien n'est exécuté) :");
-                    Ecrire("    1. Réduction des working sets : les pages peu utilisées des processus quittent les barrettes.");
-                    Ecrire("    2. Écriture sur disque de la liste des pages modifiées.");
-                    Ecrire("    3. Purge du cache mémoire (liste standby) : environ " + T(avant.Cache) + " seraient rendus à la mémoire libre.");
-                    resumeRam += " - libération non exécutée (simulation)";
-                }
-                else if (!Admin) Ecrire("  Libération ignorée : il faut l'autorisation administrateur.");
-                else
-                {
-                    var etapes = new[] { Tuple.Create("Réduction des working sets des processus", 2), Tuple.Create("Écriture des pages modifiées sur disque", 3), Tuple.Create("Purge du cache mémoire (liste standby)", 4) };
-                    foreach (var e in etapes)
-                    {
-                        int c = Natif.CommandeMemoire(e.Item2);
-                        if (c == 0) Ecrire("  OK : " + e.Item1);
-                        else if (c == -1) Ecrire("  Droits insuffisants : " + e.Item1);
-                        else Ecrire("  Non exécuté (code 0x" + c.ToString("X8") + ") : " + e.Item1);
-                    }
-                    Thread.Sleep(3000);
-                    var apres = EtatMemoire.Lire();
-                    Ecrire();
-                    AfficherMemoire("Après libération", apres);
-                    long gagne = avant.Utilisee - apres.Utilisee;
-                    if (gagne > 0)
-                    {
-                        Ecrire("  -> " + T(gagne) + " de RAM libérés (utilisés : " + T(avant.Utilisee) + " -> " + T(apres.Utilisee) + ")");
-                        resumeRam = T(gagne) + " libérés (utilisés : " + T(avant.Utilisee) + " -> " + T(apres.Utilisee) + ")";
-                    }
-                    else { Ecrire("  -> Aucun gain mesurable : Windows gérait déjà bien la mémoire."); resumeRam += " - aucun gain mesurable"; }
-                    Ecrire();
-                    Ecrire("  Note : cette libération est temporaire. Windows utilise la mémoire « disponible » comme cache pour accélérer les applications ;");
-                    Ecrire("  la vider peut ralentir un peu les premières secondes, le temps que les applications se rechargent.");
-                    Ecrire("  Elle sert surtout juste avant de lancer une application ou un jeu gourmand.");
-                }
-            }
             Ecrire();
         }
 

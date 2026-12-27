@@ -17,11 +17,29 @@ namespace NettoyagePC
 
     internal static class ResumeSemaine
     {
+        /// <summary>Espace libéré et nombre de nettoyages pendant la période (statistiques.csv).</summary>
+        public static Tuple<long, int> GainsPeriode(DateTime debut, DateTime fin)
+        {
+            long o = 0; int n = 0;
+            try
+            {
+                string f = Chemins.Fichier("statistiques.csv");
+                if (File.Exists(f))
+                    foreach (var l in File.ReadAllLines(f))
+                    {
+                        var c = l.Split(';'); DateTime d; long x;
+                        if (c.Length >= 2 && DateTime.TryParseExact(c[0].Trim(), "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) && d >= debut && d < fin && long.TryParse(c[1].Trim(), out x)) { o += x; n++; }
+                    }
+            }
+            catch { }
+            return Tuple.Create(o, n);
+        }
+
         public static ResumeHebdo Calculer()
         {
             var r = new ResumeHebdo();
             var fin = DateTime.Now; var debut = fin.AddDays(-7);
-            try { var g = Bulletin.GainsPeriode(debut, fin.AddMinutes(1)); r.Octets = g.Item1; r.Nettoyages = g.Item2; } catch { }
+            try { var g = GainsPeriode(debut, fin.AddMinutes(1)); r.Octets = g.Item1; r.Nettoyages = g.Item2; } catch { }
             // indices notés à chaque bilan (« date;score ») : le plus récent, et le dernier d'il y a une semaine ou plus
             try
             {

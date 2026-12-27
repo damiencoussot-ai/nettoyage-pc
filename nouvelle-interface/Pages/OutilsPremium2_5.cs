@@ -1,5 +1,5 @@
 // Velox 5 - outils Premium de la 5.2 : mode jeu automatique, mises à jour automatiques des applications,
-// photos en double et presque identiques, bulletin mensuel du PC, surveillance du réseau.
+// photos en double et presque identiques, surveillance du réseau.
 // Le calcul est dans le moteur partagé (Noyau) ; ici, seulement l'affichage et les choix de l'utilisateur.
 using System;
 using System.Collections.Generic;
@@ -370,74 +370,6 @@ namespace NettoyagePC.Nouveau
                     Afficher();
                 }));
             });
-        }
-    }
-
-    // ================================================================== Bulletin mensuel du PC
-    internal sealed class Bulletin5 : StackPanel
-    {
-        private readonly FenetrePrincipale F;
-        private readonly Tableau tableau;
-        private readonly BoutonNoyau bCreer;
-
-        /// <summary>(captures) mois d'exemple déjà créés.</summary>
-        public static List<string> Exemple;
-
-        public static void Ouvrir(FenetrePrincipale f) { FenetreInterieure fen = null; var b = new Bulletin5(f, () => fen); fen = f.Ouvrir("Bulletin mensuel du PC", b, 820); }
-
-        private Bulletin5(FenetrePrincipale f, Func<FenetreInterieure> fen)
-        {
-            F = f;
-            var P = Habillage.P;
-            Spacing = 12;
-            Children.Add(Premium5.Intro("Chaque mois, une page claire sur la santé de ton PC : note, espace gagné, temps de démarrage, températures, santé du matériel et parties jouées. Elle reste sur ce PC (Documents\\NettoyagePC\\Bulletins) : garde-la, imprime-la ou envoie-la à la personne qui t'aide."));
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            ReglagesGardien r; try { r = ReglagesGardien.Lire(); } catch { r = new ReglagesGardien(); }
-            g.Children.Add(OutilsPremium2.Case("Créer le bulletin automatiquement au début de chaque mois (gardien)", Exemple != null || r.Bulletin, v => OutilsPremium2.Regler(x => x.Bulletin = v)));
-            bCreer = new BoutonNoyau("Créer le bulletin de ce mois", true, 250, 36) { TaillePolice = 14, Margin = new Thickness(12, 0, 0, 0) };
-            bCreer.Clic += Creer;
-            Grid.SetColumn(bCreer, 1); g.Children.Add(bCreer);
-            Children.Add(Premium5.Carte(g, Habillage.Alpha(P.Accent, 90)));
-            Children.Add(OutilsPremium2.NoteGardien(f, fen()));
-            Children.Add(Premium5.Titre("Bulletins enregistrés"));
-            tableau = new Tableau(false, false, new Colonne("Mois", "2*"), new Colonne("Créé le", "160", false, true), new Colonne("Fichier", "2*"));
-            tableau.HauteurListe = 220;
-            tableau.DoubleClic += o => { var fi = o as FileInfo; if (fi != null) Programmes.Ouvrir(fi.FullName); };
-            Children.Add(OutilsPremium2.Cadre(tableau));
-            Children.Add(Premium5.Intro("Double-clique sur un bulletin pour l'ouvrir dans ton navigateur (Ctrl+P pour l'imprimer ou l'enregistrer en PDF)."));
-            Charger();
-        }
-
-        private void Charger()
-        {
-            if (Exemple != null)
-            {
-                int k = 0;
-                tableau.Remplir(Exemple.Cast<object>(), o => { k++; return new[] { (string)o, (k == 1 ? "01/10/2026" : k == 2 ? "01/09/2026" : "01/08/2026") + " 09:12", "Bulletin-2026-" + (11 - k).ToString("00") + ".html" }; });
-                return;
-            }
-            var l = Bulletin.Liste();
-            tableau.Remplir(l.Cast<object>(), o =>
-            {
-                var fi = (FileInfo)o; DateTime m;
-                string mois = DateTime.TryParseExact(fi.Name.Replace("Bulletin-", "").Replace(".html", ""), "yyyy-MM", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out m) ? m.ToString("MMMM yyyy", Langue.Culture) : fi.Name;
-                return new[] { mois, fi.LastWriteTime.ToString("dd/MM/yyyy HH:mm"), fi.Name };
-            });
-        }
-
-        private void Creer()
-        {
-            if (Exemple != null) return;
-            bCreer.IsEnabled = false;
-            F.Statut("Création du bulletin (bilan, santé du matériel)…");
-            Task.Run(() => { try { return Bulletin.Creer(DateTime.Now); } catch (Exception ex) { JournalDemarrage.Erreur("bulletin (version 5)", ex); return null; } }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
-            {
-                bCreer.IsEnabled = true;
-                if (t.Result == null) { F.Statut("Le bulletin n'a pas pu être créé (détails : journal de démarrage).", true); return; }
-                F.Statut("Bulletin créé : il s'ouvre dans ton navigateur.");
-                Programmes.Ouvrir(t.Result);
-                Charger();
-            }));
         }
     }
 

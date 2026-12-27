@@ -161,7 +161,7 @@ namespace NettoyagePC.Nouveau.Planete
         private float sourisX = float.NaN, sourisY = float.NaN, sourisVue, lumiereSouris;
         // moments spéciaux
         private float aurore, eclipse = -1; private bool eclipseFaite; private float pluieEtoiles;
-        private SKBitmap ciel; private int cielW, cielH;
+        private SKBitmap ciel; private int cielW, cielH; private string cleCiel = "";
 
         // pinceaux réutilisés (aucune allocation par image pour l'essentiel)
         private readonly SKPaint plein = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill };
@@ -376,8 +376,14 @@ namespace NettoyagePC.Nouveau.Planete
             if (bulle != null) DessinerBulle(c);
         }
 
+        private DateTime toucheLe = DateTime.MinValue;
+        private void Touchee() { toucheLe = DateTime.Now; }
+        /// <summary>La souris touche la planète, son panneau ou une bulle (ou vient de le faire), ou elle tourne encore sur son
+        /// élan : c'est le moment où 60 images par seconde se voient. Au repos, 30 suffisent (elle bouge très lentement).</summary>
+        public bool Touche { get { return glisse || Math.Abs(spin) > .05f || (DateTime.Now - toucheLe).TotalSeconds < 2; } }
+
         /// <summary>La souris survole le bureau (NaN : elle est partie sur une fenêtre).</summary>
-        public void Survoler(float x, float y) { sourisX = x; sourisY = y; if (!float.IsNaN(x)) MajInfo(x, y); }
+        public void Survoler(float x, float y) { if (!float.IsNaN(x) && (x != sourisX || y != sourisY) && Capte(x, y)) Touchee(); sourisX = x; sourisY = y; if (!float.IsNaN(x)) MajInfo(x, y); }
 
         /// <summary>Après un nettoyage : une pluie d'étoiles filantes pendant quelques secondes.</summary>
         public void PluieEtoiles() { pluieEtoiles = 4.5f; }
@@ -398,8 +404,12 @@ namespace NettoyagePC.Nouveau.Planete
             // nature), ce qui économise jusqu'à 20 Mo de mémoire
             float k = W * H * Echelle * Echelle > 3500000 ? .6f : 1f;
             int w = (int)(W * Echelle * k), h = (int)(H * Echelle * k);
-            if (ciel == null || cielW != w || cielH != h)
+            // PC modeste : la couleur du jour est peinte une fois dans le ciel (refait quand la lumière a vraiment changé), au
+            // lieu d'un ou deux dégradés sur tout l'écran à chaque image
+            string cle = Etat.Modeste ? Math.Round(jour * 50) + (CielGris ? "g" : "") : "";
+            if (ciel == null || cielW != w || cielH != h || cle != cleCiel)
             {
+                cleCiel = cle;
                 ciel?.Dispose();
                 ciel = new SKBitmap(w, h); cielW = w; cielH = h;
                 using (var cc = new SKCanvas(ciel))
@@ -425,7 +435,9 @@ namespace NettoyagePC.Nouveau.Planete
                         z /= (float)Math.Sqrt(k);   // (fond réduit : les étoiles restent visibles)
                         cc.DrawRect((float)r.NextDouble() * W, (float)r.NextDouble() * H, z, z, p);
                     }
+                    if (Etat.Modeste) DessinerVoile(cc);
                 }
+                ciel.SetImmutable();   // sans cela, SkiaSharp recopie toute l'image et la renvoie à la carte graphique à chaque dessin
             }
             // profondeur : le ciel glisse un peu à l'opposé de la souris (effet de parallaxe)
             if (!float.IsNaN(sourisX) && !Etat.Modeste)
@@ -483,10 +495,13 @@ namespace NettoyagePC.Nouveau.Planete
             }
         }
 
-        private void DessinerJourNuit(SKCanvas c)
+        private bool CielGris { get { return Etat.MeteoOk && Etat.MeteoNuages >= 70; } }   // ciel couvert dans ta ville
+
+        /// <summary>La couleur du ciel selon l'heure, sur tout l'écran : bleu le jour, horizon orange à l'aube, sombre la nuit.</summary>
+        private void DessinerVoile(SKCanvas c)
         {
             float clair = Clamp(jour, 0, 1), crepuscule = Clamp(1 - Math.Abs(jour) / .45f, 0, 1), nuit = Clamp(-jour, 0, 1);
-            bool gris = Etat.MeteoOk && Etat.MeteoNuages >= 70;   // ciel couvert dans ta ville
+            bool gris = CielGris;
             if (clair > 0)
             {
                 // le jour : un vrai ciel bleu (gris s'il fait couvert) qui cache les étoiles
@@ -501,15 +516,21 @@ namespace NettoyagePC.Nouveau.Planete
                 using (var sh = SKShader.CreateLinearGradient(new SKPoint(0, H), new SKPoint(0, H * .25f), new[] { C(255, 140, 70, .55f * crepuscule), C(240, 110, 130, .25f * crepuscule), C(120, 90, 160, 0) }, new[] { 0f, .45f, 1f }, SKShaderTileMode.Clamp))
                 { plein.Shader = sh; c.DrawRect(0, 0, W, H, plein); plein.Shader = null; }
             }
+            if (nuit > 0) { plein.Color = C(0, 0, 8, .35f * nuit); c.DrawRect(0, 0, W, H, plein); }
+        }
+
+        private void DessinerJourNuit(SKCanvas c)
+        {
+            if (!Etat.Modeste) DessinerVoile(c);   // (PC modeste : déjà dans l'image du ciel)
+            float nuit = Clamp(-jour, 0, 1);
             if (nuit > 0)
             {
-                plein.Color = C(0, 0, 8, .35f * nuit); c.DrawRect(0, 0, W, H, plein);
                 if (scintillantes == null)
                 {
                     var r = new Random(11); scintillantes = new float[60 * 3];
                     for (int i = 0; i < scintillantes.Length; i += 3) { scintillantes[i] = (float)r.NextDouble(); scintillantes[i + 1] = (float)r.NextDouble(); scintillantes[i + 2] = (float)r.NextDouble() * 6.3f; }
                 }
-                for (int i = 0; i < scintillantes.Length; i += 3)
+                for (int i = 0; i < scintillantes.Length; i += Etat.Modeste ? 9 : 3)
                 {
                     float x = scintillantes[i] * W, y = scintillantes[i + 1] * H, k = .5f + .5f * (float)Math.Sin(T * 1.7f + scintillantes[i + 2] * 3);
                     if ((x - CX) * (x - CX) + (y - CY) * (y - CY) < R * R * 2.1f) continue;
@@ -617,6 +638,7 @@ namespace NettoyagePC.Nouveau.Planete
                     }
                     DessinerPalierDisque(d, m, malade);
                 }
+                disque.SetImmutable();   // (comme le ciel : gardé par la carte graphique, plus recopié à chaque image)
             }
             c.Save();
             using (var rond = new SKPath()) { rond.AddCircle(CX, CY, R); c.ClipPath(rond, SKClipOperation.Intersect, true); }
@@ -643,7 +665,8 @@ namespace NettoyagePC.Nouveau.Planete
             float z = R / 260;
             int visibles = (int)Math.Round(arbres.Length * Clamp(vDisque / 100, .12f, 1));
             float etouffe = Clamp((vDisque - 82) / 18, 0, 1), vent = .03f + vCpu / 100 * .22f;
-            for (int i = 0; i < visibles; i++)
+            int pas = Etat.Modeste ? 2 : 1;   // PC modeste : un arbre sur deux (la forêt garde sa forme)
+            for (int i = 0; i < visibles; i += pas)
             {
                 var t = arbres[i]; float a = t.A + rot, L = Lumiere(a);
                 float balance = (float)Math.Sin(T * (1 + vCpu / 40) + t.Sway) * vent;
@@ -894,7 +917,7 @@ namespace NettoyagePC.Nouveau.Planete
             if (Etat.MeteoOk && (Etat.MeteoCode == 45 || Etat.MeteoCode == 48)) k = Math.Max(k, .16f);   // brouillard dans ta ville
             if (k <= 0) return;
             using (var sh = SKShader.CreateRadialGradient(new SKPoint(CX, CY), R * 1.9f, new[] { C(170, 175, 195, 0), C(170, 175, 195, 0), C(170, 175, 195, k), C(170, 175, 195, 0) }, new[] { 0f, .48f, .54f, 1f }, SKShaderTileMode.Clamp))
-            { plein.Shader = sh; c.DrawRect(0, 0, W, H, plein); plein.Shader = null; }
+            { plein.Shader = sh; c.DrawCircle(CX, CY, R * 1.9f, plein); plein.Shader = null; }   // (transparent au-delà)
         }
 
         private void DessinerEffets(SKCanvas c)
@@ -1087,7 +1110,9 @@ namespace NettoyagePC.Nouveau.Planete
             string resume = Details ? T_("Masquer les détails") + "  ▾"
                 : string.Format(T_("Détails : stockage {0} %, mémoire {1} %, processeur {2} %"), Math.Round(e.Disque), Math.Round(e.Ram), Math.Round(e.Cpu)) + "  ▸";
             rDetails = new SKRect(x + 8, y, x + w - 8, y + 24);
-            Ecrire(c, resume, x + 16, y + 16, 12, C(157, 200, 255));
+            float tr = 12; texte.Typeface = police; texte.TextSize = tr;   // un peu plus petit si la ligne dépasse du panneau
+            float lr = texte.MeasureText(resume); if (lr > w - 32) tr = Math.Max(9, tr * (w - 34) / lr);
+            Ecrire(c, resume, x + 16, y + 16, tr, C(157, 200, 255));
             y += 24;
             for (int i = 0; Details && i < lignes.Length; i++)
             {
@@ -1211,6 +1236,7 @@ namespace NettoyagePC.Nouveau.Planete
 
         public void Appui(float x, float y)
         {
+            Touchee();
             basX = x; basY = y; bouge = false;
             if (bulle != null && bulle.Cadre.Contains(x, y)) return;
             if (PanneauVisible && rPanneau.Contains(x, y)) return;

@@ -158,7 +158,7 @@ jobs:
           Lancer 'verifier-cle' '--verifier-cle NPC-abc.def' 60 1
           # planète vivante : accrochée derrière les icônes, images par seconde, processeur utilisé, capture du bureau (avant la longue analyse)
           Lancer 'planete' "--planete --essai-planete $PWD\essais-windows\planete-rapport.txt" 120
-          Lancer 'analyse' '--moteur --simulation --profond --disques --liberer-ram --optimiser --securite' 2400
+          Lancer 'analyse' '--moteur --simulation --profond --disques --optimiser --securite' 2400
           Lancer 'captures' '--captures essais-windows\captures --reel' 600
           # vraie fenêtre : temps d'ouverture et d'arrivée du bilan (la fenêtre se ferme toute seule)
           Lancer 'demarrage' '--essai-demarrage essais-windows\demarrage-temps.txt' 120
@@ -187,7 +187,7 @@ jobs:
           $mk = 'C:\Program Files (x86)\NSIS\makensis.exe'
           if (-not (Test-Path $mk)) { choco install nsis -y --no-progress | Out-Null }
           Copy-Item publie\NettoyagePC.exe . -Force
-          & $mk /V2 /DV5 "/DVERSION=5.24" "/DVERSION4=5.24.0.0" installateur.nsi
+          & $mk /V2 /DV5 "/DVERSION=5.35" "/DVERSION4=5.35.0.0" installateur.nsi
           if ($LASTEXITCODE -ne 0) { throw "makensis a échoué" }
           # nom tiré de la version réellement fabriquée (avant : un nom figé « 5.2 » faisait échouer cet essai en silence)
           $setup5 = (Get-ChildItem 'NettoyagePC-Setup-5*.exe' | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName

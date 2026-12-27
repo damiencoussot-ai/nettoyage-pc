@@ -87,11 +87,6 @@ namespace NettoyagePC
             if (apps && !premium) ma.Probleme = Langue.T("En pause : Premium n'est plus actif sur ce PC.");
             else if (apps && Natif.EstWindows) { string w = null; try { w = InfosPc.Winget(); } catch { } if (w == null) ma.Probleme = Langue.T("winget est introuvable : installe « App Installer » depuis le Microsoft Store."); }
 
-            var b = ajouter("bulletin", "Bulletin mensuel du PC", r.Bulletin && gardien, true);
-            FileInfo dernier = null;
-            try { dernier = Bulletin.Liste().FirstOrDefault(); } catch { }
-            b.Detail = !(r.Bulletin && gardien) ? Langue.T("Avec le gardien activé, un bulletin chaque début de mois.") : dernier != null ? Langue.F("Dernier bulletin : {0}.", dernier.LastWriteTime.ToString("dd/MM/yyyy")) : Langue.T("Le premier arrive au début du mois prochain.");
-
             var ap = ajouter("appareils", "Surveillance du réseau", r.NouveauxAppareils && gardien, true);
             ap.Detail = Langue.T(r.NouveauxAppareils && gardien ? "Alerte quand un appareil inconnu se connecte à ta box." : "Avec le gardien activé, alerte pour les appareils inconnus.");
 
