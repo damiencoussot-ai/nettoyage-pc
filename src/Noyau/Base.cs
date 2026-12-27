@@ -579,6 +579,7 @@ namespace NettoyagePC
         public bool AnnonceArrondiVue; // 5.22 : annonce du style arrondi déjà montrée
         public bool AnnonceVeloxVue;   // 5.7 : annonce du nouveau nom (Nettoyage PC devient Velox) déjà montrée
         public string ProfilUsage = "";     // version 5 : profil d'utilisation choisi (gamer, bureautique, famille)
+        public string JeuQg = "";   // 5.36, QG Gamer : jeu lancé par JOUER quand la personne en a choisi un
         public bool SonsGamer;     // profil Gamer : petits sons (BOOST, succès) ; coupés par défaut
         public bool OverlayJeu;    // profil Gamer : overlay en jeu affiché (Ctrl+Alt+O)
         public string SuccesVus;   // profil Gamer : succès déjà annoncés (noms séparés par « | ») ; null = jamais regardé
@@ -629,6 +630,7 @@ namespace NettoyagePC
                 p.AnnonceHudVue = Json.Bool(d, "AnnonceHudVue"); p.AnnonceArrondiVue = Json.Bool(d, "AnnonceArrondiVue"); p.AnnonceVeloxVue = Json.Bool(d, "AnnonceVeloxVue");
                 string pr = Json.Texte(d, "Profil"); if (pr == "gamer" || pr == "bureautique" || pr == "famille") p.ProfilUsage = pr;
                 p.ResumeSemaine = Json.Texte(d, "ResumeSemaine");
+                string jq = Json.Texte(d, "JeuQg"); p.JeuQg = jq.Length <= 200 ? jq : "";
                 p.SonsGamer = Json.Bool(d, "SonsGamer"); p.OverlayJeu = Json.Bool(d, "OverlayJeu");
                 if (d.ContainsKey("SuccesVus")) { string sv = Json.Texte(d, "SuccesVus"); p.SuccesVus = sv.Length <= 2000 ? sv : ""; }
                 if (d.ContainsKey("Favoris")) { string fv = Json.Texte(d, "Favoris"); p.Favoris = System.Text.RegularExpressions.Regex.IsMatch(fv, "^[a-z0-9,]{0,600}$") ? fv : ""; }
@@ -661,7 +663,7 @@ namespace NettoyagePC
                     { "Pseudo", Pseudo }, { "ProfilCree", ProfilCree } };
                 if (Favoris != null) d["Favoris"] = Favoris;
                 d["Style"] = Style; d["StyleChoisi"] = StyleChoisi; d["AnnonceHudVue"] = AnnonceHudVue; d["AnnonceArrondiVue"] = AnnonceArrondiVue; d["AnnonceVeloxVue"] = AnnonceVeloxVue; d["Profil"] = ProfilUsage; d["ResumeSemaine"] = ResumeSemaine;
-                d["SonsGamer"] = SonsGamer; d["OverlayJeu"] = OverlayJeu;
+                d["JeuQg"] = JeuQg; d["SonsGamer"] = SonsGamer; d["OverlayJeu"] = OverlayJeu;
                 if (SuccesVus != null) d["SuccesVus"] = SuccesVus;
                 d["SansStatutDiscord"] = SansStatutDiscord; d["RapportErreurs"] = RapportErreurs; d["ViderCorbeille"] = ViderCorbeille; d["Autopilote"] = Autopilote; d["OverlayCoin"] = OverlayCoin; d["OverlayLibre"] = OverlayLibre; d["OverlayX"] = OverlayX; d["OverlayY"] = OverlayY; d["OverlayVoyantPas"] = OverlayVoyantPas; d["OverlayPing"] = OverlayPing; d["OverlayRegionPing"] = OverlayRegionPing ?? ""; d["OverlayCacheStream"] = OverlayCacheStream; d["AvisDemande"] = AvisDemande; d["PremiereUtilisation"] = PremiereUtilisation ?? "";
                 FichierSur.EcrireInterface(Fichier, Json.Ecrire(d));

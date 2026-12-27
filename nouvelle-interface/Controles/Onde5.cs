@@ -13,6 +13,8 @@ namespace NettoyagePC.Nouveau
     {
         private const int N = AnalyseurSpectre.NbBandes, IntervalleMs = 75;
         private readonly bool petit;
+        /// <summary>QG Gamer : le relief avance devant un coucher de soleil, à droite de la page (le bouton JOUER est à gauche).</summary>
+        private readonly bool paysage;
         private readonly int nbLignes;
         private readonly double[][] lignes;
         private long derniere = -1000, derniereImage = -1000;
@@ -27,10 +29,10 @@ namespace NettoyagePC.Nouveau
         /// <summary>Baisse des explosions en ce moment (dB) : éclaire le plafond.</summary>
         public double Reduction;
 
-        public Onde5(bool petit = false)
+        public Onde5(bool petit = false, bool paysage = false)
         {
-            this.petit = petit;
-            nbLignes = petit ? 10 : 24;
+            this.petit = petit; this.paysage = paysage;
+            nbLignes = petit ? 10 : paysage ? 22 : 24;
             lignes = new double[nbLignes][];
             for (int i = 0; i < nbLignes; i++) lignes[i] = new double[N];
             ClipToBounds = true; IsHitTestVisible = false;
@@ -108,8 +110,14 @@ namespace NettoyagePC.Nouveau
             double W = Bounds.Width, H = Bounds.Height;
             if (W < 10 || H < 10) return;
             Traits();
-            ctx.FillRectangle(Studio.Degrade(1, Color.FromRgb(9, 8, 34), Color.FromRgb(22, 15, 60)), new Rect(Bounds.Size));
             double x0 = W * 0.05, large = W - 2 * x0, devant = H * (petit ? 0.9 : 0.85), fond = H * (petit ? 0.42 : 0.4), amplitude = H * 0.6;
+            if (paysage)
+            {
+                double horizon = H * 0.55;
+                x0 = W * DebutPaysage(W); large = W * 0.985 - x0; devant = H * 0.9; fond = horizon + H * 0.03;
+                FondSynthwave.Ciel5(ctx, W, H, horizon, x0 + large / 2, Math.Min(H * 0.37, large * 0.3));
+            }
+            else ctx.FillRectangle(Studio.Degrade(1, Color.FromRgb(9, 8, 34), Color.FromRgb(22, 15, 60)), new Rect(Bounds.Size));
             double f = Habillage.Animations ? Math.Max(0, Math.Min(1, (derniereImage - derniere) / (double)IntervalleMs)) : 0;
             for (int k = nbLignes - 1; k >= 0; k--)
             {
@@ -132,12 +140,25 @@ namespace NettoyagePC.Nouveau
                 ctx.DrawGeometry(k == 0 ? CorpsDevant : Corps, traits[k], g);
             }
             if (petit) return;
+            if (paysage)
+            {
+                Legendes(ctx, x0, large, H - 24);
+                FondSynthwave.Voiler(ctx, W, H);
+                return;
+            }
             // le plafond, au-dessus des graves
             double yp = devant - amplitude * 0.86;
             var trait = new Pen(Studio.P(Color.FromRgb(214, 203, 255), actif ? 110 + (int)(145 * plafond) : 45), 1.5 + 1.8 * plafond, new DashStyle(new double[] { 4, 4 }, 0));
             ctx.DrawLine(trait, new Point(x0, yp), new Point(x0 + large * 0.4, yp));
             Texte(ctx, Langue.T(actif ? "Plafond" : "Plafond coupé"), Color.FromRgb(214, 203, 255), x0, yp - 19, false, actif ? 255 : 150);
-            double bas = H - 23;
+            Legendes(ctx, x0, large, H - 23);
+        }
+
+        /// <summary>Où commence le relief dans le paysage (part de la largeur) : le bouton JOUER garde sa place à gauche.</summary>
+        internal static double DebutPaysage(double largeur) { return largeur < 800 ? 0.455 : 0.385; }
+
+        private static void Legendes(DrawingContext ctx, double x0, double large, double bas)
+        {
             Texte(ctx, Langue.T("Explosions"), Studio.Ambre, x0 + large * 0.16, bas, true);
             Texte(ctx, Langue.T("Ton arme"), Color.FromRgb(185, 166, 255), x0 + large * 0.4, bas, true);
             Texte(ctx, Langue.T("Pas"), Color.FromRgb(255, 134, 189), x0 + large * 0.67, bas, true);

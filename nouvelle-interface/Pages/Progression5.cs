@@ -50,39 +50,6 @@ namespace NettoyagePC.Nouveau
 
         // ------------------------------------------------------------ défis du jour et série
 
-        /// <summary>Bandeau « DÉFIS DU JOUR » : trois défis cochés ou non, et la série de jours.</summary>
-        public static Control Defis(ProgressionJeu p)
-        {
-            var P = Habillage.P;
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*,Auto"), Margin = new Thickness(0, 14, 0, 0) };
-            int faits = p.DefisDuJour.Count(x => x.Fait);
-            for (int i = 0; i < p.DefisDuJour.Count && i < 3; i++)
-            {
-                var d = p.DefisDuJour[i];
-                var s = new StackPanel { Spacing = 3 };
-                s.Children.Add(new TextBlock { Text = (i == 0 ? Langue.F("DÉFIS DU JOUR · {0}/{1}", faits, p.DefisDuJour.Count) : " "), FontFamily = Habillage.Console, FontSize = 10, LetterSpacing = 1.5, Foreground = Habillage.Pinceau(P.Accent, 200) });
-                var ligne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                ligne.Children.Add(new Border { Width = 16, Height = 16, BorderThickness = new Thickness(1.5), BorderBrush = Habillage.Pinceau(d.Fait ? P.Vert : P.Discret), Background = d.Fait ? Habillage.Pinceau(P.Vert, 50) : Brushes.Transparent, VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = d.Fait ? "✔" : "", FontSize = 11, Foreground = Habillage.Pinceau(P.Vert), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
-                ligne.Children.Add(new TextBlock { Text = Langue.T(d.Nom), FontFamily = Habillage.Corps, FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(d.Fait ? P.Discret : P.Texte), TextDecorations = d.Fait ? TextDecorations.Strikethrough : null, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-                ligne.Children.Add(new TextBlock { Text = "+" + d.Xp + " XP", FontFamily = Habillage.Console, FontSize = 11, Foreground = Habillage.Pinceau(d.Fait ? P.Vert : P.Accent2), VerticalAlignment = VerticalAlignment.Center });
-                s.Children.Add(ligne);
-                Grid.SetColumn(s, i); g.Children.Add(s);
-            }
-            // série
-            var serie = new StackPanel { Spacing = 0, HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 160 };
-            serie.Children.Add(new TextBlock { Text = Langue.T("SÉRIE"), FontFamily = Habillage.Console, FontSize = 10, LetterSpacing = 1.5, Foreground = Habillage.Pinceau(P.Orange), HorizontalAlignment = HorizontalAlignment.Right });
-            var n = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right };
-            n.Children.Add(new Flamme { Width = 18, Height = 24, VerticalAlignment = VerticalAlignment.Center, Allumee = p.Serie > 0 });
-            n.Children.Add(new TextBlock { Text = Langue.F(p.Serie == 1 ? "{0} jour" : "{0} jours", p.Serie), FontFamily = Habillage.Affichage, FontSize = 22, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(p.Serie > 0 ? P.Orange : P.Discret) });
-            serie.Children.Add(n);
-            serie.Children.Add(new TextBlock { Text = Langue.F("record : {0}", p.MeilleureSerie), FontFamily = Habillage.Console, FontSize = 10.5, Foreground = Habillage.Pinceau(P.Discret), HorizontalAlignment = HorizontalAlignment.Right });
-            ToolTip.SetTip(serie, Langue.T("Ouvre Velox ou fais un nettoyage chaque jour pour garder ta série : +5 XP par jour."));
-            Grid.SetColumn(serie, 3); g.Children.Add(serie);
-            var cadre = new Border { Child = g, BorderBrush = Habillage.Pinceau(P.Accent, 45), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 4, 0, 0) };
-            ToolTip.SetTip(g.Children[0], Langue.T("Trois nouveaux défis chaque jour : +30 XP chacun, +50 XP si tu réussis les trois."));
-            return cadre;
-        }
-
         // ------------------------------------------------------------ carte de joueur
 
         /// <summary>Carte à partager (Discord, réseaux) : pseudo, rang, niveau, XP, série, succès et matériel.</summary>
@@ -265,50 +232,6 @@ namespace NettoyagePC.Nouveau
             }
             var texte = new FormattedText(Niveau.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(Habillage.Affichage, FontStyle.Normal, FontWeight.Bold), r * 0.62, Brushes.White);
             ctx.DrawText(texte, new Point(cx - texte.Width / 2, cy - texte.Height / 2 - r * 0.06));
-        }
-    }
-
-    /// <summary>Jauge circulaire « PRÊT POUR JOUER » : l'anneau se remplit et le pourcentage compte jusqu'à la valeur.</summary>
-    internal sealed class JaugePret : Control
-    {
-        private double affiche, cible;
-        private long depart; private double origine;
-        public Color Couleur = Color.FromRgb(255, 43, 214);
-
-        public void Montrer(double valeur, Color couleur)
-        {
-            Couleur = couleur; cible = Math.Max(0, Math.Min(100, valeur)); origine = affiche; depart = Horloge.Maintenant;
-            Horloge.Lancer(t =>
-            {
-                double k = Math.Min(1, (t - depart) / 900.0);
-                affiche = origine + (cible - origine) * Habillage.Douce(k);
-                InvalidateVisual();
-                return k < 1;
-            });
-        }
-
-        public override void Render(DrawingContext ctx)
-        {
-            double w = Bounds.Width, h = Bounds.Height, r = Math.Min(w, h) / 2 - 6;
-            if (r < 10) return;
-            var c = new Point(w / 2, h / 2);
-            var P = Habillage.P;
-            ctx.DrawEllipse(null, new Pen(Habillage.Pinceau(P.Discret, 45), 7), c, r, r);
-            // graduations
-            var trait = new Pen(Habillage.Pinceau(P.Discret, 70), 1);
-            for (int i = 0; i < 40; i++)
-            {
-                double a = Math.PI * 2 * i / 40 - Math.PI / 2;
-                ctx.DrawLine(trait, new Point(c.X + (r - 11) * Math.Cos(a), c.Y + (r - 11) * Math.Sin(a)), new Point(c.X + (r - 14) * Math.Cos(a), c.Y + (r - 14) * Math.Sin(a)));
-            }
-            if (affiche > 0.5)
-            {
-                double balayage = Math.Min(359.9, 360 * affiche / 100);
-                if (P.Sombre) ctx.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(60, Couleur.R, Couleur.G, Couleur.B)), 15, lineCap: PenLineCap.Round), Habillage.Arc(c, r, -90, balayage));
-                ctx.DrawGeometry(null, new Pen(new SolidColorBrush(Couleur), 7, lineCap: PenLineCap.Round), Habillage.Arc(c, r, -90, balayage));
-            }
-            var texte = new FormattedText(Math.Round(affiche) + "%", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(Habillage.Affichage, FontStyle.Normal, FontWeight.Bold), r * 0.52, Habillage.Pinceau(P.Texte));
-            ctx.DrawText(texte, new Point(c.X - texte.Width / 2, c.Y - texte.Height / 2));
         }
     }
 

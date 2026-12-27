@@ -29,6 +29,8 @@ Ce qui est vérifié
   marqueurs F9 / F10 au bon instant (format Audacity), arrêt seul à la durée prévue, ligne d'état du moteur.
 - Onde.cs : relief du Studio son (src/Noyau/OndeSon.cs, Onde5.cs) : son copié seulement si la page le demande, chaque
   son à sa fréquence, relief qui retombe à plat.
+- Qg.cs : QG Gamer (nouvelle-interface/Pages/QgModele5.cs) : jeu que JOUER lance, moment affiché (avant, prêt, en
+  partie), seul point à régler signalé, durée de la partie.
 - Confort.cs : réglage par jeu complet (force, arme, style, mes pas ; ancien format relu), crans de force des
   raccourcis Ctrl+Alt+F7 / F8, fenêtre retenue (fenetre.json, position reprise seulement sur un écran branché).
 - Overlay.cs : overlay en jeu déplacé à la souris (Ctrl+Alt+M) : coin d'accroche le plus proche, overlay qui grandit

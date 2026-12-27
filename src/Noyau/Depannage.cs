@@ -101,7 +101,7 @@ namespace NettoyagePC
         public static readonly List<QuestionAide> Questions = new List<QuestionAide>
         {
             new QuestionAide { Question = "Quels réglages mettre dans le jeu ?", Mots = new[] { "reglage", "jeu", "menu", "option", "casque", "spatial", "sortie" },
-                Reponse = "Menu Audio du jeu : sortie (périphérique de son) sur « Velox Studio » ou « Par défaut ». Chat vocal sur ton casque directement, pour garder des voix naturelles. Si le jeu a une option de son spatial pour casque : allume-la si Velox Studio est en stéréo, coupe-la si tu l'as mis en 7.1." },
+                Reponse = "Menu Audio du jeu : choisis « Velox Studio » comme sortie (périphérique de son). Chat vocal sur ton casque directement, pour garder des voix naturelles. Si le jeu a une option de son spatial pour casque : allume-la si Velox Studio est en stéréo, coupe-la si tu l'as mis en 7.1." },
             new QuestionAide { Question = "Faut-il redémarrer après l'installation ?", Mots = new[] { "redemarr", "install", "vb", "cable", "apo", "reboot" },
                 Reponse = "Oui : après VB-Cable comme après Equalizer APO (une fois ta sortie cochée dans sa fenêtre), redémarre le PC. Avant le redémarrage, ils n'agissent pas encore." },
             new QuestionAide { Question = "Quelle force choisir pour Pas boostés ?", Mots = new[] { "force", "leger", "extreme", "ultra", "reglage", "arme", "style", "net", "puissant" },
@@ -221,7 +221,7 @@ namespace NettoyagePC
             if (!AUnProbleme(l))
             {
                 l.Add(C(ConstatAide.Bon, "Pas boostés tourne et traite le son", r.MoteurTraite ? Langue.F("Le son du jeu passe par Velox ({0} canaux, retard {1} ms).", r.Canaux, r.LatenceMs) : "Le moteur est prêt."));
-                l.Add(C(ConstatAide.Conseil, "À vérifier toi-même dans le jeu", "Menu Audio : sortie sur « Velox Studio » ou « Par défaut ». Si tu as allumé Pas boostés jeu ouvert, relance le jeu : il ne voit la nouvelle sortie qu'au démarrage."));
+                l.Add(C(ConstatAide.Conseil, "À vérifier toi-même dans le jeu", "Menu Audio : sortie sur « Velox Studio ». Si tu as allumé Pas boostés jeu ouvert, relance le jeu : il ne voit la nouvelle sortie qu'au démarrage."));
                 if (r.Force < 65) l.Add(C(ConstatAide.Conseil, "Force basse", "Réglage conseillé : style Net, force Ultra, ton arme Réduite.", ActionStudio, "Ouvrir le Studio son"));
             }
         }
@@ -306,7 +306,7 @@ namespace NettoyagePC
                 l.Add(C(ConstatAide.Conseil, "Aucune sortie ne s'appelle « Velox Studio »", "Le câble garde son nom VB-Audio (« CABLE Input »). Donne-lui le nom « Velox Studio » pour le retrouver dans tes jeux et dans Discord ; Windows demande l'autorisation.", ActionNommer, "Nommer « Velox Studio »"));
             if (!r.PasActif && !r.StudioAilleurs)
                 l.Add(C(ConstatAide.Conseil, "Pas boostés est coupé", "« Velox Studio » désigne la sortie par laquelle Velox traite le son. Pour Pas boostés, c'est le câble : allume Pas boostés d'abord.", r.Cables > 0 ? ActionPasAllumer : ActionCableInstaller, r.Cables > 0 ? "Allumer Pas boostés" : "Installer VB-Cable"));
-            l.Add(C(ConstatAide.Conseil, "Relance le jeu", "Un jeu ne voit une sortie nouvelle ou renommée qu'à son démarrage. S'il ne la liste toujours pas, choisis « Par défaut » : avec Pas boostés allumé, c'est le câble."));
+            l.Add(C(ConstatAide.Conseil, "Relance le jeu", "Un jeu ne voit une sortie nouvelle ou renommée qu'à son démarrage. S'il ne la liste toujours pas, choisis « Par défaut » en attendant : avec Pas boostés allumé, c'est aussi Velox Studio."));
             l.Add(C(ConstatAide.Conseil, "Discord et le chat vocal", "Mets-les sur ton casque directement, pas sur « Velox Studio » : les voix restent naturelles."));
         }
 

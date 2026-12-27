@@ -246,6 +246,7 @@ namespace NettoyagePC
             var cable = cables[0];
             var r = LireExact();
             if (r == null) return ReglagesIllisibles;
+            bool relaisAvant = r.Relais;   // « Velox Studio » gardé branché : le moteur tourne déjà, il se remet à traiter
             string defaut = AudioWindows.ParDefaut();
             // le son d'un écran (HDMI / DisplayPort) mis par défaut par Windows ne remplace pas le casque d'avant s'il est là
             string casque = RetourCasque.ChoisirCasque(defaut, r.Destination, sorties.Select(x => x.Id).ToList(), cables.Select(x => x.Sortie).ToList(), AudioWindows.EstEcran);
@@ -254,30 +255,32 @@ namespace NettoyagePC
                 JournalDemarrage.Noter("Pas boostés : la sortie par défaut était le son d'un écran (" + AudioJeu.NomSortie(AudioWindows.GuidDe(defaut)) + ") : le casque d'avant est gardé.");
             if (AudioJeu.EstVoicemeeter(AudioJeu.NomSortie(AudioWindows.GuidDe(casque))))
                 return "Ta sortie par défaut est Voicemeeter : « Pas boostés » doit jouer directement sur ton casque. Mets ton casque par défaut, ou garde Voicemeeter sans « Pas boostés ».";
-            r.Source = cable.Entree; r.Destination = casque; r.Force = force; r.JeuxSeulement = jeuxSeulement; r.Actif = true;
+            r.Source = cable.Entree; r.Destination = casque; r.Force = force; r.JeuxSeulement = jeuxSeulement; r.Actif = true; r.Relais = false;
             if (defaut != cable.Sortie) r.DefautAvant = casque != defaut && !cables.Any(x => x.Sortie == defaut) ? casque : defaut;
             Ecrire(r);
             string err = Demarrer();
-            if (err != "") { r.Actif = false; Ecrire(r); return err; }
+            if (err != "") { r.Actif = false; r.Relais = relaisAvant; Ecrire(r); return err; }
             if (defaut != cable.Sortie)
             {
                 err = AudioWindows.DefinirParDefaut(cable.Sortie);
-                if (err != "") { Couper(false); return "Windows a refusé de mettre le câble par défaut : " + err; }
+                if (err != "") { Couper(false, relaisAvant); return "Windows a refusé de mettre le câble par défaut : " + err; }
             }
             return "";
         }
 
         /// <summary>Coupe « Pas boostés » : le moteur s'arrête et, si le câble est toujours la sortie par défaut, le casque
-        /// le redevient (sinon le son n'arriverait plus nulle part).</summary>
-        public static string Couper(bool remettreSortie = true)
+        /// le redevient (sinon le son n'arriverait plus nulle part). « garderRelais » : le câble s'appelle « Velox Studio » et
+        /// un jeu peut être réglé dessus ; le moteur reste en marche et transmet son son au casque sans le modifier.</summary>
+        public static string Couper(bool remettreSortie = true, bool garderRelais = false)
         {
             // fichier illisible un instant : on n'écrit pas les réglages par défaut par-dessus (le casque et la sortie à
             // remettre seraient perdus). Écriture refusée : le moteur tournerait encore, c'est dit (c'était passé sous silence).
             var r = LireExact();
             if (r == null) return ReglagesIllisibles;
-            r.Actif = false;
+            r.Actif = false; r.Relais = garderRelais && r.Source != "" && r.Destination != "";
             try { Ecrire(r); } catch { return ReglagesIllisibles; }
-            for (int i = 0; i < 30 && EnMarche(); i++) Thread.Sleep(50);
+            if (r.Relais) { string ed = Demarrer(); if (ed != "") JournalDemarrage.Noter("Velox Studio : le relais n'a pas démarré (" + ed + ")."); }
+            else for (int i = 0; i < 30 && EnMarche(); i++) Thread.Sleep(50);
             if (!remettreSortie || !Natif.EstWindows) return "";
             string defaut = AudioWindows.ParDefaut();
             var sorties = AudioWindows.Lister();
@@ -288,6 +291,27 @@ namespace NettoyagePC
             if (retour == "") return "Choisis ton casque comme sortie par défaut de Windows : le câble ne mène plus nulle part.";
             if (retour != r.Destination) JournalDemarrage.Noter("Pas boostés coupé : le casque n'est pas branché, « " + AudioJeu.NomSortie(AudioWindows.GuidDe(retour)) + " » redevient la sortie par défaut.");
             return AudioWindows.DefinirParDefaut(retour);
+        }
+
+        /// <summary>Vrai si un câble porte le nom « Velox Studio » : un jeu peut être réglé dessus.</summary>
+        internal static bool CableNomme(IEnumerable<CableVirtuel> cables)
+        {
+            foreach (var c in cables ?? new List<CableVirtuel>()) { try { if (NomStudio.EstNomme(c.Sortie)) return true; } catch { } }
+            return false;
+        }
+
+        /// <summary>Le nom « Velox Studio » est retiré du câble : le relais n'a plus de raison de rester en marche. Sans effet
+        /// si « Pas boostés » est allumé.</summary>
+        public static void ArreterRelais()
+        {
+            try
+            {
+                var r = LireExact();
+                if (r == null || !r.Relais) return;
+                r.Relais = false;
+                Ecrire(r);
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("Velox Studio (arrêt du relais)", ex); }
         }
 
         /// <summary>Lance le moteur (processus à part) s'il ne tourne pas. "" si c'est fait.</summary>
@@ -315,12 +339,18 @@ namespace NettoyagePC
             {
                 if (!Natif.EstWindows) return;
                 var r = Lire();
-                if (!r.Actif) return;
+                if (!r.Actif)
+                {
+                    // « Pas boostés » coupé, « Velox Studio » gardé branché : le relais est relancé s'il s'est arrêté (PC
+                    // redémarré…). Il ne modifie pas le son : il ne dépend pas de Premium.
+                    if (r.Relais && !EnMarche() && Cables().Count > 0) Demarrer();
+                    return;
+                }
                 // Premium arrêté (fin de l'essai, abonnement arrêté, clé retirée) : « Pas boostés » en fait partie. Il était
                 // relancé quand même à chaque ouverture de Velox, et la page verrouillée n'offrait aucun moyen de le couper
                 if (CouperSansPremium(Licence.Premium, Licence.Illisible, r))
                 {
-                    string err = Couper(true);
+                    string err = Couper(true, CableNomme(Cables()));   // un jeu réglé sur « Velox Studio » garde son son
                     JournalDemarrage.Noter("Premium n'est plus actif : « Pas boostés » coupé" + (err == "" ? ", casque remis par défaut." : " (" + err + ")."));
                     return;
                 }
@@ -354,7 +384,7 @@ namespace NettoyagePC
         /// <summary>(désinstallation) moteur arrêté, sortie par défaut remise.</summary>
         public static void Retirer()
         {
-            try { if (Lire().Actif) Couper(true); } catch { }
+            try { if (Lire().Tourne) Couper(true); } catch { }
             try { if (File.Exists(FichierEtat)) File.Delete(FichierEtat); } catch { }
         }
 
@@ -482,7 +512,7 @@ namespace NettoyagePC
             ReglagesMoteurSon reglagesLus = null; var verrouReglages = new object();
             var veilleur = new Thread(() =>
             {
-                DateTime vu = DateTime.MinValue;
+                DateTime vu = DateTime.MinValue; int tour = 0;
                 try { vu = File.GetLastWriteTimeUtc(FichierReglages); } catch { }
                 while (!fini.IsSet)
                 {
@@ -493,6 +523,9 @@ namespace NettoyagePC
                         // (fichier retenu un instant par un autre programme : relu au tour suivant, et surtout pas pris
                         // pour « coupé » : le moteur s'arrêtait)
                         if (d != vu) { var nr = LireExact(); if (nr != null) { vu = d; lock (verrouReglages) reglagesLus = nr; } }
+                        // relais seul : il joue sur la sortie que tu écoutes, même si tu en as changé depuis (toutes les 2 s ; un
+                        // changement d'appareil réécrit les réglages, relus au tour suivant)
+                        if (++tour % 20 == 0) SuivreSortieRelais();
                         if (File.Exists(FichierReecoute))
                         {
                             // la demande est d'abord mise de côté d'un coup : une nouvelle demande écrite par la page entre la
@@ -542,7 +575,7 @@ namespace NettoyagePC
                     lock (verrouReglages) { nr = reglagesLus; reglagesLus = null; }
                     if (nr != null)
                     {
-                        if (!nr.Actif) return;
+                        if (!nr.Tourne) return;
                         bool appareils = nr.Source != r.Source || nr.Destination != r.Destination;
                         r = nr;
                         if (appareils) { if (cap != null) cap.Fermer(); if (ren != null) ren.Fermer(); cap = null; ren = null; }
@@ -592,7 +625,7 @@ namespace NettoyagePC
                         var nl = nouveauLong; nouveauLong = null;
                         if (cap != null && ren != null && nl.Canaux == canaux && nl.Frequence == fe)
                         {
-                            enrLong = nl; jeuNote = !r.JeuxSeulement || jeu;
+                            enrLong = nl; jeuNote = r.Traite(jeu);
                             var touches = new Thread(() => SurveillerTouches(nl)) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "Velox marqueurs" };
                             touches.Start();
                         }
@@ -600,7 +633,7 @@ namespace NettoyagePC
                     }
                     if (enrLong != null)
                     {
-                        bool j2 = !r.JeuxSeulement || jeu;
+                        bool j2 = r.Traite(jeu);
                         if (j2 != jeuNote) { jeuNote = j2; enrLong.Noter(j2 ? "jeu en cours (Velox agit)" : "hors jeu (son tel quel)"); }
                         if (enrLong.Fini) enrLong = null;   // le fil d'écriture finit seul et donne le résultat
                     }
@@ -620,7 +653,7 @@ namespace NettoyagePC
                     }
                     if (relais != null)
                     {
-                        relais.MelangeCible = !r.JeuxSeulement || jeu ? 1 : 0;
+                        relais.MelangeCible = r.Traite(jeu) ? 1 : 0;
                         DeplacementJoueur.Definir(r.TouchesPas);   // touches choisies par le joueur (sans effet si inchangées)
                         relais.JoueurBouge = mesPasEnCours && DeplacementJoueur.Bouge;
                     }
@@ -647,12 +680,12 @@ namespace NettoyagePC
                                 casqueAttendu = false; absence.Absent = false;
                                 JournalDemarrage.Noter("Moteur audio : casque revenu, « Pas boostés » reparti tout seul.");
                                 string source = r.Source;
-                                ThreadPool.QueueUserWorkItem(_ => RemettreCableSiBesoin(source));
+                                if (r.Actif) ThreadPool.QueueUserWorkItem(_ => RemettreCableSiBesoin(source));
                             }
                             int fv, av, sv; bool mpv; r.Effectifs(jeuCle, out fv, out av, out sv, out mpv);
                             if (relais == null || relais.Canaux != canaux || relais.Frequence != fe) relais = new RelaisReglage(canaux, fe);
                             relais.Demarrer(comp = new CompresseurPas(fv, fe, av, true, sv)); forceEnCours = fv; armeEnCours = av; styleEnCours = sv; mesPasEnCours = mpv;
-                            relais.MelangeCible = !r.JeuxSeulement || jeu ? 1 : 0;
+                            relais.MelangeCible = r.Traite(jeu) ? 1 : 0;
                             relais.JoueurBouge = mpv && DeplacementJoueur.Bouge;
                             if (memoire == null || memoire.Canaux != canaux || memoire.Frequence != fe) memoire = new MemoireReecoute(canaux, fe, 10);
                             if (enrLong != null && (enrLong.Canaux != canaux || enrLong.Frequence != fe)) { enrLong.Finir(); enrLong = null; }
@@ -667,10 +700,10 @@ namespace NettoyagePC
                         derniereLatence = lat;
                         double red = comp != null ? comp.ReductionMax : 0; if (comp != null) comp.ReductionMax = 0;
                         double redA = comp != null ? comp.ReductionArmeMax : 0; if (comp != null) comp.ReductionArmeMax = 0;
-                        var finie = suivi.Relever(DateTime.Now, jeuCle, styleEnCours, forceEnCours, red, lat);
+                        var finie = suivi.Relever(DateTime.Now, r.Actif ? jeuCle : "", styleEnCours, forceEnCours, red, lat);
                         if (finie != null) ThreadPool.QueueUserWorkItem(_ => NoterPartie(finie));   // fichier : jamais dans le fil du son
                         // écrit par un fil à part (un fichier peut être retenu quelques ms par l'antivirus : pas dans le fil du son)
-                        string ligne = LigneEtat(cap != null && ren != null, lat, red, !r.JeuxSeulement || jeu, erreur, cap != null ? canaux : 0, redA,
+                        string ligne = LigneEtat(cap != null && ren != null, lat, red, r.Traite(jeu), erreur, cap != null ? canaux : 0, redA,
                             memoire != null ? memoire.Phase : 0, memoire != null ? memoire.SecondesRestantes : 0, memoire != null ? memoire.Secondes : 0, jeuCle,
                             enrLong != null ? enrLong.Secondes : 0, enrLong != null ? enrLong.SecondesMax : (nouveauLong != null ? nouveauLong.SecondesMax : 0),
                             enrLong != null ? enrLong.Tics : 0, enrLong != null ? enrLong.Ennemis : 0, absence.Absent && (cap == null || ren == null));
@@ -947,7 +980,7 @@ namespace NettoyagePC
                 if (action == RetourCasque.Action.Adopter)
                 {
                     var f = LireExact();
-                    if (f == null || !f.Actif) { absence.Absent = true; return true; }   // illisible un instant : vu au tour suivant
+                    if (f == null || !f.Tourne) { absence.Absent = true; return true; }   // illisible un instant : vu au tour suivant
                     f.Destination = nouveau;
                     Ecrire(f);
                     r.Destination = nouveau;
@@ -957,14 +990,33 @@ namespace NettoyagePC
                 {
                     var f = LireExact();
                     if (f == null) return true;
-                    f.Actif = false;
+                    if (!f.Actif && f.Relais) return true;   // relais seul : il suit la sortie choisie (SuivreSortieRelais)
+                    f.Actif = false; f.Relais = CableNomme(Cables(sorties));
                     Ecrire(f);
                     JournalDemarrage.Noter("Moteur audio : une autre sortie a été choisie pendant l'absence du casque, « Pas boostés » coupé.");
+                    if (f.Relais) { r.Actif = false; r.Relais = true; return true; }   // le jeu réglé sur « Velox Studio » garde son son
                     return false;
                 }
             }
             catch (Exception ex) { JournalDemarrage.Erreur("moteur audio (casque absent)", ex); }
             return true;
+        }
+
+        /// <summary>(relais seul) La sortie écoutée a changé depuis que « Pas boostés » est coupé : le relais joue dessus.</summary>
+        private static void SuivreSortieRelais()
+        {
+            var r = LireExact();
+            if (r == null || r.Actif || !r.Relais) return;
+            var sorties = AudioWindows.Lister();
+            string voulue = RetourCasque.SortieDuRelais(r.Destination, AudioWindows.ParDefaut(), sorties.Select(x => x.Id).ToList(),
+                sorties.Where(x => EstCable(x.Nom)).Select(x => x.Id).ToList(), AudioWindows.EstEcran, EstVirtuelle(sorties));
+            if (voulue == r.Destination) return;
+            // relu juste avant d'écrire : « Pas boostés » a pu être rallumé pendant ce relevé
+            r = LireExact();
+            if (r == null || r.Actif || !r.Relais) return;
+            r.Destination = voulue;
+            Ecrire(r);
+            JournalDemarrage.Noter("Velox Studio : le relais suit ta nouvelle sortie (" + AudioJeu.NomSortie(AudioWindows.GuidDe(voulue)) + ").");
         }
 
         /// <summary>Au retour du casque : si une autre sortie que le câble est devenue la sortie par défaut (Windows la donne
