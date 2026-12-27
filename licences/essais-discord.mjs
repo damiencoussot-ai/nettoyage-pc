@@ -1,6 +1,7 @@
 // Essais de la partie Discord et abonnement du service de licences (Miniflare, appels simulés) : node licences/essais-discord.mjs licences/worker.js
 import { Miniflare, createFetchMock } from 'miniflare';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 const W = process.argv[2];
 let n = 0, echecs = 0; const ok = (c, nom) => { n++; if (!c) { echecs++; console.log('ÉCHEC :', nom); } else console.log('ok :', nom); };
 const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
@@ -212,10 +213,11 @@ ok(serveur.messages === 6, 'organiser : 6 messages du bot publiés');
 const dec = nomS('✨・découvrir-velox');
 ok(dec && dec.parent_id === cat.id && dec.permission_overwrites.some((o) => o.id === GU && o.deny !== '0'), 'organiser : salon vitrine « découvrir-velox » dans BIENVENUE, en lecture seule');
 const vitrine = messagesPublies.find((x) => x.canal === dec.id);
-ok(vitrine && vitrine.corps.embeds.length === 4 && vitrine.corps.embeds[1].title.includes('Studio son') && vitrine.corps.embeds[1].image.url.endsWith('/img/studio-son.webp'), 'vitrine : 4 cartes dont le Studio son, avec images');
-ok(vitrine && JSON.stringify(vitrine.corps).length < 6000 && vitrine.corps.embeds.every((e) => e.description.length <= 4096 && e.title.length <= 256), 'vitrine : dans les limites de Discord');
+ok(vitrine && vitrine.corps.embeds.length === 5 && vitrine.corps.embeds[1].title.includes('planète') && vitrine.corps.embeds[2].title.includes('Studio son') && vitrine.corps.embeds[2].image.url.endsWith('/img/studio-simple.webp'), 'vitrine : 5 cartes dont la planète et le Studio son, avec images');
+const texteVitrine = vitrine ? vitrine.corps.embeds.reduce((s, e) => s + e.title.length + e.description.length + ((e.footer || {}).text || '').length, 0) : 0;
+ok(vitrine && texteVitrine < 6000 && vitrine.corps.embeds.every((e) => e.description.length <= 4096 && e.title.length <= 256), 'vitrine : dans les limites de Discord');
 ok(vitrine && vitrine.corps.components[0].components.map((b) => b.custom_id).join() === 'telecharger,essai,premium', 'vitrine : boutons Télécharger, Essai, S\'abonner');
-ok(vitrine && vitrine.corps.embeds[3].title.includes('9,99 €/mois'), 'vitrine : prix 9,99 €/mois');
+ok(vitrine && vitrine.corps.embeds[4].title.includes('9,99 €/mois'), 'vitrine : prix 9,99 €/mois');
 const nb1 = serveur.salons.length, msg1 = serveur.messages; appelsOrg.length = 0;
 const page2 = await organiser();
 ok(serveur.salons.length === nb1 && serveur.messages === msg1 && /Terminé/.test(page2), 'organiser relancé : rien en double, messages mis à jour (' + appelsOrg.length + ' appels)');
@@ -229,6 +231,8 @@ r = await interaction({ type: 3, guild_id: GU, member: { user: { id: U }, roles:
 j = await r.json(); ok(/client_reference_id=discord_/.test(j.data.components[0].components[0].url), 'bouton S\'abonner = /premium');
 r = await interaction({ type: 3, guild_id: GU, member: { user: { id: ADM }, roles: [], permissions: '8' }, data: { custom_id: 'cle-offerte' } });
 j = await r.json(); ok(/inconnue/.test(j.data.content), 'bouton inventé « cle-offerte » refusé');
+const imagesVitrine = vitrine.corps.embeds.filter((e) => e.image).map((e) => e.image.url.split('/').pop());
+ok(imagesVitrine.length > 0 && imagesVitrine.every((f) => fs.existsSync(new URL('../docs/img/' + f, import.meta.url))), 'vitrine : chaque image existe dans docs/img');
 ok(nomS('💎・acheter-premium').topic.includes('9,99 €/mois'), 'organiser : prix 9,99 €/mois dans le salon Premium');
 
 // /avis (le salon « avis » existe maintenant)

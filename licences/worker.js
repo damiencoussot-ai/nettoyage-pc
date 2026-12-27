@@ -762,7 +762,7 @@ async function discord(requete, env, ctx) {
     return reponse({
       embeds: [{
         title: PRODUIT + ' · ' + PRIX, color: MAGENTA,
-        description: 'Tous les outils de pro débloqués d\'un coup : gardien en temps réel, mode jeu automatique, preuve en FPS, sauvegarde automatique…\n\n' +
+        description: 'Tous les outils de pro débloqués d\'un coup : Studio son avec Pas boostés, mode jeu automatique, preuve en FPS, gardien en temps réel, sauvegarde automatique…\n\n' +
           '• Paiement sécurisé par **Stripe**, **sans engagement** : tu arrêtes quand tu veux\n• Ta clé arrive ici **en message privé** juste après le paiement\n• Valable sur ' + LIMITE_PC + ' PC tant que l\'abonnement est actif\n• Rétractation possible pendant 14 jours',
       }],
       components: [{ type: 1, components: [{ type: 2, style: 5, label: 'S\'abonner · ' + PRIX_COURT, url: lien }, { type: 2, style: 5, label: 'Voir le site', url: SITE }] }],
@@ -788,7 +788,7 @@ async function discord(requete, env, ctx) {
     return reponse({
       embeds: [{
         title: '🎁 Essai gratuit de Velox Premium · 7 jours', color: OR,
-        description: 'L\'essai est **intégré à Velox**, sans carte bancaire et sans inscription :\n\n1. Télécharge **Velox** ici (bouton ci-dessous) et installe-le\n2. Onglet **Premium**\n3. Clique sur **« Essayer gratuitement 7 jours »**\n\nTous les outils Premium sont débloqués tout de suite. Ça te plaît ? Garde-les avec `/premium` (' + PRIX_COURT + ', sans engagement).',
+        description: 'L\'essai est **intégré à Velox**, sans carte bancaire et sans inscription :\n\n1. Télécharge **Velox** ici (bouton ci-dessous) et installe-le\n2. Onglet **Premium**\n3. Clique sur **« Essayer gratuitement 7 jours »**\n\nTous les outils Premium sont débloqués tout de suite. L\'essai se lance **une fois par PC**, avec Internet. Ça te plaît ? Garde-les avec `/premium` (' + PRIX_COURT + ', sans engagement).',
       }],
       components: [{ type: 1, components: [{ type: 2, style: 1, label: 'Télécharger Velox', emoji: { name: '⬇️' }, custom_id: 'telecharger' }, { type: 2, style: 3, label: 'S\'abonner', custom_id: 'premium' }] }],
     });
@@ -1174,13 +1174,13 @@ const PLAN_SERVEUR = [
   { cle: 'cat-bienvenue', nom: '👋 BIENVENUE', salons: [
     { cle: 'regles', nom: '📜・règles', alias: ['regles', 'reglement', 'rules'], lecture: true, sujet: 'Les règles du serveur Velox' },
     { cle: 'bienvenue', nom: '👋・bienvenue', alias: ['bienvenue', 'welcome', 'accueil'], lecture: true, sujet: 'Bienvenue ! Par où commencer' },
-    { cle: 'decouvrir', nom: '✨・découvrir-velox', alias: ['decouvrir-velox', 'decouvrir', 'presentation', 'fonctionnalites'], lecture: true, sujet: 'Tout ce que fait Velox, en images : entretien du PC, mode jeu, Studio son, Premium' },
+    { cle: 'decouvrir', nom: '✨・découvrir-velox', alias: ['decouvrir-velox', 'decouvrir', 'presentation', 'fonctionnalites'], lecture: true, sujet: 'Tout ce que fait Velox, en images : entretien du PC, planète, jeu, Studio son, Premium' },
     { cle: 'annonces', nom: '📢・annonces', alias: ['annonce', 'annonces'], lecture: true, sujet: 'Les nouveautés de Velox' },
     { cle: 'maj', nom: '🆕・mises-à-jour', alias: ['mises-a-jour', 'mise-a-jour', 'maj'], lecture: true, sujet: 'Chaque nouvelle version de Velox' }] },
   { cle: 'cat-velox', nom: '⚡ VELOX', salons: [
     { cle: 'general', nom: '💬・général', alias: ['general', 'discussion'], sujet: 'Discute de tout avec la communauté' },
-    { cle: 'gaming', nom: '🎮・gaming', alias: ['gaming', 'jeux'], sujet: 'Tes jeux, tes FPS, tes réglages' },
-    { cle: 'captures', nom: '📸・tes-captures', alias: ['tes-captures', 'captures'], sujet: 'Montre ton score Velox, ta carte de joueur, ton setup' },
+    { cle: 'gaming', nom: '🎮・gaming', alias: ['gaming', 'jeux'], sujet: 'Tes jeux, tes FPS, et tes réglages de Pas boostés à échanger (code Velox Sync VLX-…)' },
+    { cle: 'captures', nom: '📸・tes-captures', alias: ['tes-captures', 'captures'], sujet: 'Montre ton rang (/score), ta planète (/planete), ta carte de joueur, ton setup' },
     { cle: 'avis', nom: '⭐・avis', alias: ['avis', 'reviews'], sujet: 'Les avis vérifiés (/avis) et tes retours sur Velox : ce que tu aimes, ce qui manque' },
     { cle: 'roles', nom: '🎭・rôles', alias: ['roles'], lecture: true, sujet: 'Choisis tes rôles en un clic' }] },
   { cle: 'cat-premium', nom: '💎 PREMIUM', salons: [
@@ -1318,37 +1318,45 @@ function messagesServeur(env, etat) {
     ['bienvenue', 'bienvenue', { allowed_mentions: sansMention, embeds: [{
       title: '👋 Bienvenue sur le serveur officiel de Velox !', color: VIOLET,
       description: '**Velox** nettoie, accélère et protège ton PC Windows : gratuit, sans pub, et rien n\'est supprimé sans ton accord.\n\n' +
-        '**Par où commencer ?**\n✨ Découvre tout ce que fait Velox dans ' + m('decouvrir') + '\n📜 Lis les ' + m('regles') + '\n🎭 Choisis tes rôles dans ' + m('roles') + '\n💬 Présente-toi dans ' + m('general') + '\n⭐ Donne ton avis avec `/avis` dans ' + m('avis') + '\n🏆 Montre ton rang de joueur : `/score` dans ' + m('captures') + '\n💎 Débloque tout avec Premium dans ' + m('acheter') + '\n🛟 Une question ? ' + m('support'),
+        '**Par où commencer ?**\n✨ Découvre tout ce que fait Velox dans ' + m('decouvrir') + '\n📜 Lis les ' + m('regles') + '\n🎭 Choisis tes rôles dans ' + m('roles') + '\n💬 Présente-toi dans ' + m('general') + '\n⭐ Donne ton avis avec `/avis` dans ' + m('avis') + '\n🏆 Montre ton rang (`/score`) et ta planète (`/planete`) dans ' + m('captures') + '\n🎧 Échange tes réglages de son dans ' + m('gaming') + '\n💎 Débloque tout avec Premium dans ' + m('acheter') + '\n🛟 Une question ? ' + m('support'),
       footer: { text: 'Velox · Windows 10 et 11' } }],
       components: [{ type: 1, components: [
         { type: 2, style: 1, label: 'Télécharger Velox', emoji: { name: '⬇️' }, custom_id: 'telecharger' },
         { type: 2, style: 1, label: 'Velox Premium', emoji: { name: '💎' }, custom_id: 'premium' },
       ].concat(s.roles ? [{ type: 2, style: 5, label: 'Choisir mes rôles', emoji: { name: '🎭' }, url: lien(s.roles) }] : []) }] }],
-    // vitrine : Velox, le Studio son, les joueurs, Premium (images du site officiel)
+    // vitrine : Velox, la planète, le Studio son, les joueurs, Premium (images du site officiel).
+    // Seulement ce qui est dans la dernière version publiée ; Discord limite un message à 6000 caractères en tout.
     ['decouvrir', 'decouvrir', { allowed_mentions: sansMention, embeds: [
       { title: '⚡ Velox : ton PC Windows rapide, propre et protégé', color: VIOLET, url: SITE,
         description: '**Gratuit, sans pub, sans pistage.** Windows 10 et 11.\n\n' +
-          '🧹 **Nettoyer** : fichiers inutiles, disques, mémoire\n🚀 **Accélérer** : démarrage, réglages des jeux, plein potentiel du matériel\n' +
+          '🧹 **Nettoyer** : fichiers inutiles, gros fichiers, doublons (les shaders de tes jeux sont gardés)\n🚀 **Accélérer** : démarrage, réglages des jeux, plein potentiel du matériel\n' +
           '🛡️ **Protéger** : bouclier anti-arnaque, sécurité, mises à jour, pilotes\n💾 **Outils** : sauvegarde, réseau, aide à distance, mode simple pour tes proches\n\n' +
           '**Rien n\'est supprimé sans ton accord**, chaque action est expliquée, et tout s\'annule depuis l\'Historique.',
         image: { url: SITE + 'img/accueil.png' } },
+      { title: '🪐 Ta planète en fond d\'écran', color: 0x4f8cff,
+        description: 'Ton PC devient une petite planète, derrière tes icônes. **Gratuit.**\n\n' +
+          '🌱 Elle grandit quand ton PC va bien : 20 paliers, puis des paliers de légende\n🎯 Trois missions par jour, et un album de créatures à compléter\n' +
+          '🏆 Montre-la avec `/planete` et entre dans le classement de la semaine (`/classement-planetes`)\n🍃 Elle ralentit ou s\'arrête quand un jeu ou une fenêtre la cache' },
       { title: '🎧 Studio son : entends chaque pas', color: MAGENTA,
-        description: 'Un égaliseur fait pour **Call of Duty / Warzone** : les pas et les recharges ressortent, les explosions ne t\'assourdissent plus.\n\n' +
-          '🎚️ **4 profils** : Compétitif, Équilibré, Pas extrême, Immersion\n📈 **Spectre en direct** : glisse les points de la courbe pour régler chaque bande\n' +
-          '🔁 **Comparer** : maintiens le bouton pour entendre la différence\n🎮 **Auto Warzone** : l\'égaliseur s\'allume quand le jeu tourne, se coupe quand tu le fermes\n' +
-          '⌨️ **En pleine partie** : Ctrl+Alt+F9 (marche / arrêt), Ctrl+Alt+F10 (profil suivant)\n🔊 Marche avec **Equalizer APO** (gratuit) ou **Voicemeeter** Banana / Potato\n\n' +
-          '**Le jeu n\'est jamais touché** : Velox règle seulement ton son, et tout s\'annule en un clic. Inclus dans Premium.',
-        image: { url: SITE + 'img/studio-son.webp' } },
+        description: 'Fait pour les jeux de tir (**Call of Duty / Warzone**, Valorant, CS2, Apex…). Inclus dans Premium.\n\n' +
+          '👣 **Pas boostés** : les pas remontent, les explosions et les tirs sont tenus. Quatre forces, deux styles (Puissant ou Net)\n' +
+          '🤫 **Ton arme** et **Mes pas plus discrets** : tes propres sons prennent moins de place\n🌊 **L\'Onde** : le son du jeu en relief animé, en direct\n' +
+          '🔁 **Réécouter sans / avec** : tes 10 dernières secondes de partie, au même volume\n🔗 **Velox Sync** : partage ton réglage avec un code à coller ici\n' +
+          '🎥 **Mode streamer** : tu entends les pas remontés, tes viewers entendent le son normal\n⌨️ **En pleine partie** : Ctrl+Alt+F6 (marche / arrêt), F7 / F8 (moins / plus fort)\n\n' +
+          '**Le jeu n\'est jamais touché** : Velox règle seulement le son de Windows, et tout s\'annule. Il faut VB-Cable (gratuit), Velox t\'aide à l\'installer.',
+        image: { url: SITE + 'img/studio-simple.webp' } },
       { title: '🎮 Pour les joueurs', color: OR,
-        description: '🏆 **QG Gamer** : ton rang, tes succès, tes défis du jour, et ta carte de joueur à montrer ici avec `/score`\n' +
-          '⚡ **BOOST** : le mode jeu explique ce qu\'il fait, ligne par ligne\n💎 **Mode jeu automatique** et **Autopilote** : Velox garde seulement les réglages qui marchent sur ton PC\n' +
-          '💎 **Preuve en FPS** : tes images par seconde mesurées avant / après',
-        image: { url: SITE + 'img/qg.webp' } },
+        description: '🩺 **Diagnostic sur 100** : Velox note ton PC pour jouer, avec un bouton pour chaque correction\n' +
+          '🏆 **QG Gamer** : ton rang, tes succès, tes défis du jour, et ta carte à montrer ici avec `/score`\n' +
+          '⚡ **BOOST** : le mode jeu explique ce qu\'il fait, ligne par ligne\n📊 **Overlay en jeu** : place-le où tu veux (Ctrl+Alt+M), avec ton ping\n' +
+          '🌐 **Test réseau pour les jeux** : ton ping quand la connexion est chargée, noté de A+ à F\n' +
+          '💎 **Mode jeu automatique** et **Preuve en FPS** : tes images par seconde mesurées avant / après',
+        image: { url: SITE + 'img/gamer.webp' } },
       { title: '💎 Velox Premium · ' + PRIX_COURT, color: OR,
         description: 'Tous les outils de pro, débloqués d\'un coup :\n' +
-          '🎧 Studio son · 🛡️ Gardien en temps réel · 🔍 « Pourquoi mon PC ralentit ? » · 🩺 Santé prédictive\n' +
+          '🎧 Studio son et Pas boostés · 🎮 Mode jeu automatique · 📈 Preuve en FPS · 🛡️ Gardien en temps réel · 🔍 « Pourquoi mon PC ralentit ? » · 🩺 Santé prédictive\n' +
           '💾 Sauvegarde automatique · 💥 Analyse des plantages et du démarrage · 🤖 Assistant local\n\n' +
-          '🎁 **Essai gratuit 7 jours** dans Velox, sans carte bancaire.\nSans engagement · satisfait ou remboursé 14 jours · ' + LIMITE_PC + ' PC.',
+          '🎁 **Essai gratuit 7 jours** dans Velox, sans carte bancaire, une fois par PC.\nSans engagement · satisfait ou remboursé 14 jours · ' + LIMITE_PC + ' PC.',
         footer: { text: 'Velox · Windows 10 et 11' } }],
       components: [{ type: 1, components: [
         { type: 2, style: 1, label: 'Télécharger Velox', emoji: { name: '⬇️' }, custom_id: 'telecharger' },
@@ -1362,7 +1370,7 @@ function messagesServeur(env, etat) {
     ['acheter', 'acheter', { allowed_mentions: sansMention, embeds: [{
       title: '💎 Velox Premium · ' + PRIX_COURT, color: OR,
       description: '**Tous les outils de pro débloqués d\'un coup :**\n' +
-        '🛡️ Gardien en temps réel (alerte quand un programme abuse)\n🎮 Mode jeu automatique dès que tu lances un jeu\n📈 Preuve en FPS avant / après\n' +
+        '🎧 Studio son : Pas boostés, L\'Onde, Velox Sync et mode streamer\n🎮 Mode jeu automatique dès que tu lances un jeu\n🛡️ Gardien en temps réel (alerte quand un programme abuse)\n📈 Preuve en FPS avant / après\n' +
         '💾 Sauvegarde automatique de tes dossiers\n🔄 Mise à jour automatique de tes applications\n…et bien plus.\n\n' +
         '**Comment ça marche ?**\n1. Clique sur **S\'abonner** (ou tape `/premium`)\n2. Paie en toute sécurité avec **Stripe**\n3. Ta clé arrive **en message privé** + le rôle 💎 Premium\n4. Dans Velox : onglet **Premium** → **J\'ai une clé**',
       footer: { text: 'Sans engagement · rétractation 14 jours · clé valable sur ' + LIMITE_PC + ' PC' } }],
