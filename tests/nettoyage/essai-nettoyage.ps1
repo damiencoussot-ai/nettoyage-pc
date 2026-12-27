@@ -72,7 +72,16 @@ $corbeilleAvant = Corbeille
 
 function Moteur([string[]]$options, [string]$titre) {
   $debut = Get-Date
-  $p = Start-Process $Exe -ArgumentList (@('--moteur') + $options) -Wait -PassThru
+  # pas de « -Wait » : il attendrait aussi les programmes de Windows lancés par le moteur, sans rien dire
+  $p = Start-Process $Exe -ArgumentList (@('--moteur') + $options) -PassThru
+  [void]$p.Handle   # sans cela, ExitCode reste vide
+  while (-not $p.WaitForExit(60000)) {
+    $m = [int]((Get-Date) - $debut).TotalMinutes
+    $etape = Get-ChildItem "$doc\NettoyagePC\journal_*.txt" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Encoding utf8 -Tail 1
+    $actifs = Get-Process dism, dismhost, cleanmgr, TiWorker -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $([int]$_.CPU) s" }
+    Write-Host "$m min | $etape | $($actifs -join ', ')"
+    if ($m -ge 40) { $p.Kill(); Write-Host "ÉCHEC  $titre : pas fini après $m min"; $script:echecs++; return }
+  }
   $j = Get-ChildItem "$doc\NettoyagePC\journal_*.txt" | Sort-Object LastWriteTime | Select-Object -Last 1
   Write-Host "`n===== $titre : code $($p.ExitCode), $([int]((Get-Date) - $debut).TotalSeconds) s =====" 
   $t = Get-Content $j -Encoding utf8; $t | ForEach-Object { Write-Host $_ }
