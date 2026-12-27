@@ -30,6 +30,21 @@ namespace Velox.Tests
             Assert.All(Assistant.OutilsPermis.Keys, k => Assert.Contains(k, CommandeExterne.Outils));
         }
 
+        /// <summary>Les mesures d'électricité des versions d'avant sont effacées, et rien d'autre.</summary>
+        [Fact]
+        public void Mesures_de_l_outil_retire_effacees()
+        {
+            string d = Path.Combine(Path.GetTempPath(), "velox-restes-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(d);
+            try
+            {
+                foreach (var n in new[] { "energie.json", "energie-prix.txt", "sante-temperatures.json" }) File.WriteAllText(Path.Combine(d, n), "{}");
+                Chemins.EffacerRestes(d);
+                Assert.Equal("sante-temperatures.json", Path.GetFileName(Assert.Single(Directory.GetFiles(d))));
+            }
+            finally { Directory.Delete(d, true); }
+        }
+
         /// <summary>Une mémoire presque pleine propose de chercher le programme responsable, plus de vider la mémoire.</summary>
         [Fact]
         public void Memoire_pleine_montre_le_programme_responsable()

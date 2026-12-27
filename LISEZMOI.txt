@@ -494,8 +494,7 @@ Velox s'adapte tout seul à la configuration du PC :
   standard, le mot de passe d'un administrateur du PC).
 - Ce qui manque sur un PC (winget, Microsoft Defender quand un autre antivirus est installé,
   points de restauration, outils de stockage...) est détecté : le bouton concerné l'indique
-  au lieu d'échouer. Réglages > Plus d'options > « Compatibilité de ce PC » affiche tout ce qui
-  a été détecté.
+  au lieu d'échouer.
 
 Prise en main
 -------------
@@ -506,8 +505,8 @@ visible ; le bouton « Plus d'options » montre le reste (il reste ouvert si tu 
 - ACCUEIL     : score de santé sur 100, processeur, RAM, disque et température en direct, et les
                 points à vérifier avec un bouton pour corriger chacun. « Optimiser en 1 clic »
                 fait tout ; « Analyser sans rien modifier » montre ce qui serait fait.
-- NETTOYER    : Nettoyage (rapide, profond ; en plus : anciens pilotes, rapport complet,
-                téléchargements à vérifier) | Disques et gros fichiers (optimisation, vérification,
+- NETTOYER    : Nettoyage (rapide, profond ; en plus : anciens pilotes, téléchargements
+                à vérifier) | Disques et gros fichiers (optimisation, vérification,
                 carte de l'espace disque, gros fichiers) | Doublons (tu vérifies et tu confirmes).
 - ACCÉLÉRER   : Optimisation (mode jeu, bilan, mise à jour des applications, mode d'alimentation ;
                 en plus : mémoire vive) | Démarrage | Applications (dont les applications
@@ -524,7 +523,7 @@ visible ; le bouton « Plus d'options » montre le reste (il reste ouvert si tu 
                 orange quand une nouvelle version est disponible).
 - HISTORIQUE  : graphiques, et tout ce que le logiciel a modifié avec un bouton « Annuler ».
 - RÉGLAGES    : apparence, couleur, langue, mode simple, entretien automatique, informations
-                légales (en plus : raccourci sur le Bureau, à propos, compatibilité de ce PC).
+                légales (en plus : raccourci sur le Bureau, à propos).
 
 - RECHERCHE (Ctrl+K) : la barre « Que veux-tu faire ? » en haut trouve n'importe quelle action,
   page ou outil en tapant quelques lettres. Ctrl+1 à Ctrl+9 ouvrent les rubriques, F5 actualise

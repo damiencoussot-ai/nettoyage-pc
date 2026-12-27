@@ -673,7 +673,7 @@ namespace NettoyagePC
             "Sans abonnement", "No subscription", "Sin suscripción",
             "3 PC, toutes les versions 4 et 5", "3 PCs, all version 4 and 5 releases", "3 PC, todas las versiones 4 y 5",
             "Ni publicité, ni pistage", "No ads, no tracking", "Sin publicidad ni rastreo",
-            "Nettoyage, optimisation des disques et de la mémoire", "Cleanup, disk and memory optimization", "Limpieza, optimización de discos y memoria",
+            "Nettoyage, optimisation des disques", "Cleanup, disk optimization", "Limpieza, optimización de discos",
             "Sécurité, mises à jour, pilotes", "Security, updates, drivers", "Seguridad, actualizaciones, controladores",
             "Sauvegarde manuelle, jeux, réseau, aide à distance", "Manual backup, games, network, remote help", "Copia manual, juegos, red, ayuda remota",
             "Gardien en temps réel et nettoyage automatique", "Real-time guardian and automatic cleanup", "Guardián en tiempo real y limpieza automática",

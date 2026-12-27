@@ -275,7 +275,7 @@ namespace NettoyagePC.Nouveau
             var P = Habillage.P;
             string[][] lignes =
             {
-                new[] { "Nettoyage, optimisation des disques et de la mémoire", "1", "1" }, new[] { "Sécurité, mises à jour, pilotes", "1", "1" },
+                new[] { "Nettoyage, optimisation des disques", "1", "1" }, new[] { "Sécurité, mises à jour, pilotes", "1", "1" },
                 new[] { "Sauvegarde manuelle, jeux, réseau, aide à distance", "1", "1" }, new[] { "Bouclier anti-arnaque, plein potentiel du matériel", "1", "1" },
                 new[] { "Gardien en temps réel et nettoyage automatique", "0", "1" },
                 new[] { "Enquêteur « Pourquoi mon PC ralentit ? », santé prédictive", "0", "1" }, new[] { "Assistant local (IA sur ton PC), preuve en FPS", "0", "1" },
