@@ -80,7 +80,7 @@ function Moteur([string[]]$options, [string]$titre) {
     $etape = Get-ChildItem "$doc\NettoyagePC\journal_*.txt" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Encoding utf8 -Tail 1
     $actifs = Get-Process dism, dismhost, cleanmgr, TiWorker -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $([int]$_.CPU) s" }
     Write-Host "$m min | $etape | $($actifs -join ', ')"
-    if ($m -ge 40) { $p.Kill(); Write-Host "ÉCHEC  $titre : pas fini après $m min"; $script:echecs++; return }
+    if ($m -ge 25) { $p.Kill(); Write-Host "ÉCHEC  $titre : pas fini après $m min"; $script:echecs++; return }
   }
   $j = Get-ChildItem "$doc\NettoyagePC\journal_*.txt" | Sort-Object LastWriteTime | Select-Object -Last 1
   Write-Host "`n===== $titre : code $($p.ExitCode), $([int]((Get-Date) - $debut).TotalSeconds) s =====" 

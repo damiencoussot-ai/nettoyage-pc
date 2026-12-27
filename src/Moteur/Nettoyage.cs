@@ -407,6 +407,31 @@ namespace NettoyagePC
             Ecrire();
         }
 
+        /// <summary>Attend l'outil de Windows tant qu'il travaille. Il lui arrive de rester ouvert sans rien faire (constaté : 2 s de
+        /// travail puis 40 min immobile) : après 5 min sans activité, ou 90 min en tout, il est arrêté. Vrai s'il a fini seul.</summary>
+        private static bool AttendreNettoyageDisque(Process outil)
+        {
+            var veille = new VeilleActivite(TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(90));
+            var depuis = Stopwatch.StartNew();
+            while (!outil.WaitForExit(5000))
+            {
+                if (!veille.Bloque(depuis.Elapsed, TempsProcesseur("cleanmgr", "DismHost", "TiWorker"))) continue;
+                try { outil.Kill(); } catch { }
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>Temps processeur total de ces programmes (l'outil confie une partie du travail à Windows Update).</summary>
+        private static TimeSpan TempsProcesseur(params string[] noms)
+        {
+            var total = TimeSpan.Zero;
+            foreach (var nom in noms)
+                foreach (var p in Process.GetProcessesByName(nom))
+                    using (p) { try { total += p.TotalProcessorTime; } catch { } }
+            return total;
+        }
+
         // ------------------------------------------------------------ Nettoyage profond (administrateur)
         private void NettoyageProfond()
         {
@@ -484,7 +509,7 @@ namespace NettoyagePC
                 try
                 {
                     using (var p = Process.Start(new ProcessStartInfo(cleanmgr, "/sagerun:4242") { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden }))
-                        if (p != null && !p.WaitForExit(5400000)) Ecrire("  Le nettoyage de disque est toujours en cours : il continuera seul en arrière-plan.");
+                        if (p != null && !AttendreNettoyageDisque(p)) Ecrire("  L'outil de Windows ne répondait plus : Velox l'a arrêté et continue.");
                 }
                 catch { }
                 foreach (var c in presentes) { try { Registre.SupprimerDirect(racineVc + c, "StateFlags4242"); } catch { } }

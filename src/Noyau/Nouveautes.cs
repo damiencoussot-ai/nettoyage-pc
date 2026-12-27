@@ -15,6 +15,7 @@ namespace NettoyagePC
                 "Menu : la rubrique ouverte est entourée d'un trait de lumière qui tourne. Le pointillé après un clic a disparu, et plus rien ne se chevauche dans une petite fenêtre.",
                 "Essai Premium de 7 jours : une fois par PC, et il demande Internet au lancement.",
                 "Nettoyage : les shaders de tes jeux sont gardés, pour éviter des saccades au retour en jeu. Le nettoyage rapide est aussi plus court : il ne prépare plus de rapport.",
+                "Nettoyage profond : il ne reste plus bloqué quand l'outil « Nettoyage de disque » de Windows ne répond plus.",
                 "Velox plus simple : six outils peu utiles sont retirés (Libérer la RAM, Compatibilité de ce PC, Rapport du PC et, dans Premium, Coût en électricité, Bulletin mensuel et Moniteur en direct)."),
             N("5.34", "Diagnostic sur 100, dans le QG Gamer : Windows, disque, pilotes, réseau, son et chaleur. Velox te donne une note pour jouer et un bouton pour chaque correction.",
                 "Overlay en jeu : glisse-le où tu veux à la souris avec Ctrl+Alt+M, Velox retient sa place. Il affiche aussi ton ping (désactivable dans le ping des serveurs de jeu).",
