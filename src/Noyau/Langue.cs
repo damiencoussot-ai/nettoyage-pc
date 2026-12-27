@@ -70,7 +70,7 @@ namespace NettoyagePC
         /// <summary>Phrase à trous : le modèle (« {0} écran(s) bleu(s) ») est traduit, puis complété.</summary>
         public static string F(string modele, params object[] valeurs)
         {
-            try { return string.Format(T(modele), valeurs); } catch { return string.Format(modele, valeurs); }
+            try { return string.Format(Pluriels.Accorder(T(modele), valeurs), valeurs); } catch { return string.Format(modele, valeurs); }
         }
 
         /// <summary>Vrai si cette phrase entière a une traduction dans la langue choisie (faux en français : rien à traduire).</summary>
@@ -90,7 +90,7 @@ namespace NettoyagePC
             if (phrases.TryGetValue(texte, out r)) return r;
             // la version 5 écrit « … » là où la table (version 4) a « ... » : même phrase
             if (texte.IndexOf('…') >= 0 && phrases.TryGetValue(texte.Replace("…", "..."), out r)) return r.Replace("...", "…");
-            foreach (var m in motifs) { var x = m.Key.Match(texte); if (x.Success) return x.Result(m.Value); }
+            foreach (var m in motifs) { var x = m.Key.Match(texte); if (x.Success) return Pluriels.Accorder(x.Result(m.Value)); }
             foreach (var d in debuts) if (texte.StartsWith(d.Key, StringComparison.Ordinal) && texte.Length > d.Key.Length) return d.Value + texte.Substring(d.Key.Length);
             if (Manquantes != null) lock (Manquantes) Manquantes.Add(texte);
             return texte;

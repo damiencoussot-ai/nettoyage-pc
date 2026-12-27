@@ -217,7 +217,7 @@ namespace NettoyagePC.Nouveau
                     if (Protection.CheminProtege(c)) { refus++; continue; }
                     if (Corbeille.Envoyer(c)) { ok++; faits.Add(c); trouves.Remove(fi); } else refus++;
                 }
-                if (faits.Count > 0) Historique.Ajouter("corbeille", "Gros fichiers : " + faits.Count + " fichier(s) mis à la corbeille", new Dictionary<string, object> { { "Fichiers", faits.ToArray() } });
+                if (faits.Count > 0) Historique.Ajouter("corbeille", "Gros fichiers : " + faits.Count + (faits.Count > 1 ? " fichiers" : " fichier") + " mis à la corbeille", new Dictionary<string, object> { { "Fichiers", faits.ToArray() } });
                 Remplir();
                 info.Text = Langue.F("{0} fichier(s) mis à la corbeille (restaurables depuis l'Historique).", ok) + (refus > 0 ? " " + Langue.F("{0} ignoré(s) (fichiers système protégés, en cours d'utilisation, ou hors d'un disque local).", refus) : "");
             }, true);

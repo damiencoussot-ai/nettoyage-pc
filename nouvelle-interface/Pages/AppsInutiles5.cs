@@ -94,7 +94,7 @@ namespace NettoyagePC.Nouveau
                 }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
                 {
                     travail = false;
-                    F.Demander(Langue.F("{0} application(s) retirée(s).", t.Result.Item1), t.Result.Item2.Count > 0 ? Langue.T("Non retirée(s) :") + "\n- " + string.Join("\n- ", t.Result.Item2) : null, "Compris", null, r => { }, t.Result.Item2.Count > 0);
+                    F.Demander(Langue.F("{0} application(s) retirée(s).", t.Result.Item1), t.Result.Item2.Count > 0 ? Langue.T(t.Result.Item2.Count > 1 ? "Non retirées :" : "Non retirée :") + "\n- " + string.Join("\n- ", t.Result.Item2) : null, "Compris", null, r => { }, t.Result.Item2.Count > 0);
                     Charger();
                 }));
             }, true);

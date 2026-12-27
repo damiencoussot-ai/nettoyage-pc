@@ -2527,6 +2527,30 @@ namespace NettoyagePC.Nouveau
             }
             catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : mode simple : " + ex); f.ModeSimple = false; f.Simulation = false; }
 
+            // pastille « Mode réel » : la question d'abord, « Rester » ne change rien, « Passer » passe en simulation, retour direct
+            try
+            {
+                Action<string> cliquer = texte =>
+                {
+                    for (int k = 0; k < 4; k++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+                    Control c = f.GetVisualDescendants().OfType<TextBlock>().LastOrDefault(t => t.IsEffectivelyVisible && t.Text == texte);
+                    if (c == null) c = f.GetVisualDescendants().OfType<BoutonNoyau>().LastOrDefault(b => b.IsEffectivelyVisible && b.Texte == texte);
+                    var ou = c == null ? null : c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), f);
+                    if (ou == null) throw new InvalidOperationException("« " + texte + " » introuvable");
+                    f.MouseDown(ou.Value, Avalonia.Input.MouseButton.Left); f.MouseUp(ou.Value, Avalonia.Input.MouseButton.Left);
+                    for (int k = 0; k < 4; k++) Dispatcher.UIThread.RunJobs();
+                };
+                cliquer("Mode réel"); bool demande = !f.Simulation;
+                Capturer(f, dossier, "sombre-question-simulation.png", rapport, ref erreurs);
+                cliquer("Rester en mode réel"); bool reste = !f.Simulation;
+                cliquer("Mode réel"); cliquer("Passer en simulation"); bool passe = f.Simulation;
+                cliquer("Simulation : rien n'est modifié"); bool revient = !f.Simulation;
+                if (!demande || !reste || !passe || !revient) { erreurs++; rapport.AppendLine("ERREUR : pastille Mode réel (demande " + demande + ", reste " + reste + ", passe " + passe + ", revient " + revient + ")"); }
+                else rapport.AppendLine("Pastille Mode réel : question, refus, accord et retour OK");
+            }
+            catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : pastille Mode réel : " + ex); }
+            f.Simulation = false; f.ChangerTheme(true);
+
             // Réglages
             try
             {
