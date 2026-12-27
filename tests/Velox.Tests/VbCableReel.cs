@@ -88,6 +88,22 @@ namespace Velox.Tests
                     if (n == 8) for (int k = 0; k < 8; k++) Assert.True(k == voie ? cretes[k] > 0.2f : cretes[k] < 0.05f, "voie " + voie + " captée sur " + k + " : " + cretes[k]);
                 }
             }
+            // 7.1 joué sur une sortie stéréo, comme le moteur sur un casque : c'est Windows qui réunit les voies. Les côtés et
+            // l'arrière doivent rester, chacun de son côté.
+            Assert.Equal("", MoteurSon.RegleCanaux(so, 2)); Assert.Equal("", MoteurSon.RegleCanaux(en, 2));
+            Thread.Sleep(1000);
+            for (int voie = 0; voie < 8; voie++)
+            {
+                var t = new float[48000 * 8];
+                for (int i = 0; i < 48000; i++) t[i * 8 + voie] = (float)(0.5 * Math.Sin(2 * Math.PI * 440 * i / 48000));
+                string joue = null;
+                var fil = new Thread(() => joue = MoteurSon.JouerSur(so, t, 8, 48000, CancellationToken.None));
+                var c = Capter(en, 1500, () => fil.Start());
+                fil.Join(5000);
+                sortie.WriteLine("  casque stéréo, voie " + voie + " (lecture : " + joue + ") → " + string.Join(" ", System.Linq.Enumerable.Select(c, x => x.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture))));
+                Assert.Equal("", joue);
+                if (voie >= 4) Assert.True(c[voie % 2] > 0.05f && c[1 - voie % 2] < c[voie % 2] / 4, "voie " + voie + " mal réunie : " + c[0] + " " + c[1]);
+            }
         }
 
         /// <summary>Crête de chaque voie captée pendant « ms » (mode partagé, format de l'appareil, comme le moteur).</summary>
