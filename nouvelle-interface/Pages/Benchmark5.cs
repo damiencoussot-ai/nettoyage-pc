@@ -105,7 +105,7 @@ namespace NettoyagePC.Nouveau
                 ResultatBenchmark r = null;
                 try { r = Benchmark.Lancer(dossier, (t, p) => Dispatcher.UIThread.Post(() => { tEtape.Text = Langue.T(t); barre.Value = p; })); }
                 catch (Exception ex) { JournalDemarrage.Erreur("mesure des performances (version 5)", ex); }
-                try { if (dossier.EndsWith("NettoyagePC-test")) Directory.Delete(dossier, false); } catch { }
+                try { if (dossier.EndsWith("Velox-test")) Directory.Delete(dossier, false); } catch { }
                 return r;
             }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {

@@ -113,7 +113,7 @@ namespace NettoyagePC
             if (f.Chemin.StartsWith(Chemins.Telechargements.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) { pen += 20; raisons.Add("dans Téléchargements"); }
             if (Regex.IsMatch(f.Chemin, @"(?i)\\_A_verifier\\")) { pen += 15; raisons.Add("dans _A_verifier"); }
             if (Regex.IsMatch(f.Chemin, @"(?i)\\(temp|tmp|cache)\\")) { pen += 25; raisons.Add("dossier temporaire"); }
-            sauvegarde = Regex.IsMatch(f.Chemin, @"(?i)\\(sauvegardes?|backups?|NettoyagePC-Sauvegarde)[^\\]*\\");
+            sauvegarde = Regex.IsMatch(f.Chemin, @"(?i)\\(sauvegardes?|backups?|(NettoyagePC|Velox)-Sauvegarde)[^\\]*\\");
             return pen;
         }
 

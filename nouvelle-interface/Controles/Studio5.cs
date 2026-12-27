@@ -34,7 +34,7 @@ namespace NettoyagePC.Nouveau
             Ambre = Color.FromRgb(255, 181, 71), Magenta = Color.FromRgb(255, 79, 163), Cyan = Color.FromRgb(60, 230, 224),
             Vert = Color.FromRgb(71, 240, 160), Rouge = Color.FromRgb(255, 92, 122);
 
-        private const string Polices = "avares://NettoyagePC/Assets/Polices#";
+        private const string Polices = "avares://Velox/Assets/Polices#";
         private static readonly FontFamily titreConsole = new FontFamily(Polices + "Chakra Petch, Bahnschrift, Segoe UI, DejaVu Sans, sans-serif");
         public static readonly FontFamily Corps = new FontFamily(Polices + "IBM Plex Sans, Segoe UI, DejaVu Sans, sans-serif");
         private static readonly FontFamily chiffresConsole = new FontFamily(Polices + "JetBrains Mono, Cascadia Mono, Consolas, DejaVu Sans Mono, monospace");

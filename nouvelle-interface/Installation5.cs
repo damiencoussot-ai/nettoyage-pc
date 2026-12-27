@@ -24,8 +24,13 @@ namespace NettoyagePC.Nouveau
                     using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\NettoyagePC"))
                         if (k != null && (dossier = k.GetValue("InstallLocation") as string) != null) break;
                 if (string.IsNullOrWhiteSpace(dossier)) return null;
-                string exe = Path.Combine(dossier.Trim().Trim('"'), "NettoyagePC.exe");
-                return File.Exists(exe) ? exe : null;
+                // (NettoyagePC.exe : programme d'avant la 5.36, tant que l'installateur ne l'a pas remplacé)
+                foreach (var nom in new[] { "Velox.exe", "NettoyagePC.exe" })
+                {
+                    string exe = Path.Combine(dossier.Trim().Trim('"'), nom);
+                    if (File.Exists(exe)) return exe;
+                }
+                return null;
             }
             catch { return null; }
         }

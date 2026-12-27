@@ -198,7 +198,7 @@ namespace NettoyagePC.Nouveau
             Arrondi = !Hud && nom != "classique";
         }
 
-        private const string Polices = "avares://NettoyagePC/Assets/Polices#";
+        private const string Polices = "avares://Velox/Assets/Polices#";
         private static readonly FontFamily affichageClassique = new FontFamily("Bahnschrift, Segoe UI, DejaVu Sans, sans-serif");
         private static readonly FontFamily corpsClassique = new FontFamily("Segoe UI, DejaVu Sans, sans-serif");
         private static readonly FontFamily consoleClassique = new FontFamily("Cascadia Mono, Consolas, DejaVu Sans Mono, monospace");

@@ -505,7 +505,7 @@ namespace NettoyagePC
             catch { return "clé invalide"; }
         }
 
-        /// <summary>(Éditeur) Crée une clé offerte avec la clé privée : NettoyagePC.exe --generer-licence cle-privee.xml "Nom" [AAAA-MM-JJ]</summary>
+        /// <summary>(Éditeur) Crée une clé offerte avec la clé privée : Velox.exe --generer-licence cle-privee.xml "Nom" [AAAA-MM-JJ]</summary>
         public static string GenererCleOfferte(string fichierClePrivee, string nom, string fin)
         {
             var d = new Dictionary<string, object> { { "produit", "NettoyagePC-Premium" }, { "nom", nom }, { "creee", DateTime.Today.ToString("yyyy-MM-dd") } };

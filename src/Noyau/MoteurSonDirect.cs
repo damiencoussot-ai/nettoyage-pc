@@ -1,5 +1,5 @@
 // Velox - moteur audio « Pas boostés » en direct (Windows) : câble virtuel capté, son traité, joué sur le casque.
-// Tourne dans un processus à part (« NettoyagePC.exe --moteur-son »), un seul à la fois, indépendant de la fenêtre :
+// Tourne dans un processus à part (« Velox.exe --moteur-son »), un seul à la fois, indépendant de la fenêtre :
 // fermer Velox ne coupe pas le son. Si ce processus s'arrêtait, le gardien (ou Velox à son ouverture) le relance ; et
 // couper « Pas boostés », comme désinstaller Velox, remet la sortie par défaut d'avant.
 using System;

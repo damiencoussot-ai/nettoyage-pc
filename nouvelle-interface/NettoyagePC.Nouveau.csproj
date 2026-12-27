@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Nettoyage PC 5 : nouvelle interface Avalonia (dessinée par la carte graphique), en cours de construction.
+  <!-- Velox 5 : nouvelle interface Avalonia (dessinée par la carte graphique), en cours de construction.
        La version 4 (WinForms, .NET Framework 4.8) reste la version publiée tant que celle-ci n'est pas prête. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -7,9 +7,14 @@
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <AssemblyName>NettoyagePC</AssemblyName>
+    <!-- nom du programme (Velox.exe) et nom montré par Windows : mélangeur de volume, Gestionnaire des tâches, autorisation -->
+    <AssemblyName>Velox</AssemblyName>
+    <AssemblyTitle>Velox</AssemblyTitle>
+    <Product>Velox</Product>
+    <Company>Damien</Company>
+    <Description>Velox</Description>
     <RootNamespace>NettoyagePC.Nouveau</RootNamespace>
-    <ApplicationIcon>Assets\NettoyagePC.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\Velox.ico</ApplicationIcon>
     <!-- numéro écrit une seule fois, dans Base.cs (les propriétés du programme restaient en 5.14) -->
     <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../src/Noyau/Base.cs')), '(?&lt;=string Version = &quot;)5[0-9.]+(?=&quot;)'))</Version>
     <InformationalVersion>$(Version)-essai</InformationalVersion>

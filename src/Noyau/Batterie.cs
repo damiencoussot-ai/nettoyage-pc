@@ -159,7 +159,7 @@ namespace NettoyagePC
             finally { try { File.Delete(fichier); } catch { } }
         }
 
-        /// <summary>Rapport complet de Windows (HTML) dans Documents\NettoyagePC, ouvert ensuite dans le navigateur.</summary>
+        /// <summary>Rapport complet de Windows (HTML) dans Documents\Velox, ouvert ensuite dans le navigateur.</summary>
         public static string RapportHtml()
         {
             Chemins.CreerDonnees();

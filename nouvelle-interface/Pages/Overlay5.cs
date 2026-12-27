@@ -684,7 +684,7 @@ namespace NettoyagePC.Nouveau
     }
 
     /// <summary>Suivi d'une session de mode jeu (tant que Velox est ouvert) : durée, processeur, températures.
-    /// Rien n'est envoyé : les mesures restent dans Documents\NettoyagePC\session-jeu.json.</summary>
+    /// Rien n'est envoyé : les mesures restent dans Documents\Velox\session-jeu.json.</summary>
     internal static class SessionJeu5
     {
         private static DispatcherTimer minuteur;

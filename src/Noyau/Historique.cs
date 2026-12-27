@@ -1,4 +1,4 @@
-// Velox - historique des modifications réversibles (Documents\NettoyagePC\modifications.json)
+// Velox - historique des modifications réversibles (Documents\Velox\modifications.json)
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;

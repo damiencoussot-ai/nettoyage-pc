@@ -35,7 +35,7 @@ namespace NettoyagePC.Nouveau
             var P = Habillage.P;
             var s = new StackPanel { Spacing = 16 };
             var tete = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
-            try { tete.Children.Add(new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://NettoyagePC/Assets/logo.png"))), Width = 52, Height = 52, VerticalAlignment = VerticalAlignment.Center }); } catch { }
+            try { tete.Children.Add(new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Velox/Assets/logo.png"))), Width = 52, Height = 52, VerticalAlignment = VerticalAlignment.Center }); } catch { }
             var titres = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
             titres.Children.Add(new TextBlock { Text = Langue.F("NOUVEAU · VERSION {0}", Appli.Version), FontFamily = Habillage.Console, FontSize = 11, Foreground = Habillage.Pinceau(P.Accent) });
             titres.Children.Add(new TextBlock { Text = Langue.T("Un look plus clair et plus doux"), FontFamily = Habillage.Affichage, FontSize = 20, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(P.Texte), TextWrapping = TextWrapping.Wrap });

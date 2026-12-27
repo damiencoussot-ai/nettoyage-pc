@@ -514,7 +514,7 @@ namespace NettoyagePC.Nouveau
             ExtendClientAreaTitleBarHeightHint = -1;
             // agrandie, une fenêtre sans barre déborde un peu de l'écran : on rentre le contenu d'autant
             PropertyChanged += (s, e) => { if (e.Property == OffScreenMarginProperty || e.Property == WindowStateProperty) AjusterMarges(); };
-            try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://NettoyagePC/Assets/NettoyagePC.ico"))); } catch { }
+            try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Velox/Assets/Velox.ico"))); } catch { }
             DefinirRubriques();
             // taille, position et dernière rubrique de la fois d'avant ; le × peut laisser Velox en fond (raccourcis en jeu)
             Retenir = OperatingSystem.IsWindows() && !source.Immediat && App.FichierEssaiDemarrage == null && !Installation5.Apercu;
@@ -633,7 +633,7 @@ namespace NettoyagePC.Nouveau
             var grille = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
             // logo et nom
             var tete = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 22, 0, 18), Spacing = 10 };
-            try { tete.Children.Add(new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://NettoyagePC/Assets/logo.png"))), Width = 32, Height = 32, VerticalAlignment = VerticalAlignment.Center }); } catch { }
+            try { tete.Children.Add(new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Velox/Assets/logo.png"))), Width = 32, Height = 32, VerticalAlignment = VerticalAlignment.Center }); } catch { }
             var noms = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             noms.Children.Add(new TextBlock { Text = Habillage.Hud || Habillage.Arrondi ? "VELOX" : "Velox", FontFamily = Habillage.Affichage, FontSize = 17, FontWeight = Habillage.Hud ? FontWeight.Bold : FontWeight.SemiBold, Foreground = Brushes.White });
             string version = Installation5.Apercu ? Langue.T("Version 5.0 · aperçu") : Langue.T("Version") + " " + Appli.Version;
@@ -1011,7 +1011,7 @@ namespace NettoyagePC.Nouveau
             b.Clic += () =>
             {
                 if (Moteur.Lignes.Count > 0 || Moteur.EnCours) { MontrerPanneauAction(); return; }
-                Demander("Aucune action depuis l'ouverture", "Le détail de chaque nettoyage et de chaque bilan est enregistré dans Documents\\NettoyagePC (gardé 60 jours).", "Ouvrir le dossier", "Fermer", oui =>
+                Demander("Aucune action depuis l'ouverture", "Le détail de chaque nettoyage et de chaque bilan est enregistré dans Documents\\Velox (gardé 60 jours).", "Ouvrir le dossier", "Fermer", oui =>
                 {
                     if (oui) { try { Chemins.CreerDonnees(); Programmes.Ouvrir(Chemins.Donnees); } catch { } }
                 });
@@ -1055,7 +1055,7 @@ namespace NettoyagePC.Nouveau
             b.Clic += () =>
             {
                 if (Moteur.Lignes.Count > 0 || Moteur.EnCours) { MontrerPanneauAction(); return; }
-                Demander("Aucune action depuis l'ouverture", "Le détail de chaque nettoyage et de chaque bilan est enregistré dans Documents\\NettoyagePC (gardé 60 jours).", "Ouvrir le dossier", "Fermer", oui =>
+                Demander("Aucune action depuis l'ouverture", "Le détail de chaque nettoyage et de chaque bilan est enregistré dans Documents\\Velox (gardé 60 jours).", "Ouvrir le dossier", "Fermer", oui =>
                 {
                     if (oui) { try { Chemins.CreerDonnees(); Programmes.Ouvrir(Chemins.Donnees); } catch { } }
                 });

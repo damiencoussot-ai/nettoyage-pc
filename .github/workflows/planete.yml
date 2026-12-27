@@ -37,7 +37,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force resultats\auto, resultats\modeste | Out-Null
-          $exe = (Resolve-Path publie\NettoyagePC.exe).Path
+          $exe = (Resolve-Path publie\Velox.exe).Path
           $codes = @()
           $env:DOTNET_GCgen0size = '0x800000'; $env:DOTNET_GCConserveMemory = '7'   # réglages mémoire que le surveillant donne à la planète
           $local = Join-Path $env:LOCALAPPDATA 'NettoyagePC'; New-Item -ItemType Directory -Force $local | Out-Null
