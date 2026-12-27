@@ -317,7 +317,7 @@ namespace NettoyagePC.Nouveau.Planete
                 float a = 1.55f + rot, L = Lumiere(a), h = 22 * z;
                 bool nuit = L < .55f || jour < -.1f;
                 SurBord(c, a, R - 1);
-                if (nuit)
+                if (nuit && !Etat.Modeste)
                 {
                     float b = (float)Math.Sin(T * .9f) * 1.1f;
                     using (var faisceau = new SKPath())

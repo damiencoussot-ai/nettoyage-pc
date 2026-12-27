@@ -1,0 +1,111 @@
+// La planète en fond d'écran : la cadence tient dans son budget sur tous les PC, elle s'arrête quand des fenêtres la
+// cachent, et ses images fixes ne sont plus recopiées à chaque dessin.
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using NettoyagePC.Nouveau.Planete;
+using SkiaSharp;
+using Xunit;
+
+namespace Velox.Tests
+{
+    public class PlaneteLegere
+    {
+        private static Bureau.RECT R(int g, int h, int d, int b) { return new Bureau.RECT { Left = g, Top = h, Right = d, Bottom = b }; }
+
+        [Fact]
+        public void Trente_images_au_repos_soixante_sous_la_souris_quinze_sur_batterie()
+        {
+            var r = new RythmePlanete(60, 8, true);
+            Assert.Equal(30, r.Cadence(false, false));
+            Assert.Equal(60, r.Cadence(true, false));
+            Assert.Equal(15, r.Cadence(true, true));
+            Assert.Equal(15, new RythmePlanete(15, 4, false).Cadence(true, false));   // PC modeste
+        }
+
+        [Theory]
+        [InlineData(4, 3.5)]
+        [InlineData(16, 1.5625)]   // un quart de cœur, plus la moitié d'un cœur
+        [InlineData(32, .78125)]
+        public void Le_budget_ne_grandit_pas_avec_le_processeur(int coeurs, double budget) { Assert.Equal(budget, new RythmePlanete(60, coeurs, true).BudgetCpu, 5); }
+
+        [Fact]
+        public void Trop_lourd_la_bonne_cadence_tout_de_suite_et_le_dessin_allege()
+        {
+            var r = new RythmePlanete(60, 4, true);
+            Assert.True(r.Mesurer(7, -1, 30));   // deux fois le budget à 30 images par seconde
+            Assert.Equal(15, r.Plafond);
+            Assert.True(r.Allege);
+            r.Mesurer(1, -1, 15);                // allégée, elle tient mieux : remontée d'une marche à la fois
+            Assert.Equal(20, r.Plafond);
+            Assert.True(r.Allege);
+        }
+
+        [Fact]
+        public void La_carte_graphique_compte_aussi_et_un_bon_pc_garde_tout()
+        {
+            var r = new RythmePlanete(60, 16, true);
+            r.Mesurer(.2, 5, 30);
+            Assert.Equal(60, r.Plafond); Assert.False(r.Allege);
+            r.Mesurer(.2, 24, 30);
+            Assert.Equal(15, r.Plafond);
+            var choisi = new RythmePlanete(30, 4, false);
+            choisi.Mesurer(20, -1, 30);
+            Assert.Equal(6, choisi.Plafond); Assert.False(choisi.Allege);   // profil choisi à la main : son aspect ne change pas
+        }
+
+        [Fact]
+        public void Cachee_seulement_si_les_fenetres_couvrent_vraiment_l_ecran()
+        {
+            var zone = R(0, 0, 1920, 1040);
+            Assert.Equal(1, VuePlaneteLibre.Reste(zone, new Bureau.RECT[0]), 5);
+            Assert.Equal(0, VuePlaneteLibre.Reste(zone, new[] { R(0, 0, 960, 1040), R(960, 0, 1920, 1040) }), 5);
+            Assert.Equal(0, VuePlaneteLibre.Reste(zone, new[] { R(-8, -8, 1928, 1048) }), 5);
+            Assert.Equal(.5, VuePlaneteLibre.Reste(zone, new[] { R(0, 0, 960, 1040), R(100, 100, 700, 700) }), 5);   // superposées : comptées une fois
+            Assert.Equal(1, VuePlaneteLibre.Reste(zone, new[] { R(1920, 0, 3840, 1080) }), 5);   // autre écran
+            Assert.True(VuePlaneteLibre.Opaque(0xC00000, 0));
+            Assert.False(VuePlaneteLibre.Opaque(0xC00000, 0x80000));   // surcouche transparente
+            Assert.False(VuePlaneteLibre.Opaque(0, 0));
+        }
+
+        private static ScenePlanete Scene(bool modeste, int heure)
+        {
+            var e = EtatPlanete.Exemple(); e.Modeste = modeste;
+            var s = new ScenePlanete { Demo = true, Etat = e, HeureFigee = true, Maintenant = new DateTime(2026, 6, 13, heure, 0, 0) };
+            s.Dimensionner(800, 450);
+            return s;
+        }
+        private static SKBitmap Image(ScenePlanete s, string nom) { return (SKBitmap)typeof(ScenePlanete).GetField(nom, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(s); }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Le_ciel_et_le_sol_sont_gardes_d_une_image_a_l_autre(bool modeste)
+        {
+            var s = Scene(modeste, 14);
+            using (var surface = SKSurface.Create(new SKImageInfo(800, 450)))
+            {
+                s.Image(surface.Canvas, 1 / 30f);
+                var ciel = Image(s, "ciel"); var disque = Image(s, "disque");
+                Assert.True(ciel.IsImmutable); Assert.True(disque.IsImmutable);
+                for (int i = 0; i < 10; i++) s.Image(surface.Canvas, 1 / 30f);
+                Assert.Same(ciel, Image(s, "ciel")); Assert.Same(disque, Image(s, "disque"));
+                s.Maintenant = new DateTime(2026, 6, 13, 23, 30, 0);
+                s.Image(surface.Canvas, 1 / 30f);
+                if (modeste) Assert.NotSame(ciel, Image(s, "ciel")); else Assert.Same(ciel, Image(s, "ciel"));   // PC modeste : la nuit est peinte dans le ciel
+            }
+        }
+
+        [Fact]
+        public void Touchee_seulement_quand_la_souris_bouge_sur_elle()
+        {
+            var s = Scene(false, 14);
+            using (var surface = SKSurface.Create(new SKImageInfo(800, 450))) s.Image(surface.Canvas, 1 / 30f);   // chacun prend sa place
+            Assert.False(s.Touche);
+            s.Survoler(2, 2);
+            Assert.False(s.Touche);          // ciel vide
+            s.Survoler(400, 238);
+            Assert.True(s.Touche);
+        }
+    }
+}

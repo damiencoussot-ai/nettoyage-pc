@@ -37,6 +37,10 @@ namespace NettoyagePC.Nouveau.Planete
         public static volatile bool JeuOuvert;
         /// <summary>Bureau caché ou jeu ouvert (réglé par la planète) : mesures espacées, rien de lourd.</summary>
         public static volatile bool Discret;
+        /// <summary>Profil automatique sur un PC qui peine : même dessin allégé que « PC modeste » (réglé par le frein).</summary>
+        public static volatile bool Allege;
+        /// <summary>Comptage des fichiers ou bilan en cours : le frein ne juge pas la planète pendant ce travail passager.</summary>
+        public static volatile bool Occupe;
         // jeux protégés par un anti-triche, et les anti-triches eux-mêmes : on ne leur ouvre jamais de « poignée »
         private static readonly System.Text.RegularExpressions.Regex Proteges2 = new System.Text.RegularExpressions.Regex(
             @"^(cod|cod\d*|BlackOps\w*|ModernWarfare\w*|Warzone\w*|cod\w*-cod|VALORANT\w*|vgc|vgtray|EasyAntiCheat\w*|EAAntiCheat\w*|BEService\w*|BattlEye\w*|FortniteClient\w*|r5apex\w*|cs2|csgo|RainbowSix\w*|FiveM\w*|GTA5|PUBG\w*|TslGame|Overwatch|League of Legends|RiotClient\w*|FaceIT\w*|faceitclient|EADesktop|atvi-\w*|Randgrid\w*)$",
@@ -177,7 +181,7 @@ namespace NettoyagePC.Nouveau.Planete
             try
             {
                 var rg = ReglagesPlanete.LireCache();
-                e.Theme = rg.Theme; e.Position = rg.Position; e.Taille = rg.Taille; e.Modeste = rg.Profil == "modeste"; e.Fetes = rg.Fetes; e.NomsToujours = rg.NomsToujours;
+                e.Theme = rg.Theme; e.Position = rg.Position; e.Taille = rg.Taille; e.Modeste = rg.Profil == "modeste" || Allege; e.Fetes = rg.Fetes; e.NomsToujours = rg.NomsToujours;
             }
             catch { }
             double cpu = Processeur(); e.Cpu = cpu < 0 ? 0 : Math.Round(cpu, 1);
@@ -279,6 +283,7 @@ namespace NettoyagePC.Nouveau.Planete
             while (!arret.IsSet)
             {
                 if (Discret) { if (arret.Wait(60000)) return; continue; }   // pendant un jeu : aucun parcours du disque
+                Occupe = true;
                 try
                 {
                     lock (TempsComptage) TempsComptage.Start();
@@ -299,6 +304,7 @@ namespace NettoyagePC.Nouveau.Planete
                     catch (Exception ex) { JournalDemarrage.Erreur("planète : note de Velox", ex); }
                     if (arret.IsSet) return;
                 }
+                Occupe = false;
                 DateTime vu; lock (verrou) vu = nettoyage;
                 // (après un nettoyage : nouveau comptage tout de suite, les déchets disparaissent de la planète)
                 if (WaitHandle.WaitAny(new[] { arret.WaitHandle, recompter }, (DateTime.Now - vu).TotalMinutes < 10 ? 120000 : 600000) == 0) return;
