@@ -135,7 +135,7 @@ namespace NettoyagePC.Nouveau
                 s.Children.Add(Texte(Langue.T("Ta journée sur ta planète"), 12.5, false, P.Discret));
                 string missions = j.Total == 0 ? Langue.T("Pas encore de missions aujourd'hui.")
                     : j.Faites == j.Total ? string.Format(Langue.T("Toutes tes missions sont faites ({0}/{1}). Bravo."), j.Faites, j.Total)
-                    : string.Format(Langue.T("{0} mission(s) faite(s) sur {1}."), j.Faites, j.Total);
+                    : Langue.F("{0} mission(s) faite(s) sur {1}.", j.Faites, j.Total);
                 s.Children.Add(Texte(missions + " " + string.Format(Langue.T("{0} d'énergie aujourd'hui."), (j.Gain >= 0 ? "+" : "") + Math.Round(j.Gain)), 15, true));
                 s.Children.Add(Texte(string.Format(Langue.T("Palier {0} : {1}."), j.Palier, Langue.T(j.NomPalier))
                     + (j.NomSuivant != null ? " " + string.Format(Langue.T("Encore {0} d'énergie avant « {1} »."), Math.Max(0, Math.Round(j.SeuilSuivant - j.Energie)), Langue.T(j.NomSuivant)) : ""), 13.5, false, P.Discret));
@@ -174,7 +174,7 @@ namespace NettoyagePC.Nouveau
             {
                 var s = new StackPanel { Spacing = 10 };
                 int n = MoteurTemoin.Entrees.Count, ouverts = MoteurTemoin.Entrees.Sum(e => e.Engagements.Count(g => g.Verdict == null));
-                s.Children.Add(Texte(n == 0 ? Langue.T("Ton carnet est vide.") : string.Format(Langue.T("{0} réponse(s) gardée(s), {1} engagement(s) en attente de vérification."), n, ouverts), 16, true));
+                s.Children.Add(Texte(n == 0 ? Langue.T("Ton carnet est vide.") : Langue.F("{0} réponse(s) gardée(s), {1} engagement(s) en attente de vérification.", n, ouverts), 16, true));
                 s.Children.Add(Texte(string.Format(Langue.T("La prochaine question arrive à {0}. Tu peux aussi la demander tout de suite."), MoteurTemoin.Reglages.HeureSoir), 13.5, false, P.Discret));
                 BoutonNoyau b = null;
                 b = Bouton("Pose-moi la question maintenant", true, () =>

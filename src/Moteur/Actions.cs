@@ -243,7 +243,7 @@ namespace NettoyagePC
             if (winget != null)
             {
                 int n = WingetMisesAJour(winget).Count;
-                if (n > 0) { Ecrire("  Mises à jour d'applications disponibles : " + n); conseilsOptim.Add(n + " application(s) peuvent être mises à jour : bouton « Mettre à jour les applications » (corrige aussi des failles de sécurité)."); }
+                if (n > 0) { Ecrire("  Mises à jour d'applications disponibles : " + n); conseilsOptim.Add(Pluriels.Accorder(n + " application(s) peuvent être mises à jour : bouton « Mettre à jour les applications » (corrige aussi des failles de sécurité).")); }
                 else Ecrire("  Applications : à jour (selon winget)");
             }
             Ecrire();

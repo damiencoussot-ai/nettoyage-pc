@@ -63,7 +63,7 @@ namespace NettoyagePC.Nouveau
             b.Points.Add(new PointBilan(EtatPoint.Attention, "Entretien automatique désactivé : ton PC ne se nettoie pas tout seul.", "Activer", "action:planifier"));
             b.Points.Add(new PointBilan(EtatPoint.Attention, "AnyDesk est ouvert : il permet de prendre la main sur ton PC.", "Vérifier", "code:bouclier"));
             b.Points.Add(new PointBilan(EtatPoint.Attention, "Aucun point de restauration : impossible de revenir en arrière en cas de problème.", "Créer", "action:point"));
-            foreach (var t in new[] { "Mémoire vive utilisée à 41 %.", "Disques en bonne santé.", "Antivirus Microsoft Defender actif et à jour.", "Pare-feu Windows actif.", "8 programme(s) au démarrage." })
+            foreach (var t in new[] { "Mémoire vive utilisée à 41 %.", "Disques en bonne santé.", "Antivirus Microsoft Defender actif et à jour.", "Pare-feu Windows actif.", "8 programmes au démarrage." })
                 b.Points.Add(new PointBilan(EtatPoint.Ok, t));
             return b;
         }

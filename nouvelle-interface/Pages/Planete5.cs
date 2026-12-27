@@ -273,7 +273,7 @@ namespace NettoyagePC.Nouveau
             int cap = Croissance.CapsAlbum.FirstOrDefault(c => c > fiches.Count);
             tAlbum.Text = fiches.Count == 0
                 ? Langue.T("Ton album est encore vide : mets la planète en fond d'écran, et chaque programme qui passe dessus y entrera.")
-                : string.Format(Langue.T("{0} créature(s) découverte(s) · {1} apprivoisée(s) · {2} dorée(s) · {3} légendaire(s)."), fiches.Count, nAppr, nDore, nLeg)
+                : Langue.F("{0} créature(s) découverte(s) · {1} apprivoisée(s) · {2} dorée(s) · {3} légendaire(s).", fiches.Count, nAppr, nDore, nLeg)
                   + (cap > 0 ? " " + string.Format(Langue.T("Prochain cap : {0} créatures (+10 d'énergie)."), cap) : "");
             int max = albumTout ? fiches.Count : Math.Min(fiches.Count, 12);
             foreach (var (f, rang) in fiches.Take(max)) grilleAlbum.Children.Add(CarteCreature(f, rang, et.Surnoms.TryGetValue(f.Nom, out var sn) ? sn : null));
@@ -306,12 +306,12 @@ namespace NettoyagePC.Nouveau
             if (surnom != null) sp.Children.Add(new TextBlock { Text = nom, FontFamily = Habillage.Corps, FontSize = 11, Foreground = Habillage.Pinceau(P.Discret), TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
             Color teinte = rang == "Légendaire" ? Color.FromRgb(255, 196, 70) : rang == "Dorée" ? Color.FromRgb(240, 190, 60) : rang == "Apprivoisée" ? P.Accent : rang == "Fidèle" ? P.Vert : P.Discret;
             sp.Children.Add(new TextBlock { Text = Langue.T(rang), FontFamily = Habillage.Corps, FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(teinte), HorizontalAlignment = HorizontalAlignment.Center });
-            string vue = string.Format(Langue.T("Vue {0} jour(s)"), f.Jours) + (f.Dore > 0 ? " · " + string.Format(Langue.T("dorée {0} fois"), f.Dore) : "");
+            string vue = Langue.F("Vue {0} jour(s)", f.Jours) + (f.Dore > 0 ? " · " + string.Format(Langue.T("dorée {0} fois"), f.Dore) : "");
             sp.Children.Add(new TextBlock { Text = vue, FontFamily = Habillage.Corps, FontSize = 11, Foreground = Habillage.Pinceau(P.Discret), HorizontalAlignment = HorizontalAlignment.Center, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center });
             DateTime d0;
             string depuis = DateTime.TryParseExact(f.Premier, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out d0) ? string.Format(Langue.T("Découverte le {0}"), d0.ToString("d", Langue.Culture)) : "";
             string conseil = rang == "Légendaire" ? Langue.T("Légendaire : vue 30 jours différents.")
-                : string.Format(Langue.T("Encore {0} jour(s) de visite pour qu'elle devienne légendaire."), Croissance.JoursLegende - f.Jours);
+                : Langue.F("Encore {0} jour(s) de visite pour qu'elle devienne légendaire.", Croissance.JoursLegende - f.Jours);
             ToolTip.SetTip(sp, depuis + "\n" + conseil + (f.Monstre ? "\n" + Langue.T("A déjà été un monstre : son programme a dévoré ta mémoire ou ton processeur.") : ""));
             return new Border
             {
@@ -342,7 +342,7 @@ namespace NettoyagePC.Nouveau
             {
                 var rg = Exemple ? new ReglagesPlanete() : ReglagesPlanete.LireCache();
                 int nEcrans = 1; try { nEcrans = TopLevel.GetTopLevel(this)?.Screens?.ScreenCount ?? 1; } catch { }
-                tDiagnostic.Text = string.Format(Langue.T("Sur ce PC : {0} écran(s). Elle ralentit toute seule si elle coûte trop ou sur batterie, et s'arrête pendant les jeux ou quand des fenêtres la cachent."), nEcrans)
+                tDiagnostic.Text = Langue.F("Sur ce PC : {0} écran(s). Elle ralentit toute seule si elle coûte trop ou sur batterie, et s'arrête pendant les jeux ou quand des fenêtres la cachent.", nEcrans)
                     + " " + (marche ? Langue.T("En marche.") : Langue.T("Pas en marche."));
                 var bilan = marche ? BilanRythme.Lire() : null;
                 if (bilan != null)
