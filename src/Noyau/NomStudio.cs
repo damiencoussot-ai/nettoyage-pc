@@ -89,18 +89,19 @@ namespace NettoyagePC
             if (sortie == null) return "Cette sortie n'est plus branchée ou n'est plus active.";
             if (!Renommable(sortie.Nom)) return RefusAppareil;
             string avant = NomActuel(id);
-            if (avant == Nom) return "";
+            if (avant == Nom) { MoteurSon.SuivreNom(id); return ""; }
             if (!NomValide(avant)) return "Le nom actuel de cette sortie est illisible : rien n'a été modifié.";
             var o = Origines();
             // une seule sortie s'appelle « Velox Studio » à la fois
             foreach (var autre in o.Keys.Where(k => k != id).ToList())
-                if (EstNomme(autre)) { string e0 = Renommer(autre, o[autre]); if (e0 == "") o.Remove(autre); }
+                if (EstNomme(autre)) { string e0 = Renommer(autre, o[autre]); if (e0 != "") return e0; o.Remove(autre); }
             string err = Renommer(id, Nom);
             if (err != "") return err;
             o[id] = avant;
             try { EcrireOrigines(o); } catch { }
             Historique.Ajouter("nomsortie", "Nom « " + Nom + " » donné à la sortie « " + avant + " »",
                 new Dictionary<string, object> { { "Id", id }, { "Avant", avant } });
+            MoteurSon.SuivreNom(id);
             return "";
         }
 

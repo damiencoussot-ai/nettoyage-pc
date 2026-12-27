@@ -62,6 +62,45 @@ namespace Velox.Tests
             Assert.Equal(garde, new ReglagesMoteurSon { Actif = actif, Relais = relais, Mort = mort }.GardeLesMorts);
         }
 
+        /// <summary>VB-Cable a deux sorties sous Windows 10 et 11 : le nom va à celle qui se règle en 7.1, même si l'autre s'appelle
+        /// déjà « Velox Studio » (nom d'origine gardé) ou si sa forme est illisible.</summary>
+        [Theory]
+        [InlineData(1, "CABLE Input (VB-Audio Virtual Cable)", 0)]
+        [InlineData(-1, "CABLE Input (VB-Audio Virtual Cable)", 0)]
+        [InlineData(-1, "CABLE-A Input (VB-Audio Cable A)", 0)]
+        [InlineData(1, "Velox Studio (VB-Audio Virtual Cable)", 0)]
+        [InlineData(-1, "Velox Studio (VB-Audio Virtual Cable)", 1)]
+        [InlineData(2, "Velox Studio (VB-Audio Virtual Cable)", 2)]
+        [InlineData(2, "CABLE In 16 Ch (VB-Audio Virtual Cable)", 2)]
+        [InlineData(-1, "CABLE In 16ch", 2)]
+        public void Le_cable_reglable_en_7_1_passe_en_premier(int forme, string origine, int rang)
+        {
+            Assert.Equal(rang, MoteurSon.RangCable(forme, origine));
+        }
+
+        [Fact]
+        public void La_sortie_par_defaut_ne_change_qu_entre_les_deux_sorties_du_meme_cable()
+        {
+            var l = new List<CableVirtuel> { new CableVirtuel { Sortie = Cable, Entree = EntreeCable }, new CableVirtuel { Sortie = Vm, Entree = EntreeCable }, new CableVirtuel { Sortie = Ecran, Entree = "autre" } };
+            Assert.True(MoteurSon.AutreSortieDuCable(l, Vm, Cable));
+            Assert.False(MoteurSon.AutreSortieDuCable(l, Cable, Cable));
+            Assert.False(MoteurSon.AutreSortieDuCable(l, Casque, Cable));
+            Assert.False(MoteurSon.AutreSortieDuCable(l, Ecran, Cable));
+        }
+
+        [Theory]
+        [InlineData(8, 2, 8)]
+        [InlineData(6, 2, 6)]
+        [InlineData(2, 8, 2)]
+        [InlineData(8, 8, 0)]
+        [InlineData(0, 2, 0)]
+        [InlineData(8, 0, 0)]
+        [InlineData(16, 2, 0)]
+        public void L_entree_du_cable_prend_autant_de_voies_que_sa_sortie(int sortie, int entree, int voulus)
+        {
+            Assert.Equal(voulus, MoteurSon.CanauxVoulus(sortie, entree));
+        }
+
         [Fact]
         public void Le_mode_tournoi_n_empeche_pas_de_garder_Velox_Studio_branche()
         {

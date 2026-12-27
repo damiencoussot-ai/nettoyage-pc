@@ -59,7 +59,21 @@ namespace NettoyagePC
             return l;
         }
 
-        /// <summary>Câbles virtuels VB-Audio (VB-Cable, et ses variantes A à D) présents et actifs, appariés sortie / entrée.</summary>
+        /// <summary>
+        /// Rang d'une sortie du câble (la plus petite d'abord). Sous Windows 10 et 11, VB-Cable crée DEUX sorties qui mènent à la
+        /// même entrée : « CABLE Input » (haut-parleurs, réglable en 5.1 ou 7.1 par « Configurer ») et « CABLE In 16 Ch »
+        /// (sortie ligne, sans « Configurer »). Velox doit prendre la première : la seconde, nommée « Velox Studio », ne peut
+        /// pas être mise en 7.1. « forme » : AudioWindows.Forme ; « origine » : le nom d'avant Velox ("" si inconnu).
+        /// </summary>
+        internal static int RangCable(int forme, string origine)
+        {
+            string n = NomSeul(origine);
+            if (forme == 1 || NomSortieCable.IsMatch(n)) return 0;
+            return forme == 2 || n.IndexOf("16", StringComparison.Ordinal) >= 0 ? 2 : 1;
+        }
+
+        /// <summary>Câbles virtuels VB-Audio (VB-Cable, et ses variantes A à D) présents et actifs, appariés sortie / entrée.
+        /// Un câble à deux sorties y est deux fois, la sortie réglable en 7.1 d'abord (RangCable).</summary>
         public static List<CableVirtuel> Cables(List<SortieWindows> sorties = null)
         {
             var l = new List<CableVirtuel>();
@@ -73,7 +87,10 @@ namespace NettoyagePC
                 var en = entrees.FirstOrDefault(x => NomEntreeCable.Match(x.Item2) is Match me && me.Success && string.Equals(me.Groups[1].Value, suffixe, StringComparison.OrdinalIgnoreCase));
                 if (en != null) l.Add(new CableVirtuel { Nom = "VB-Cable" + suffixe.ToUpperInvariant(), Sortie = s.Id, Entree = en.Item1 });
             }
-            return l;
+            if (l.Count < 2) return l;
+            var origines = NomStudio.Origines();
+            string o;
+            return l.OrderBy(c => RangCable(AudioWindows.Forme(c.Sortie), origines.TryGetValue(c.Sortie, out o) ? o : sorties.First(s => s.Id == c.Sortie).Nom)).ToList();
         }
 
         /// <summary>
@@ -298,6 +315,27 @@ namespace NettoyagePC
         {
             foreach (var c in cables ?? new List<CableVirtuel>()) { try { if (NomStudio.EstNomme(c.Sortie)) return true; } catch { } }
             return false;
+        }
+
+        /// <summary>Le nom « Velox Studio » vient d'être donné à cette sortie du câble. Si Windows jouait sur l'autre sortie du
+        /// même câble, il passe sur celle-ci : VB-Audio précise que les deux ne s'utilisent pas en même temps.</summary>
+        public static void SuivreNom(string sortie)
+        {
+            try
+            {
+                var cables = Cables(); string defaut = AudioWindows.ParDefaut();
+                if (!AutreSortieDuCable(cables, defaut, sortie)) return;
+                string err = AudioWindows.DefinirParDefaut(sortie);
+                JournalDemarrage.Noter("Velox Studio : la sortie par défaut passe sur la sortie du câble réglable en 7.1" + (err == "" ? "." : " : " + err));
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("Velox Studio (sortie par défaut)", ex); }
+        }
+
+        /// <summary>Vrai si « a » et « b » sont deux sorties différentes du même câble.</summary>
+        internal static bool AutreSortieDuCable(List<CableVirtuel> cables, string a, string b)
+        {
+            var ca = cables.FirstOrDefault(c => c.Sortie == a); var cb = cables.FirstOrDefault(c => c.Sortie == b);
+            return a != b && ca != null && cb != null && ca.Entree == cb.Entree;
         }
 
         /// <summary>Le nom « Velox Studio » est retiré du câble : le relais n'a plus de raison de rester en marche. Sans effet
@@ -526,6 +564,7 @@ namespace NettoyagePC
                         // relais seul : il joue sur la sortie que tu écoutes, même si tu en as changé depuis (toutes les 2 s ; un
                         // changement d'appareil réécrit les réglages, relus au tour suivant)
                         if (++tour % 20 == 0) SuivreSortieRelais();
+                        if (tour % 30 == 5) AccorderCanaux();   // 5.1 / 7.1 : toutes les voies du jeu arrivent (toutes les 3 s)
                         if (File.Exists(FichierReecoute))
                         {
                             // la demande est d'abord mise de côté d'un coup : une nouvelle demande écrite par la page entre la
@@ -1083,7 +1122,8 @@ namespace NettoyagePC
             // volume de Windows sur la sortie du câble (compensé par le moteur) ; sans lui, le traitement se fait tel quel
             try
             {
-                var c = Cables().FirstOrDefault(x => x.Entree == r.Source);
+                // câble à deux sorties : celle que Windows utilise, dont les touches de volume changent le niveau
+                var c = SortieUtilisee(Cables(), r.Source, AudioWindows.ParDefaut());
                 if (c != null && e.GetDevice(c.Sortie, out cap.SortieCable) == 0 && cap.SortieCable != null)
                 {
                     iid = IID_IAudioEndpointVolume;

@@ -60,6 +60,14 @@ jobs:
           }
           $magasin.Close()
 
+      # arrêté par défaut sur une machine GitHub : sans lui, aucune sortie audio n'est visible
+      - name: Son de Windows en marche
+        shell: pwsh
+        run: |
+          Set-Service Audiosrv -StartupType Automatic
+          Start-Service AudioEndpointBuilder, Audiosrv
+          Get-Service AudioEndpointBuilder, Audiosrv | Format-Table Name, Status
+
       - name: Installation par Velox (téléchargement, signature, silencieux, détection)
         shell: pwsh
         env:

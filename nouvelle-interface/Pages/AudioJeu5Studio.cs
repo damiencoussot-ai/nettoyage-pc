@@ -54,7 +54,10 @@ namespace NettoyagePC.Nouveau
             // à gauche : le nom en grand, ce qu'il fait, et ce qu'il reste à faire
             var titre = new TextBlock { FontFamily = Studio.Titre, FontSize = 30, FontWeight = FontWeight.Bold, LetterSpacing = 1, Inlines = new InlineCollection { new Run("VELOX ") { Foreground = Studio.P(Studio.Texte) }, new Run("STUDIO") { Foreground = degrade } } };
             AutomationProperties.SetName(titre, NomStudio.Nom);
-            string texte = etat == EtatStudio.ANommer ? Langue.F("Mets Velox Studio dans {0} : un clic ici, puis choisis ce nom dans le menu audio du jeu.", jeu.Nom)
+            // nom donné par une version d'avant à la deuxième sortie du câble (« CABLE In 16 Ch »), sans « Configurer » dans Windows
+            bool mauvaise = etat == EtatStudio.ANommer && v.Windows.Any(w => w.Id != v.Cables[0].Sortie && PorteNomStudio(w.Nom) && MoteurSon.EstCable(w.Nom));
+            string texte = mauvaise ? Langue.T("Velox Studio est sur la sortie du câble qui n'accepte pas le 7.1. Un clic le met sur la bonne ; choisis-le ensuite de nouveau dans ton jeu.")
+                : etat == EtatStudio.ANommer ? Langue.F("Mets Velox Studio dans {0} : un clic ici, puis choisis ce nom dans le menu audio du jeu.", jeu.Nom)
                 : etat == EtatStudio.Debranche ? Langue.T("Velox Studio est débranché : un jeu réglé dessus n'a pas de son. Rebranche-le.")
                 : etat == EtatStudio.SonNormal ? Langue.T("Pas boostés est coupé : ton jeu garde son son normal. Rien à changer dans le jeu.")
                 : Langue.F("Choisis Velox Studio dans le menu audio de {0}. S'il n'apparaît pas, relance le jeu.", jeu.Nom);
