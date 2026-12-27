@@ -41,6 +41,8 @@ namespace NettoyagePC.Nouveau
         public MoteurSon.EtatMoteur MoteurEtat = new MoteurSon.EtatMoteur();
         /// <summary>Dernières parties jouées avec « Pas boostés » (de la plus ancienne à la plus récente).</summary>
         public List<PartieJouee> Parties = new List<PartieJouee>();
+        /// <summary>« Réécouter ma mort » : morts gardées, de la plus récente à la plus ancienne.</summary>
+        public List<MortGardee> Morts = new List<MortGardee>();
         /// <summary>Faux pour un relevé léger de la veille (page fermée) : la page attend un relevé complet pour s'afficher.</summary>
         public bool Complet = true;
 
@@ -48,7 +50,7 @@ namespace NettoyagePC.Nouveau
         public void Garder(ReleveAudioJeu ancien)
         {
             if (ancien == null || Complet) return;
-            Windows = ancien.Windows; Cables = ancien.Cables; MoteurEtat = ancien.MoteurEtat; Parties = ancien.Parties;
+            Windows = ancien.Windows; Cables = ancien.Cables; MoteurEtat = ancien.MoteurEtat; Parties = ancien.Parties; Morts = ancien.Morts;
             Configurator = ancien.Configurator; HeSuVi = ancien.HeSuVi;
         }
 
@@ -73,6 +75,7 @@ namespace NettoyagePC.Nouveau
                     r.Cables = MoteurSon.Cables(r.Windows);
                     r.MoteurEtat = MoteurSon.LireEtat();
                     r.Parties = MoteurSon.Parties();
+                    r.Morts = ReecouteMort.Lister();
                 }
                 // allumé mais moteur arrêté (PC redémarré sans gardien…) : relancé, ou coupé (casque remis) s'il ne démarre
                 // pas ou si Premium n'est plus actif
@@ -841,11 +844,14 @@ namespace NettoyagePC.Nouveau
                 if (exemple || (releve != null && releve.Complet)) MettreAJour();
                 if (!exemple) Relever();
                 Direct(true);
+                F.Activated += PremierPlanMort; F.Deactivated += PremierPlanMort;
             };
             DetachedFromVisualTree += (s, e) =>
             {
                 ArreterDemo();
                 ArreterDuel(false);
+                F.Activated -= PremierPlanMort; F.Deactivated -= PremierPlanMort;
+                FermerMort();
                 ArreterTests();   // test d'écoute en cours : son arrêté, égaliseur remis
                 if (comparaison) Comparer(F, false);   // bouton « Comparer » encore maintenu : l'égaliseur revient
                 Appliquer();   // un réglage encore en attente n'est pas perdu
@@ -1032,6 +1038,7 @@ namespace NettoyagePC.Nouveau
             var cadreOnde = CadreOnde(ondeExpert, tOndeExpert, 170); cadreOnde.Margin = new Thickness(0, 0, 0, 14);
             g.Children.Add(Onglet(0, Expert(new StackPanel { Children = { cadreOnde, Studio.Module("Pas boostés (bêta)", zonePas) } })));
             g.Children.Add(moduleNom);   // onglet Pas boostés : le module Pas boostés en premier
+            g.Children.Add(Onglet(0, ConstruireMort()));   // visible aussi en mode Simple, sous « Dernières parties »
             zoneCasque = new StackPanel { Spacing = 10 };
             moduleCasque = SurDemande(Studio.Module("Calibration du casque", zoneCasque));
             g.Children.Add(Onglet(1, moduleCasque));
@@ -1421,6 +1428,7 @@ namespace NettoyagePC.Nouveau
             MajVerif(v);
             MajPas(v);
             MajSimple(v);
+            MajMort(v);
             MajSurround(v);
             MajSorties(v);
             MajVoicemeeter();

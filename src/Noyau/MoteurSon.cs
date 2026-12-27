@@ -48,6 +48,9 @@ namespace NettoyagePC
         /// <summary>« Mode tournoi » : le réglage du son est verrouillé (ni raccourci, ni bouton ne le change) jusqu'à ce que le
         /// joueur coupe ce mode. Le voyant des pas de l'overlay est caché.</summary>
         public bool Tournoi;
+        /// <summary>« Réécouter ma mort » : une touche (code Windows : F8, F10 ou F11) met de côté les 30 dernières secondes.</summary>
+        public bool Mort = true;
+        public int ToucheMort = ReecouteMort.ToucheDeBase;
         public Dictionary<string, int[]> ParJeu = new Dictionary<string, int[]>();
         private static readonly Regex CleJeu = new Regex("^[a-z0-9]{1,24}$");
 
@@ -103,6 +106,7 @@ namespace NettoyagePC
                             kv.Value.Length == 4 ? Math.Max(CommeGeneral, Math.Min(1, kv.Value[3])) : CommeGeneral };
             ParJeu = pj;
             TouchesPas = DeplacementJoueur.Nettoyer(TouchesPas);
+            if (Array.IndexOf(ReecouteMort.Touches, ToucheMort) < 0) ToucheMort = ReecouteMort.ToucheDeBase;
             if (!AudioWindows.IdValide(Destination)) Destination = "";
             if (!AudioWindows.IdEntreeValide(Source)) Source = "";
             if (!AudioWindows.IdValide(DefautAvant)) DefautAvant = "";
@@ -115,7 +119,7 @@ namespace NettoyagePC
             {
                 { "Actif", Actif }, { "Force", Force }, { "JeuxSeulement", JeuxSeulement },
                 { "Source", Source }, { "Destination", Destination }, { "DefautAvant", DefautAvant }, { "Arme", Arme }, { "Style", Style },
-                { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "Tournoi", Tournoi }, { "TouchesPas", TouchesPas == null ? null : (object)TouchesPas.Select(x => (object)x).ToArray() }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)kv.Value.Select(x => (object)x).ToArray()) },
+                { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "Tournoi", Tournoi }, { "Mort", Mort }, { "ToucheMort", ToucheMort }, { "TouchesPas", TouchesPas == null ? null : (object)TouchesPas.Select(x => (object)x).ToArray() }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)kv.Value.Select(x => (object)x).ToArray()) },
             });
         }
 
@@ -141,6 +145,8 @@ namespace NettoyagePC
                 if (d.TryGetValue("RenommerAuRallumage", out o) && o is bool ra) r.RenommerAuRallumage = ra;
                 if (d.TryGetValue("MesPas", out o) && o is bool mp) r.MesPas = mp;
                 if (d.TryGetValue("Tournoi", out o) && o is bool tn) r.Tournoi = tn;
+                if (d.TryGetValue("Mort", out o) && o is bool mo) r.Mort = mo;
+                if (d.TryGetValue("ToucheMort", out o)) r.ToucheMort = (int)Math.Round(Convert.ToDouble(o, CultureInfo.InvariantCulture));
                 if (d.TryGetValue("TouchesPas", out o) && o is System.Collections.IEnumerable tp && !(o is string))
                 {
                     var l = new List<int>();
@@ -169,6 +175,7 @@ namespace NettoyagePC
         {
             var c = Copie();
             c.Actif = false; c.Source = ""; c.Destination = ""; c.DefautAvant = ""; c.RenommerAuRallumage = false; c.Tournoi = false;
+            c.Mort = true; c.ToucheMort = ReecouteMort.ToucheDeBase;   // garder un son ne change pas ce qu'on entend
             return c.Json();
         }
     }

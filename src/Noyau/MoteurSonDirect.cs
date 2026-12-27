@@ -523,6 +523,8 @@ namespace NettoyagePC
             float[] tampon = new float[0];
             int forceEnCours = -1, armeEnCours = -1, styleEnCours = -1; bool mesPasEnCours = true;
             MemoireReecoute memoire = null;
+            // « Réécouter ma mort » : les 30 dernières secondes, mises de côté par une touche (fil à part)
+            var veilleurMort = new VeilleurMort(); int fMort = -1, aMort = -1, sMort = -1;
             // enregistrement long avec marqueurs : préparé par un autre fil (dossier, mémoire), puis pris ici
             EnregistrementLong enrLong = null; float[] copieSans = new float[0]; bool jeuNote = false;
             long dernierVolume = -10000; float gainEntree = 1, gainSortie = 1, volumeDb = 0;
@@ -586,6 +588,8 @@ namespace NettoyagePC
                         dernierJeu = t;
                         jeuCle = jeuDetecte;
                         jeu = jeuCle != "";
+                        if (forceEnCours != fMort || armeEnCours != aMort || styleEnCours != sMort) { fMort = forceEnCours; aMort = armeEnCours; sMort = styleEnCours; veilleurMort.Reglage(fMort < 0 ? "" : DecrireReglage(fMort, aMort, sMort)); }
+                        veilleurMort.Suivre(r.Mort && cap != null, r.ToucheMort, jeuCle, canaux, fe);
                     }
                     if (enrLong == null && nouveauLong != null)
                     {
@@ -742,6 +746,8 @@ namespace NettoyagePC
                             if (memoire == null || memoire.Phase == 0)
                             {
                                 if (memoire != null) memoire.GarderSec(tampon, images);
+                                var am = veilleurMort.Anneau(canaux, fe);
+                                if (am != null) am.GarderSans(tampon, images);
                                 if (enrLong != null) { if (copieSans.Length < n) copieSans = new float[n]; Array.Copy(tampon, copieSans, n); }
                                 relais.Traiter(tampon, images);
                                 comp = relais.Actuel;
@@ -750,6 +756,7 @@ namespace NettoyagePC
                                 if (comp != voyantVu) { if (comp != null) Array.Clear(comp.PasParCote, 0, 3); voyantVu = comp; }
                                 else if (comp != null) VoyantPas.Publier(comp.PasParCote, comp.SeuilVoyant);
                                 if (memoire != null) memoire.GarderTraite(tampon, images);
+                                if (am != null) am.GarderAvec(tampon, images);
                                 if (enrLong != null) enrLong.Ajouter(copieSans, tampon, images);
                             }
                             else { relais.Garder(tampon, images); memoire.Remplir(tampon, images); }   // réécoute : le son du jeu est remplacé par l'enregistrement
@@ -775,6 +782,7 @@ namespace NettoyagePC
             finally
             {
                 fini.Set();
+                veilleurMort.Arreter();   // une mort en attente est écrite avant de quitter
                 // enregistrement long en cours : les fichiers sont fermés proprement avant de quitter
                 if (enrLong != null) { enrLong.Finir(); enrLong.Attendre(3000); }
                 try { NoterPartie(suivi.Finir(DateTime.Now)); } catch { }   // moteur arrêté en pleine partie

@@ -1,0 +1,276 @@
+// Velox - Studio son, « Réécouter ma mort » (Premium). Pendant la partie, une touche met de côté les 30 dernières secondes
+// (src/Noyau/AnneauMort.cs, dans le moteur Pas boostés) ; ici, après la partie, on les réécoute sans et avec Velox, et on
+// voit de quel côté venait le son (src/Noyau/ReecouteMort.cs).
+//
+// Rien pendant la partie, exprès : ni côté, ni son, ni signal tant que le jeu est au premier plan. Velox resté visible sur
+// un deuxième écran ne montre que le nombre de morts gardées. Ce n'est pas une aide en direct.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Threading;
+
+namespace NettoyagePC.Nouveau
+{
+    internal sealed partial class AudioJeu5
+    {
+        /// <summary>(captures) analyse montrée pour les morts d'exemple.</summary>
+        public static AnalyseMort ExempleAnalyseMort;
+        /// <summary>La réécoute part de là, sauf autre choix : les huit secondes avant la mort.</summary>
+        private const double AvantMortS = 8;
+
+        private Control moduleMort;
+        private StackPanel zoneMort;
+        private string signatureMort;
+        private string mortChoisie = "", mortChargee = "";
+        // mort ouverte : ses deux sons (≈ 23 Mo, rendus quand la page se ferme) et ce qu'on en dit
+        private float[] sonMortSans, sonMortAvec; private int feMort; private float kMortSans = 1, kMortAvec = 1;
+        private AnalyseMort analyseMort; private string erreurMort = "";
+        private double departMort;
+        private FriseMort5 friseMort; private Border bMortSans, bMortAvec, bMortStop;
+        private int lectureMort;                 // 0 rien, 1 sans, 2 avec
+        private int generationMort; private long debutLectureMort; private DispatcherTimer minuterieMort;
+
+        private Control ConstruireMort()
+        {
+            zoneMort = new StackPanel { Spacing = 10 };
+            moduleMort = Studio.Module("Réécouter ma mort", zoneMort);
+            moduleMort.IsVisible = false;
+            return moduleMort;
+        }
+
+        private void PremierPlanMort(object o, EventArgs e) { if (Releve != null) MajMort(Releve); }
+
+        /// <summary>Vrai si rien ne doit être montré : un jeu tourne et Velox n'est pas la fenêtre utilisée.</summary>
+        internal static bool CacherMort(bool jeu, bool veloxDevant) { return jeu && !veloxDevant; }
+
+        private void MajMort(ReleveAudioJeu v)
+        {
+            if (moduleMort == null) return;
+            var m = v.Moteur ?? new ReglagesMoteurSon();
+            var et = v.MoteurEtat ?? new MoteurSon.EtatMoteur();
+            var morts = v.Morts ?? new List<MortGardee>();
+            moduleMort.IsVisible = v.Cables.Count > 0 || morts.Count > 0;
+            bool cache = CacherMort(v.Jeu != null || (et.Marche && et.JeuCle != ""), exemple ? ExempleAnalyseMort != null : F.IsActive);
+            if (cache && lectureMort != 0) ArreterMort();
+            if (!morts.Any(x => x.Base == mortChoisie)) { if (lectureMort != 0) ArreterMort(); mortChoisie = morts.Count > 0 ? morts[0].Base : ""; }
+            if (!cache && mortChoisie != "" && mortChargee != mortChoisie) ChargerMort(morts.First(x => x.Base == mortChoisie));
+            string sig = string.Join("|", m.Mort, m.ToucheMort, cache, mortChoisie, mortChargee, analyseMort != null, erreurMort, string.Join(";", morts.Select(x => x.Base)), DateTime.Now.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+            if (sig == signatureMort) return;
+            signatureMort = sig;
+            zoneMort.Children.Clear();
+            friseMort = null; bMortSans = bMortAvec = bMortStop = null;
+            string touche = ReecouteMort.NomTouche(m.ToucheMort);
+            zoneMort.Children.Add(Studio.T(m.Mort
+                ? Langue.F("Tu viens de mourir ? Appuie sur {0} : Velox garde les 30 dernières secondes. Après ta partie, réécoute-les ici, sans et avec Velox. Rien ne s'affiche pendant que tu joues.", touche)
+                : Langue.T("Coupé : la touche ne garde plus rien."), 13, Studio.Discret));
+            var reglages = new WrapPanel();
+            var actif = Pastille(Langue.T("Garder mes morts"), Studio.Violet, false, Interrupteur(m.Mort), () => ReglerMort(!m.Mort, null));
+            actif.Margin = new Thickness(0, 0, 10, 8);
+            AutomationProperties.SetName(actif, Langue.T("Garder mes morts") + " : " + Langue.T(m.Mort ? "activé" : "coupé"));
+            reglages.Children.Add(actif);
+            if (m.Mort)
+                reglages.Children.Add(Segment(ReecouteMort.Touches.Select(t => Tuple.Create(ReecouteMort.NomTouche(t), t == m.ToucheMort, (Action)(() => ReglerMort(null, t)), Langue.T("La touche est seulement lue : ton jeu la reçoit aussi. Choisis-en une qui n'y sert à rien.")))));
+            zoneMort.Children.Add(reglages);
+            if (morts.Count == 0) { zoneMort.Children.Add(Studio.T(Langue.T("Aucune mort gardée pour l'instant. Il faut Pas boostés allumé et un jeu reconnu par Velox."), 12.5, Studio.Faible)); return; }
+            if (cache)
+            {
+                zoneMort.Children.Add(Studio.T((morts.Count == 1 ? Langue.T("1 mort gardée.") : Langue.F("{0} morts gardées.", morts.Count)) + " " + Langue.T("Reviens dans Velox après ta partie pour les réécouter."), 13, Studio.Texte));
+                return;
+            }
+            var maintenant = DateTime.Now;
+            var choix = new WrapPanel();
+            foreach (var x in morts)
+            {
+                var mm = x; string jeu = NomJeuCle(x.Jeu);
+                string quand = QuandPartie(x.Quand, maintenant);
+                if (x.Quand.Date < maintenant.Date.AddDays(-1)) quand += " " + x.Quand.ToString("HH:mm", CultureInfo.InvariantCulture);
+                var b = Puce(quand, () => ChoisirMort(mm.Base));
+                ToolTip.SetTip(b, (jeu != "" ? jeu : x.Jeu) + (x.Reglage != "" ? " · " + x.Reglage : ""));
+                Marquer(b, x.Base == mortChoisie, Studio.Violet);
+                choix.Children.Add(b);
+            }
+            zoneMort.Children.Add(choix);
+            if (erreurMort != "") { zoneMort.Children.Add(Studio.T(Langue.T(erreurMort), 13, Studio.Ambre)); zoneMort.Children.Add(new WrapPanel { Children = { BoutonEffacerMort() } }); return; }
+            if (analyseMort == null) { zoneMort.Children.Add(Studio.T(Langue.T("Lecture en cours…"), 13, Studio.Discret)); return; }
+            string detail; Color couleur; string titre = TexteMort(analyseMort, out detail, out couleur);
+            zoneMort.Children.Add(Studio.T(titre, 20, couleur, true, Studio.Titre));
+            zoneMort.Children.Add(Studio.T(detail, 13, Studio.Texte));
+            friseMort = new FriseMort5();
+            friseMort.Montrer(analyseMort, departMort);
+            friseMort.Choisi += s => { departMort = s; if (lectureMort != 0) JouerMort(lectureMort); };
+            AutomationProperties.SetName(friseMort, Langue.T("Les dernières secondes : gauche en haut, droite en bas"));
+            ToolTip.SetTip(friseMort, Langue.T("Clique pour choisir d'où part la réécoute."));
+            zoneMort.Children.Add(friseMort);
+            bMortSans = Studio.Bouton("▶ " + Langue.T("Sans Velox"), false, () => JouerMort(1));
+            bMortAvec = BoutonE("▶ " + Langue.T("Avec Velox"), () => JouerMort(2));
+            bMortStop = Studio.Bouton(Langue.T("Arrêter"), false, ArreterMort);
+            zoneMort.Children.Add(new WrapPanel { Children = { bMortSans, bMortAvec, bMortStop, BoutonEffacerMort() } });
+            MarquerMort();
+            zoneMort.Children.Add(Studio.T(Langue.F("Les deux sont joués au même volume. Velox distingue la gauche de la droite, pas devant de derrière. Un coéquipier qui tire compte aussi. Tout reste sur ton PC : les {0} dernières morts, puis les plus anciennes s'effacent.", ReecouteMort.Max), 12, Studio.Faible));
+        }
+
+        private Border BoutonEffacerMort() { return Studio.Bouton(Langue.T("Effacer cette mort"), false, EffacerMort); }
+
+        /// <summary>Ce que Velox dit de cette mort : seulement ce qui s'entend (un côté, les deux, ou rien de net).</summary>
+        internal static string TexteMort(AnalyseMort a, out string detail, out Color couleur)
+        {
+            string avant = Langue.T(a.SilenceVu ? "ta mort" : "la touche");
+            if (a.Verdict == -1 || a.Verdict == 1)
+            {
+                couleur = a.Verdict < 0 ? FriseMort5.CouleurGauche : FriseMort5.CouleurDroite;
+                detail = Langue.F("Le premier son net de ce côté arrive {0} s avant {1}.", a.PremierAvant.ToString("0.0", Langue.Culture), avant);
+                return Langue.T(a.Verdict < 0 ? "Juste avant, ça venait de la gauche." : "Juste avant, ça venait de la droite.");
+            }
+            couleur = Studio.Texte;
+            if (a.Verdict == 2)
+            {
+                detail = Langue.F("Dans les {0} s avant {1}, aucun côté ne domine.", ((int)ReecouteMort.VerdictS).ToString(CultureInfo.InvariantCulture), avant);
+                return Langue.T("Juste avant, ça venait des deux côtés.");
+            }
+            detail = Langue.T("Le danger était devant toi, derrière toi, ou il n'a pas fait de bruit.");
+            return Langue.T("Rien de net sur un côté.");
+        }
+
+        // ------------------------------------------------------------------ choisir, charger
+
+        private void ChoisirMort(string nom)
+        {
+            if (nom == mortChoisie) return;
+            ArreterMort();
+            mortChoisie = nom; MajMort(Releve ?? new ReleveAudioJeu());
+        }
+
+        private void ChargerMort(MortGardee x)
+        {
+            mortChargee = x.Base; sonMortSans = sonMortAvec = null; analyseMort = null; erreurMort = "";
+            if (exemple) { analyseMort = ExempleAnalyseMort; departMort = analyseMort == null ? 0 : Math.Max(0, analyseMort.Fin - AvantMortS); return; }
+            int gen = ++generationMort;
+            Task.Run(() =>
+            {
+                int fe, fe2; var s = ReecouteMort.LireWav(ReecouteMort.Chemin(x.Base, false), out fe); var a = ReecouteMort.LireWav(ReecouteMort.Chemin(x.Base, true), out fe2);
+                float ks, ka; ReecouteMort.MemeVolume(s, a, out ks, out ka);
+                return Tuple.Create(s, a, fe, ks, ka, ReecouteMort.Analyser(s, fe, x.Touche));
+            }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+            {
+                if (gen != generationMort) return;   // une autre mort choisie entre-temps, ou page fermée
+                if (t.IsFaulted) { erreurMort = "Cette mort est illisible : tu peux l'effacer."; JournalDemarrage.Erreur("réécouter ma mort", t.Exception.InnerException ?? t.Exception); }
+                else
+                {
+                    var r = t.Result;
+                    sonMortSans = r.Item1; sonMortAvec = r.Item2; feMort = r.Item3; kMortSans = r.Item4; kMortAvec = r.Item5; analyseMort = r.Item6;
+                    departMort = Math.Max(0, analyseMort.Fin - AvantMortS);
+                }
+                MajMort(Releve ?? new ReleveAudioJeu());
+            }));
+        }
+
+        // ------------------------------------------------------------------ écouter
+
+        private void JouerMort(int quoi)
+        {
+            if (exemple || analyseMort == null || sonMortSans == null) return;
+            if (!OperatingSystem.IsWindows()) { F.Statut(Langue.T("Windows uniquement."), true); return; }
+            var son = quoi == 1 ? sonMortSans : sonMortAvec; float k = quoi == 1 ? kMortSans : kMortAvec;
+            // jusqu'à une seconde après la mort : la suite n'apprend rien
+            var bout = Extrait(son, feMort, departMort, Math.Min(analyseMort.Duree, analyseMort.Fin + 1), k);
+            if (bout.Length == 0) return;
+            double depart = departMort;
+            int gen = ++generationLecture;
+            System.Threading.Interlocked.Exchange(ref debutLectureMort, 0);
+            JouerTest(bout, 2, t => { if (gen == generationLecture) System.Threading.Interlocked.Exchange(ref debutLectureMort, t); }, () => { if (gen == generationLecture) FinirLectureMort(); }, feMort);
+            lectureMort = quoi; MarquerMort();
+            if (minuterieMort == null)
+            {
+                minuterieMort = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+                minuterieMort.Tick += (o, e) =>
+                {
+                    long d = System.Threading.Interlocked.Read(ref debutLectureMort);
+                    if (lectureTest == null) { FinirLectureMort(); return; }   // un test d'écoute a été lancé puis arrêté
+                    if (friseMort != null) friseMort.Lire(d == 0 ? -1 : departLecture + (Environment.TickCount64 - d) / 1000.0);
+                };
+            }
+            departLecture = depart;
+            minuterieMort.Start();
+        }
+
+        private double departLecture; private volatile int generationLecture;
+
+        /// <summary>Un morceau du son (secondes), au volume demandé, avec 10 ms de fondu aux deux bouts (pas de claquement).</summary>
+        internal static float[] Extrait(float[] son, int fe, double debut, double fin, float gain)
+        {
+            int total = son.Length / 2, a = Math.Max(0, Math.Min(total, (int)(debut * fe))), b = Math.Max(a, Math.Min(total, (int)(fin * fe))), n = b - a, f = Math.Max(1, Math.Min(n / 2, fe / 100));
+            var r = new float[2 * n];
+            for (int i = 0; i < n; i++)
+            {
+                float k = gain * Math.Min(1f, Math.Min(i, n - 1 - i) / (float)f);
+                r[2 * i] = son[2 * (a + i)] * k; r[2 * i + 1] = son[2 * (a + i) + 1] * k;
+            }
+            return r;
+        }
+
+        private void ArreterMort()
+        {
+            if (lectureMort == 0) return;
+            ArreterTest(); FinirLectureMort();
+        }
+
+        private void FinirLectureMort()
+        {
+            generationLecture++; lectureMort = 0;
+            if (minuterieMort != null) minuterieMort.Stop();
+            if (friseMort != null) friseMort.Lire(-1);
+            MarquerMort();
+        }
+
+        private void MarquerMort()
+        {
+            if (bMortSans == null) return;
+            bMortSans.BorderBrush = Studio.P(lectureMort == 1 ? Studio.Texte : Studio.Bord);
+            bMortAvec.BorderBrush = Studio.P(Studio.Texte, lectureMort == 2 ? 255 : 0);
+            bMortStop.IsVisible = lectureMort != 0;
+        }
+
+        /// <summary>La page se ferme : lecture arrêtée, sons rendus.</summary>
+        private void FermerMort()
+        {
+            ArreterMort();
+            generationMort++; sonMortSans = sonMortAvec = null; analyseMort = null; mortChargee = ""; signatureMort = null;
+        }
+
+        // ------------------------------------------------------------------ régler, effacer
+
+        private void ReglerMort(bool? actif, int? touche)
+        {
+            if (exemple) return;
+            if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
+            try
+            {
+                var m = MoteurSon.LirePourModifier();
+                if (actif.HasValue) m.Mort = actif.Value;
+                if (touche.HasValue) m.ToucheMort = touche.Value;
+                MoteurSon.Ecrire(m);
+                if (Releve != null) Releve.Moteur = m;
+                MajMort(Releve ?? new ReleveAudioJeu());
+            }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
+        }
+
+        private void EffacerMort()
+        {
+            if (exemple || mortChoisie == "") return;
+            if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
+            string nom = mortChoisie;
+            ArreterMort();
+            if (!ReecouteMort.Effacer(nom)) { F.Statut(Langue.T("Cette mort n'a pas pu être effacée : réessaie dans un instant."), true); return; }
+            if (Releve != null) Releve.Morts = Releve.Morts.Where(x => x.Base != nom).ToList();
+            MajMort(Releve ?? new ReleveAudioJeu());
+        }
+    }
+}
