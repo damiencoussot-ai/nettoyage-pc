@@ -6,6 +6,6 @@ Les nouveautés
 - [Premium] Réécouter ma mort : après une mort, appuie sur F10 et Velox garde les 30 dernières secondes. Après ta partie, réécoute-les sans et avec Velox, et vois si le son venait de la gauche ou de la droite. Rien ne s'affiche pendant que tu joues.
 - QG Gamer refait : un grand bouton JOUER active le mode jeu puis lance ton jeu, L'Onde montre le son en direct, et les autres boutons sont rangés dans le menu « Outils de jeu ».
 - Page Premium : avec un abonnement ou l'essai, elle devient ton espace membre, avec ta licence, tes réglages de son par jeu à partager et tes outils. Sans abonnement, elle commence par une démo du son à écouter.
-- Velox partout : dans le mélangeur de volume, le Gestionnaire des tâches et tes dossiers, Windows affiche maintenant « Velox » au lieu de « NettoyagePC ». La mise à jour s'occupe de tout, et garde tes réglages et Premium.
+- Velox partout : dans le mélangeur de volume, le Gestionnaire des tâches et tes dossiers, Windows affiche maintenant « Velox » au lieu de « NettoyagePC ». La mise à jour s'occupe de tout, et garde tes réglages et Premium. Si tu avais baissé « NettoyagePC » dans le mélangeur, règle de nouveau le volume de « Velox ».
 
 Tes réglages, ton historique, ta planète et Premium sont conservés.
