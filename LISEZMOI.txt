@@ -7,7 +7,7 @@ Installation
 2. Windows peut afficher « Windows a protégé votre ordinateur » (SmartScreen) : clique sur
    « Informations complémentaires » puis « Exécuter quand même ». C'est normal pour un programme
    qui n'est pas signé par un éditeur connu.
-3. Accepte le contrat de licence, puis suis l'installation. Velox s'installe dans C:\Program Files\Nettoyage PC (le dossier garde l'ancien nom), avec une
+3. Accepte le contrat de licence, puis suis l'installation. Velox s'installe dans C:\Program Files\Velox, avec une
    entrée dans le menu Démarrer et, si tu le choisis, un raccourci sur le Bureau.
 4. Lance « Velox ». Il démarre avec les droits normaux : Windows ne demande l'autorisation
    administrateur (fenêtre « Voulez-vous autoriser... », clique sur Oui) qu'au moment d'une action
@@ -31,6 +31,7 @@ Nouveautés de la version 5.36
 - Réécouter ma mort : après une mort, appuie sur F10 et Velox garde les 30 dernières secondes. Après ta partie, réécoute-les sans et avec Velox, et vois si le son venait de la gauche ou de la droite. Rien ne s'affiche pendant que tu joues.
 - QG Gamer refait : un grand bouton JOUER active le mode jeu puis lance ton jeu, L'Onde montre le son en direct, et les autres boutons sont rangés dans le menu « Outils de jeu ».
 - Page Premium : avec un abonnement ou l'essai, elle devient ton espace membre, avec ta licence, tes réglages de son par jeu à partager et tes outils. Sans abonnement, elle commence par une démo du son à écouter.
+- Velox partout : dans le mélangeur de volume, le Gestionnaire des tâches et tes dossiers, Windows affiche maintenant « Velox » au lieu de « NettoyagePC ». La mise à jour s'occupe de tout, et garde tes réglages et Premium.
 
 Nouveautés de la version 5.35
 ------------------------------
@@ -393,7 +394,7 @@ Nouveautés de la version 4.5.1 (corrections)
 - Briefing vocal : le premier briefing n'est plus coupé ; boutons « Écouter » plus fiables.
 - Petits écrans : les fenêtres restent entières à l'écran (barre de défilement si besoin).
 - Anglais et espagnol : historique des versions et espace libre des disques traduits.
-- « NettoyagePC.exe --etat » (ORION) indique si Premium est actif.
+- « Velox.exe --etat » (ORION) indique si Premium est actif.
 
 Nouveautés de la version 4.5
 ----------------------------
@@ -558,14 +559,14 @@ Les outils :
   administrateur. Clic droit sur l'icône : pause d'une heure, réglages, arrêt.
 - Sauvegarde automatique : dès que la clé USB choisie est branchée (au plus une fois par jour ou
   par semaine), les fichiers nouveaux ou modifiés de Documents, Images, Bureau... sont copiés dans
-  NettoyagePC-Sauvegarde\<nom du PC>\Automatique. Rien n'est jamais effacé de la sauvegarde.
+  Velox-Sauvegarde\<nom du PC>\Automatique. Rien n'est jamais effacé de la sauvegarde.
 - Analyse des plantages : écrans bleus, arrêts brutaux, erreurs matérielles et de disque, pilote
   graphique qui redémarre, applications qui plantent ou se figent, sur 90 jours, avec la cause
   expliquée et quoi faire. Lecture seule.
 - Analyse du démarrage : durée de chaque démarrage sur 90 jours et ce qui le ralentit (application,
   pilote, service, appareil), avec des conseils.
 - Mesure des performances : processeur, mémoire vive, disque (lecture, écriture, accès 4 Ko), à
-  comparer avant / après un réglage. Les résultats sont gardés dans Documents\NettoyagePC.
+  comparer avant / après un réglage. Les résultats sont gardés dans Documents\Velox.
 - Kit de réinstallation : sur une clé USB, la liste de tes applications (réinstallées d'un coup par
   winget), tes pilotes, tes réseaux Wi-Fi et un script « Reinstaller.cmd » qui remet tout en place.
 - Santé de la batterie (portables) : usure, cycles, autonomie, historique de la capacité.
@@ -621,14 +622,14 @@ plus vérifier automatiquement : Mises à jour > Velox > décoche la case.
 
 Journaux et rapports
 --------------------
-Chaque action enregistre un journal dans Documents\NettoyagePC (gardés 60 jours).
+Chaque action enregistre un journal dans Documents\Velox (gardés 60 jours).
 En cas de problème au démarrage : le « journal de démarrage » (Outils > Aide à distance > Plus
 d'options > Journal de démarrage, ou le fichier %LOCALAPPDATA%\NettoyagePC\demarrage.log) note chaque étape et la cause d'une
 erreur. Si un démarrage s'interrompt, le suivant se fait automatiquement en mode sans échec.
 
 Contenu du dossier d'installation
 ---------------------------------
-- NettoyagePC.exe     : le programme (interface, moteur de nettoyage et entretien automatique)
+- Velox.exe           : le programme (interface, moteur de nettoyage et entretien automatique)
 - mise-a-jour.json    : l'adresse officielle des mises à jour
 - legal\              : contrat de licence, conditions de vente, confidentialité, mentions légales
 - Desinstaller.exe    : la désinstallation

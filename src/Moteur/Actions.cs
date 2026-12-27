@@ -72,7 +72,7 @@ namespace NettoyagePC
             {
                 var lourds = Process.GetProcesses().GroupBy(p => p.ProcessName)
                     .Select(g => new { Nom = g.Key, Octets = g.Sum(p => { try { return p.WorkingSet64; } catch { return 0L; } }) })
-                    .Where(x => x.Octets >= 300L * 1048576 && !Regex.IsMatch(x.Nom, "^(System|Idle|MemCompression|explorer|dwm|csrss|svchost|powershell|Registry|audiodg|NettoyagePC)$", RegexOptions.IgnoreCase))
+                    .Where(x => x.Octets >= 300L * 1048576 && !Regex.IsMatch(x.Nom, "^(System|Idle|MemCompression|explorer|dwm|csrss|svchost|powershell|Registry|audiodg|Velox|NettoyagePC)$", RegexOptions.IgnoreCase))
                     .OrderByDescending(x => x.Octets).Take(6).ToList();
                 if (lourds.Count > 0)
                 {
@@ -131,7 +131,7 @@ namespace NettoyagePC
             if (aCopier > libre - 200L * 1048576) { Ecrire("  ATTENTION : pas assez de place sur la destination. Choisis moins de dossiers ou une clé plus grande."); Ecrire(); return; }
             if (O.Simulation) { Ecrire("  Simulation : rien n'est copié."); Ecrire(); return; }
             if (O.Incrementale) { SauvegardeIncrementale(choisis, connus); return; }
-            string cible = Path.Combine(O.Destination, "NettoyagePC-Sauvegarde", Environment.MachineName, DateTime.Now.ToString("yyyy-MM-dd_HH-mm"));
+            string cible = Path.Combine(Chemins.PreparerSauvegardes(O.Destination), Environment.MachineName, DateTime.Now.ToString("yyyy-MM-dd_HH-mm"));
             Directory.CreateDirectory(cible);
             string robocopy = Path.Combine(Chemins.Systeme32, "robocopy.exe");
             foreach (var c in choisis)
@@ -156,7 +156,7 @@ namespace NettoyagePC
         /// </summary>
         private void SauvegardeIncrementale(List<string> choisis, Dictionary<string, string> connus)
         {
-            string cible = Path.Combine(O.Destination, "NettoyagePC-Sauvegarde", Environment.MachineName, "Automatique");
+            string cible = Path.Combine(Chemins.PreparerSauvegardes(O.Destination), Environment.MachineName, "Automatique");
             Directory.CreateDirectory(cible);
             Func<long> taille = () => FichiersSurs(cible).Sum(f => { try { return f.Length; } catch { return 0L; } });
             long avant = taille();

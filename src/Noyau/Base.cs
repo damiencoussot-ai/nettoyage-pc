@@ -72,7 +72,7 @@ namespace NettoyagePC
     {
 #if NET5_0_OR_GREATER
         // version 5 (un seul fichier) : l'emplacement de l'assembly est vide, on prend celui du programme
-        public static string Exe { get { return Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "NettoyagePC.exe"); } }
+        public static string Exe { get { return Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Velox.exe"); } }
 #else
         public static string Exe { get { return Assembly.GetExecutingAssembly().Location; } }
 #endif
@@ -101,11 +101,46 @@ namespace NettoyagePC
             }
         }
 
-        /// <summary>Documents\NettoyagePC : journaux, rapports, historique, réglages (mêmes fichiers que la version 3).</summary>
-        public static string Donnees { get { return Path.Combine(Documents, "NettoyagePC"); } }
+        /// <summary>Documents\Velox : journaux, rapports, historique, réglages. Tant que l'ancien dossier (Documents\Velox)
+        /// n'a pas pu être renommé (fichier ouvert, ou dossier « Velox » qui n'est pas le nôtre), c'est lui qui sert.</summary>
+        public static string Donnees { get { return DonneesDans(Documents); } }
+        internal static string DonneesDans(string documents)
+        {
+            string nouveau = Path.Combine(documents, "Velox"), ancien = Path.Combine(documents, "NettoyagePC");
+            return File.Exists(Path.Combine(nouveau, "parametres.json")) || !Directory.Exists(ancien) ? nouveau : ancien;
+        }
+
+        /// <summary>À l'ouverture de la fenêtre (droits normaux) : Documents\NettoyagePC devient Documents\Velox. Un renommage, pas une
+        /// copie : tout passe d'un coup ou rien ne bouge, et l'essai suivant se fait à la prochaine ouverture.</summary>
+        public static bool RenommerDonnees() { return RenommerDossier(Path.Combine(Documents, "NettoyagePC"), Path.Combine(Documents, "Velox")); }
+        internal static bool RenommerDossier(string ancien, string nouveau)
+        {
+            try
+            {
+                if (!Directory.Exists(ancien) || Directory.Exists(nouveau) || File.Exists(nouveau)) return false;
+                if ((File.GetAttributes(ancien) & FileAttributes.ReparsePoint) != 0 && !Protection.CheminSansLien(Path.Combine(ancien, "x"))) return false;
+                Directory.Move(ancien, nouveau);
+                return true;
+            }
+            catch (Exception ex) { JournalDemarrage.Noter("Dossier gardé sous son ancien nom pour l'instant (" + ex.GetType().Name + ")"); return false; }
+        }
+
+        /// <summary>Dossier des sauvegardes sur une clé ou un disque : « Velox-Sauvegarde », ou celui d'avant s'il est encore là.</summary>
+        public static string Sauvegardes(string racine)
+        {
+            string nouveau = Path.Combine(racine, "Velox-Sauvegarde"), ancien = Path.Combine(racine, "NettoyagePC-Sauvegarde");
+            return !Directory.Exists(nouveau) && Directory.Exists(ancien) ? ancien : nouveau;
+        }
+        /// <summary>Avant d'écrire une sauvegarde : l'ancien dossier est renommé, pour continuer la même sauvegarde.</summary>
+        public static string PreparerSauvegardes(string racine)
+        {
+            RenommerDossier(Path.Combine(racine, "NettoyagePC-Sauvegarde"), Path.Combine(racine, "Velox-Sauvegarde"));
+            return Sauvegardes(racine);
+        }
         public static string Fichier(string nom) { return Path.Combine(Donnees, nom); }
 
-        /// <summary>Dossier local de l'application (journal de démarrage, état).</summary>
+        /// <summary>Dossier local de l'application (journal de démarrage, état). Dossier caché de Windows : il garde son nom d'origine,
+        /// la licence et l'essai Premium en dépendent.</summary>
         public static string Local { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NettoyagePC"); } }
 
         /// <summary>Mesures d'un outil retiré (Coût en électricité, 5.35) : plus rien ne les lit ni ne les vide, elles sont effacées.</summary>
@@ -562,7 +597,7 @@ namespace NettoyagePC
         }
     }
 
-    /// <summary>Réglages de l'application (Documents\NettoyagePC\parametres.json).</summary>
+    /// <summary>Réglages de l'application (Documents\Velox\parametres.json).</summary>
     internal class Parametres
     {
         public bool VerifAuto = true;

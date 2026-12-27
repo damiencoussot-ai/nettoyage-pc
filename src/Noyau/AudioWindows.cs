@@ -144,7 +144,7 @@ namespace NettoyagePC
         }
 
         /// <summary>
-        /// Le changement passe par un petit processus à part (« NettoyagePC.exe --sortie-audio-defaut ») : l'interface de
+        /// Le changement passe par un petit processus à part (« Velox.exe --sortie-audio-defaut ») : l'interface de
         /// Windows utilisée n'est pas documentée, et si elle se comportait mal sur un PC, seul ce processus s'arrêterait,
         /// pas Velox.
         /// </summary>
@@ -495,7 +495,7 @@ namespace NettoyagePC
 
     /// <summary>
     /// L'écoute du son (spectre, VU-mètre) et la lecture de Voicemeeter tournent dans un petit processus à part
-    /// (« NettoyagePC.exe --ecoute-audio PID ») qui envoie ses relevés ligne par ligne. Elles passent par des interfaces
+    /// (« Velox.exe --ecoute-audio PID ») qui envoie ses relevés ligne par ligne. Elles passent par des interfaces
     /// natives (API audio de Windows, bibliothèque de Voicemeeter) : si l'une d'elles se comportait mal sur un PC, seul ce
     /// processus s'arrêterait, et Velox resterait ouvert (le spectre affiche alors qu'il est indisponible).
     /// </summary>

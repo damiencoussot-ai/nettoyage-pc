@@ -329,7 +329,7 @@ namespace NettoyagePC
                 journalFlux = new StreamWriter(fs, new UTF8Encoding(true)) { AutoFlush = true };
             }
             catch { journalFlux = null; }
-            if (journalFlux == null) Sortie.Ligne("  (Remarque : le journal de cette action n'a pas pu être enregistré dans Documents\\NettoyagePC.)");
+            if (journalFlux == null) Sortie.Ligne("  (Remarque : le journal de cette action n'a pas pu être enregistré dans Documents\\Velox.)");
         }
 
         public static long EspaceLibre(string racine)

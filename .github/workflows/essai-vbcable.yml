@@ -103,7 +103,7 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          $copie = Join-Path $env:ProgramFiles 'Nettoyage PC\outils\vbcable'
+          $copie = Join-Path $env:ProgramFiles 'Velox\outils\vbcable'
           if (-not (Test-Path "$copie\VBCABLE_Setup_x64.exe")) { "Pas de copie gardée dans $copie"; exit 1 }
           $p = Start-Process "$copie\VBCABLE_Setup_x64.exe" -ArgumentList '-u','-h' -WorkingDirectory $copie -PassThru
           if (-not $p.WaitForExit(300000)) { "Retrait trop long"; exit 1 }

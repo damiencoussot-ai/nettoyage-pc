@@ -9,7 +9,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SORTIE = os.path.join(RACINE, 'docs')
 DEPOT = 'damiencoussot-ai/nettoyage-pc'
 SITE = 'https://damiencoussot-ai.github.io/nettoyage-pc/'
-TELECHARGER = 'https://github.com/%s/releases/latest/download/NettoyagePC-Setup.exe' % DEPOT
+TELECHARGER = 'https://github.com/%s/releases/latest/download/Velox-Setup.exe' % DEPOT
 VERSIONS = 'https://github.com/%s/releases' % DEPOT
 
 def lire(chemin):
@@ -26,7 +26,7 @@ EMAIL = constante('legal/MENTIONS-LEGALES.txt', r'\nE-mail : (.+)', '[E-MAIL DE 
 EMAIL_A_COMPLETER = EMAIL.startswith('[')
 
 def taille_installateur():
-    d = os.path.join(RACINE, 'livraison-' + VERSION, 'NettoyagePC-Setup-%s.exe' % VERSION)
+    d = os.path.join(RACINE, 'livraison-' + VERSION, 'Velox-Setup-%s.exe' % VERSION)
     if os.path.exists(d): return '%.1f Mo' % (os.path.getsize(d) / 1048576.0)
     return 'moins de 1 Mo'
 

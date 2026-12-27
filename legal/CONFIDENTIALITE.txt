@@ -24,7 +24,7 @@ ci-après « l'Éditeur ».
 2. CE QUI RESTE SUR VOTRE ORDINATEUR
 
 Ces informations sont créées et gardées uniquement sur votre ordinateur. L'Éditeur n'y a pas accès :
-- les journaux des actions et les rapports (dossier Documents\NettoyagePC, gardés 60 jours) ;
+- les journaux des actions et les rapports (dossier Documents\Velox, gardés 60 jours) ;
 - votre profil : le pseudo et la couleur choisis (fichier parametres.json du même dossier) ;
 - l'historique des modifications, qui permet de les annuler ;
 - vos réglages, les mesures de performances, l'état du gardien et des sauvegardes automatiques (dossier %LOCALAPPDATA%\NettoyagePC) ;

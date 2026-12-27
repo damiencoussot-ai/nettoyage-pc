@@ -1,8 +1,8 @@
 // Velox - commandes reçues de l'extérieur : raccourcis, gardien, assistant vocal (ORION...).
-//   NettoyagePC.exe --page Nettoyage           ouvre une page
-//   NettoyagePC.exe --ouvrir bouclier          ouvre un outil (gardien, bouclier, assistant, enqueteur, sante, energie, fps, audiojeu)
-//   NettoyagePC.exe --action nettoyage         prépare une action : elle est TOUJOURS confirmée par la personne devant le PC
-//   NettoyagePC.exe --assistant "question"     pose une question à l'assistant local
+//   Velox.exe --page Nettoyage           ouvre une page
+//   Velox.exe --ouvrir bouclier          ouvre un outil (gardien, bouclier, assistant, enqueteur, sante, energie, fps, audiojeu)
+//   Velox.exe --action nettoyage         prépare une action : elle est TOUJOURS confirmée par la personne devant le PC
+//   Velox.exe --assistant "question"     pose une question à l'assistant local
 // Si l'application est déjà ouverte, la commande lui est transmise (fichier + signal), sans deuxième fenêtre.
 using System;
 using System.Collections.Generic;

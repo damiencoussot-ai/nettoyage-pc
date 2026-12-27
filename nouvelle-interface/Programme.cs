@@ -138,6 +138,8 @@ namespace NettoyagePC.Nouveau
             }
             AppDomain.CurrentDomain.UnhandledException += (s, e) => JournalDemarrage.Erreur("fatale (version 5)", e.ExceptionObject as Exception);
             string couleur = "aurore";
+            // Documents\NettoyagePC devient Documents\Velox (une seule fois, avant la première lecture des réglages)
+            if (!Installation5.Apercu && App.FichierEssaiDemarrage == null && Appli.DossierAutotest == null && Chemins.RenommerDonnees()) JournalDemarrage.Noter("Dossier des réglages renommé : " + Chemins.Donnees);
             try
             {
                 var reglages = Parametres.Lire();
@@ -162,6 +164,7 @@ namespace NettoyagePC.Nouveau
                 {
                     try { Gardien.DemarrerSiBesoin(); } catch (Exception ex) { JournalDemarrage.Erreur("relance du gardien", ex); }
                     Chemins.EffacerRestes();
+                    if (Chemins.EstInstalle) Epingles.Corriger();
                     DemarrageDiffere.Verifier();   // entrée du démarrage différé à jour (programme déplacé ou mis à jour)
                     // planète arrêtée par l'installateur (mise à jour) : elle revient tout de suite, pas seulement à la prochaine session
                     // (allumée par défaut : au premier lancement après l'installation, elle s'installe aussi au démarrage de Windows)
@@ -1761,7 +1764,7 @@ namespace NettoyagePC.Nouveau
                     new EtatFonction { Id = "modejeuauto", Nom = "Mode jeu automatique", Groupe = EtatFonctions.Automatique, Actif = true, Premium = true, Detail = "Se lance tout seul avec tes jeux." },
                     new EtatFonction { Id = "majappsauto", Nom = "Mises à jour automatiques des applications", Groupe = EtatFonctions.Automatique, Actif = false, Premium = true, Detail = "Désactivées." },
                     new EtatFonction { Id = "appareils", Nom = "Surveillance du réseau", Groupe = EtatFonctions.Automatique, Actif = true, Premium = true, Detail = "Alerte quand un appareil inconnu se connecte à ta box." },
-                    new EtatFonction { Id = "donnees", Nom = "Dossier de Velox", Groupe = EtatFonctions.Application, Actif = true, Detail = @"C:\Users\Camille\Documents\NettoyagePC" },
+                    new EtatFonction { Id = "donnees", Nom = "Dossier de Velox", Groupe = EtatFonctions.Application, Actif = true, Detail = @"C:\Users\Camille\Documents\Velox" },
                     new EtatFonction { Id = "reglages", Nom = "Fichier des réglages", Groupe = EtatFonctions.Application, Actif = true, Detail = "Lu sans problème." },
                     new EtatFonction { Id = "erreurs", Nom = "Erreurs récentes", Groupe = EtatFonctions.Application, Actif = true, Detail = "Aucune erreur ces 7 derniers jours." },
                 };

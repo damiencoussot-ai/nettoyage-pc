@@ -57,7 +57,7 @@ jobs:
           foreach ($c in @(@('avec', 'true'), @('sans', 'false'))) {
             dotnet publish nouvelle-interface/NettoyagePC.Nouveau.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "-p:PublishReadyToRun=$($c[1])" -p:InformationalVersion=5.36 -p:IncludeSourceRevisionInInformationalVersion=false -o $c[0]
             if ($LASTEXITCODE -ne 0) { throw "Compilation en échec" }
-            "{0} : {1:N1} Mo" -f $c[0], ((Get-Item "$($c[0])\NettoyagePC.exe").Length / 1MB)
+            "{0} : {1:N1} Mo" -f $c[0], ((Get-Item "$($c[0])\Velox.exe").Length / 1MB)
           }
 
       - name: Mesures
@@ -65,11 +65,11 @@ jobs:
         run: |
           foreach ($i in 1..4) { foreach ($c in 'sans', 'avec') {
             $f = "$PWD\demarrage-$c-$i.txt"
-            $p = Start-Process "$c\NettoyagePC.exe" -ArgumentList '--essai-demarrage', $f -Wait -PassThru
+            $p = Start-Process "$c\Velox.exe" -ArgumentList '--essai-demarrage', $f -Wait -PassThru
             "$c, lancement $i (code $($p.ExitCode)) : " + ((Get-Content $f) -join ' ; ')
           } }
           foreach ($c in 'sans', 'avec') {
-            $p = Start-Process "$c\NettoyagePC.exe" -ArgumentList '--mesurer-interface', "$PWD\interface-$c.txt", '--reel' -Wait -PassThru
+            $p = Start-Process "$c\Velox.exe" -ArgumentList '--mesurer-interface', "$PWD\interface-$c.txt", '--reel' -Wait -PassThru
             "== $c (code $($p.ExitCode))"; Get-Content "interface-$c.txt" -Encoding utf8
             if ($p.ExitCode -ne 0) { throw 'Mesure de l''interface en échec' }
           }
@@ -78,10 +78,10 @@ jobs:
         shell: pwsh
         run: |
           $journal = "$env:LOCALAPPDATA\NettoyagePC\demarrage.log"
-          Start-Process avec\NettoyagePC.exe; Start-Sleep 15
+          Start-Process avec\Velox.exe; Start-Sleep 15
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type 'using System; using System.Runtime.InteropServices; public static class U { [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern void keybd_event(byte a, byte b, uint c, UIntPtr d); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); public struct R { public int G, H, D, B; } }'
-          Get-Process NettoyagePC | Where-Object MainWindowHandle -ne 0 | ForEach-Object { $r = New-Object U+R; [void][U]::GetWindowRect($_.MainWindowHandle, [ref]$r); "Velox « $($_.MainWindowTitle) » : $($r.G),$($r.H) à $($r.D),$($r.B)" }
+          Get-Process Velox | Where-Object MainWindowHandle -ne 0 | ForEach-Object { $r = New-Object U+R; [void][U]::GetWindowRect($_.MainWindowHandle, [ref]$r); "Velox « $($_.MainWindowTitle) » : $($r.G),$($r.H) à $($r.D),$($r.B)" }
           $j = New-Object System.Windows.Forms.Form
           $j.FormBorderStyle = 'None'; $j.StartPosition = 'Manual'; $j.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $j.TopMost = $true
           $j.Show(); [U]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [U]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
@@ -89,7 +89,7 @@ jobs:
           $fin = (Get-Date).AddSeconds(9); while ((Get-Date) -lt $fin) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
           "au premier plan : " + ([U]::GetForegroundWindow() -eq $j.Handle)
           $j.Close(); [System.Windows.Forms.Application]::DoEvents(); Start-Sleep 5
-          Get-Process NettoyagePC -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Process Velox -ErrorAction SilentlyContinue | Stop-Process -Force
           $l = Get-Content $journal -Encoding utf8; $l | Select-Object -Last 25
           if (-not ($l -match 'sous un jeu en plein écran')) { throw 'La page ne s''est pas mise au repos' }
           if (-not ($l -match 'de nouveau visible')) { throw 'La page n''est pas revenue' }

@@ -146,7 +146,7 @@ namespace NettoyagePC.Nouveau
             string derniere = der != null && DateTime.TryParse(Json.Texte(der, "Date"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out d)
                 ? Langue.T("Dernière sauvegarde automatique") + " : " + d.ToLocalTime().ToString("dd/MM/yyyy HH:mm") + " (" + Format.Taille(Json.Long(der, "Octets")) + " " + Langue.T("de nouveautés") + ")."
                 : Langue.T("Aucune sauvegarde automatique pour l'instant.");
-            tSauvegarde.Text = Langue.F("Seuls les fichiers nouveaux ou modifiés sont copiés, dans le dossier « {0} ». Un fichier effacé du PC reste dans la sauvegarde. La copie se fait en arrière-plan : la clé peut être débranchée dès que la notification « terminée » apparaît.", "NettoyagePC-Sauvegarde\\" + Environment.MachineName + "\\Automatique") + "\n" + derniere;
+            tSauvegarde.Text = Langue.F("Seuls les fichiers nouveaux ou modifiés sont copiés, dans le dossier « {0} ». Un fichier effacé du PC reste dans la sauvegarde. La copie se fait en arrière-plan : la clé peut être débranchée dès que la notification « terminée » apparaît.", "Velox-Sauvegarde\\" + Environment.MachineName + "\\Automatique") + "\n" + derniere;
         }
 
         private const string AvecVersion4 = "Dans cet aperçu de la version 5, le gardien s'active depuis la version 4 installée (Premium > Gardien en temps réel) : Windows doit le lancer depuis le programme installé, pas depuis ce fichier d'aperçu. Tes réglages ci-dessous sont communs aux deux versions.";

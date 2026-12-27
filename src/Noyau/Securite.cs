@@ -79,7 +79,7 @@ namespace NettoyagePC
     }
 
     /// <summary>
-    /// Écritures dans Documents\NettoyagePC. Ce dossier est modifiable par tout programme de l'utilisateur :
+    /// Écritures dans Documents\Velox. Ce dossier est modifiable par tout programme de l'utilisateur :
     /// quand le moteur a l'autorisation administrateur, un programme malveillant pourrait y placer un lien vers
     /// un fichier de Windows pour le faire écraser. Chaque écriture vérifie donc le chemin, écrit dans un fichier
     /// NEUF, contrôle son emplacement réel, puis remplace l'ancien.

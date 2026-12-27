@@ -67,7 +67,7 @@ namespace NettoyagePC.Nouveau
             g.Children.Add(gauche);
             var d = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
             var tete = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-            try { tete.Children.Add(new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://NettoyagePC/Assets/logo.png"))), Width = 30, Height = 30 }); } catch { }
+            try { tete.Children.Add(new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Velox/Assets/logo.png"))), Width = 30, Height = 30 }); } catch { }
             tete.Children.Add(new TextBlock { Text = "VELOX // " + Langue.T("CARTE DE JOUEUR"), FontFamily = Habillage.Console, FontSize = 14, LetterSpacing = 2, Foreground = new SolidColorBrush(Color.FromRgb(34, 230, 255)), VerticalAlignment = VerticalAlignment.Center });
             d.Children.Add(tete);
             d.Children.Add(new TextBlock { Text = string.IsNullOrEmpty(pseudo) ? Langue.T("Joueur") : pseudo, FontFamily = Habillage.Affichage, FontSize = 52, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });

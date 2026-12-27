@@ -122,7 +122,7 @@ namespace NettoyagePC
 
         /// <summary>Programmes du système ou de la mesure elle-même : jamais désignés comme coupables.</summary>
         private static readonly HashSet<string> Ignores = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "System", "Registry", "Memory Compression", "smss", "csrss", "wininit", "winlogon", "lsass", "services", "dwm", "fontdrvhost", "NettoyagePC", "PresentMon", "audiodg", "Secure System", "Idle", "_Total", "conhost" };
+            { "System", "Registry", "Memory Compression", "smss", "csrss", "wininit", "winlogon", "lsass", "services", "dwm", "fontdrvhost", "Velox", "NettoyagePC", "PresentMon", "audiodg", "Secure System", "Idle", "_Total", "conhost" };
 
         public static bool Ignore(string nom) { return Ignores.Contains(nom ?? ""); }
 

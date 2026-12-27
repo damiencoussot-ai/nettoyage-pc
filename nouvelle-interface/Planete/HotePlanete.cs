@@ -1,4 +1,4 @@
-// Velox 5 - Planète vivante : le fond d'écran (processus « NettoyagePC --planete », lancé à l'ouverture de session).
+// Velox 5 - Planète vivante : le fond d'écran (processus « Velox --planete », lancé à l'ouverture de session).
 // Une fenêtre Avalonia, dessinée par la carte graphique, est glissée DERRIÈRE les icônes du bureau (comme les fonds
 // d'écran animés) : sous le calque « WorkerW » créé par l'Explorateur (Windows 10, Windows 11), ou sous l'affichage
 // des icônes dans « Progman » (Windows 11 24H2 et plus). La souris est suivie par un crochet bas niveau : un clic sur
@@ -320,7 +320,7 @@ namespace NettoyagePC.Nouveau.Planete
         private static string Composition = "defaut";
         private static double ConsoMesuree = -1;
 
-        /// <summary>« NettoyagePC --planete » : fond d'écran vivant jusqu'à la fermeture de session (ou l'arrêt demandé).</summary>
+        /// <summary>« Velox --planete » : fond d'écran vivant jusqu'à la fermeture de session (ou l'arrêt demandé).</summary>
         public static int Executer(string[] args)
         {
             if (!Natif.EstWindows) { Console.WriteLine("La planète en fond d'écran demande Windows."); return 2; }

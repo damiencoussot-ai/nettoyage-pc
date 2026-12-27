@@ -4,7 +4,7 @@
 // faibles remontent par rapport aux sons forts, puis un limiteur empêche toute saturation.
 //
 // Chemin du son : le jeu joue dans un câble virtuel (VB-Cable, gratuit, sortie par défaut de Windows) ; le moteur, dans
-// un processus à part (« NettoyagePC.exe --moteur-son »), capte ce câble, traite le son et le joue sur ton casque.
+// un processus à part (« Velox.exe --moteur-son »), capte ce câble, traite le son et le joue sur ton casque.
 // L'égaliseur et la calibration du casque restent dans Equalizer APO, sur le casque, après le moteur (pas de double
 // traitement). Ce fichier contient le traitement (sans Windows, essayé hors ligne sur la scène de jeu) et ses réglages.
 using System;
