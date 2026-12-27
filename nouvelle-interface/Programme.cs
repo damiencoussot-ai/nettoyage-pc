@@ -200,6 +200,14 @@ namespace NettoyagePC.Nouveau
     public static class Captures
     {
         /// <summary>(captures) question de l'optimisation complète, comme au vrai lancement.</summary>
+        /// <summary>Réglages de son d'exemple pour l'espace membre : trois jeux et le réglage général.</summary>
+        private static ReglagesMoteurSon SonDeMembre()
+        {
+            var son = new ReglagesMoteurSon { Actif = true };
+            son.ParJeu["cod"] = new[] { 130, 1, 0, 1 }; son.ParJeu["fortnite"] = new[] { 100, 1, 0, 1 }; son.ParJeu["valorant"] = new[] { 65, 0, 0, 1 };
+            return son;
+        }
+
         private static string QuestionComplete() { return CatalogueActions.Creer()["complet"].Confirmer; }
 
         private static void Capturer(FenetrePrincipale f, string dossier, string nom, System.Text.StringBuilder rapport, ref int erreurs)
@@ -2327,6 +2335,37 @@ namespace NettoyagePC.Nouveau
             }
             catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : premium : " + ex); }
 
+            // Premium de haut en bas : sans abonnement, puis l'espace membre (clé achetée, clé offerte, essai), petite fenêtre
+            // et thème clair ; réglages d'exemple, rien n'est lu ni modifié
+            try
+            {
+                Licence.PourCaptures = true;
+                PagePremium5.ExempleSon = SonDeMembre();
+                PagePremium5.ExempleAutomatismes = new EtatAutomatismes { Gardien = new ReglagesGardien { Actif = true, ModeJeuAuto = true }, Applications = true };
+                foreach (var c in new[]
+                {
+                    Tuple.Create("", true, 1240, 1980, "sombre-premium-gratuit"), Tuple.Create("", true, 980, 2300, "sombre-premium-gratuit-petite"), Tuple.Create("", false, 1240, 1980, "clair-premium-gratuit"),
+                    Tuple.Create("boutique", true, 1240, 1180, "sombre-membre"), Tuple.Create("boutique", true, 980, 1560, "sombre-membre-petite"), Tuple.Create("boutique", false, 1240, 1180, "clair-membre"),
+                    Tuple.Create("offerte", true, 1240, 1180, "sombre-membre-cle-offerte"), Tuple.Create("essai", true, 1240, 1180, "sombre-membre-essai"),
+                })
+                {
+                    Licence.SimulerPourAutotest(c.Item1);
+                    f.Width = c.Item3; f.Height = c.Item4;
+                    f.ChangerTheme(c.Item2); f.Afficher("Premium", false);
+                    Capturer(f, dossier, c.Item5 + ".png", rapport, ref erreurs);
+                    var textes = f.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToList();
+                    bool membre = c.Item1 != "", prixVu = textes.Any(t => t == Boutique.Prix), reglagesVus = textes.Contains("Tes réglages de son"), placesVues = textes.Any(t => t.StartsWith("Active sur "));
+                    if (prixVu == membre || reglagesVus != membre || placesVues != (c.Item1 == "boutique")) { erreurs++; rapport.AppendLine("ERREUR : espace membre (" + c.Item5 + ") : prix " + prixVu + ", réglages " + reglagesVus + ", places " + placesVues); }
+                }
+            }
+            catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : espace membre : " + ex); }
+            finally
+            {
+                PagePremium5.ExempleSon = null; PagePremium5.ExempleAutomatismes = null;
+                Licence.SimulerPourAutotest(""); Licence.PourCaptures = false;
+                f.Width = 1240; f.Height = 800; f.ChangerTheme(true);
+            }
+
             // carte de l'espace disque, sur le dossier du programme (rien n'est modifié)
             try
             {
@@ -2503,6 +2542,21 @@ namespace NettoyagePC.Nouveau
                         g.Afficher(cle, false);
                         Capturer(g, dossier, code + "-" + cle + ".png", rapport, ref erreurs);
                     }
+                    // l'espace membre et l'essai aussi, dans la fenêtre la plus étroite
+                    try
+                    {
+                        Licence.PourCaptures = true; PagePremium5.ExempleSon = SonDeMembre();
+                        PagePremium5.ExempleAutomatismes = new EtatAutomatismes { Gardien = new ReglagesGardien { Actif = true, ModeJeuAuto = true }, Applications = true };
+                        double largeur = g.Width, hauteur = g.Height;
+                        g.Width = 980; g.Height = 1560;
+                        foreach (var type in new[] { "boutique", "essai" })
+                        {
+                            Licence.SimulerPourAutotest(type); g.Afficher("Premium", false);
+                            Capturer(g, dossier, code + (type == "essai" ? "-membre-essai.png" : "-membre.png"), rapport, ref erreurs);
+                        }
+                        g.Width = largeur; g.Height = hauteur;
+                    }
+                    finally { PagePremium5.ExempleSon = null; PagePremium5.ExempleAutomatismes = null; Licence.SimulerPourAutotest(""); Licence.PourCaptures = false; }
                     // tous les onglets et rubriques sont affichés une fois (sans capture) pour la liste des phrases non traduites
                     foreach (var o in FenetrePrincipale.Onglets5)
                     {
