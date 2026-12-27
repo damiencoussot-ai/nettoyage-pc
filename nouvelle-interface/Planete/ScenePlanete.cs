@@ -1110,7 +1110,9 @@ namespace NettoyagePC.Nouveau.Planete
             string resume = Details ? T_("Masquer les détails") + "  ▾"
                 : string.Format(T_("Détails : stockage {0} %, mémoire {1} %, processeur {2} %"), Math.Round(e.Disque), Math.Round(e.Ram), Math.Round(e.Cpu)) + "  ▸";
             rDetails = new SKRect(x + 8, y, x + w - 8, y + 24);
-            Ecrire(c, resume, x + 16, y + 16, 12, C(157, 200, 255));
+            float tr = 12; texte.Typeface = police; texte.TextSize = tr;   // un peu plus petit si la ligne dépasse du panneau
+            float lr = texte.MeasureText(resume); if (lr > w - 32) tr = Math.Max(9, tr * (w - 34) / lr);
+            Ecrire(c, resume, x + 16, y + 16, tr, C(157, 200, 255));
             y += 24;
             for (int i = 0; Details && i < lignes.Length; i++)
             {
