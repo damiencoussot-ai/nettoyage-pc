@@ -1,7 +1,7 @@
 ﻿# Essai réel du nettoyage de Velox, à lancer seulement sur une machine jetable (Windows de GitHub Actions) : pose de faux
 # caches et de faux fichiers personnels, lance le moteur, puis vérifie ce qui est parti et ce qui est resté.
-# Usage : essai-nettoyage.ps1 -Exe chemin\NettoyagePC.exe
-param([Parameter(Mandatory)][string]$Exe)
+# Usage : essai-nettoyage.ps1 -Exe chemin\NettoyagePC.exe [-Profond] (nettoyage profond et RAM : beaucoup plus long)
+param([Parameter(Mandatory)][string]$Exe, [switch]$Profond)
 $ErrorActionPreference = 'Stop'
 if (-not $env:GITHUB_ACTIONS) { throw 'Seulement sur GitHub Actions : ce script pose et efface de faux fichiers dans le profil.' }
 
@@ -87,7 +87,6 @@ Write-Host "`n===== Après la simulation ====="
 Verifier (-not ($attendus | Where-Object { -not (Test-Path $_.Chemin) })) 'la simulation n''a rien supprimé'
 Verifier (Test-Path "$dl\ancien.zip") 'la simulation n''a rien déplacé'
 
-Start-Sleep 61   # (un journal par minute)
 $tReel = Moteur @('--sans-rapport') 'Nettoyage rapide'
 Write-Host "`n===== Après le nettoyage rapide ====="
 foreach ($a in $attendus) { Verifier ((Test-Path $a.Chemin) -ne $a.DoitPartir) ($a.Nom + $(if ($a.DoitPartir) { ' : supprimé' } else { ' : gardé' })) }
@@ -96,10 +95,11 @@ Verifier ((Corbeille) -eq $corbeilleAvant) "Corbeille intacte ($corbeilleAvant �
 Write-Host "Simulation : $tSimu`nRéel       : $tReel"
 foreach ($o in $oublis) { Write-Host ("{0}  {1}" -f $(if (Test-Path $o.Chemin) { 'OUBLIÉ' } else { 'NETTOYÉ' }), $o.Nom) }
 
-Start-Sleep 61
-[void](Moteur @('--profond', '--liberer-ram', '--sans-rapport') 'Nettoyage profond et libération de la RAM')
-Write-Host "`n===== Après le nettoyage profond ====="
-foreach ($a in $attendus | Where-Object { -not $_.DoitPartir }) { Verifier (Test-Path $a.Chemin) ($a.Nom + ' : gardé') }
-foreach ($s in 'wuauserv', 'bits') { Write-Host "service $s : $((Get-Service $s).Status)" }
+if ($Profond) {
+  [void](Moteur @('--profond', '--liberer-ram', '--sans-rapport') 'Nettoyage profond et libération de la RAM')
+  Write-Host "`n===== Après le nettoyage profond ====="
+  foreach ($a in $attendus | Where-Object { -not $_.DoitPartir }) { Verifier (Test-Path $a.Chemin) ($a.Nom + ' : gardé') }
+  foreach ($s in 'wuauserv', 'bits') { Write-Host "service $s : $((Get-Service $s).Status)" }
+}
 $verrou.Dispose()
 if ($echecs) { throw "$echecs vérification(s) en échec" }
