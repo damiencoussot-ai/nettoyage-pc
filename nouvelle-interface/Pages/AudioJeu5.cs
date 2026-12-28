@@ -2999,7 +2999,7 @@ namespace NettoyagePC.Nouveau
 
         private static Control Etiquette(string texte)
         {
-            return new TextBlock { Text = texte.ToUpper(Langue.Culture), FontFamily = Studio.Chiffres, FontSize = 10.5, LetterSpacing = 2, Foreground = Studio.P(Studio.Faible), Margin = new Thickness(4, 0, 0, 0) };
+            return new TextBlock { Text = Langue.T(texte).ToUpper(Langue.Culture), FontFamily = Studio.Chiffres, FontSize = 10.5, LetterSpacing = 2, Foreground = Studio.P(Studio.Faible), Margin = new Thickness(4, 0, 0, 0) };
         }
 
         private Border CreerTranche(Tranche t, string nom, string sous, Color couleur, float gain, float g, float d)

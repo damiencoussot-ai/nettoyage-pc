@@ -597,6 +597,7 @@ namespace NettoyagePC.Nouveau
         // ------------------------------------------------------------ construction (refaite à chaque changement de thème)
         private void Construire()
         {
+            Habillage.HabillerChamps(Resources);
             var P = Habillage.P;
             Background = Habillage.Pinceau(P.Fond);
             // mode simple : pas de menu, un seul écran à trois gros boutons
@@ -637,8 +638,8 @@ namespace NettoyagePC.Nouveau
             var noms = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             noms.Children.Add(new TextBlock { Text = Habillage.Hud || Habillage.Arrondi ? "VELOX" : "Velox", FontFamily = Habillage.Affichage, FontSize = 17, FontWeight = Habillage.Hud ? FontWeight.Bold : FontWeight.SemiBold, Foreground = Brushes.White });
             string version = Installation5.Apercu ? Langue.T("Version 5.0 · aperçu") : Langue.T("Version") + " " + Appli.Version;
-            if (Habillage.Hud && !Installation5.Apercu) version = "v" + Appli.Version + " · " + Langue.T(Habillage.Gamer ? "MODE GAMER" : "EN LIGNE");
-            if (Habillage.Arrondi && !Installation5.Apercu) version = "v" + Appli.Version + " · " + Langue.T(Habillage.Gamer ? "mode gamer" : "en ligne");
+            if (Habillage.Hud && !Installation5.Apercu) version = "v" + Appli.Version + (Habillage.Gamer ? " · " + Langue.T("MODE GAMER") : "");
+            if (Habillage.Arrondi && !Installation5.Apercu) version = "v" + Appli.Version + (Habillage.Gamer ? " · " + Langue.T("mode gamer") : "");
             noms.Children.Add(new TextBlock { Text = Habillage.Hud ? version.ToUpper(Langue.Culture) : version, FontFamily = Habillage.Hud ? Habillage.Console : Habillage.Corps, FontSize = Habillage.Hud ? 10.5 : 11, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 150, Foreground = Habillage.Pinceau(Habillage.Hud ? Color.FromRgb(111, 168, 188) : Color.FromRgb(138, 160, 180)) });
             tete.Children.Add(noms);
             // le haut de la barre de menu (logo) sert aussi à déplacer la fenêtre ; une bande transparente couvre la marge
@@ -760,9 +761,11 @@ namespace NettoyagePC.Nouveau
             // boutons de la fenêtre (il n'y a plus de barre de titre Windows)
             var bReduire = new BoutonFenetre("reduire") { VerticalAlignment = VerticalAlignment.Center };
             bReduire.Clic += () => WindowState = WindowState.Minimized;
+            bAgrandir = new BoutonFenetre("agrandir") { VerticalAlignment = VerticalAlignment.Center, Agrandie = WindowState == WindowState.Maximized };
+            bAgrandir.Clic += () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
             var bQuitter = new BoutonFenetre("quitter") { VerticalAlignment = VerticalAlignment.Center };
             bQuitter.Clic += () => Close();
-            droite.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 0, -10, 0), VerticalAlignment = VerticalAlignment.Center, Children = { bReduire, bQuitter } });
+            droite.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 0, -10, 0), VerticalAlignment = VerticalAlignment.Center, Children = { bReduire, bAgrandir, bQuitter } });
             Grid.SetColumn(droite, 1);
             g.Children.Add(droite);
             cadre.Children.Add(g);
@@ -941,8 +944,11 @@ namespace NettoyagePC.Nouveau
             catch (Exception ex) { JournalDemarrage.Erreur("icône près de l'horloge", ex); }
         }
 
+        private BoutonFenetre bAgrandir;
+
         private void AjusterMarges()
         {
+            if (bAgrandir != null) bAgrandir.Agrandie = WindowState == WindowState.Maximized;
             if (Content is Control c) c.Margin = WindowState == WindowState.Maximized ? OffScreenMargin : default;
         }
 
@@ -994,8 +1000,15 @@ namespace NettoyagePC.Nouveau
                 Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { point, texte } },
                 Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
             };
-            Avalonia.Controls.ToolTip.SetTip(b, "Au premier lancement, rien n'est modifié : tu vois ce qui serait fait. Clique pour passer en mode réel.");
-            b.PointerReleased += (s, e) => { Simulation = !Simulation; Construire(); };
+            ToolTip.SetTip(b, Langue.T(Simulation ? "Simulation : tu vois ce qui serait fait, rien n'est modifié. Clique pour revenir en mode réel."
+                : "Velox agit pour de vrai. Clique pour passer en simulation : tu vois ce qui serait fait, rien n'est modifié."));
+            b.PointerReleased += (s, e) =>
+            {
+                if (Simulation) { Simulation = false; Construire(); return; }
+                // un clic par erreur ne doit plus arrêter Velox sans le dire : un nettoyage ne libérait alors plus rien
+                Demander("Passer en simulation ?", "En simulation, Velox montre ce qu'il ferait, sans rien modifier : un nettoyage ne libère rien. Pour revenir en mode réel, clique de nouveau sur ce bouton.",
+                    "Passer en simulation", "Rester en mode réel", oui => { if (oui) { Simulation = true; Construire(); } });
+            };
             return b;
         }
 

@@ -132,10 +132,10 @@ section { padding-block: 64px; }
 #gamer { background: radial-gradient(ellipse at 70% 0%, rgba(255, 43, 214, .16), transparent 60%), radial-gradient(ellipse at 10% 100%, rgba(124, 92, 255, .14), transparent 55%); }
 #gamer .etiquette, #gamer h2 em { color: #ff2bd6; }
 #gamer h2 em { font-style: normal; }
-.gamer-haut { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 48px; align-items: center; }
+.gamer-haut { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 48px; align-items: center; }
 @media (max-width: 860px) { .gamer-haut { grid-template-columns: minmax(0, 1fr); } }
-.video-gamer { border: 1px solid #ff2bd6; background: #07020f; padding: 8px; box-shadow: 0 0 60px -14px rgba(255, 43, 214, .7); max-width: 340px; justify-self: center; }
-.video-gamer video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; background: #07020f; }
+.vue-gamer { border: 1px solid #ff2bd6; background: #07020f; padding: 8px; box-shadow: 0 0 60px -14px rgba(255, 43, 214, .7); }
+.vue-gamer img { display: block; width: 100%; height: auto; }
 .atouts { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .atouts li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 2px 12px; }
 .atouts .ico { font-family: var(--console); color: #ff2bd6; font-size: .95rem; padding-top: 2px; }
@@ -242,12 +242,12 @@ mark.a-completer { background: var(--orange); color: var(--sur-accent); padding:
         <a class="bouton" href="#premium">Premium · 9,99 €/mois</a>
       </div>
       <div class="fiche">
-        <span id="version">Version 5.24</span><span>Windows 10 et 11, 64 bits</span><span>Français · English · Español</span><span>Sans publicité ni pistage</span>
+        <span id="version">Dernière version</span><span>Windows 10 et 11, 64 bits</span><span>Français · English · Español</span><span>Sans publicité ni pistage</span>
       </div>
     </div>
 
     <figure class="capture-principale coins" style="margin-inline:0">
-      <div class="cadre"><img src="img/accueil.webp" width="1240" height="800" alt="Accueil de Velox 5.22 au style arrondi : un anneau en dégradé donne l'indice du PC (72 sur 100), avec le bouton « Optimiser en 1 clic », quatre mesures avec leur jauge (processeur, mémoire, disque, température), l'accès rapide en grandes tuiles et la liste « À faire », chaque point avec son bouton."></div>
+      <div class="cadre"><img src="img/accueil.webp" width="1240" height="800" alt="Accueil de Velox : un anneau en dégradé donne l'indice du PC, avec le bouton « Optimiser en 1 clic », les mesures du PC et la liste « À faire », chaque point avec son bouton."></div>
       <figcaption class="legende"><span>ACCUEIL · le bilan du PC en un coup d'œil</span><span>Chaque action demande votre accord avant de se lancer</span></figcaption>
     </figure>
   </div>
@@ -308,7 +308,7 @@ mark.a-completer { background: var(--orange); color: var(--sur-accent); padding:
             <p>Les arnaques au « faux technicien » commencent presque toujours par l'installation d'un logiciel de prise en main à distance. Velox repère AnyDesk, TeamViewer et les autres dès qu'ils s'ouvrent, et explique quoi faire.</p>
             <p>Il ne ferme jamais rien tout seul : il prévient, explique, et ferme le logiciel seulement si vous cliquez et confirmez.</p>
           </div>
-          <div class="capture"><img src="img/bouclier.webp" width="753" height="528" loading="lazy" alt="Fenêtre Bouclier anti-arnaque : AnyDesk et Assistance rapide sont ouverts, avec les boutons Fermer et Je lui fais confiance, et un bouton « On me demande de prendre la main sur mon PC »."></div>
+          <div class="capture"><img src="img/bouclier.webp" width="753" height="531" loading="lazy" alt="Fenêtre Bouclier anti-arnaque : AnyDesk et Assistance rapide sont ouverts, avec les boutons Fermer et Je lui fais confiance, et un bouton « On me demande de prendre la main sur mon PC »."></div>
         </div>
         <div class="avant inverse">
           <div class="capture"><img src="img/simple.webp" width="1240" height="800" loading="lazy" alt="Mode simple : trois grands boutons, Nettoyer mon PC, Vérifier mon PC et Appeler à l'aide, au-dessus de la liste des points à améliorer."></div>
@@ -328,8 +328,8 @@ mark.a-completer { background: var(--orange); color: var(--sur-accent); padding:
   <section id="gamer" class="gamer">
     <div class="enveloppe">
       <div class="gamer-haut">
-        <figure class="video-gamer" style="margin:0">
-          <video src="video/velox-gamer.mp4" poster="video/velox-gamer.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Présentation du profil Gamer de Velox en 20 secondes : QG GAMER, BOOST, succès."></video>
+        <figure class="vue-gamer" style="margin:0">
+          <a href="img/gamer.webp"><img src="img/gamer.webp" width="1240" height="800" loading="lazy" alt="Accueil en profil Gamer : « Prêt à jouer, Damien ? », un gros bouton JOUER devant un soleil néon, puis les cartes Velox Studio et Pas boostés et la barre de niveau."></a>
         </figure>
         <div style="display:grid;gap:22px">
           <div class="titre-section" style="margin:0">
@@ -338,8 +338,8 @@ mark.a-completer { background: var(--orange); color: var(--sur-accent); padding:
             <p>Un clic sur GAMER, en bas à gauche de l'application : l'interface passe en néon et l'accueil devient ton QG.</p>
           </div>
           <ul class="atouts">
-            <li><span class="ico">01</span><strong>BOOST en un clic</strong><span class="d">Le mode jeu passe l'alimentation en « Performances élevées ». Rien n'est fermé, et tout revient comme avant à la fin.</span></li>
-            <li><span class="ico">02</span><strong>Prêt pour jouer ?</strong><span class="d">Un score en direct : mode jeu, mémoire vive, température du processeur et de la carte graphique, indice du PC.</span></li>
+            <li><span class="ico">01</span><strong>JOUER en un clic</strong><span class="d">Un bouton active le mode jeu, puis lance ton jeu. Le mode jeu passe l'alimentation en « Performances élevées ». Rien n'est fermé, et tout revient comme avant à la fin.</span></li>
+            <li><span class="ico">02</span><strong>Ta partie en direct</strong><span class="d">Pendant que tu joues, l'accueil affiche le jeu détecté, le temps de jeu et les températures du processeur et de la carte graphique.</span></li>
             <li><span class="ico">03</span><strong>Overlay en jeu</strong><span class="d">Processeur, carte graphique, mémoire et heure par-dessus tes jeux, sans gêner les clics. Ctrl+Alt+O pour l'afficher.</span></li>
             <li><span class="ico">04</span><strong>Niveaux, rangs et défis</strong><span class="d">De Bronze à Légende : de l'XP en entretenant ton PC, trois défis par jour, une série de jours et 22 succès à débloquer.</span></li>
             <li><span class="ico">05</span><strong>Rapport de session et carte de joueur</strong><span class="d">Durée, températures maximales, processeur : à copier sur Discord. Et une carte de joueur à partager en image.</span></li>
@@ -350,25 +350,18 @@ mark.a-completer { background: var(--orange); color: var(--sur-accent); padding:
       </div>
 
       <div class="galerie">
-        <figure><div class="capture"><a href="img/gamer.webp"><img src="img/gamer.webp" width="1240" height="800" loading="lazy" alt="Accueil en profil Gamer : bannière néon VELOX // GAMER avec soleil et sol quadrillé, bouton BOOST, anneau de l'indice en magenta."></a></div><figcaption><strong>Le QG GAMER</strong> : bannière animée, rang et bouton BOOST.</figcaption></figure>
-        <figure><div class="capture"><a href="img/boost.webp"><img src="img/boost.webp" width="1240" height="800" loading="lazy" alt="Animation plein écran BOOST ENGAGÉ avec barre de chargement et la liste de ce qui a été fait."></a></div><figcaption><strong>BOOST ENGAGÉ</strong> : ce que fait vraiment le mode jeu, ligne par ligne.</figcaption></figure>
+        <figure><div class="capture"><a href="img/partie.webp"><img src="img/partie.webp" width="1240" height="800" loading="lazy" alt="Accueil Gamer pendant une partie : « Partie en cours », Call of Duty / Warzone détecté, relief du son du jeu, températures et bouton Arrêter le mode jeu."></a></div><figcaption><strong>Partie en cours</strong> : le son du jeu en relief, le temps et les températures.</figcaption></figure>
+        <figure><div class="capture"><a href="img/succes.webp"><img src="img/succes.webp" width="900" height="645" loading="lazy" alt="Fenêtre Succès : cartes des succès débloqués et verrouillés, avec leur rareté et l'XP gagnée."></a></div><figcaption><strong>22 succès</strong> : communs, rares, épiques ou légendaires.</figcaption></figure>
         <figure><div class="capture"><a href="img/niveau.webp"><img src="img/niveau.webp" width="1240" height="800" loading="lazy" alt="Animation NIVEAU SUPÉRIEUR : emblème hexagonal argent avec le niveau 5 et NOUVEAU RANG : ARGENT."></a></div><figcaption><strong>Niveau supérieur</strong> : nouvel emblème à chaque rang.</figcaption></figure>
       </div>
-      <div class="avant" style="margin-top:48px">
-        <div class="avant-texte">
-          <span class="badge-gamer">DÉFIS DU JOUR</span>
-          <h3>Une raison de revenir chaque jour</h3>
-          <p>Trois défis qui changent chaque jour (lance un BOOST, libère 500 Mo, analyse ton PC…), une série de jours avec ton record, et des succès communs, rares, épiques ou légendaires.</p>
-          <p>Tout est calculé sur ton PC à partir de ce que Velox a déjà noté : rien n'est envoyé.</p>
-        </div>
-        <div class="capture"><img src="img/qg.webp" width="1096" height="400" loading="lazy" alt="Panneau QG GAMER : jauge Prêt pour jouer, emblème et niveau, barre d'XP, succès en losanges colorés, boutons Lancer le mode jeu, Preuve en FPS, Sons et Overlay, et défis du jour avec la série de 14 jours."></div>
-      </div>
       <div class="avant inverse" style="margin-top:48px">
-        <div class="capture"><img src="img/carte.webp" width="634" height="330" loading="lazy" alt="Carte de joueur Velox : emblème Argent niveau 5, pseudo Damien, XP, succès 10 sur 22, série record 14 jours, 19 défis réussis, processeur et carte graphique."></div>
+        <div class="capture"><img src="img/carte.webp" width="635" height="330" loading="lazy" alt="Carte de joueur Velox : emblème Argent niveau 5, pseudo, XP, succès 10 sur 22, série record 14 jours, 11 défis réussis, processeur et carte graphique."></div>
         <div class="avant-texte">
           <span class="badge-gamer">À PARTAGER</span>
           <h3>Ta carte de joueur</h3>
           <p>Une image avec ton pseudo, ton rang, ton niveau, tes succès et ton matériel, enregistrée dans Images\Velox. Et après chaque session, un rapport à copier directement sur Discord.</p>
+          <h3>Une raison de revenir chaque jour</h3>
+          <p>Trois défis qui changent chaque jour (lance un BOOST, libère 500 Mo, analyse ton PC…) et une série de jours avec ton record. Tout est calculé sur ton PC : rien n'est envoyé.</p>
         </div>
       </div>
     </div>
@@ -389,11 +382,14 @@ mark.a-completer { background: var(--orange); color: var(--sur-accent); padding:
         <li><span class="ico">03</span><strong>Réécoute sans / avec Velox</strong><span class="d">Un bouton rejoue les 10 dernières secondes de ta partie, d'abord sans Velox, puis avec, au même volume. Ta propre partie, pas une démo.</span></li>
         <li><span class="ico">04</span><strong>Calibré pour ton casque</strong><span class="d">Velox corrige les défauts de ton casque d'après des mesures de laboratoire (base libre AutoEq, plus de 6 000 modèles), puis ajoute le profil pas par-dessus.</span></li>
         <li><span class="ico">05</span><strong>Tests d'écoute</strong><span class="d">Test de direction : 8 pas autour de toi, tu cliques d'où ils viennent. Test d'audition : Velox compare tes deux oreilles et compense si l'une entend nettement moins bien.</span></li>
-        <li><span class="ico">06</span><strong>Un réglage par jeu</strong><span class="d">Warzone, Valorant, CS2, Apex… Velox reconnaît le jeu lancé et reprend le réglage choisi pour lui. Chaque changement s'annule dans l'Historique.</span></li>
+        <li><span class="ico">06</span><strong>Velox Studio</strong><span class="d">Dans le menu audio de ton jeu, choisis la sortie « Velox Studio » : le son passe par Velox, puis arrive dans ton casque.</span></li>
+        <li><span class="ico">07</span><strong>Réécouter ma mort</strong><span class="d">Tu viens de mourir ? Appuie sur F10 : Velox garde les 30 dernières secondes. Après ta partie, réécoute-les sans et avec Velox, et vois si le dernier son net venait de la gauche ou de la droite.</span></li>
+        <li><span class="ico">08</span><strong>Un réglage par jeu</strong><span class="d">Warzone, Valorant, CS2, Apex… Velox reconnaît le jeu lancé et reprend le réglage choisi pour lui. Chaque changement s'annule dans l'Historique.</span></li>
       </ul>
-      <div class="galerie" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
-        <figure><div class="capture"><a href="img/studio-son.webp"><img src="img/studio-son.webp" width="1600" height="1000" loading="lazy" alt="Studio son : courbe de l'égaliseur au-dessus du spectre en direct, profils Compétitif, Équilibré, Pas extrême et Immersion, et liste des sorties audio avec Equalizer APO."></a></div><figcaption><strong>L'égaliseur de pas</strong> : profils prêts à l'emploi et spectre en direct.</figcaption></figure>
-        <figure><div class="capture"><a href="img/studio-simple.webp"><img src="img/studio-simple.webp" width="1240" height="800" loading="lazy" alt="Studio son en mode Simple : gros bouton Pas boostés, force des pas de Léger à Ultra, styles Puissant et Net, bouton Réécouter, retard, explosions tenues, ton arme, casque calibré, profil, vérification et dernières parties."></a></div><figcaption><strong>Mode Simple</strong> : tout l'essentiel sur un écran, et tes dernières parties.</figcaption></figure>
+      <div class="galerie">
+        <figure><div class="capture"><a href="img/studio-son.webp"><img src="img/studio-son.webp" width="1240" height="800" loading="lazy" alt="Studio son en mode Expert : courbe de l'égaliseur au-dessus du spectre en direct, profils Compétitif, Équilibré, Pas extrême et Ultra, et un réglage par jeu."></a></div><figcaption><strong>L'égaliseur de pas</strong> : profils prêts à l'emploi et spectre en direct.</figcaption></figure>
+        <figure><div class="capture"><a href="img/studio-simple.webp"><img src="img/studio-simple.webp" width="1240" height="800" loading="lazy" alt="Studio son en mode Simple : sortie Velox Studio branchée, relief du son du jeu en direct, bouton Pas boostés, ton arme, explosions tenues."></a></div><figcaption><strong>Mode Simple</strong> : Velox Studio branché, et le son du jeu en direct.</figcaption></figure>
+        <figure><div class="capture"><a href="img/reecouter-mort.webp"><img src="img/reecouter-mort.webp" width="1240" height="800" loading="lazy" alt="Réécouter ma mort : les 30 secondes avant la mort, oreille gauche en haut et droite en bas, avec le message « Juste avant, ça venait de la droite » et les boutons Sans Velox et Avec Velox."></a></div><figcaption><strong>Réécouter ma mort</strong> : les 30 secondes d'avant, à gauche et à droite.</figcaption></figure>
       </div>
       <div class="avant" style="margin-top:48px">
         <div class="avant-texte">
@@ -421,7 +417,7 @@ mark.a-completer { background: var(--orange); color: var(--sur-accent); padding:
       <div class="premium-tete">
         <div class="titre-section" style="margin-bottom:0">
           <span class="etiquette">// Premium</span>
-          <h2>17 outils de pro, débloqués d'un coup</h2>
+          <h2>19 outils de pro, débloqués d'un coup</h2>
           <p>Premium comprend tous les outils ci-dessous, et les prochains outils Premium des versions 4 et 5, sans payer de nouveau.</p>
           <p>Essayez-le d'abord gratuitement 7 jours dans l'application, sans paiement ni coordonnées.</p>
         </div>
@@ -441,11 +437,13 @@ mark.a-completer { background: var(--orange); color: var(--sur-accent); padding:
       </div>
 
       <div class="outils">
-        <article class="outil"><h3>Studio son <small>nouveau</small></h3><p>Pas boostés, ton arme plus discrète, réécoute sans / avec, calibration du casque et tests d'écoute. <a href="#studio">Voir le Studio son</a>.</p></article>
-        <article class="outil"><h3>Mode jeu automatique <small>nouveau</small></h3><p>Dès qu'un jeu se lance, le PC passe en mode performances et OneDrive se met en pause. Tout revient comme avant quand le jeu se ferme.</p></article>
-        <article class="outil"><h3>Mises à jour automatiques <small>nouveau</small></h3><p>Chaque semaine, vos applications se mettent à jour par winget, l'outil officiel de Microsoft, sauf celles que vous excluez.</p></article>
-        <article class="outil"><h3>Photos en double <small>nouveau</small></h3><p>Rafales, copies redimensionnées, photos retouchées : la meilleure est gardée, les autres partent à la Corbeille si vous le confirmez.</p></article>
-        <article class="outil"><h3>Surveillance du réseau <small>nouveau</small></h3><p>Alerte quand un appareil inconnu se connecte à votre box, et liste des applications connectées à Internet.</p></article>
+        <article class="outil"><h3>Studio son <small>nouveau</small></h3><p>Pas boostés, Velox Studio, Réécouter ma mort, ton arme plus discrète, calibration du casque et tests d'écoute. <a href="#studio">Voir le Studio son</a>.</p></article>
+        <article class="outil"><h3>Velox Sync <small>nouveau</small></h3><p>Partagez votre réglage de Pas boostés avec un code à coller sur Discord, ou appliquez celui d'un autre joueur.</p></article>
+        <article class="outil"><h3>Mode streamer <small>nouveau</small></h3><p>Vous entendez les pas remontés, vos viewers entendent le son du jeu normal. Velox vérifie les réglages de votre stream.</p></article>
+        <article class="outil"><h3>Mode jeu automatique</h3><p>Dès qu'un jeu se lance, le PC passe en mode performances et OneDrive se met en pause. Tout revient comme avant quand le jeu se ferme.</p></article>
+        <article class="outil"><h3>Mises à jour automatiques</h3><p>Chaque semaine, vos applications se mettent à jour par winget, l'outil officiel de Microsoft, sauf celles que vous excluez.</p></article>
+        <article class="outil"><h3>Photos en double</h3><p>Rafales, copies redimensionnées, photos retouchées : la meilleure est gardée, les autres partent à la Corbeille si vous le confirmez.</p></article>
+        <article class="outil"><h3>Surveillance du réseau</h3><p>Alerte quand un appareil inconnu se connecte à votre box, et liste des applications connectées à Internet.</p></article>
         <article class="outil"><h3>Pourquoi mon PC ralentit ?</h3><p>L'enquêteur retrace ce qui a changé sur le PC et le compare aux performances pour désigner le coupable.</p></article>
         <article class="outil"><h3>Santé prédictive</h3><p>Erreurs du matériel et du disque, arrêts brutaux, usure des SSD, batterie et chauffe, avec la tendance.</p></article>
         <article class="outil"><h3>Gardien en temps réel</h3><p>Alertes discrètes : nouveau programme au démarrage, disque presque plein, antivirus désactivé, surchauffe.</p></article>
@@ -462,8 +460,8 @@ mark.a-completer { background: var(--orange); color: var(--sur-accent); padding:
       </div>
 
       <div class="galerie">
-        <figure><div class="capture"><a href="img/enqueteur.webp" aria-label="Voir la capture en grand"><img src="img/enqueteur.webp" width="1019" height="688" loading="lazy" alt="Enquêteur : courbe de la durée du démarrage avec un trait orange au changement suspect, et la liste des changements, par exemple un « Updater de pilote gratuit » ajouté au démarrage."></a></div><figcaption><strong>Pourquoi mon PC ralentit ?</strong> Le démarrage est passé de 31 à 46 secondes : l'enquêteur montre ce qui a changé ce jour-là.</figcaption></figure>
-        <figure><div class="capture"><a href="img/sante.webp" aria-label="Voir la capture en grand"><img src="img/sante.webp" width="1000" height="744" loading="lazy" alt="Santé prédictive : arrêts brutaux à surveiller, usure du SSD avec la prévision « à ce rythme », température de la carte graphique, chacun avec sa courbe."></a></div><figcaption><strong>Santé prédictive</strong> La carte graphique chauffe de 6 °C de plus qu'il y a un mois : il est temps de dépoussiérer.</figcaption></figure>
+        <figure><div class="capture"><a href="img/enqueteur.webp" aria-label="Voir la capture en grand"><img src="img/enqueteur.webp" width="966" height="668" loading="lazy" alt="Enquêteur : courbe de la durée du démarrage avec un trait orange au changement suspect, et la liste des changements, par exemple un « Updater de pilote gratuit » ajouté au démarrage."></a></div><figcaption><strong>Pourquoi mon PC ralentit ?</strong> Le démarrage est passé de 23 à 32 secondes : l'enquêteur montre ce qui a changé ce jour-là.</figcaption></figure>
+        <figure><div class="capture"><a href="img/sante.webp" aria-label="Voir la capture en grand"><img src="img/sante.webp" width="989" height="747" loading="lazy" alt="Santé prédictive : arrêts brutaux à surveiller, usure du SSD avec la prévision « à ce rythme », température de la carte graphique, chacun avec sa courbe."></a></div><figcaption><strong>Santé prédictive</strong> Trois arrêts brutaux en un mois, un SSD usé à 18 % : ce qui est à surveiller, avec la tendance.</figcaption></figure>
       </div>
       <p class="note" style="margin-top:14px">Captures réalisées avec des données d'exemple.</p>
     </div>
@@ -534,7 +532,7 @@ mark.a-completer { background: var(--orange); color: var(--sur-accent); padding:
         <h2>Questions fréquentes</h2>
       </div>
       <div class="questions">
-        <details><summary>La version gratuite est-elle vraiment gratuite ?</summary><div class="reponse"><p>Oui. Le nettoyage, l'accélération, la protection et les outils restent gratuits, sans publicité et sans limite de durée. Premium ajoute 17 outils, dont le Studio son, pour ceux qui veulent aller plus loin. Le profil Gamer (BOOST, overlay, niveaux et défis) est gratuit.</p></div></details>
+        <details><summary>La version gratuite est-elle vraiment gratuite ?</summary><div class="reponse"><p>Oui. Le nettoyage, l'accélération, la protection et les outils restent gratuits, sans publicité et sans limite de durée. Premium ajoute 19 outils, dont le Studio son, pour ceux qui veulent aller plus loin. Le profil Gamer (BOOST, overlay, niveaux et défis) est gratuit.</p></div></details>
         <details><summary>Premium, c'est un abonnement ?</summary><div class="reponse"><p>Oui : <strong>9,99 € TTC par mois, sans engagement</strong>. Déjà abonné à 4,99 € ? Votre prix ne change pas. Vous résiliez quand vous voulez, en un clic, depuis le lien reçu par e-mail ; Premium reste actif jusqu'à la fin du mois payé. La licence vaut sur 3 ordinateurs à la fois. Si vous avez acheté Premium en une seule fois avant le passage à l'abonnement, votre licence reste valable sans limite de durée. Le bouton « Retirer la licence de ce PC » libère une place.</p></div></details>
         <details><summary>Comment je reçois ma clé ?</summary><div class="reponse"><p>L'abonnement se prend sur le <a href="https://discord.gg/wSFTkZ3RXn" target="_blank" rel="noopener">serveur Discord officiel de Velox</a> : dans le salon #acheter-premium, tapez <code>/premium</code> puis « S'abonner ». Après le paiement sur la page sécurisée de Stripe, <strong>votre clé arrive en message privé sur Discord</strong> et s'affiche aussi à l'écran. Dans Velox : onglet Premium, « J'ai une clé », collez-la. La commande <code>/ma-cle</code> vous la remontre à tout moment.</p></div></details>
         <details><summary>Le Studio son peut-il me faire bannir d'un jeu ?</summary><div class="reponse"><p>Velox ne touche ni aux fichiers ni à la mémoire des jeux : il agit seulement sur le son de Windows, comme un égaliseur ou le logiciel d'un casque. Personne ne peut garantir la décision d'un éditeur de jeu, mais Velox ne fait rien de ce que surveillent les anti-triche.</p></div></details>

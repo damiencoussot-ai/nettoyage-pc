@@ -71,7 +71,7 @@ namespace NettoyagePC
                 vieux = mois >= 4;
             }
             txt += vieux ? ". Les fabricants sortent un nouveau pilote presque chaque mois : une version plus récente existe sûrement (meilleures performances dans les jeux, corrections)." : ". Pilote récent.";
-            if (gpus.Count > 1) txt += "  ·  Autre(s) : " + string.Join(", ", gpus.Skip(1).Select(x => x.Nom));
+            if (gpus.Count > 1) txt += (gpus.Count > 2 ? "  ·  Autres : " : "  ·  Autre : ") + string.Join(", ", gpus.Skip(1).Select(x => x.Nom));
             return txt;
         }
 
@@ -141,8 +141,8 @@ namespace NettoyagePC
         {
             double total = choix.Sum(m => m.Taille);
             var ids = choix.Select(m => m.Id).Where(id => Regex.IsMatch(id, "^[0-9a-fA-F-]{36}$")).ToList();
-            question = "Installer " + choix.Count + " mise(s) à jour (" + Format.Taille(total) + ") ?\n\n" + string.Join("\n", choix.Take(8).Select(m => "- " + m.Titre));
-            if (choix.Count > 8) question += "\n- ... et " + (choix.Count - 8) + " autre(s)";
+            question = "Installer " + choix.Count + (choix.Count > 1 ? " mises" : " mise") + " à jour (" + Format.Taille(total) + ") ?\n\n" + string.Join("\n", choix.Take(8).Select(m => "- " + m.Titre));
+            if (choix.Count > 8) question += "\n- ... et " + (choix.Count - 8) + (choix.Count > 9 ? " autres" : " autre");
             question += "\n\nUn point de restauration est créé d'abord. Le téléchargement et l'installation passent par Windows Update et peuvent prendre du temps : laisse le PC allumé.";
             if (choix.Any(m => m.Redemarrage)) question += "\n\nUn redémarrage sera nécessaire à la fin (tu choisis quand).";
             return new[] { "--maj-windows", "--seul", "--point-restauration", "--ids-maj", string.Join(",", ids) };

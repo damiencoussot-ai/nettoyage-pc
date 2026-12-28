@@ -108,6 +108,27 @@ namespace NettoyagePC.Nouveau
 
         public static string CouleurActuelle { get; private set; } = "aurore";
 
+        /// <summary>Champs de texte, listes et cases à cocher aux couleurs de Velox (sinon : bord blanc et bleu de Windows).
+        /// Appelé à chaque construction de la fenêtre, donc à chaque changement de thème, de style ou de couleur.</summary>
+        public static void HabillerChamps(Avalonia.Controls.IResourceDictionary r)
+        {
+            Action<IBrush, string[]> poser = (b, cles) => { foreach (var c in cles) r[c] = b; };
+            poser(Pinceau(P.Discret, 110), new[] { "TextControlBorderBrush", "ComboBoxBorderBrush" });
+            poser(Pinceau(P.Discret, 190), new[] { "TextControlBorderBrushPointerOver", "ComboBoxBorderBrushPointerOver", "CheckBoxCheckBackgroundStrokeUnchecked" });
+            poser(Pinceau(P.Accent), new[]
+            {
+                "TextControlBorderBrushFocused", "ComboBoxBorderBrushPressed", "CheckBoxCheckBackgroundStrokeUncheckedPointerOver", "CheckBoxCheckBackgroundStrokeUncheckedPressed",
+                "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundFillCheckedPressed", "CheckBoxCheckBackgroundStrokeChecked", "CheckBoxCheckBackgroundStrokeCheckedPressed",
+            });
+            poser(Pinceau(Melanger(P.Accent, P.Accent2, 0.35)), new[] { "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundStrokeCheckedPointerOver" });
+            poser(Pinceau(TexteSur(P.Accent)), new[] { "CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundCheckedPointerOver", "CheckBoxCheckGlyphForegroundCheckedPressed" });
+            poser(Pinceau(P.Carte), new[] { "TextControlBackground", "TextControlBackgroundPointerOver", "TextControlBackgroundFocused", "ComboBoxBackground", "ComboBoxDropDownBackground" });
+            poser(Pinceau(P.CarteSurvol), new[] { "ComboBoxBackgroundPointerOver", "ComboBoxBackgroundPressed" });
+            poser(Pinceau(P.Accent, 70), new[] { "ComboBoxItemBackgroundSelected", "ComboBoxItemBackgroundSelectedPointerOver", "ComboBoxItemBackgroundSelectedPressed" });
+            poser(Pinceau(P.Bordure), new[] { "ComboBoxDropDownBorderBrush" });
+            r["ControlCornerRadius"] = new CornerRadius(Hud ? 0 : Arrondi ? 7 : 3);
+        }
+
         /// <summary>Applique une couleur aux deux palettes (sombre et clair) ; l'interface doit ensuite être reconstruite.</summary>
         public static void ChoisirCouleur(string cle)
         {

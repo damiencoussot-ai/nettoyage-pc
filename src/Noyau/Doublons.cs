@@ -135,8 +135,8 @@ namespace NettoyagePC
                 else { f.Supprimer = true; f.Raison = n.Item2.Count > 0 ? "Copie : " + string.Join(", ", n.Item2) : "Copie : créée plus tard"; nb++; }
             }
             g.Actif = nb > 0;
-            g.Proposition = nb > 0 ? "Garder 1, mettre " + nb + " copie(s) à la corbeille" : "Tout garder (copies de sauvegarde)";
-            if (sv2 > 0 && nb > 0) g.Proposition += " ; " + sv2 + " sauvegarde(s) gardée(s)";
+            g.Proposition = nb > 0 ? Pluriels.Accorder("Garder 1, mettre " + nb + " copie(s) à la corbeille") : "Tout garder (copies de sauvegarde)";
+            if (sv2 > 0 && nb > 0) g.Proposition += Pluriels.Accorder(" ; " + sv2 + " sauvegarde(s) gardée(s)");
         }
 
         public static void ToutGarder(GroupeDoublons g)

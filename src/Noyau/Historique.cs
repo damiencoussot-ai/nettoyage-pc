@@ -168,7 +168,7 @@ namespace NettoyagePC
                             int ok, introuvables;
                             RestaurerCorbeille(Json.Textes(e.Donnees, "Fichiers"), out ok, out introuvables);
                             if (introuvables == 0) return "";
-                            return ok + " fichier(s) restauré(s), " + introuvables + " introuvable(s) dans la corbeille (vidée entre-temps ?)";
+                            return Pluriels.Accorder(ok + " fichier(s) restauré(s), " + introuvables + " introuvable(s) dans la corbeille (vidée entre-temps ?)");
                         }
                     case "demarrage":
                         {
