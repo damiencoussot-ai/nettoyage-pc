@@ -206,9 +206,9 @@ jobs:
           # dernière version 4 publiée (pas « latest » : une publication sans fichier ou une version 5 peut l'être)
           $rel = Invoke-RestMethod "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases?per_page=30" -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }
           # la version 4 n'est plus parmi les 30 dernières publications : sans elle, l'essai part de la dernière version 5
-          # publiée (le vrai passage que font les utilisateurs). Avant, il s'arrêtait là en silence (étape « à ignorer »).
+          # d'avant la 5.36 (ancien nom, ancien dossier : le passage le plus délicat ; 5.36 et après : essai-retour.yml). Avant, il s'arrêtait là en silence (étape « à ignorer »).
           $a = $rel | Where-Object { -not $_.draft -and -not $_.prerelease } | ForEach-Object { $_.assets } | Where-Object { $_.name -match '^NettoyagePC-Setup-4[\d.]*\.exe$' } | Select-Object -First 1
-          if (-not $a) { $a = $rel | Where-Object { -not $_.draft -and -not $_.prerelease } | ForEach-Object { $_.assets } | Where-Object { $_.name -match '^Velox-Setup-5[\d.]*\.exe$' } | Select-Object -First 1 }
+          if (-not $a) { $a = $rel | Where-Object { -not $_.draft -and -not $_.prerelease } | ForEach-Object { $_.assets } | Where-Object { $_.name -match '^Velox-Setup-(5[\d.]*)\.exe$' -and [version]$Matches[1] -lt [version]'5.36' } | Select-Object -First 1 }
           if (-not $a) { throw 'Aucun installateur publié (version 4 ou 5)' }
           Invoke-WebRequest $a.browser_download_url -OutFile setup4.exe
           $p = Start-Process .\setup4.exe -ArgumentList '/S' -Wait -PassThru
