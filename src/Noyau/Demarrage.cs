@@ -36,6 +36,8 @@ namespace NettoyagePC
             if (args[0] == MoteurSon.CommandeCanaux) return MoteurSon.CanauxEnProcessus(args);
             // (Audio jeu) moteur « Pas boostés » : processus à part, indépendant de la fenêtre
             if (args[0] == "--moteur-son") return MoteurSon.Executer();
+            // (voix) reconnaissance de la voix : processus à part, 500 Mo rendus dès qu'il se ferme
+            if (args[0] == VoixReconnaissance.Commande) return VoixReconnaissance.Executer(args);
             if (args[0] == "--retirer-audio-jeu")
             {
                 try { MoteurSon.Retirer(); } catch { }
