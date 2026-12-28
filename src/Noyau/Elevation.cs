@@ -311,6 +311,8 @@ namespace NettoyagePC
                             Programmes.Executer(Path.Combine(Chemins.Systeme32, "pnputil.exe"), "/delete-driver " + args[1], 120000, null, out code);
                             return code == 0 ? 0 : 5;
                         }
+                    case "pilote-retour":   // ID_PCI version : pilote graphique précédent gardé par Windows (voir PiloteGraphique)
+                        return PiloteGraphique.RetourEnAdmin(args);
                     case "dns":   // indexInterface adresses|auto
                         return Reseau.ChangerDnsAdmin(args);
                     case "mesurer-fps":   // source|- empreinte processus.exe secondes délai (PresentMon, voir Fps)

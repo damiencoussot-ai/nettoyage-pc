@@ -89,6 +89,7 @@ namespace NettoyagePC.Nouveau
 
             O("gardien", "Premium", "Gardien en temps réel", "Veille sur ton PC en continu.", Outil("gardien"), true),
             O("enqueteur", "Premium", "Pourquoi mon PC ralentit ?", "L'enquêteur désigne le coupable.", Outil("enqueteur"), true),
+            O("vigie", "Premium", "Velox prévient", "Tes FPS et ta chaleur, avant et après.", Outil("vigie"), true),
             O("sante", "Premium", "Santé prédictive", "Les signes qui annoncent une panne.", Outil("sante"), true),
             O("assistant", "Premium", "Assistant local", "Tes questions sur ton PC, sans Internet.", Outil("assistant"), true),
             O("fps", "Premium", "Preuve en FPS", "Les images par seconde, avant et après.", Outil("fps"), true),
