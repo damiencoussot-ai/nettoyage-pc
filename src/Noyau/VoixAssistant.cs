@@ -115,7 +115,10 @@ namespace NettoyagePC
             while (!fini)
             {
                 bool e = Enfoncee();
-                if (e && !avant) Ecouter();
+                // avec Alt, c'est un raccourci (Ctrl+Alt+F6 et F7 de Pas boostés, Alt+F4), pas une question
+                if (e && !avant && (GetAsyncKeyState(VK_MENU) & 0x8000) == 0)
+                    try { Ecouter(); }
+                    catch (Exception ex) { JournalDemarrage.Erreur("voix (écoute)", ex); Son.Vider(); Dire(EtatVoix.Pret, "", null); }   // une panne passagère ne rend pas Velox sourd
                 avant = Enfoncee();
                 Thread.Sleep(20);
             }
@@ -172,23 +175,28 @@ namespace NettoyagePC
 
         // ---------------------------------------------------------------- « dire Velox »
 
+        private const int MicroMuetMs = 4000;   // un micro ouvert envoie un morceau toutes les 50 ms, même en silence
         private struct Entendu { public float[] Son; public int Numero, Parle; public bool Finie; }
 
         private void SurNom()
         {
             var d = new DecoupeurVoix();
             long suiteJusqua = 0; bool nomSeul = false;
-            VoixMicro micro = null;
+            VoixMicro micro = null; long dernierSon = 0; bool prevenu = false;
             reconnaissance.Prechauffer();
             int traitee = 0, connueNumero = 0, connueParle = 0; string connue = null;
             try
             {
                 while (!fini)
                 {
+                    // micro débranché ou endormi : Windows ne prévient pas, il n'envoie simplement plus rien
+                    if (micro != null && Environment.TickCount64 - Interlocked.Read(ref dernierSon) > MicroMuetMs) { micro.Dispose(); micro = null; d.Vider(); }
                     if (micro == null)
                     {
+                        Interlocked.Exchange(ref dernierSon, Environment.TickCount64);
                         micro = new VoixMicro(m =>
                         {
+                            Interlocked.Exchange(ref dernierSon, Environment.TickCount64);
                             if (parleEnCours) { d.Vider(); return; }   // Velox ne s'écoute pas parler (enceintes)
                             var p = d.Ajouter(m);
                             bool pause = p == null && d.EnPause;
@@ -200,10 +208,13 @@ namespace NettoyagePC
                         if (err != "")
                         {
                             micro.Dispose(); micro = null;
-                            Dire(EtatVoix.Coupe, "", new ReponseVoix { Texte = Langue.T(err), Echec = true });
+                            // dit une seule fois : pas un message par-dessus le jeu toutes les 10 s
+                            Dire(EtatVoix.Coupe, "", prevenu ? null : new ReponseVoix { Texte = Langue.T(err), Echec = true });
+                            prevenu = true;
                             for (int i = 0; i < 100 && !fini; i++) Thread.Sleep(100);   // micro débranché : nouvel essai toutes les 10 s
                             continue;
                         }
+                        prevenu = false;
                         Dire(EtatVoix.Pret, "", null);
                     }
                     travail.WaitOne(500);
@@ -256,17 +267,18 @@ namespace NettoyagePC
             Dire(EtatVoix.Parle, phrase, r);
             if (!r.Muette && reglages.Volume > 0 && !fini)
             {
-                if (reglages.Mode == ReglagesVoix.ParNom) Parler(r.Texte);
+                int moi = Interlocked.Increment(ref tour);   // pris ici : un appui survenu avant que la parole démarre l'annule aussi
+                if (reglages.Mode == ReglagesVoix.ParNom) Parler(r.Texte, moi);
                 // touche : la parole tourne à part, un nouvel appui la coupe aussitôt
-                else { ThreadPool.QueueUserWorkItem(_ => { if (Parler(r.Texte) && !fini) Dire(EtatVoix.Pret, "", null); }); return; }
+                else { ThreadPool.QueueUserWorkItem(_ => { if (Parler(r.Texte, moi) && !fini) Dire(EtatVoix.Pret, "", null); }); return; }
             }
             Dire(EtatVoix.Pret, "", null);
         }
 
         /// <summary>Vrai si Velox a parlé jusqu'au bout sans qu'une autre réponse commence.</summary>
-        private bool Parler(string texte)
+        private bool Parler(string texte, int moi)
         {
-            int moi = Interlocked.Increment(ref tour);
+            if (Volatile.Read(ref tour) != moi) return false;
             parleEnCours = true;
             try
             {
@@ -291,6 +303,7 @@ namespace NettoyagePC
             parole.Dispose(); reconnaissance.Dispose();
         }
 
+        private const int VK_MENU = 0x12;
         [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vk);
     }
 }

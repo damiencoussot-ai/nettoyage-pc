@@ -19,9 +19,11 @@ namespace NettoyagePC
         ReleveAide Relever();
         /// <summary>Allume ou coupe Pas boostés, sans question ni autorisation de Windows : "" si c'est fait, sinon la raison.</summary>
         string BasculerPas(bool allumer);
-        /// <summary>Force utilisée en ce moment (celle du jeu s'il a la sienne).</summary>
-        int Force();
-        string MettreForce(int force);
+        /// <summary>Jeu dont le son passe par Velox en ce moment (« cod »), ou "".</summary>
+        string JeuDuSon();
+        /// <summary>Force utilisée pour ce jeu (la sienne s'il en a une, sinon la force générale).</summary>
+        int Force(string jeu);
+        string MettreForce(string jeu, int force);
         /// <summary>La personne commence à parler : les mesures qui prennent du temps démarrent maintenant, la réponse attend moins.</summary>
         void Preparer();
         /// <summary>Programme (hors jeu, et hors de ceux que « sauf » écarte) qui prend le plus de processeur ou de disque
@@ -30,6 +32,8 @@ namespace NettoyagePC
         /// <summary>Fait passer ce programme derrière le jeu (priorité réduite, rien n'est fermé).</summary>
         bool Ralentir(string nom);
         void Retablir(string nom);
+        /// <summary>Ce programme est encore derrière le jeu (il revient à sa place à la fin de la partie).</summary>
+        bool EncoreRalenti(string nom);
         // mesures : -1 si Velox ne sait pas
         double TempGpu();
         double TempCpu();
@@ -185,6 +189,8 @@ namespace NettoyagePC
             return null;
         }
 
+        private int Force() { return monde.Force(monde.JeuDuSon()); }
+
         private ReponseVoix Annuler()
         {
             if (monde.Simulation) return Rate("Velox est en mode simulation : je ne change rien.");
@@ -196,6 +202,11 @@ namespace NettoyagePC
             }
             if (d.Key == "son" && monde.Tournoi) return Interdit(true);
             string err = d.Value();
+            if (err == null)
+            {
+                lock (verrou) pile.Remove(d);
+                return Rate("Ce réglage a changé depuis, sans moi : je n'y touche pas.");
+            }
             if (err != "") return Rate("Je n'ai pas pu revenir en arrière : {0}", Langue.T(err));
             lock (verrou) pile.Remove(d);
             return Dire("C'est remis comme avant.");
@@ -239,7 +250,7 @@ namespace NettoyagePC
                 return r.JeuxNonReconnus.Count > 0
                     ? Rate("Je ne reconnais pas ton jeu, {0}, donc je ne traite pas son son. Coupe « Seulement en jeu » dans le Studio son.", r.JeuxNonReconnus[0])
                     : Dire("Aucun jeu n'est lancé. Rappelle-moi pendant ta partie.");
-            int rang = Rang(monde.Force());
+            int rang = Rang(Force());
             if (rang < MoteurSon.Niveaux.Length - 1) return Changer(rang + 1, "Tout marche, mais la force était sur {0}. Je l'ai montée sur {1}.");
             return Dire("Tout marche et la force est déjà au maximum. Vérifie dans le menu audio du jeu que la sortie est Velox Studio.");
         }
@@ -248,7 +259,7 @@ namespace NettoyagePC
         {
             string err = monde.BasculerPas(true);
             if (err != "") return Rate("Je n'ai pas pu allumer Pas boostés : {0}", Langue.T(err));
-            return Fait("son", defaire, texte, NomForce(Rang(monde.Force())));
+            return Fait("son", defaire, texte, NomForce(Rang(Force())));
         }
 
         private ReponseVoix Relancer(string texte)
@@ -276,7 +287,7 @@ namespace NettoyagePC
             var non = SansPas(r) ?? Interdit(true);
             if (non != null) return non;
             if (!r.PasActif) return sens > 0 ? Allumer("Pas boostés était coupé. Je l'ai allumé, force {0}.", () => monde.BasculerPas(false)) : Dire("Pas boostés est déjà coupé.");
-            int rang = Rang(monde.Force()), nouveau = rang + sens;
+            int rang = Rang(Force()), nouveau = rang + sens;
             if (nouveau < 0) return Dire("C'est déjà au plus léger. Dis « coupe les pas » pour l'éteindre.");
             if (nouveau >= MoteurSon.Niveaux.Length) return Dire("C'est déjà au maximum.");
             return Changer(nouveau, sens > 0 ? "C'est monté, de {0} à {1}." : "C'est baissé, de {0} à {1}.");
@@ -284,10 +295,12 @@ namespace NettoyagePC
 
         private ReponseVoix Changer(int rang, string texte)
         {
-            int avant = monde.Force();
-            string err = monde.MettreForce(MoteurSon.Niveaux[rang].Item2);
+            string jeu = monde.JeuDuSon(); int avant = monde.Force(jeu), mise = MoteurSon.Niveaux[rang].Item2;
+            string err = monde.MettreForce(jeu, mise);
             if (err != "") return Rate("Je n'ai pas pu changer la force : {0}", Langue.T(err));
-            return Fait("son", () => monde.MettreForce(avant), texte, NomForce(Rang(avant)), NomForce(rang));
+            // défait dans le réglage du même jeu, et seulement s'il est resté tel que Velox l'a mis : le Studio son ou le réglage
+            // automatique ont pu le changer entre-temps, et c'est leur réglage qui compte
+            return Fait("son", () => monde.Force(jeu) != mise ? null : monde.MettreForce(jeu, avant), texte, NomForce(Rang(avant)), NomForce(rang));
         }
 
         /// <summary>« Je n'ai plus de son », « ça grésille » : les règles de l'Aide, et la réparation si elle est possible en jeu.</summary>
@@ -311,7 +324,7 @@ namespace NettoyagePC
             }
             if (!r.Premium || !r.PasActif) return Rate("Pas boostés est coupé, donc le grésillement ne vient pas de lui. Essaie une autre prise pour ton casque.");
             // le style Puissant et les forces hautes remontent aussi de petits bruits brefs
-            int rang = Rang(monde.Force());
+            int rang = Rang(Force());
             if (rang == 0) return Rate("La force est déjà au plus léger. Lance un enregistrement long dans le Studio son : on verra d'où ça vient.");
             return Interdit(true) ?? Changer(rang - 1, "Une force haute remonte aussi de petits bruits. Je l'ai baissée, de {0} à {1}. Redis-le-moi si ça continue.");
         }
@@ -331,6 +344,7 @@ namespace NettoyagePC
             double gpu = monde.TempGpu(), cpu = monde.TempCpu();
             if (gpu >= 88) return Rate("Ta carte graphique est à {0} degrés : elle ralentit pour refroidir. Baisse les graphismes ou aère ton PC.", Entier(gpu));
             if (cpu >= monde.SeuilCpu()) return Rate("Ton processeur est à {0} degrés : il ralentit pour refroidir. Aère ton PC et vérifie son ventilateur.", Entier(cpu));
+            ralentis.RemoveWhere(n => !monde.EncoreRalenti(n));   // partie finie : il est revenu à sa place, il peut gêner de nouveau
             var g = monde.Genant(ralentis.Contains);
             if (g != null)
             {

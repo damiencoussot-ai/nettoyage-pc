@@ -157,7 +157,7 @@ namespace NettoyagePC
             gardesAppliques.Clear();
             foreach (var e in donnees.Essais.Where(x => x.Etat == "garde"))
                 if (Appliquer(e.Reglage, true, pid, donnees.Cible)) gardesAppliques.Add(e.Reglage);
-            essai = donnees.Essais.FirstOrDefault(x => x.Etat == "test") ?? donnees.Essais.FirstOrDefault(x => x.Etat == "attente");
+            essai = donnees.Essais.FirstOrDefault(x => x.Etat == "test" && Mesurable(x)) ?? donnees.Essais.FirstOrDefault(x => x.Etat == "attente" && Mesurable(x));
             if (essai != null) { essai.Etat = "test"; if (essai.Date == DateTime.MinValue) essai.Date = DateTime.Now; }
             NouveauBloc();
             Enregistrer(donnees);
@@ -206,9 +206,7 @@ namespace NettoyagePC
                     {
                         Annoncer(essai);
                         if (continuer && essai.Etat == "garde" && Appliquer(essai.Reglage, true, pidJeu, donnees.Cible)) gardesAppliques.Add(essai.Reglage);
-                        essai = donnees.Essais.FirstOrDefault(x => x.Etat == "attente");
-                        if (essai != null) { essai.Etat = "test"; essai.Date = DateTime.Now; Enregistrer(donnees); }
-                        numeroBloc = 0;
+                        Suivant();
                         if (continuer) NouveauBloc(); else blocAvec = false;
                         return;
                     }
@@ -216,6 +214,63 @@ namespace NettoyagePC
             }
             numeroBloc++;
             if (continuer) NouveauBloc(); else blocAvec = false;
+        }
+
+        // sous verrou : passe au réglage suivant
+        private static void Suivant()
+        {
+            essai = donnees.Essais.FirstOrDefault(x => x.Etat == "attente" && Mesurable(x));
+            if (essai != null) { essai.Etat = "test"; essai.Date = DateTime.Now; Enregistrer(donnees); }
+            numeroBloc = 0;
+        }
+
+        // ---- programmes que la personne a fait passer derrière le jeu à la voix (6.0). Sa demande passe avant les essais : un
+        // bloc « sans » ne remet pas le programme devant, et le bloc en cours, faussé par le changement, est recommencé.
+        private static readonly HashSet<string> demandes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // sous verrou : « retrait » ne se mesure pas tant que son programme est déjà derrière le jeu à la demande de la personne
+        private static bool Mesurable(EssaiAutopilote e) { return e.Reglage != "retrait" || !demandes.Contains(donnees.Cible); }
+
+        public static bool Demande(string nom) { lock (verrou) return demandes.Contains(nom ?? ""); }
+
+        /// <summary>Fait passer ce programme derrière le jeu jusqu'à NePlusDemander. Faux si Windows refuse.</summary>
+        public static bool Demander(string nom)
+        {
+            lock (verrou)
+            {
+                bool un = false;
+                foreach (var p in Process.GetProcessesByName(nom)) using (p) if (Priorite(p.Id, ProcessPriorityClass.BelowNormal)) un = true;
+                if (un) Demande(nom, true);
+                return un;
+            }
+        }
+
+        public static void NePlusDemander(string nom)
+        {
+            lock (verrou)
+            {
+                if (!demandes.Contains(nom)) return;
+                Demande(nom, false);
+                // un réglage déjà gagnant de l'Autopilote vise le même programme : il reste derrière jusqu'à la fin de la partie
+                if ((gardesAppliques.Contains("retrait") && donnees != null && donnees.Cible.Equals(nom, StringComparison.OrdinalIgnoreCase))
+                    || (sansMesure.Contains("retrait") && cibleSansMesure.Equals(nom, StringComparison.OrdinalIgnoreCase))) return;
+                try { foreach (var p in Process.GetProcessesByName(nom)) using (p) Retablir(p.Id, ProcessPriorityClass.BelowNormal); } catch { }
+            }
+        }
+
+        /// <summary>La partie est finie : plus rien n'est à garder derrière.</summary>
+        public static void OublierDemandes() { List<string> l; lock (verrou) l = demandes.ToList(); foreach (string n in l) NePlusDemander(n); }
+
+        // sous verrou : note le changement et recommence le bloc en cours
+        internal static void Demande(string nom, bool oui)
+        {
+            lock (verrou)
+            {
+                if (!(oui ? demandes.Add(nom) : demandes.Remove(nom)) || !actif || essai == null) return;
+                if (blocAvec) Appliquer(essai.Reglage, false, pidJeu, donnees.Cible);
+                if (!Mesurable(essai)) Suivant();   // il reste « en test » : ses blocs déjà faits servent à une prochaine partie
+                NouveauBloc();
+            }
         }
 
         private static void Fin()
@@ -315,6 +370,9 @@ namespace NettoyagePC
 
         private static readonly Dictionary<int, ProcessPriorityClass> priorites = new Dictionary<int, ProcessPriorityClass>();
         private static string planAvant = "";
+        /// <summary>Le mode d'alimentation d'avant attend la fin du mode jeu pour être remis.</summary>
+        public static bool PlanARendre { get { return planARendre; } }
+        private static volatile bool planARendre;
 
         private static bool AppliquerVraiment(string reglage, bool avec, int pid, string cible)
         {
@@ -327,6 +385,7 @@ namespace NettoyagePC
                 case "retrait":
                 {
                     if (string.IsNullOrEmpty(cible) || ActiviteProgrammes.Ignore(cible)) return false;
+                    if (!avec && demandes.Contains(cible)) return true;   // la personne l'a demandé à la voix : il reste derrière
                     bool un = false;
                     Process[] l;
                     try { l = Process.GetProcessesByName(cible); } catch { return false; }
@@ -377,6 +436,7 @@ namespace NettoyagePC
 
         private static bool PlanPerformances()
         {
+            if (planARendre) PlanRetablir();
             if (ModeJeuActif()) return false;   // le mode jeu gère déjà l'alimentation : rien à comparer
             string actuel = Alimentation.PlanActif();
             if (actuel == "" || actuel == Alimentation.Performances) return false;   // déjà en « Performances élevées » : rien à essayer
@@ -391,12 +451,18 @@ namespace NettoyagePC
 
         private static bool PlanRetablir()
         {
-            if (planAvant == "") return true;
-            string avant = planAvant; planAvant = ""; NoterRetablir();
-            // seulement si personne n'a changé de mode entre-temps (le mode jeu, par exemple)
-            if (!ModeJeuActif() && Alimentation.PlanActif() == Alimentation.Performances) Alimentation.Activer(avant);
+            if (planAvant == "") { planARendre = false; return true; }
+            // mode jeu allumé après nous : il a trouvé « Performances élevées » déjà en place et ne le défera pas. Le mode d'avant
+            // est remis dès qu'il s'arrête (avant, il était oublié et le PC restait en « Performances élevées »)
+            if (ModeJeuActif()) { planARendre = true; return true; }
+            string avant = planAvant; planAvant = ""; planARendre = false; NoterRetablir();
+            // seulement si personne n'a changé de mode entre-temps
+            if (Alimentation.PlanActif() == Alimentation.Performances) Alimentation.Activer(avant);
             return true;
         }
+
+        /// <summary>À appeler de temps en temps quand PlanARendre est vrai.</summary>
+        public static void FinirPlan() { lock (verrou) if (planARendre) PlanRetablir(); }
 
         // ce que Velox a changé, pour le rétablir au prochain démarrage s'il est fermé brutalement
         private static void NoterRetablir()
@@ -427,8 +493,11 @@ namespace NettoyagePC
                 File.Delete(FichierRetablir);
                 if (d == null) return;
                 string plan = Json.Texte(d, "Plan");
-                if (System.Text.RegularExpressions.Regex.IsMatch(plan, "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$") && !ModeJeuActif() && Alimentation.PlanActif() == Alimentation.Performances)
-                    Alimentation.Activer(plan);
+                if (System.Text.RegularExpressions.Regex.IsMatch(plan, "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"))
+                {
+                    if (ModeJeuActif()) lock (verrou) { planAvant = plan; planARendre = true; NoterRetablir(); }
+                    else if (Alimentation.PlanActif() == Alimentation.Performances) Alimentation.Activer(plan);
+                }
                 object pr;
                 if (d.TryGetValue("Priorites", out pr) && pr != null)
                     foreach (var o in Json.Objets(pr))

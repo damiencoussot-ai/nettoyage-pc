@@ -29,7 +29,7 @@ namespace NettoyagePC.Nouveau
         {
             principale = f;
             if (f.Source.Immediat || !OperatingSystem.IsWindows()) return;
-            f.Closed += (s, e) => Arreter();
+            f.Closed += (s, e) => { Arreter(); Autopilote.OublierDemandes(); };
             Appliquer(ReglagesVoix.Lire());
         }
 

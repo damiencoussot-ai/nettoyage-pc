@@ -25,7 +25,7 @@ namespace NettoyagePC
         private readonly string dossier, langue;
         private readonly int minutesRepos;
         private Process enfant;
-        private bool pret;
+        private bool pret, jete;
         private Timer repos;
 
         /// <summary>« minutesRepos » : sans phrase pendant ce temps, la mémoire est rendue (0 : jamais).</summary>
@@ -33,7 +33,7 @@ namespace NettoyagePC
 
         /// <summary>Lance le processus sans attendre (dès que la touche est enfoncée : le modèle se charge pendant que la
         /// personne parle).</summary>
-        public void Prechauffer() { ThreadPool.QueueUserWorkItem(_ => { lock (verrou) { try { Demarrer(); } catch (Exception ex) { JournalDemarrage.Erreur("voix (reconnaissance)", ex); Tuer(); } } }); }
+        public void Prechauffer() { ThreadPool.QueueUserWorkItem(_ => { lock (verrou) { if (jete) return; try { Demarrer(); } catch (Exception ex) { JournalDemarrage.Erreur("voix (reconnaissance)", ex); Tuer(); } } }); }
 
         /// <summary>Texte de ce son, "" si rien n'est compris. Exception si la reconnaissance ne marche pas.</summary>
         public string Transcrire(float[] son)
@@ -66,6 +66,7 @@ namespace NettoyagePC
 
         private void Demarrer()
         {
+            if (jete) throw new ObjectDisposedException("voix");   // voix coupée entre-temps : 500 Mo resteraient pris pour rien
             if (enfant != null && !enfant.HasExited && pret) return;
             Tuer();
             // publié : Velox.exe lui-même ; en essai (dotnet test), le programme est une bibliothèque lancée par dotnet
@@ -96,7 +97,7 @@ namespace NettoyagePC
             enfant.Dispose(); enfant = null;
         }
 
-        public void Dispose() { lock (verrou) { if (repos != null) repos.Dispose(); repos = null; Tuer(); } }
+        public void Dispose() { lock (verrou) { jete = true; if (repos != null) repos.Dispose(); repos = null; Tuer(); } }
 
         // ---------------------------------------------------------------- tuyaux
 

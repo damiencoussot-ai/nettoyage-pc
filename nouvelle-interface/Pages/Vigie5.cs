@@ -166,6 +166,7 @@ namespace NettoyagePC.Nouveau
         private void AnnulerReglage(Modif m)
         {
             if (Exemple != null) return;
+            if (F.Simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
             F.Demander(Langue.F("Annuler « {0} » ?", Langue.T(m.Titre)), "Le réglage redevient comme avant. Rien d'autre ne change.", "Annuler ce réglage", "Laisser comme ça", oui =>
             {
                 if (!oui) return;
@@ -182,6 +183,7 @@ namespace NettoyagePC.Nouveau
         private void Revenir(CarteGraphique carte)
         {
             if (Exemple != null || retourEnCours) return;
+            if (F.Simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
             string version = PiloteGraphique.Affichee(carte.Marque, carte.VersionPilote);
             F.Demander("Revenir au pilote d'avant ?",
                 Langue.F("Windows remplace le pilote {0} par le dernier qu'il a gardé, comme le bouton « Version précédente » du Gestionnaire de périphériques.\n\nFerme tes jeux avant. L'écran peut devenir noir quelques secondes, et un redémarrage peut être nécessaire. Pour remettre le pilote {0} plus tard, il faudra le réinstaller avec l'outil du fabricant.", version),

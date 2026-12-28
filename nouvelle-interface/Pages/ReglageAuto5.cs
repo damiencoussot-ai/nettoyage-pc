@@ -17,6 +17,8 @@ namespace NettoyagePC.Nouveau
     internal static class ReglageAuto5
     {
         public static bool Actif;
+        /// <summary>Allumé dans les réglages : la licence peut n'être confirmée que quelques secondes après l'ouverture.</summary>
+        private static bool voulu;
         /// <summary>(captures) données d'exemple : rien n'est lu.</summary>
         public static DonneesReglageAuto Exemple;
 
@@ -37,7 +39,8 @@ namespace NettoyagePC.Nouveau
         {
             if (veille != null) return;
             principale = f;
-            try { Actif = Licence.Premium && ReglageAuto.Lire().Actif; } catch { Actif = false; }
+            try { voulu = ReglageAuto.Lire().Actif; } catch { }
+            Actif = voulu && Licence.Premium;
             veille = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
             veille.Tick += (s, e) => Veiller(f);
             veille.Start();
@@ -46,9 +49,13 @@ namespace NettoyagePC.Nouveau
 
         private static void Veiller(FenetrePrincipale f)
         {
+            if (Autopilote.PlanARendre) Task.Run(() => Autopilote.FinirPlan());
+            if (voulu && !enVeille && !Actif && Licence.Premium) { Actif = true; Autopilote5.Regler(f, true); }
+            if (voulu && !Licence.Premium && !Licence.Illisible) { FinPremium(f); return; }
             bool autopiloteSeul = !Actif && Autopilote5.Actif;   // l'Autopilote sans le réglage automatique : ses réglages gardés aussi
             if (enVeille || (!Actif && !autopiloteSeul)) return;
-            if (!Licence.Premium) { if (Actif) { Actif = false; Autopilote5.Regler(f, false); } Task.Run(() => Autopilote.SansMesure("", 0)); return; }
+            if (!Licence.Premium && Licence.Illisible) return;   // licence pas encore lue : rien ne change
+            if (!Licence.Premium || f.Simulation) { var a = arret; if (a != null) a.Cancel(); Task.Run(() => Autopilote.SansMesure("", 0)); return; }
             enVeille = true;
             Task.Run(() =>
             {
@@ -77,6 +84,17 @@ namespace NettoyagePC.Nouveau
             }));
         }
 
+        /// <summary>Premium est terminé : tout s'arrête, et les extraits du son ne restent pas sur le PC. Les réglages déjà trouvés
+        /// restent notés ; pour s'en resservir plus tard, il faudra le rallumer.</summary>
+        private static void FinPremium(FenetrePrincipale f)
+        {
+            Actif = voulu = false; var a = arret; if (a != null) a.Cancel();
+            Autopilote5.Regler(f, false);
+            Task.Run(() => { ReglageAuto.Modifier(d => d.Actif = false); ExtraitsSon.Effacer(null); Autopilote.SansMesure("", 0); })
+                .ContinueWith(t => { if (t.IsFaulted) { JournalDemarrage.Erreur("réglage automatique, fin de Premium", t.Exception.GetBaseException()); voulu = true; } });
+            if (rafraichir != null) rafraichir();
+        }
+
         private static void LancerMesure(FenetrePrincipale f, string jeu)
         {
             mesureEnCours = jeu; var a = arret = new CancellationTokenSource();
@@ -100,6 +118,7 @@ namespace NettoyagePC.Nouveau
         private static bool VerifierCasque(FenetrePrincipale f)
         {
             string s; ReglagesAudioJeu r;
+            try { if (MoteurSon.Lire().Tournoi) return false; } catch { return false; }   // mode tournoi : plus rien ne change le son
             try { r = AudioJeu.Lire(); s = AudioJeu.NomSortie(MoteurSon.DefautEffectif(AudioJeu.NormaliserGuid(AudioJeu.SortieParDefaut()))) ?? ""; } catch { return false; }
             string avant = sortie + "|" + etatCasque + "|" + nomCasque;
             sortie = s;
@@ -375,9 +394,10 @@ namespace NettoyagePC.Nouveau
 
         private static void Basculer(FenetrePrincipale f)
         {
+            if (f.Simulation) { f.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
             if (Actif)
             {
-                Actif = false; var a = arret; if (a != null) a.Cancel();
+                Actif = voulu = false; var a = arret; if (a != null) a.Cancel();
                 bool garder = ReglageAuto.Lire().AutopiloteAvant;
                 Changer(f, () => { ReglageAuto.Modifier(d => d.Actif = false); ExtraitsSon.Effacer(null); }, "Réglage automatique désactivé. Le son garde les réglages trouvés ; ceux des FPS sont rétablis.");
                 if (!garder) Autopilote5.Regler(f, false);
@@ -387,7 +407,7 @@ namespace NettoyagePC.Nouveau
             f.Demander("Activer le réglage automatique ?", "Pendant tes parties, Velox essaiera un réglage à la fois et mesurera les FPS, si tu acceptes l'autorisation de Windows. Avec « Pas boostés » allumé, il gardera aussi quelques extraits de 20 secondes du son qui passe par Velox (le jeu, et ton vocal s'il sort au même endroit). Ces extraits restent sur ton PC et sont effacés après la mesure. Un meilleur réglage est appliqué tout seul, et tu peux revenir en arrière ici.", "Activer", "Annuler", oui =>
             {
                 if (!oui) return;
-                Actif = true; bool avant = Autopilote5.Actif; fpsRefuses = false;
+                Actif = voulu = true; bool avant = Autopilote5.Actif; fpsRefuses = false;
                 Autopilote5.Regler(f, true);
                 Changer(f, () => ReglageAuto.Modifier(d => { d.Actif = true; d.AutopiloteAvant = avant; }), "Réglage automatique activé : lance un jeu, Velox s'occupe du reste.");
             });
@@ -397,7 +417,7 @@ namespace NettoyagePC.Nouveau
         {
             Task.Run(ecrire).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
-                if (t.IsFaulted) { Actif = ReglageAuto.Lire().Actif; f.Statut(Langue.T("Le réglage n'a pas pu être enregistré : réessaie dans un instant."), true); }
+                if (t.IsFaulted) { Actif = voulu = ReglageAuto.Lire().Actif; f.Statut(Langue.T("Le réglage n'a pas pu être enregistré : réessaie dans un instant."), true); }
                 else f.Statut(Langue.T(message));
                 if (rafraichir != null) rafraichir();
                 if (Actif) Veiller(f);

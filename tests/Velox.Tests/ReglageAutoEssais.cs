@@ -188,6 +188,33 @@ namespace Velox.Tests
             Assert.Null(ReglageAuto.CasqueSur(l, "Game (TC-HELICON GoXLR)"));
         }
 
+        // la numérotation passe à 6 : l'expression qui lit la version ne voyait que les numéros en 5
+        [Fact]
+        public void Le_programme_porte_le_bon_numero_de_version()
+        {
+            Assert.Equal(Version.Parse(Appli.Version), Version.Parse(typeof(Autopilote).Assembly.GetName().Version.ToString(2)));
+            Assert.Equal(Appli.Version, JournalVersions.Liste[0].Key);
+        }
+
+        [Fact]
+        public void Programme_ralenti_a_la_voix_l_autopilote_le_laisse_derriere()
+        {
+            var ancien = Autopilote.Appliquer; var duree = Autopilote.DureeBloc; var appels = new List<string>();
+            try
+            {
+                Autopilote.Appliquer = (r, avec, pid, cible) => { appels.Add(r + (avec ? "+" : "-")); return true; };
+                File.WriteAllText(Path.Combine(Chemins.Local, "autopilote.json"), "[{\"Jeu\":\"jeu.exe\",\"Cible\":\"chrome\",\"Essais\":[{\"Reglage\":\"retrait\",\"Etat\":\"test\"},{\"Reglage\":\"priorite\",\"Etat\":\"attente\"}]}]");
+                Autopilote.Demande("chrome", true);
+                Assert.True(Autopilote.Demande("Chrome"));
+                Assert.Equal(OperatingSystem.IsWindows(), ancien("retrait", false, 0, "chrome"));   // un bloc « sans » ne le remet pas devant
+                for (int i = 0; i < Autopilote.Echauffement + 5; i++) Autopilote.Seconde("jeu.exe", 7, new List<double> { 10, 10 }, false);
+                Autopilote.Terminer();
+                Assert.DoesNotContain(appels, a => a.StartsWith("retrait"));   // pas mesurable : il est déjà derrière
+                Autopilote.OublierDemandes(); Assert.False(Autopilote.Demande("chrome"));
+            }
+            finally { Autopilote.Appliquer = ancien; Autopilote.DureeBloc = duree; Autopilote.OublierDemandes(); }
+        }
+
         [Fact]
         public void Reglages_de_fps_gardes_appliques_sans_mesure()
         {

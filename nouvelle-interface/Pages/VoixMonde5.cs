@@ -45,13 +45,13 @@ namespace NettoyagePC.Nouveau
 
         public string BasculerPas(bool allumer) { return AudioJeu5.BasculerPasVoix(allumer); }
 
-        private static string Jeu() { var e = MoteurSon.LireEtat(); return e.Marche ? e.JeuCle : ""; }
-        public int Force() { int force, arme; MoteurSon.Lire().Effectifs(Jeu(), out force, out arme); return force; }
+        public string JeuDuSon() { var e = MoteurSon.LireEtat(); return e.Marche ? e.JeuCle : ""; }
+        public int Force(string jeu) { int force, arme; MoteurSon.Lire().Effectifs(jeu, out force, out arme); return force; }
 
-        public string MettreForce(int force)
+        public string MettreForce(string jeu, int force)
         {
             var m = MoteurSon.LirePourModifier();
-            AudioJeu5.AppliquerReglagePas(m, Jeu(), force, null);
+            AudioJeu5.AppliquerReglagePas(m, jeu, force, null);
             MoteurSon.Ecrire(m);   // le moteur relit ses réglages dans les 100 ms
             AudioJeu5.RechargerPage();
             return "";
@@ -81,15 +81,33 @@ namespace NettoyagePC.Nouveau
 
         public bool Ralentir(string nom)
         {
-            bool un = false;
-            foreach (var p in Process.GetProcessesByName(nom)) using (p) if (Autopilote.Priorite(p.Id, ProcessPriorityClass.BelowNormal)) un = true;
-            return un;
+            if (!Autopilote.Demander(nom)) return false;
+            // jusqu'à la fin de la partie : le jeu est le programme au premier plan (sauf un essai fait depuis la fenêtre de Velox)
+            uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid);
+            pidJeu = pid == Environment.ProcessId ? 0 : (int)pid;
+            lock (finDePartie) finDePartie.Change(FinMs, FinMs);
+            return true;
         }
 
-        public void Retablir(string nom)
+        public void Retablir(string nom) { Autopilote.NePlusDemander(nom); }
+        public bool EncoreRalenti(string nom) { return Autopilote.Demande(nom); }
+
+        // partie finie : les programmes ralentis reviennent à leur place, personne n'a à y penser
+        private const int FinMs = 15000;
+        private static volatile int pidJeu;
+        private static readonly Timer finDePartie = new Timer(_ =>
         {
-            foreach (var p in Process.GetProcessesByName(nom)) using (p) Autopilote.Retablir(p.Id, ProcessPriorityClass.BelowNormal);
-        }
+            try
+            {
+                bool fini;
+                if (pidJeu == 0) fini = ModeJeuAuto.JeuEnCours() == null;
+                else try { using (var p = Process.GetProcessById(pidJeu)) fini = p.HasExited; } catch (ArgumentException) { fini = true; } catch { fini = ModeJeuAuto.JeuEnCours() == null; }
+                if (!fini) return;
+                lock (finDePartie) finDePartie.Change(Timeout.Infinite, Timeout.Infinite);
+                Autopilote.OublierDemandes();
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("voix (fin de partie)", ex); }
+        }, null, Timeout.Infinite, Timeout.Infinite);
 
         private double Mesure(Func<double> lire) { try { return lire(); } catch { return -1; } }
         public double TempGpu() { return Mesure(TemperatureGpu.Lire); }
@@ -117,6 +135,7 @@ namespace NettoyagePC.Nouveau
         /// « Velox Studio » du câble, s'il est à remettre, le sera au prochain allumage depuis la page).</summary>
         internal static string BasculerPasVoix(bool allumer)
         {
+            if (allumer && !Licence.Premium) return "Pas boostés fait partie de Premium. Ouvre Velox après ta partie pour l'essayer.";
             if (pasOccupeRaccourci) return "Un changement est déjà en cours.";
             pasOccupeRaccourci = true;
             try

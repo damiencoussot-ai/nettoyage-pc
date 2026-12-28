@@ -114,13 +114,16 @@ namespace Velox.Tests
         public bool Tournoi { get; set; }
         public ReleveAide Relever() { return R; }
         public string BasculerPas(bool a) { if (ErreurSon == "") { R.PasActif = a; R.MoteurLance = true; R.MoteurErreur = ""; R.DefautEstCable = a; Faits.Add(a ? "allumer" : "couper"); } return ErreurSon; }
-        public int Force() { return ForceSon; }
-        public string MettreForce(int f) { if (ErreurSon == "") { ForceSon = f; Faits.Add("force " + f); } return ErreurSon; }
+        public string Jeu = ""; public string JeuDuSon() { return Jeu; }
+        public int Force(string jeu) { return ForceSon; }
+        public string MettreForce(string jeu, int f) { if (ErreurSon == "") { ForceSon = f; Faits.Add("force " + f); } return ErreurSon; }
         public ProgrammeActif Second;
         public void Preparer() { }
         public ProgrammeActif Genant(Predicate<string> sauf) { return Pire != null && !sauf(Pire.Nom) ? Pire : Second != null && !sauf(Second.Nom) ? Second : null; }
         public bool Ralentir(string n) { if (PeutRalentir) Faits.Add("ralentir " + n); return PeutRalentir; }
         public void Retablir(string n) { Faits.Add("retablir " + n); }
+        public HashSet<string> Finis = new HashSet<string>();
+        public bool EncoreRalenti(string n) { return !Finis.Contains(n); }
         public double TempGpu() { return Gpu; }
         public double TempCpu() { return Cpu; }
         public double SeuilCpu() { return 92; }
@@ -197,6 +200,22 @@ namespace Velox.Tests
             v.Repondre("les pas plus forts"); m.ErreurSon = "occupé";
             Assert.True(v.Repondre("remets comme avant").Echec); Assert.Equal(1, v.Annulables);
             m.ErreurSon = ""; v.Repondre("remets comme avant"); Assert.Equal(65, m.ForceSon);
+        }
+
+        [Fact]
+        public void ReglageChangeParUnAutreDepuisIlNYTouchePas()
+        {
+            v.Repondre("les pas plus forts"); m.ForceSon = 45;   // réglage automatique ou Studio son entre-temps
+            var r = v.Repondre("remets comme avant");
+            Assert.True(r.Echec); Assert.Equal(45, m.ForceSon); Assert.Equal(0, v.Annulables);
+        }
+
+        [Fact]
+        public void PartieFinieLeProgrammePeutEtreRalentiDeNouveau()
+        {
+            m.Pire = new ProgrammeActif { Nom = "chrome", Coeur = 180 };
+            v.Repondre("mon jeu saccade"); m.Finis.Add("chrome"); v.Repondre("mon jeu saccade");
+            Assert.Equal(new[] { "ralentir chrome", "ralentir chrome" }, m.Faits);
         }
 
         [Fact]

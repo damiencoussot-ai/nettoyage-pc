@@ -598,6 +598,10 @@ Section "Uninstall"
 
     DeleteRegKey HKLM "${CLE_DESINST}"
 
+    ; Fichiers de « Velox te parle » (plus de 300 Mo, téléchargés) et extraits du son du réglage automatique : inutiles sans Velox
+    RMDir /r "$LOCALAPPDATA\NettoyagePC\voix"
+    RMDir /r "$LOCALAPPDATA\NettoyagePC\extraits-son"
+
     ; Journaux : supprimés seulement si l'utilisateur le demande (parametres.json : c'est bien le dossier de Velox)
     StrCpy $5 "$DOCUMENTS\Velox"
     ${IfNot} ${FileExists} "$5\parametres.json"

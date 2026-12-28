@@ -16,7 +16,7 @@
     <RootNamespace>NettoyagePC.Nouveau</RootNamespace>
     <ApplicationIcon>Assets\Velox.ico</ApplicationIcon>
     <!-- numéro écrit une seule fois, dans Base.cs (les propriétés du programme restaient en 5.14) -->
-    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../src/Noyau/Base.cs')), '(?&lt;=string Version = &quot;)5[0-9.]+(?=&quot;)'))</Version>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../src/Noyau/Base.cs')), '(?&lt;=string Version = &quot;)[0-9.]+(?=&quot;;\s*// version 5)'))</Version>
     <InformationalVersion>$(Version)-essai</InformationalVersion>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
