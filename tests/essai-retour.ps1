@@ -1,7 +1,7 @@
 # Velox - une mise à jour qui échoue doit toujours laisser un Velox qui marche. Sur un Windows vierge : la version publiée est
 # installée, puis un installateur dont le programme est cassé exprès est lancé par-dessus, comme le fait la mise à jour (/S).
 # Rien n'est publié. À lancer seulement sur une machine jetable : Velox y est installé et remplacé.
-param([Parameter(Mandatory)][ValidateSet('refus', 'plantage', 'abime', 'fige', 'coupure', 'bloque', 'depuis535', 'reussite')][string]$Cas, [string]$Nsi = 'installateur.nsi')
+param([Parameter(Mandatory)][ValidateSet('refus', 'plantage', 'abime', 'fige', 'coupure', 'bloque', 'depuis535', 'reussite')][string]$Cas)
 $ErrorActionPreference = 'Stop'
 $dossier = "$env:ProgramFiles\Velox"; $exe = "$dossier\Velox.exe"
 $cle = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NettoyagePC'
@@ -30,7 +30,6 @@ if ($Cas -eq 'abime') { $o = [IO.File]::ReadAllBytes("$PWD\Velox.exe"); [IO.File
 $faux = Empreinte Velox.exe
 $mk = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
 if (-not (Test-Path $mk)) { choco install nsis -y --no-progress | Out-Null }
-if ((Resolve-Path $Nsi).Path -ne "$PWD\installateur.nsi") { Copy-Item $Nsi installateur.nsi -Force }
 & $mk /V2 /DV5 /DVERSION=5.99 /DVERSION4=5.99.0.0 installateur.nsi
 if ($LASTEXITCODE -ne 0) { throw 'makensis a échoué' }
 

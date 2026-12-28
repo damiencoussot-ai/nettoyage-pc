@@ -22,13 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         cas: [ refus, plantage, abime, fige, coupure, bloque, depuis535, reussite ]
-        installateur: [ nouveau, avant ]
-    name: ${{ matrix.cas }} (${{ matrix.installateur }})
-    continue-on-error: ${{ matrix.installateur == 'avant' }}
+    name: ${{ matrix.cas }}
     steps:
       - uses: actions/checkout@v4
       - shell: pwsh
-        run: |
-          $nsi = 'installateur.nsi'
-          if ('${{ matrix.installateur }}' -eq 'avant') { git fetch -q --depth 1 origin tag v5.36; git show v5.36:installateur.nsi | Set-Content avant.nsi -Encoding utf8BOM; $nsi = 'avant.nsi' }
-          ./tests/essai-retour.ps1 -Cas '${{ matrix.cas }}' -Nsi $nsi
+        run: ./tests/essai-retour.ps1 -Cas '${{ matrix.cas }}'
