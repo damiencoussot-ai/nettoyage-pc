@@ -24,7 +24,7 @@ namespace NettoyagePC
             public Regle(IntentionVoix s, params string[] groupes) { Sens = s; Groupes = groupes.Select(g => g.Split('|')).ToArray(); }
         }
 
-        private const string LesPas = "=pas|=footstep|=footsteps|=steps|=pasos|boost|=ennemi|=ennemis|=enemies|=enemigos";
+        private const string LesPas = "=pas|pabou|pavou|pawbo|pattes bou|=footstep|=footsteps|=steps|=pasos|boost|=ennemi|=ennemis|=enemies|=enemigos";
 
         // l'ordre compte : la première règle vraie gagne, de la plus précise à la plus large
         private static readonly Regle[] Regles =
@@ -33,7 +33,7 @@ namespace NettoyagePC
             new Regle(IntentionVoix.Silence, "tais toi|=silence|=chut|je me tais|laisse moi|be quiet|shut up|callate|=silencio"),
             new Regle(IntentionVoix.Temperature, "temperat|=degre|=degres|chauff|=chaud|=chaude|=hot|=calor|calient|overheat"),
             new Regle(IntentionVoix.Ping, "=ping|latenc"),
-            new Regle(IntentionVoix.Fps, "combien|=quel|=quels|=quelle|=how|cuantos|donne", "=fps|=images|=frames|=ips"),
+            new Regle(IntentionVoix.Fps, "combien|=quel|=quels|=quelle|=how|cuantos|donne", "=fps|=ps|=images|=frames|=ips|f postes"),
             // « je n'entends plus rien » avant « j'entends mal les pas »
             new Regle(IntentionVoix.Muet, "plus de son|plus aucun son|pas de son|aucun son|plus rien|entends rien|=muet|no sound|no audio|hear nothing|hear anything|sin sonido|no hay sonido|oigo nada"),
             new Regle(IntentionVoix.Gresille, "gresil|gressil|crepit|=tic|craqu|crackl|=son|=sound|=sonido", "gresil|gressil|crepit|=tic|craqu|crackl|saccad|sacad|se coupe|hach|se corta"),
@@ -41,7 +41,7 @@ namespace NettoyagePC
             new Regle(IntentionVoix.PasMoinsFort, "moins fort|trop fort|baiss|quieter|lower|too loud|menos fuerte|=baja", LesPas),
             new Regle(IntentionVoix.PasPlusFort, "plus fort|mont|augment|louder|raise|mas fuerte|=sube", LesPas),
             new Regle(IntentionVoix.PasAllumer, "allum|activ|=mets|=lance|turn on|enable|enciend", LesPas),
-            new Regle(IntentionVoix.Saccade, "sacc|saca|=rame|=ramer|=lag|=lague|=laggue|=lags|laggy|=lent|=lente|ralent|=freeze|freez|=fps|fluid|=bloque|stutter|=slow|=lento|=tirones|trabado"),
+            new Regle(IntentionVoix.Saccade, "sacc|saca|s acca|sa cade|=ram|=rame|=ramer|=lag|=lague|=laggue|=lags|laggy|=lent|=lente|ralent|=freeze|freez|=fps|fluid|=bloque|stutter|=slow|=lento|=tirones|trabado"),
             new Regle(IntentionVoix.Pas, "entend|=hear|=oigo|=oir|=ecoute|derriere|behind|detras", LesPas),
             new Regle(IntentionVoix.Pas, "=pas", "=mal|=rien|=fort|=faible|=faibles"),
             new Regle(IntentionVoix.Bonjour, "bonjour|=salut|bonsoir|=hello|=hola|aide moi|que peux tu|tu peux faire|tu sais faire|help me|what can you"),
