@@ -7,6 +7,8 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.39", "Velox prévient : Velox compare tes parties jeu par jeu. Si un jeu perd des FPS ou si ta carte graphique chauffe plus qu'avant, il te le dit une fois le jeu fermé, avec les chiffres d'avant et d'après.",
+                "Revenir au pilote d'avant : si tes FPS ont baissé depuis un nouveau pilote graphique, un bouton remet celui que Windows a gardé. Rien ne change sans ton clic."),
             N("5.37", "Réécouter ma mort dit aussi « derrière » : quand ton jeu envoie du 5.1 ou du 7.1 dans Velox Studio, Velox te dit si un son net venait de derrière toi juste avant ta mort, de quel côté, et depuis combien de temps.",
                 "Mises à jour plus sûres : la nouvelle version est contrôlée à part avant de remplacer l'ancienne. Si elle ne démarre pas sur ton PC, ta version actuelle reste en place et Velox te le dit.",
                 "Mode simulation : Velox demande avant d'y passer, pour ne plus croire à un vrai nettoyage quand rien n'est supprimé.",

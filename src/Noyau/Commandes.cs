@@ -20,7 +20,7 @@ namespace NettoyagePC
         public bool Montrer;
         public bool Vide { get { return Page == null && Ouvrir == null && Action == null && Question == null; } }
 
-        public static readonly string[] Outils = { "gardien", "bouclier", "assistant", "enqueteur", "sante", "fps", "modejeu", "majapps", "photos", "reseau", "audiojeu", "temoin", "planete" };
+        public static readonly string[] Outils = { "gardien", "bouclier", "assistant", "enqueteur", "sante", "vigie", "fps", "modejeu", "majapps", "photos", "reseau", "audiojeu", "temoin", "planete" };
         private const string NomSignal = @"Local\NettoyagePC-Commande";
         private static string Fichier { get { return Path.Combine(Chemins.Local, "commande.json"); } }
 

@@ -18,7 +18,7 @@ namespace NettoyagePC.Nouveau
         private readonly ReglagesGardien R;
         private readonly TextBlock tEtat, tSauvegarde;
         private readonly BoutonNoyau bActiver;
-        private readonly CheckBox cDemarrage, cDisque, cNettoyage, cAntivirus, cMemoire, cChaleur, cArnaque, cSante, cRappel, cSauvegarde;
+        private readonly CheckBox cDemarrage, cDisque, cNettoyage, cAntivirus, cMemoire, cChaleur, cArnaque, cVigie, cSante, cRappel, cSauvegarde;
         private readonly ComboBox cbDest = new ComboBox { MinWidth = 380 }, cbFrequence = new ComboBox { Width = 240 };
         private readonly List<CheckBox> casesDossiers = new List<CheckBox>();
         private readonly List<string> racines = new List<string>();
@@ -54,6 +54,7 @@ namespace NettoyagePC.Nouveau
             cAntivirus = Case("l'antivirus est désactivé", R.Antivirus);
             cMemoire = Case("la mémoire vive est saturée", R.Memoire);
             cChaleur = Case("la carte graphique surchauffe (plus de 90 °C)", R.Temperature);
+            cVigie = Case("un jeu perd des FPS ou la carte graphique chauffe plus qu'avant (comparé partie après partie)", R.Vigie);
             cArnaque = Case("un logiciel de prise en main à distance s'ouvre (anti-arnaque)", R.Arnaque);
             cSante = Case("le matériel montre des signes de faiblesse (erreurs du disque, du processeur, arrêts brutaux)", R.Sante);
             cRappel = Case("le PC a besoin d'un petit entretien (une fois par mois au plus : espace à récupérer, programmes au démarrage qui peuvent attendre)", R.RappelMensuel);
@@ -188,7 +189,7 @@ namespace NettoyagePC.Nouveau
             ReglagesGardien r;
             try { r = ReglagesGardien.Lire(); } catch { r = new ReglagesGardien(); }
             r.Demarrage = cDemarrage.IsChecked == true; r.Disque = cDisque.IsChecked == true; r.NettoyageAuto = cNettoyage.IsChecked == true; r.Antivirus = cAntivirus.IsChecked == true;
-            r.Memoire = cMemoire.IsChecked == true; r.Temperature = cChaleur.IsChecked == true; r.Arnaque = cArnaque.IsChecked == true; r.Sante = cSante.IsChecked == true; r.RappelMensuel = cRappel.IsChecked == true;
+            r.Memoire = cMemoire.IsChecked == true; r.Temperature = cChaleur.IsChecked == true; r.Vigie = cVigie.IsChecked == true; r.Arnaque = cArnaque.IsChecked == true; r.Sante = cSante.IsChecked == true; r.RappelMensuel = cRappel.IsChecked == true;
             r.SauvegardeJours = cbFrequence.SelectedIndex == 1 ? 7 : 1;
             r.SauvegardeDossiers = casesDossiers.Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToList();
             r.SauvegardeAuto = cSauvegarde.IsChecked == true;

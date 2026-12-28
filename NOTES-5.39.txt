@@ -1,0 +1,7 @@
+Velox 5.39 — Velox prévient avant le problème
+
+Les nouveautés
+- [Premium] Velox prévient : Velox compare tes parties jeu par jeu. Si un jeu perd des FPS ou si ta carte graphique chauffe plus qu'avant, il te le dit une fois le jeu fermé, avec les chiffres d'avant et d'après.
+- [Premium] Revenir au pilote d'avant : si tes FPS ont baissé depuis un nouveau pilote graphique, un bouton remet celui que Windows a gardé. Rien ne change sans ton clic.
+
+Tes réglages, ton historique, ta planète et Premium sont conservés.

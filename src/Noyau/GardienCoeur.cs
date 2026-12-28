@@ -95,6 +95,7 @@ namespace NettoyagePC
                     if (n == 1) TempsDemarrage.Noter();
                     if (R.Memoire) VerifierMemoire();
                     if (R.Temperature) VerifierTemperature();
+                    if (R.Vigie) VerifierVigie();
                     if (R.Demarrage && n % 2 == 1) VerifierDemarrage();
                     if (R.Disque && n % 5 == 1) VerifierDisque();
                     if (R.SauvegardeAuto && n % 5 == 3) S.SurUi(() => LancerSauvegarde(false));
@@ -165,6 +166,30 @@ namespace NettoyagePC
             if (chaleur < 2 || !Depuis("alerteChaleur", 1)) return;
             Noter("alerteChaleur");
             S.SurUi(() => Notifier(Langue.F("Carte graphique très chaude ({0} °C)", t.ToString("0")), "Vérifie que les ventilateurs tournent et que l'air circule autour du PC (poussière, PC collé au mur).", 1, () => OuvrirAppli(null)));
+        }
+
+        // « Velox prévient » : pendant une partie, seulement une température et une charge par minute ; la comparaison avec les
+        // parties d'avant attend que le jeu soit fermé, et ne se refait que si une partie s'est ajoutée.
+        private readonly SuiviChaleur suiviChaleur = new SuiviChaleur();
+        private DateTime vigieVue = DateTime.MinValue;
+        private volatile string jeuVu;   // jeu trouvé par le mode jeu automatique (regardé toutes les 5 s)
+        private void VerifierVigie()
+        {
+            string jeu = JeuRapide && R.ModeJeuAuto ? jeuVu : ModeJeuAuto.JeuEnCours() != null ? ModeJeuAuto.DernierExe : null;
+            double t = -1, charge = -1;
+            if (jeu != null) { t = Natif.TemperatureCarteGraphique(); charge = UsageGpu.Lire(); }
+            Vigie.NoterChaleur(suiviChaleur.Minute(jeu, t, charge, DateTime.Now));
+            if (jeu != null || DateTime.Now < PauseJusqua) return;
+            var ajout = Vigie.DernierAjout();
+            if (ajout <= vigieVue) return;
+            vigieVue = ajout;
+            var ignorees = Vigie.Ignorees();
+            // une seule notification à la fois, la plus nette ; la même revient au plus toutes les deux semaines
+            var a = Vigie.Analyser().FirstOrDefault(x => x.Etat == "pire" && !ignorees.Contains(x.Cle) && Depuis("vigie|" + x.Cle, 24 * 14));
+            if (a == null) return;
+            Noter("vigie|" + a.Cle);
+            string texte = Vigie.Titre(a) + ". " + Langue.T(a.Repere == "pilote" ? "Clique pour comparer et, si tu veux, revenir au pilote d'avant." : "Clique pour voir la comparaison.");
+            S.SurUi(() => Notifier(a.Mesure == "fps" ? "Ton jeu tourne moins bien qu'avant" : "Ta carte graphique chauffe plus qu'avant", texte, 1, () => OuvrirAppli("--ouvrir vigie")));
         }
 
         private static IEnumerable<string> ProgrammesAuDemarrage()
@@ -296,6 +321,7 @@ namespace NettoyagePC
             if (coupe != null) suiviJeu.CoupeParLaPersonne(coupe);
             string jeu = R.ModeJeuAuto ? ModeJeuAuto.JeuEnCours() : null;
             string exe = jeu != null ? ModeJeuAuto.DernierExe : null;
+            jeuVu = exe;
             bool manuel = File.Exists(Chemins.Fichier("modejeu.json"));   // BOOST lancé à la main : il reste à la main
             var action = suiviJeu.Suivre(exe, ModeJeuAuto.Actif, manuel);
             if (action == ActionBoost.Demarrer)

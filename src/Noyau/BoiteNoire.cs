@@ -361,6 +361,7 @@ namespace NettoyagePC
         {
             if (s == null) return;
             try { Enregistrer(s); } catch { }
+            Vigie.NoterFps(s);   // « Velox prévient » : une ligne par partie, comparée dans le temps
             var a = PartieFinie;
             if (a != null) { try { a(s); } catch { } }
         }
