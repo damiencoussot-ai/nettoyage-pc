@@ -111,11 +111,45 @@ namespace NettoyagePC
         }
 
         /// <summary>La partie est finie (jeu quitté, FPS en direct arrêtés, Velox fermé) : tout est rétabli.</summary>
-        public static void Terminer() { lock (verrou) Fin(); }
+        public static void Terminer() { lock (verrou) { Fin(); RetirerSansMesure(); } }
+
+        // ---- réglages déjà gagnants, sans rien mesurer (5.38) : les FPS en direct demandent une autorisation de Windows à chaque
+        // ouverture de Velox. Une fois les verdicts rendus, ils ne servent plus : le réglage gardé s'applique sans eux.
+        private static int pidSansMesure; private static string cibleSansMesure = "";
+        private static readonly List<string> sansMesure = new List<string>();
+
+        /// <summary>À appeler régulièrement quand les FPS en direct sont arrêtés : applique au jeu ouvert les réglages gardés pour
+        /// lui, une fois par partie. « application » vide : aucun jeu, tout est rétabli.</summary>
+        public static void SansMesure(string application, int pid)
+        {
+            lock (verrou)
+            {
+                if (actif) return;   // une partie est mesurée : c'est elle qui applique
+                if (string.IsNullOrEmpty(application) || pid <= 0) { RetirerSansMesure(); return; }
+                if (pid == pidSansMesure) return;
+                RetirerSansMesure();
+                pidSansMesure = pid;
+                var j = Charger().FirstOrDefault(x => x.Jeu.Equals(application, StringComparison.OrdinalIgnoreCase));
+                if (j == null) return;
+                cibleSansMesure = j.Cible;
+                foreach (var e in j.Essais.Where(x => x.Etat == "garde")) if (Appliquer(e.Reglage, true, pid, j.Cible)) sansMesure.Add(e.Reglage);
+            }
+        }
+
+        // sous verrou
+        private static void RetirerSansMesure()
+        {
+            foreach (string r in sansMesure) { try { Appliquer(r, false, pidSansMesure, cibleSansMesure); } catch { } }
+            sansMesure.Clear(); pidSansMesure = 0; cibleSansMesure = "";
+        }
+
+        /// <summary>Reste-t-il un réglage à essayer sur ce jeu (donc des FPS à mesurer) ? Vrai pour un jeu jamais essayé.</summary>
+        public static bool ResteAEssayer(JeuAutopilote j) { return j == null || j.Essais.Count == 0 || j.Essais.Any(e => e.Etat == "attente" || e.Etat == "test"); }
 
         // sous verrou
         private static void Debut(string application, int pid)
         {
+            RetirerSansMesure();
             actif = true; jeu = application; pidJeu = pid; secondesJeu = 0; sansImage = 0; numeroBloc = 0;
             donnees = Charger().FirstOrDefault(j => j.Jeu.Equals(application, StringComparison.OrdinalIgnoreCase)) ?? new JeuAutopilote { Jeu = application };
             Preparer(donnees);
@@ -149,7 +183,7 @@ namespace NettoyagePC
             blocAvec = numeroBloc % 4 == 1 || numeroBloc % 4 == 2;
             if (blocAvec && !Appliquer(essai.Reglage, true, pidJeu, donnees.Cible))
             {
-                essai.Etat = "impossible"; essai.Raison = "refus";
+                essai.Etat = "impossible"; essai.Raison = essai.Reglage == "alimentation" && DejaEnPerformances() ? "deja" : "refus";
                 Enregistrer(donnees); Annoncer(essai);
                 essai = null; blocAvec = false;
             }
@@ -349,6 +383,8 @@ namespace NettoyagePC
             planAvant = ""; NoterRetablir();
             return false;
         }
+
+        private static bool DejaEnPerformances() { try { return OperatingSystem.IsWindows() && (ModeJeuActif() || Alimentation.PlanActif() == Alimentation.Performances); } catch { return false; } }
 
         private static bool PlanRetablir()
         {

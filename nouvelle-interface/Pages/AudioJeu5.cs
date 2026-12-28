@@ -2901,6 +2901,16 @@ namespace NettoyagePC.Nouveau
             }));
         }
 
+        /// <summary>(réglage automatique) Correction de ce casque dans l'égaliseur, comme si le joueur l'avait choisie ici. Le
+        /// changement est noté dans l'Historique.</summary>
+        internal static void CalibrerCasque(FenetrePrincipale f, CasqueAutoEq c, List<FiltreAudio> filtres)
+        {
+            var g = Reglages;
+            g.CalibNom = c.Nom; g.CalibSource = c.Source; g.CalibFiltres = filtres; g.CalibActive = true;
+            Ecrire(f, true, false, Langue.F("Casque calibré : {0}. Écoute la différence avec le bouton « Calibration active ».", c.Nom));
+            if (page != null) { page.signatureCasque = null; page.Recharger(); }
+        }
+
         private void ChoisirCasque(CasqueAutoEq c)
         {
             if (exemple) return;

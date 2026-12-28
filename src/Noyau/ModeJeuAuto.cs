@@ -35,6 +35,7 @@ namespace NettoyagePC
         /// <summary>Programme (« cod.exe ») et numéro du dernier jeu trouvé par JeuEnCours.</summary>
         public static string DernierExe = "";
         private static int dernierPid;
+        public static int DernierPid { get { return dernierPid; } }
 
         /// <summary>Profils enregistrés, par programme (« cod.exe »).</summary>
         public static Dictionary<string, ProfilJeu> Profils()
