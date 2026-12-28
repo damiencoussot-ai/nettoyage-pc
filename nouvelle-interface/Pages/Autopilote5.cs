@@ -59,10 +59,24 @@ namespace NettoyagePC.Nouveau
             {
                 case "garde": return "gardé";
                 case "annule": return e.Raison == "pire" ? "annulé : moins bien avec" : "annulé : aucun effet mesurable";
-                case "impossible": return "impossible sur ce jeu";
+                case "impossible": return e.Raison == "deja" ? "déjà réglé" : "impossible sur ce jeu";
                 case "test": return "en test";
             }
             return "en attente";
+        }
+
+        /// <summary>Ce qui a été mesuré, ou ce qui va l'être (traduit).</summary>
+        public static string Detail(EssaiAutopilote e, string cible)
+        {
+            switch (e.Etat)
+            {
+                case "garde": case "annule": return Langue.F("FPS minimum {0}, saccades {1}, mesuré sur {2} blocs.", Pourcent(e.Gain1), Pourcent(-e.GainSaccades), e.Blocs.Count);
+                case "test": return Langue.F("Mesures : {0}/{2} blocs avec, {1}/{2} sans.", Math.Min(e.NbAvec, Autopilote.BlocsMin), Math.Min(e.NbSans, Autopilote.BlocsMin), Autopilote.BlocsMin);
+                case "impossible":
+                    return e.Raison == "deja" ? Langue.T("Ton PC était déjà en « Performances élevées » pendant la partie (mode jeu ou réglage de Windows) : rien à essayer.")
+                        : Langue.T("Windows ou l'anti-triche du jeu a refusé la modification : rien n'a été changé.");
+            }
+            return Explication(e.Reglage, cible);
         }
 
         private static string Pourcent(double v) { return (v >= 0 ? "+" : "−") + Math.Abs(Math.Round(v * 100)).ToString("0", Langue.Culture) + " %"; }
@@ -130,14 +144,7 @@ namespace NettoyagePC.Nouveau
                     var verdict = new TextBlock { Text = Langue.T(Resume(e)).ToUpper(Langue.Culture), FontFamily = Habillage.Console, FontSize = 11.5, LetterSpacing = 1, Foreground = Habillage.Pinceau(couleur), Margin = new Thickness(12, 2, 0, 0) };
                     Grid.SetColumn(verdict, 1); haut.Children.Add(verdict);
                     ligne.Children.Add(haut);
-                    string detail;
-                    if (e.Etat == "garde" || e.Etat == "annule")
-                        detail = Langue.F("FPS minimum {0}, saccades {1}, mesuré sur {2} blocs.", Pourcent(e.Gain1), Pourcent(-e.GainSaccades), e.Blocs.Count);
-                    else if (e.Etat == "test")
-                        detail = Langue.F("Mesures : {0}/{2} blocs avec, {1}/{2} sans.", Math.Min(e.NbAvec, Autopilote.BlocsMin), Math.Min(e.NbSans, Autopilote.BlocsMin), Autopilote.BlocsMin);
-                    else if (e.Etat == "impossible")
-                        detail = Langue.T("Windows ou l'anti-triche du jeu a refusé la modification : rien n'a été changé.");
-                    else detail = Explication(e.Reglage, j.Cible);
+                    string detail = Detail(e, j.Cible);
                     ligne.Children.Add(new TextBlock { Text = detail, FontFamily = Habillage.Corps, FontSize = 12.5, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap });
                     bloc.Children.Add(ligne);
                 }
@@ -157,6 +164,15 @@ namespace NettoyagePC.Nouveau
                 bloc.Children.Add(refaire);
                 s.Children.Add(new Border { Child = bloc, Padding = new Thickness(14, 12), CornerRadius = Habillage.Rayon(4), BorderThickness = new Thickness(1), BorderBrush = Habillage.Pinceau(P.Bordure), Background = Habillage.Pinceau(P.Accent, P.Sombre ? 8 : 6) });
             }
+        }
+
+        /// <summary>Allume ou éteint sans rien demander (réglage automatique : la question a déjà été posée).</summary>
+        internal static void Regler(FenetrePrincipale f, bool allume)
+        {
+            if (Actif == allume) return;
+            Actif = allume;
+            f.EnregistrerReglage(x => x.Autopilote = allume);
+            if (!allume) Task.Run(() => Autopilote.Terminer());
         }
 
         /// <summary>Active (Premium, avec confirmation) ou désactive l'Autopilote.</summary>

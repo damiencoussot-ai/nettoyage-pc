@@ -2047,6 +2047,13 @@ namespace NettoyagePC.Nouveau
                 Autopilote5.Ouvrir(f);
                 Capturer(f, dossier, "sombre-autopilote.png", rapport, ref erreurs);
                 Autopilote5.Exemple = null;
+                f.ViderCalques();
+                ReglageAuto5.Exemple = ReglageAuto.Exemple();
+                ReglageAuto5.Ouvrir(f);
+                Capturer(f, dossier, "sombre-reglageauto.png", rapport, ref erreurs);
+                f.ViderCalques(); ReglageAuto5.Exemple = null;
+                ReglageAuto5.Ouvrir(f);
+                Capturer(f, dossier, "sombre-reglageauto-debut.png", rapport, ref erreurs);
                 f.ViderCalques(); Coupable5.Exemple = null;
 
                 MajApps5.Exemple = new System.Collections.Generic.List<AppAMettreAJour>

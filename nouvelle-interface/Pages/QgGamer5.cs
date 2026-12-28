@@ -270,8 +270,12 @@ namespace NettoyagePC.Nouveau
         {
             if (Exemple != null) return;
             if (F.Simulation) { F.Statut(Langue.F("Simulation : {0} serait lancé, rien n'est modifié.", j.Nom), true); return; }
-            try { Programmes.Ouvrir(j.Lancer, j.Arguments == "" ? null : j.Arguments); F.Statut(Langue.F("{0} se lance…", j.Nom)); }
-            catch (Exception ex) { F.Statut(Langue.T("Impossible de lancer ce jeu :") + " " + ex.Message, true); }
+            // réglage automatique : les FPS se mettent en route juste avant le jeu (autorisation de Windows), s'il reste à mesurer
+            ReglageAuto5.AvantJeu(F, j, () =>
+            {
+                try { Programmes.Ouvrir(j.Lancer, j.Arguments == "" ? null : j.Arguments); F.Statut(Langue.F("{0} se lance…", j.Nom)); }
+                catch (Exception ex) { F.Statut(Langue.T("Impossible de lancer ce jeu :") + " " + ex.Message, true); }
+            });
         }
 
         private void ChargerJeux()
@@ -504,14 +508,15 @@ namespace NettoyagePC.Nouveau
                 Grid.SetColumn(s, col); g.Children.Add(s);
             };
             bool premium = etat.Premium;
+            Func<bool, string> ouiNon = v => Langue.T(v ? "Oui" : "Non");
             groupe(0, "Préparer", new[]
             {
+                Outil("Réglage automatique", () => premium ? ouiNon(Exemple == null && ReglageAuto5.Actif) : "PRO", "Premium : Velox essaie plusieurs réglages pendant tes vraies parties, mesure les FPS et le son, et garde le meilleur.", () => ReglageAuto5.Ouvrir(F)),
                 Outil("Réglages des jeux", null, null, () => F.OuvrirOutil("reglagesjeux")),
                 Outil("Diagnostic sur 100", null, "Windows, disque, pilotes, réseau, son et chaleur : une note sur 100 pour jouer, et un bouton pour chaque correction.", () => DiagnosticJeu5.Ouvrir(F)),
                 Outil("Preuve en FPS", null, null, () => F.OuvrirOutil("fps")),
                 Outil("Boîte noire", premium ? null : (Func<string>)(() => "PRO"), "Premium : pendant les FPS en direct, Velox enregistre ta partie et t'explique chaque saccade. Ici, le rapport de tes dernières parties.", () => BoiteNoire5.Ouvrir(F)),
             });
-            Func<bool, string> ouiNon = v => Langue.T(v ? "Oui" : "Non");
             Border overlay = null, fps = null, auto = null, sons = null;
             overlay = Outil("Overlay", () => ouiNon(Exemple == null && Overlay5.Ouvert), "Processeur, carte graphique et mémoire par-dessus tes jeux. Ctrl+Alt+O pour l'afficher ou le cacher, même en jeu. Ctrl+Alt+M pour le glisser où tu veux à la souris. Clic droit : changer de coin de l'écran.", () => { Overlay5.Basculer(F, false); MajEtat(overlay); }, true);
             overlay.PointerPressed += (o, e) => { if (e.GetCurrentPoint(overlay).Properties.IsRightButtonPressed) Overlay5.ChangerCoin(F); };

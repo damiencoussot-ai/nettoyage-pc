@@ -599,6 +599,8 @@ namespace NettoyagePC
             MemoireReecoute memoire = null;
             // « Réécouter ma mort » : les 30 dernières secondes, mises de côté par une touche (fil à part)
             var veilleurMort = new VeilleurMort(); int fMort = -1, aMort = -1, sMort = -1;
+            // réglage automatique (5.38) : quelques extraits du son du jeu, avant traitement, gardés par un fil à part
+            var extraits = new PreneurExtraits();
             // enregistrement long avec marqueurs : préparé par un autre fil (dossier, mémoire), puis pris ici
             EnregistrementLong enrLong = null; float[] copieSans = new float[0]; bool jeuNote = false;
             long dernierVolume = -10000; float gainEntree = 1, gainSortie = 1, volumeDb = 0;
@@ -664,6 +666,7 @@ namespace NettoyagePC
                         jeu = jeuCle != "";
                         if (forceEnCours != fMort || armeEnCours != aMort || styleEnCours != sMort) { fMort = forceEnCours; aMort = armeEnCours; sMort = styleEnCours; veilleurMort.Reglage(fMort < 0 ? "" : DecrireReglage(fMort, aMort, sMort)); }
                         veilleurMort.Suivre(r.GardeLesMorts && cap != null, r.ToucheMort, jeuCle, canaux, fe);
+                        extraits.Suivre(r.Actif && cap != null, jeuCle, canaux, fe);
                     }
                     if (enrLong == null && nouveauLong != null)
                     {
@@ -822,6 +825,7 @@ namespace NettoyagePC
                                 if (memoire != null) memoire.GarderSec(tampon, images);
                                 var am = veilleurMort.Anneau(canaux, fe);
                                 if (am != null) am.GarderSans(tampon, images);
+                                extraits.Garder(tampon, images, canaux, fe);
                                 if (enrLong != null) { if (copieSans.Length < n) copieSans = new float[n]; Array.Copy(tampon, copieSans, n); }
                                 relais.Traiter(tampon, images);
                                 comp = relais.Actuel;
@@ -856,6 +860,7 @@ namespace NettoyagePC
             finally
             {
                 fini.Set();
+                extraits.Arreter();
                 veilleurMort.Arreter();   // une mort en attente est écrite avant de quitter
                 // enregistrement long en cours : les fichiers sont fermés proprement avant de quitter
                 if (enrLong != null) { enrLong.Finir(); enrLong.Attendre(3000); }

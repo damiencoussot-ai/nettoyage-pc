@@ -47,6 +47,7 @@ namespace NettoyagePC.Nouveau
             minuteur.Start();
             f.Closed += (s, e) => { try { minuteur.Stop(); BoiteNoire.Terminer(); Autopilote.Terminer(); } catch { } };
             Autopilote5.Demarrer(f);
+            ReglageAuto5.Demarrer(f);
         }
 
         private static void Seconde(FenetrePrincipale f)
