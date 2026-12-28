@@ -158,6 +158,95 @@ namespace Velox.Tests
             var e = AudioJeu5.Extrait(s, 1000, 0.2, 0.7, 1); Assert.Equal(1000, e.Length); Assert.Equal(0f, e[0]); Assert.Equal(s[400 + 500], e[500]);
         }
 
+        // ------------------------------------------------------------------ derrière
+
+        /// <summary>
+        /// 32 s de jeu passées dans l'anneau, comme le moteur : ambiance sur toutes les voies, pas du joueur au centre, écho
+        /// partout ; « tirs » : le joueur tire de 27 à 29,4 s (centre et avant, écho sur l'arrière). « source » : gain par voie
+        /// d'un ennemi qui marche (un pas de 90 ms toutes les 330 ms) de 27,5 à 29,4 s. Mort à 29,4 s, touche à 30 s.
+        /// </summary>
+        private static AnalyseMort Jouer(int canaux, double[] source, bool tirs, double force = 0.12, int fe = 48000)
+        {
+            var anneau = new AnneauMort(canaux, fe); var a = new Random(11); int paquet = fe / 100; long touche = 0;
+            var t = new float[paquet * canaux]; Func<double> b = () => a.NextDouble() * 2 - 1;
+            for (long i = 0; i < 32L * fe; i += paquet)
+            {
+                for (int j = 0; j < paquet; j++)
+                {
+                    double s = (i + j) / (double)fe; bool muet = s >= 29.4 && s < 30.1;
+                    double pasJoueur = s % 0.5 < 0.06 ? 0.05 * b() : 0, dt = s % 0.09, tir = tirs && s > 27 && s < 29.4 ? 0.5 * Math.Exp(-dt / 0.02) * b() : 0;
+                    double echo = tirs && s > 27 && s < 29.4 ? 0.06 * Math.Exp(-dt / 0.06) : 0, ennemi = s >= 27.5 && s < 29.4 && (s - 27.5) % 0.33 < 0.09 ? force * b() : 0;
+                    for (int c = 0; c < canaux; c++)
+                        t[j * canaux + c] = muet || c == 3 ? 0 : (float)(0.002 * b() + echo * b() + (c == 2 ? pasJoueur + tir : c < 2 ? 0.5 * tir : 0) + source[c] * ennemi);
+                }
+                if (i == 30L * fe) touche = anneau.Images;
+                anneau.GarderSans(t, paquet); anneau.GarderAvec(t, paquet);
+            }
+            short[] sans, avec; long position;
+            Assert.True(anneau.Copier(touche, out sans, out avec, out position));
+            return ReecouteMort.Analyser(sans.Select(x => x / 32768f).ToArray(), fe, position / (double)fe, anneau.Autour(touche), canaux);
+        }
+
+        [Theory]
+        [InlineData(8, "0 0 0 0 0.7 0.7 0 0", true, 0)]      // droit derrière
+        [InlineData(8, "0 0 0 0 1 0 0 0", true, -1)]
+        [InlineData(8, "0 0 0 0 0 1 0 0", true, 1)]
+        [InlineData(8, "0 0 0 0 0 0 1 0", false, 0)]         // plein côté
+        [InlineData(8, "0.7 0 0 0 0 0 0.7 0", false, 0)]
+        [InlineData(8, "1 0 0 0 0 0 0 0", false, 0)]         // devant
+        [InlineData(8, "0.4 0.4 0.4 0 0.4 0.4 0.4 0.4", false, 0)]   // partout
+        [InlineData(6, "0 0 0 0 0.7 0.7", true, 0)]
+        [InlineData(6, "0 0 0 0 0 1", true, 1)]
+        [InlineData(6, "0.36 0 0 0 0.93 0", false, 0)]       // plein côté en 5.1
+        public void Derriere_est_dit_seulement_quand_ca_vient_de_derriere(int canaux, string source, bool attendu, int cote)
+        {
+            var g = source.Split(' ').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            foreach (int fe in new[] { 44100, 48000 })
+            {
+                var r = Jouer(canaux, g, false, 0.12, fe);
+                Assert.True(r.ArriereConnu); Assert.True(r.SilenceVu); Assert.Equal(attendu, r.Derriere); Assert.Equal(cote, r.CoteDerriere);
+                if (attendu) Assert.InRange(r.DerriereAvant, 1.5, 2.05);   // (le premier pas tombe sur un pas du joueur : en 5.1, le deuxième est le premier net)
+            }
+        }
+
+        [Fact]
+        public void Tes_propres_tirs_et_leur_echo_ne_font_pas_un_ennemi_derriere()
+        {
+            Assert.False(Jouer(8, new double[8], true).Derriere); Assert.False(Jouer(6, new double[6], true).Derriere);
+            Assert.False(Jouer(8, new double[8], false).Derriere);
+            Assert.True(Jouer(8, new[] { 0, 0, 0, 0, 0, 1.0, 0, 0 }, true, 0.5).Derriere);   // un tir derrière, plus fort que l'écho : entendu entre tes tirs
+        }
+
+        [Fact]
+        public void En_stereo_ou_sur_une_fiche_abimee_rien_n_est_dit_de_l_arriere()
+        {
+            Assert.Null(new AnneauMort(2, Fe).Autour(0));
+            var t = Scene(0.8, 0.3, 29.4, true);
+            foreach (var r in new[] { ReecouteMort.Analyser(t, 48000, 30), ReecouteMort.Analyser(t, 48000, 30, new byte[3], 8), ReecouteMort.Analyser(t, 48000, 30, new byte[800], 2) })
+            { Assert.False(r.ArriereConnu); Assert.False(r.Derriere); Assert.Equal(-1, r.Verdict); }
+            Assert.False(ReecouteMort.Analyser(t, 48000, 30, new byte[80], 8).Derriere);   // plus court que le son
+        }
+
+        [Fact]
+        public void Le_texte_dit_derriere_et_l_autre_cote()
+        {
+            string d; Avalonia.Media.Color c;
+            var a = new AnalyseMort { ArriereConnu = true, SilenceVu = true, Derriere = true, CoteDerriere = 1, DerriereAvant = 1.2, Verdict = 1 };
+            Assert.Equal("Juste avant, un son venait de derrière toi, à droite.", AudioJeu5.TexteMort(a, out d, out c)); Assert.Contains("1,2 s avant ta mort", d);
+            Assert.Equal("", AudioJeu5.TexteAutreCote(a));
+            a.Verdict = -1; Assert.Contains("gauche", AudioJeu5.TexteAutreCote(a));
+            a.Derriere = false; Assert.Contains("ça venait de la gauche", AudioJeu5.TexteMort(a, out d, out c)); Assert.Equal("", AudioJeu5.TexteAutreCote(a));
+            a.Verdict = 0; AudioJeu5.TexteMort(a, out d, out c); Assert.Contains("Derrière toi non plus", d);
+        }
+
+        [Theory]
+        [InlineData("5.38", "5.38", true)] [InlineData("5.38|vue", "5.38", false)] [InlineData("5.37", "", false)] [InlineData("5.36", "", false)]
+        [InlineData("", "", false)] [InlineData("n'importe quoi", "", false)]
+        public void Une_mise_a_jour_ratee_est_dite_une_fois(string contenu, string ratee, bool aDire)
+        {
+            bool dire; Assert.Equal(ratee, MisesAJourAuto5.VersionRatee(contenu, "5.37", out dire)); Assert.Equal(aDire, dire);
+        }
+
         // ------------------------------------------------------------------ rien pendant la partie, réglages, langues
 
         [Fact]
@@ -234,8 +323,9 @@ namespace Velox.Tests
         public void Dix_morts_au_plus_et_une_mort_s_efface_en_entier()
         {
             var t = new short[400]; var d = new DateTime(2026, 12, 27, 20, 0, 0);
-            for (int i = 0; i < 13; i++) ReecouteMort.Ecrire(d.AddMinutes(i), "cod", "", 8000, 100, t, t);
+            for (int i = 0; i < 13; i++) ReecouteMort.Ecrire(d.AddMinutes(i), "cod", "", 8000, 100, t, t, null, i == 12 ? new byte[] { 0, 7, 255 } : null);
             var l = ReecouteMort.Lister();
+            Assert.Equal(new byte[] { 0, 7, 255 }, l[0].Autour); Assert.Null(l[1].Autour);
             Assert.Equal(10, l.Count); Assert.Equal(d.AddMinutes(12), l[0].Quand); Assert.Equal(d.AddMinutes(3), l[9].Quand);
             Assert.Equal(30, Directory.GetFiles(ReecouteMort.Dossier).Length);
             Assert.True(ReecouteMort.Effacer(l[0].Base));

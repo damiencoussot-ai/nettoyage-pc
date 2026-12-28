@@ -7,6 +7,10 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.37", "Réécouter ma mort dit aussi « derrière » : quand ton jeu envoie du 5.1 ou du 7.1 dans Velox Studio, Velox te dit si un son net venait de derrière toi juste avant ta mort, de quel côté, et depuis combien de temps.",
+                "Mises à jour plus sûres : la nouvelle version est contrôlée à part avant de remplacer l'ancienne. Si elle ne démarre pas sur ton PC, ta version actuelle reste en place et Velox te le dit.",
+                "Mode simulation : Velox demande avant d'y passer, pour ne plus croire à un vrai nettoyage quand rien n'est supprimé.",
+                "Petits détails : le Studio son ne dit plus « Tout fonctionne » quand le câble manque, un bouton agrandit la fenêtre, les pluriels sont justes, et les champs et cases à cocher prennent les couleurs de Velox."),
             N("5.36", "Velox Studio, la sortie audio de ton jeu : un clic dans le Studio son, puis choisis « Velox Studio » dans le menu audio du jeu. Si tu coupes Pas boostés, ton jeu garde son son normal, sans rien changer.",
                 "Velox Studio en 7.1 : Velox Studio se place sur la sortie du câble qui accepte le 7.1, et Velox capte toutes les voies du jeu, y compris les côtés et l'arrière. Dans un casque stéréo, Velox réunit lui-même ces voies : même niveau qu'en stéréo, et chaque son reste de son côté. Un pas derrière toi est remonté même quand ça tire devant.",
                 "Réécouter ma mort : après une mort, appuie sur F10 et Velox garde les 30 dernières secondes. Après ta partie, réécoute-les sans et avec Velox, et vois si le son venait de la gauche ou de la droite. Rien ne s'affiche pendant que tu joues.",

@@ -25,6 +25,14 @@ namespace NettoyagePC
         private readonly double[] energies;
         private const int Secondes = AvantS + ApresS + AvanceS;
         private long seconde = -1;
+        // devant, côtés, arrière (5.1 et 7.1 seulement) : énergie de chaque voie tous les 20 ms, dans la bande des pas et des tirs
+        // (la même que l'analyse). C'est elle qui dira si un son venait de derrière : le son gardé, lui, est en stéréo.
+        private const int ParSeconde = 50;
+        private readonly int pas;
+        private readonly double[] autour;           // null en stéréo
+        private readonly DemoAudio.Biquad[] hauts, bas;
+        private readonly DemoAudio.Biquad hautNeuf, basNeuf;
+        private long tranche = -1;
         private long ecrites;                       // images écrites depuis le début
 
         public AnneauMort(int canaux, int frequence)
@@ -32,6 +40,12 @@ namespace NettoyagePC
             Canaux = Math.Max(1, canaux); Frequence = Math.Max(8000, frequence);
             capacite = Frequence * Secondes; energies = new double[Secondes * Canaux];
             sans = new short[2 * capacite]; avec = new short[2 * capacite];
+            pas = Frequence / ParSeconde;
+            if (Canaux != 6 && Canaux != 8) return;
+            autour = new double[Secondes * ParSeconde * Canaux];
+            hauts = new DemoAudio.Biquad[Canaux]; bas = new DemoAudio.Biquad[Canaux];
+            ReecouteMort.Bande(Frequence, out hautNeuf, out basNeuf);
+            for (int c = 0; c < Canaux; c++) { hauts[c] = hautNeuf; bas[c] = basNeuf; }
         }
 
         /// <summary>Images reçues depuis le début.</summary>
@@ -43,7 +57,43 @@ namespace NettoyagePC
             long s = ecrites / Frequence; int b = (int)(s % Secondes) * Canaux;
             if (s != seconde) { seconde = s; Array.Clear(energies, b, Canaux); }
             for (int i = 0, k = 0; i < images; i++) for (int c = 0; c < Canaux; c++, k++) { float v = t[k]; if (v > -4f && v < 4f) energies[b + c] += v * (double)v; }
+            if (autour != null) MesurerAutour(t, images);
             Ranger(sans, t, images);
+        }
+
+        private void MesurerAutour(float[] t, int images)
+        {
+            int tranches = autour.Length / Canaux;
+            for (int i = 0, k = 0; i < images; i++)
+            {
+                long s = (ecrites + i) / pas; int b = (int)(s % tranches) * Canaux;
+                if (s != tranche)
+                {
+                    // voie muette : filtre remis à neuf, sinon il finit sur des nombres minuscules, très lents à calculer
+                    if (tranche >= 0) { int p = (int)(tranche % tranches) * Canaux; for (int c = 0; c < Canaux; c++) if (!(autour[p + c] > 1e-20)) { hauts[c] = hautNeuf; bas[c] = basNeuf; } }
+                    tranche = s; Array.Clear(autour, b, Canaux);
+                }
+                for (int c = 0; c < Canaux; c++, k++)
+                {
+                    if (c == 3) continue;   // caisson : il ne dit pas d'où vient un son
+                    float v = t[k]; if (!(v > -4f && v < 4f)) v = 0;
+                    double y = bas[c].Passer(hauts[c].Passer(v));
+                    autour[b + c] += y * y;
+                }
+            }
+        }
+
+        /// <summary>(autre fil) Niveau de chaque voie tous les 20 ms dans les secondes gardées par Copier, un octet par voie :
+        /// 2 × (dB + 120), 0 : rien. Null en stéréo.</summary>
+        public byte[] Autour(long touche)
+        {
+            if (autour == null) return null;
+            long fin = Math.Min(Images, touche + (long)ApresS * Frequence), debut = Math.Max(0, touche - (long)AvantS * Frequence);
+            int tranches = autour.Length / Canaux, n = (int)(fin / pas - debut / pas);
+            var r = new byte[n * Canaux];
+            for (int k = 0; k < n; k++) for (int c = 0; c < Canaux; c++)
+                r[k * Canaux + c] = (byte)Math.Max(0, Math.Min(255, Math.Round(2 * (120 + 10 * Math.Log10(autour[(int)((debut / pas + k) % tranches) * Canaux + c] / pas + 1e-12)))));
+            return r;
         }
 
         /// <summary>(autre fil) Niveau moyen de chaque voie reçue (dB, −120 : rien) dans les secondes gardées par Copier.</summary>
@@ -187,7 +237,7 @@ namespace NettoyagePC
             var a = anneauTouche; anneauTouche = null;
             short[] s, v; long position;
             if (a == null || !a.Copier(imageTouche, out s, out v, out position)) return "";
-            return ReecouteMort.Ecrire(quand, jeuTouche, reglageTouche, a.Frequence, position, s, v, a.Voies(imageTouche));
+            return ReecouteMort.Ecrire(quand, jeuTouche, reglageTouche, a.Frequence, position, s, v, a.Voies(imageTouche), a.Autour(imageTouche));
         }
 
         /// <summary>Arrête le fil ; une mort en attente est écrite avant.</summary>

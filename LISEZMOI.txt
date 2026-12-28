@@ -1,9 +1,9 @@
-VELOX 5.36
+VELOX 5.37
 ==========
 
 Installation
 ------------
-1. Double-clique sur « Velox-Setup-5.36.exe ».
+1. Double-clique sur « Velox-Setup-5.37.exe ».
 2. Windows peut afficher « Windows a protégé votre ordinateur » (SmartScreen) : clique sur
    « Informations complémentaires » puis « Exécuter quand même ». C'est normal pour un programme
    qui n'est pas signé par un éditeur connu.
@@ -23,6 +23,13 @@ l'égaliseur « Audio jeu » et sa ligne dans la configuration d'Equalizer APO.
 
 Le détail complet de chaque version est sur la page des versions :
 https://github.com/damiencoussot-ai/nettoyage-pc/releases
+
+Nouveautés de la version 5.37
+------------------------------
+- Réécouter ma mort dit aussi « derrière » : quand ton jeu envoie du 5.1 ou du 7.1 dans Velox Studio, Velox te dit si un son net venait de derrière toi juste avant ta mort, de quel côté, et depuis combien de temps.
+- Mises à jour plus sûres : la nouvelle version est contrôlée à part avant de remplacer l'ancienne. Si elle ne démarre pas sur ton PC, ta version actuelle reste en place et Velox te le dit.
+- Mode simulation : Velox demande avant d'y passer, pour ne plus croire à un vrai nettoyage quand rien n'est supprimé.
+- Petits détails : le Studio son ne dit plus « Tout fonctionne » quand le câble manque, un bouton agrandit la fenêtre, les pluriels sont justes, et les champs et cases à cocher prennent les couleurs de Velox.
 
 Nouveautés de la version 5.36
 ------------------------------
