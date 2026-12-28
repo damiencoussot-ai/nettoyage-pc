@@ -1,9 +1,9 @@
-VELOX 5.37
+VELOX 5.38
 ==========
 
 Installation
 ------------
-1. Double-clique sur « Velox-Setup-5.37.exe ».
+1. Double-clique sur « Velox-Setup-5.38.exe ».
 2. Windows peut afficher « Windows a protégé votre ordinateur » (SmartScreen) : clique sur
    « Informations complémentaires » puis « Exécuter quand même ». C'est normal pour un programme
    qui n'est pas signé par un éditeur connu.
@@ -23,6 +23,13 @@ l'égaliseur « Audio jeu » et sa ligne dans la configuration d'Equalizer APO.
 
 Le détail complet de chaque version est sur la page des versions :
 https://github.com/damiencoussot-ai/nettoyage-pc/releases
+
+Nouveautés de la version 5.38
+------------------------------
+- Réglage automatique : joue comme d'habitude, Velox essaie plusieurs réglages pendant tes parties, mesure les FPS et le son, et garde le meilleur. Si rien ne fait mieux que ton réglage, il ne change rien.
+- Le son est comparé sur ton propre jeu : Velox garde quelques extraits de 20 secondes, passe 6 ou 7 réglages dessus une fois le jeu fermé, puis les efface. Rien n'est envoyé, et chaque changement s'annule.
+- Ton casque : si Windows donne son modèle exact, Velox applique sa correction tout seul. Sinon, il te propose les modèles les plus proches.
+- Autopilote : un réglage qui a fait ses preuves reste appliqué à tes parties, même sans les FPS en direct.
 
 Nouveautés de la version 5.37
 ------------------------------

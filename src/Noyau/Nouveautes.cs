@@ -7,6 +7,10 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.38", "Réglage automatique : joue comme d'habitude, Velox essaie plusieurs réglages pendant tes parties, mesure les FPS et le son, et garde le meilleur. Si rien ne fait mieux que ton réglage, il ne change rien.",
+                "Le son est comparé sur ton propre jeu : Velox garde quelques extraits de 20 secondes, passe 6 ou 7 réglages dessus une fois le jeu fermé, puis les efface. Rien n'est envoyé, et chaque changement s'annule.",
+                "Ton casque : si Windows donne son modèle exact, Velox applique sa correction tout seul. Sinon, il te propose les modèles les plus proches.",
+                "Autopilote : un réglage qui a fait ses preuves reste appliqué à tes parties, même sans les FPS en direct."),
             N("5.37", "Réécouter ma mort dit aussi « derrière » : quand ton jeu envoie du 5.1 ou du 7.1 dans Velox Studio, Velox te dit si un son net venait de derrière toi juste avant ta mort, de quel côté, et depuis combien de temps.",
                 "Mises à jour plus sûres : la nouvelle version est contrôlée à part avant de remplacer l'ancienne. Si elle ne démarre pas sur ton PC, ta version actuelle reste en place et Velox te le dit.",
                 "Mode simulation : Velox demande avant d'y passer, pour ne plus croire à un vrai nettoyage quand rien n'est supprimé.",

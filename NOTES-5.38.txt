@@ -1,0 +1,9 @@
+Velox 5.38 — Velox règle tout seul
+
+Les nouveautés
+- [Premium] Réglage automatique : joue comme d'habitude, Velox essaie plusieurs réglages pendant tes parties, mesure les FPS et le son, et garde le meilleur. Si rien ne fait mieux que ton réglage, il ne change rien.
+- Le son est comparé sur ton propre jeu : Velox garde quelques extraits de 20 secondes, passe 6 ou 7 réglages dessus une fois le jeu fermé, puis les efface. Rien n'est envoyé, et chaque changement s'annule.
+- Ton casque : si Windows donne son modèle exact, Velox applique sa correction tout seul. Sinon, il te propose les modèles les plus proches.
+- Autopilote : un réglage qui a fait ses preuves reste appliqué à tes parties, même sans les FPS en direct.
+
+Tes réglages, ton historique, ta planète et Premium sont conservés.

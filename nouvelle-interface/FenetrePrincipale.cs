@@ -209,6 +209,7 @@ namespace NettoyagePC.Nouveau
             l.Add(new EntreeCommande { Titre = Langue.T("Minuteur d'extinction"), Detail = Langue.T("Éteindre le PC dans un moment."), Type = "Action", Faire = () => Extinction5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Test du Wi-Fi"), Detail = Langue.T("Signal, bande, canal et conseils."), Type = "Action", Faire = () => Wifi5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Boîte noire du jeu"), Detail = Langue.T("Premium : pourquoi ton jeu a saccadé, à la seconde près"), Type = "Action", Faire = () => BoiteNoire5.Ouvrir(this) });
+            l.Add(new EntreeCommande { Titre = Langue.T("Réglage automatique"), Detail = Langue.T("Premium : Velox essaie, mesure les FPS et le son, et garde le meilleur réglage"), Type = "Action", Faire = () => ReglageAuto5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Autopilote du mode jeu"), Detail = Langue.T("Premium : les réglages qui marchent vraiment sur ton PC, prouvés partie après partie"), Type = "Action", Faire = () => Autopilote5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Qui ralentit mon PC ?"), Detail = Langue.T("Le programme qui occupe le processeur, la mémoire ou le disque en ce moment"), Type = "Action", Faire = () => Coupable5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Audio jeu"), Detail = Langue.T("Premium : égaliseur de pas pour Call of Duty / Warzone, sorties audio, Voicemeeter"), Type = "Outil", Faire = () => AudioJeu5.Ouvrir(this) });
@@ -449,6 +450,7 @@ namespace NettoyagePC.Nouveau
             if (cle == "extinction") { Extinction5.Ouvrir(this); return true; }
             if (cle == "wifi") { Wifi5.Ouvrir(this); return true; }
             if (cle == "boitenoire") { BoiteNoire5.Ouvrir(this); return true; }
+            if (cle == "reglageauto") { ReglageAuto5.Ouvrir(this); return true; }
             if (cle == "autopilote") { Autopilote5.Ouvrir(this); return true; }
             if (cle == "coupable") { Coupable5.Ouvrir(this); return true; }
             if (cle == "audiojeu") { AudioJeu5.Ouvrir(this); return true; }
