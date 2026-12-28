@@ -39,10 +39,15 @@ namespace Velox.Tests
         [InlineData("mon PC chauffe", IntentionVoix.Temperature)]
         [InlineData("tais-toi", IntentionVoix.Silence)]
         [InlineData("Velox", IntentionVoix.Bonjour)]
-        [InlineData("my game stutters", IntentionVoix.Saccade)]
         [InlineData("I can't hear footsteps", IntentionVoix.Pas)]
         [InlineData("no oigo los pasos", IntentionVoix.Pas)]
         [InlineData("undo", IntentionVoix.Annuler)]
+        [InlineData("my game stutters", IntentionVoix.Saccade)]
+        [InlineData("turn off footsteps", IntentionVoix.PasCouper)]
+        [InlineData("What's my temperature?", IntentionVoix.Temperature)]
+        [InlineData("mi juego va a tirones", IntentionVoix.Saccade)]
+        [InlineData("como antes", IntentionVoix.Annuler)]
+        [InlineData("apaga los pasos", IntentionVoix.PasCouper)]
         // ce que le modèle Canary écrit vraiment (voix de synthèse, bruit léger)
         [InlineData("Belox mangeait sa cade.", IntentionVoix.Saccade)]
         [InlineData("Volox, mon jeu s'accade.", IntentionVoix.Saccade)]
@@ -271,14 +276,24 @@ namespace Velox.Tests
             VoixInstallation.Racine = Path.Combine(Path.GetTempPath(), "velox-voix-" + Guid.NewGuid().ToString("N"));
             try
             {
-                foreach (var p in new[] { VoixInstallation.Ecoute, VoixInstallation.Claire, VoixInstallation.Grave })
+                VoixReconnaissance.ProgrammeEssai = Environment.GetEnvironmentVariable("VELOX_EXE");   // le vrai Velox.exe publié, en un seul fichier
+                // « telecharger » : comme chez la personne, Velox télécharge et vérifie tout lui-même (vrai Windows sur GitHub)
+                bool telecharger = source == "telecharger";
+                if (telecharger)
+                {
+                    int dernier = -1;
+                    Assert.Equal("", VoixInstallation.Installer(new List<PaquetVoix> { VoixInstallation.Ecoute, VoixInstallation.Piper, VoixInstallation.Claire, VoixInstallation.Grave }, p => { Assert.True(p >= dernier); dernier = p; }, System.Threading.CancellationToken.None));
+                    Assert.Equal(100, dernier);
+                    using (var windows = new VoixParole(null, "en")) { float[] w; int few; Assert.Equal("", windows.Fabriquer("Boosted footsteps is on.", out w, out few)); Assert.True(w.Length > few, "voix de Windows : " + w.Length); }
+                }
+                else foreach (var p in new[] { VoixInstallation.Ecoute, VoixInstallation.Claire, VoixInstallation.Grave })
                 {
                     string a = Path.Combine(source, p.Cle + ".tar.bz2"), d = VoixInstallation.Dossier(p);
                     Assert.Equal(p.Empreinte, Moteur.Empreinte(a), true); Assert.Equal(p.Taille, new FileInfo(a).Length);
                     Directory.CreateDirectory(d); VoixInstallation.Extraire(p, a, d, System.Threading.CancellationToken.None);
                     Assert.False(VoixInstallation.Present(p)); File.WriteAllText(Path.Combine(d, "installe.txt"), p.Empreinte); Assert.True(VoixInstallation.Present(p));
                 }
-                Directory.CreateSymbolicLink(VoixInstallation.Dossier(VoixInstallation.Piper), Path.Combine(source, "piper"));
+                if (!telecharger) Directory.CreateSymbolicLink(VoixInstallation.Dossier(VoixInstallation.Piper), Path.Combine(source, "piper"));
                 using (var ecoute = new VoixReconnaissance(VoixInstallation.Dossier(VoixInstallation.Ecoute), "fr"))
                     foreach (var voix in new[] { VoixInstallation.Claire, VoixInstallation.Grave })
                         using (var parole = new VoixParole(voix, "fr"))

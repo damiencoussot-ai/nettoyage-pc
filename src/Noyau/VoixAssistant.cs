@@ -191,7 +191,7 @@ namespace NettoyagePC
             catch (Exception ex)
             {
                 JournalDemarrage.Erreur("voix (reconnaissance)", ex);
-                if (pourVelox) Repondre("", new ReponseVoix { Texte = Langue.T("La reconnaissance de la voix ne marche pas. Réinstalle-la dans Velox, page Voix."), Echec = true });
+                if (pourVelox) Repondre("", new ReponseVoix { Texte = Langue.T("La reconnaissance de la voix ne marche pas. Ouvre « Velox te parle » dans l'Aide pour la réinstaller."), Echec = true });
                 return false;
             }
             string reste; bool nom = VoixCommandes.Appelle(texte, out reste);

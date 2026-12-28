@@ -18,6 +18,9 @@ namespace NettoyagePC
         private const string Pret = "\u0001pret", Panne = "\u0001panne:";
         private const int SecondesMax = 30;
 
+        /// <summary>(essais) programme publié à lancer à la place de celui de l'essai.</summary>
+        internal static string ProgrammeEssai;
+
         private readonly object verrou = new object();
         private readonly string dossier, langue;
         private readonly int minutesRepos;
@@ -66,7 +69,7 @@ namespace NettoyagePC
             if (enfant != null && !enfant.HasExited && pret) return;
             Tuer();
             // publié : Velox.exe lui-même ; en essai (dotnet test), le programme est une bibliothèque lancée par dotnet
-            string exe = Environment.ProcessPath, dll = typeof(VoixReconnaissance).Assembly.Location;
+            string exe = ProgrammeEssai ?? Environment.ProcessPath, dll = typeof(VoixReconnaissance).Assembly.Location;
             bool parDotnet = dll != "" && !Path.GetFileNameWithoutExtension(exe).Equals("Velox", StringComparison.OrdinalIgnoreCase);
             var i = new ProcessStartInfo(parDotnet ? "dotnet" : exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true };
             if (parDotnet) i.ArgumentList.Add(dll);

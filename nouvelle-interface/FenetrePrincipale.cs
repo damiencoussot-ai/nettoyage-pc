@@ -228,6 +228,7 @@ namespace NettoyagePC.Nouveau
             l.Add(new EntreeCommande { Titre = Langue.T("Rejoindre le Discord"), Detail = Langue.T("Le serveur officiel de Velox : aide, nouveautés, concours"), Type = "Action", Faire = () => { try { Programmes.Ouvrir(Boutique.UrlDiscord); } catch { } } });
             l.Add(new EntreeCommande { Titre = Langue.T("Partager mon rang sur Discord"), Detail = Langue.T("Copie ton code de joueur pour la commande /score"), Type = "Action", Faire = () => Progression5.PartagerDiscord(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Résoudre un problème"), Detail = Langue.T("Aide : Velox vérifie le son, Pas boostés, l'égaliseur et ses fonctions, puis te dit quoi faire"), Type = "Problème", Alias = "aide help ticket support souci bug", Faire = () => Afficher("Assistance", true) });
+            l.Add(new EntreeCommande { Titre = Langue.T("Velox te parle"), Detail = Langue.T("Dis ce qui ne va pas en jeu : Velox répare et te répond dans le casque"), Type = "Outil", Alias = "voix vocal micro parler voice speak voz", Faire = () => Voix5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Signaler un problème"), Detail = Langue.T("Rapport anonyme, montré avant l'envoi"), Type = "Action", Faire = () => Signaler5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Visite guidée"), Detail = Langue.T("30 secondes pour découvrir l'interface"), Type = "Action", Faire = () => { Afficher("Accueil", false); Visite5.Lancer(this); } });
             l.Add(new EntreeCommande { Titre = Langue.T("Avant / après"), Detail = Langue.T("Tes derniers nettoyages comparés"), Type = "Action", Faire = () => Ouvrir("Avant / après", Gains5.Comparaisons(AvantApres.Liste()), 720) });
@@ -527,6 +528,8 @@ namespace NettoyagePC.Nouveau
             Closed += (s, e) => Licence.Change -= surLicence;
             // profil Gamer : raccourci Ctrl+Alt+O de l'overlay en jeu, et suivi des sessions de mode jeu
             PremiereOuverture(() => { try { Overlay5.Initialiser(this); } catch (Exception ex) { JournalDemarrage.Erreur("overlay en jeu", ex); } });
+            // 6.0 : la voix repart si elle était allumée (coupée par défaut, le micro n'est pas ouvert)
+            PremiereOuverture(() => { try { Voix5.Demarrer(this); } catch (Exception ex) { JournalDemarrage.Erreur("voix", ex); } });
             // Audio jeu : veille de l'Auto Warzone et de la sortie par défaut (rien n'est lu tant que l'outil ne sert pas)
             Opened += (s, e) => { try { AudioJeu5.Demarrer(this); } catch (Exception ex) { JournalDemarrage.Erreur("audio jeu", ex); } };
             // BOOST automatique (Premium, par le gardien) : le bouton BOOST suit la partie, rapport de session à la fin
@@ -871,7 +874,7 @@ namespace NettoyagePC.Nouveau
         }
 
         /// <summary>Des raccourcis en jeu ne marchent que Velox ouvert : Ctrl+Alt+F6 à F10 (Studio son), Ctrl+Alt+O (overlay).</summary>
-        private static bool RaccourcisEnJeu { get { return RaccourcisAudio.Actifs || Overlay5.RaccourciActif; } }
+        private static bool RaccourcisEnJeu { get { return RaccourcisAudio.Actifs || Overlay5.RaccourciActif || Voix5.Active; } }
 
         private void SurFermeture(WindowClosingEventArgs e)
         {
