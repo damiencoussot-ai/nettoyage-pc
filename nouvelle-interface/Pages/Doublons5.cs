@@ -99,7 +99,7 @@ namespace NettoyagePC.Nouveau
             {
                 if (!enCours) { minuteur.Stop(); return; }
                 if (etat.Phase == "liste") Info(Langue.T("Recherche des fichiers…") + " " + Langue.F("{0} fichier(s) examiné(s)", Format.Nombre(etat.Fichiers)));
-                else if (etat.Phase == "comparaison") Info(Langue.T("Comparaison du contenu…") + " " + Format.Nombre(etat.Fait) + " / " + Format.Nombre(etat.Total) + " " + Langue.T("fichier(s) de même taille"));
+                else if (etat.Phase == "comparaison") Info(Langue.T("Comparaison du contenu…") + " " + Format.Nombre(etat.Fait) + " / " + Pluriels.Accorder(Format.Nombre(etat.Total) + " " + Langue.T("fichier(s) de même taille")));
                 else if (etat.Phase == "verification") Info(Langue.T("Vérification et mise à la corbeille…") + " " + Format.Nombre(etat.Fait) + " / " + Format.Nombre(etat.Total));
             };
             DetachedFromVisualTree += (s, e) => { etat.Arret = true; minuteur.Stop(); };
@@ -280,7 +280,7 @@ namespace NettoyagePC.Nouveau
                 var faits = r.Item1; var ignores = r.Item2; long octets = r.Item3;
                 if (faits.Count > 0)
                 {
-                    Historique.Ajouter("corbeille", "Doublons : " + faits.Count + " fichier(s) mis à la corbeille (" + Format.Taille(octets) + ")", new Dictionary<string, object> { { "Fichiers", faits.ToArray() } });
+                    Historique.Ajouter("corbeille", "Doublons : " + faits.Count + (faits.Count > 1 ? " fichiers" : " fichier") + " mis à la corbeille (" + Format.Taille(octets) + ")", new Dictionary<string, object> { { "Fichiers", faits.ToArray() } });
                     var l = new List<string> { "Velox - doublons mis à la corbeille le " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"), "", "Mis à la corbeille :" };
                     l.AddRange(faits.Select(x => "  " + x));
                     if (ignores.Count > 0) { l.Add(""); l.Add("Non touchés :"); l.AddRange(ignores.Select(x => "  " + x)); }

@@ -114,7 +114,7 @@ namespace NettoyagePC
             }
             if (d.NbAttendre >= 3) { Point("attention", d.NbDemarrage + " programmes se lancent au démarrage, dont " + d.NbAttendre + " qui peuvent attendre : les désactiver accélère le démarrage.", "Gérer", "page:Demarrage"); }
             else if (d.NbDemarrage >= 10) { Point("attention", d.NbDemarrage + " programmes se lancent au démarrage : Windows démarre plus lentement.", "Gérer", "page:Demarrage"); }
-            else Point("ok", d.NbDemarrage + " programme(s) au démarrage.", "Gérer", "page:Demarrage");
+            else Point("ok", Pluriels.Accorder(d.NbDemarrage + " programme(s) au démarrage."), "Gérer", "page:Demarrage");
             if (d.Malades.Count > 0) { Point("probleme", "Disque en mauvaise santé : " + string.Join(", ", d.Malades) + ". Sauvegarde tes données.", "Voir les disques", "page:Materiel"); }
             else Point("ok", "Disques en bonne santé.", "Détails", "page:Materiel");
             if (d.MpPresent && !d.MpTempsReel && d.AutresAv.Count == 0) { Point("probleme", "Protection antivirus en temps réel désactivée.", "Ouvrir Sécurité Windows", "uri:windowsdefender://threat"); }

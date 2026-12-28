@@ -308,7 +308,14 @@ namespace NettoyagePC.Nouveau
             son(0, 30, 0.004, 0.004);
             for (double p = 1; p < 27; p += 0.42) { double c = 0.02 + 0.015 * Math.Sin(p); son(p, p + 0.09, c, c); }
             son(8, 9.4, 0.3, 0.09); son(11, 11.8, 0.16, 0.16); son(17, 18.1, 0.22, 0.2); son(25.9, 26.5, 0.05, 0.16); son(28.2, 29.9, 0.12, 0.42);
-            return ReecouteMort.Analyser(t, fe, 30.6);
+            // en 7.1 : tout est devant (le joueur, l'échange), sauf des pas derrière à droite juste avant la fin
+            var autour = new byte[32 * 50 * 8];
+            for (int k = 0; k < 32 * 50; k++)
+            {
+                double s = k * AnalyseMort.PasS; bool pas = s >= 28.3 && s < 29.9 && s % 0.4 < 0.14, ancien = s >= 11 && s < 11.8;
+                for (int c = 0; c < 8; c++) autour[k * 8 + c] = (byte)(s >= 29.9 && s < 30.6 ? 0 : c == 3 ? 0 : c == 5 && pas ? 190 : c == 4 && (pas || ancien) ? 172 : c < 3 && !pas ? 150 + 25 * Math.Abs(Math.Sin(k)) : 118 + 12 * Math.Abs(Math.Sin(k * 0.7 + c)));
+            }
+            return ReecouteMort.Analyser(t, fe, 30.6, autour, 8);
         }
 
         /// <summary>(captures) Voicemeeter Banana lancé, avec des niveaux d'exemple.</summary>
@@ -2296,7 +2303,7 @@ namespace NettoyagePC.Nouveau
                         AudioJeu5.ExempleAnalyseMort = ExempleMort();
                         pageMort.MettreAJour();
                         var ta = textesMort();
-                        bool ouverte = ta.Contains("Juste avant, ça venait de la droite.") && ta.Contains("▶ Sans Velox") && ta.Contains("▶ Avec Velox") && f.GetVisualDescendants().OfType<FriseMort5>().Count(x => x.IsEffectivelyVisible) == 1;
+                        bool ouverte = ta.Contains("Juste avant, un son venait de derrière toi, à droite.") && ta.Contains("▶ Sans Velox") && ta.Contains("▶ Avec Velox") && f.GetVisualDescendants().OfType<FriseMort5>().Count(x => x.IsEffectivelyVisible) == 1;
                         if (!aucune || !enJeu || !ouverte) { erreurs++; rapport.AppendLine("ERREUR : audio : réécouter ma mort (aucune " + aucune + ", cachée en jeu " + enJeu + ", ouverte " + ouverte + ")"); }
                         Action cadrer = () => { var frise = f.GetVisualDescendants().OfType<FriseMort5>().FirstOrDefault(); if (frise != null) frise.BringIntoView(new Rect(0, -330, 10, 700)); for (int k = 0; k < 3; k++) Dispatcher.UIThread.RunJobs(); };
                         cadrer(); Capturer(f, dossier, "sombre-audio-mort.png", rapport, ref erreurs);
@@ -2526,6 +2533,30 @@ namespace NettoyagePC.Nouveau
                 f.ModeSimple = false; f.Simulation = false; f.ChangerTheme(true);
             }
             catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : mode simple : " + ex); f.ModeSimple = false; f.Simulation = false; }
+
+            // pastille « Mode réel » : la question d'abord, « Rester » ne change rien, « Passer » passe en simulation, retour direct
+            try
+            {
+                Action<string> cliquer = texte =>
+                {
+                    for (int k = 0; k < 4; k++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+                    Control c = f.GetVisualDescendants().OfType<TextBlock>().LastOrDefault(t => t.IsEffectivelyVisible && t.Text == texte);
+                    if (c == null) c = f.GetVisualDescendants().OfType<BoutonNoyau>().LastOrDefault(b => b.IsEffectivelyVisible && b.Texte == texte);
+                    var ou = c == null ? null : c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), f);
+                    if (ou == null) throw new InvalidOperationException("« " + texte + " » introuvable");
+                    f.MouseDown(ou.Value, Avalonia.Input.MouseButton.Left); f.MouseUp(ou.Value, Avalonia.Input.MouseButton.Left);
+                    for (int k = 0; k < 4; k++) Dispatcher.UIThread.RunJobs();
+                };
+                cliquer("Mode réel"); bool demande = !f.Simulation;
+                Capturer(f, dossier, "sombre-question-simulation.png", rapport, ref erreurs);
+                cliquer("Rester en mode réel"); bool reste = !f.Simulation;
+                cliquer("Mode réel"); cliquer("Passer en simulation"); bool passe = f.Simulation;
+                cliquer("Simulation : rien n'est modifié"); bool revient = !f.Simulation;
+                if (!demande || !reste || !passe || !revient) { erreurs++; rapport.AppendLine("ERREUR : pastille Mode réel (demande " + demande + ", reste " + reste + ", passe " + passe + ", revient " + revient + ")"); }
+                else rapport.AppendLine("Pastille Mode réel : question, refus, accord et retour OK");
+            }
+            catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : pastille Mode réel : " + ex); }
+            f.Simulation = false; f.ChangerTheme(true);
 
             // Réglages
             try

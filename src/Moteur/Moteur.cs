@@ -384,7 +384,7 @@ namespace NettoyagePC
             if (O.Notifier && !O.Simulation)
             {
                 int nb = alertesSecurite.Count + alertesDisques.Count;
-                string texte = nb > 0 ? nb + " point(s) à vérifier : ouvre Velox." : "Tout va bien.";
+                string texte = nb > 0 ? Pluriels.Accorder(nb + " point(s) à vérifier : ouvre Velox.") : "Tout va bien.";
                 string libere = faireNettoyage ? T(grand) + " libérés. " : "";
                 try
                 {

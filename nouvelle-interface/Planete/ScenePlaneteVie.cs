@@ -88,7 +88,7 @@ namespace NettoyagePC.Nouveau.Planete
                 e.BilanSemaine = false;
                 try { Croissance.BilanVu(); } catch { }
                 OuvrirBulle(CX - 140, CY - R * 1.05f, T_("Ta semaine"),
-                    string.Format(T_("{0} d'énergie gagnée, {1} mission(s) faite(s), note moyenne {2}/100 sur {3} jour(s). Palier {4} : {5}."), (e.SemaineGain >= 0 ? "+" : "") + e.SemaineGain, e.SemaineMissions, e.SemaineNote, e.SemaineJours, e.Palier, T_(e.NomPalier)));
+                    Langue.F("{0} d'énergie gagnée, {1} mission(s) faite(s), note moyenne {2}/100 sur {3} jour(s). Palier {4} : {5}.", (e.SemaineGain >= 0 ? "+" : "") + e.SemaineGain, e.SemaineMissions, e.SemaineNote, e.SemaineJours, e.Palier, T_(e.NomPalier)));
             }
             // un palier de plus : fête
             if (e.Ok)

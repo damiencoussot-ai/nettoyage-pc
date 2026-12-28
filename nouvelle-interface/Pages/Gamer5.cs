@@ -187,7 +187,6 @@ namespace NettoyagePC.Nouveau
             string[] lignes =
             {
                 "Alimentation : performances élevées",
-                "Mémoire vive libérée",
                 "Applications gourmandes repérées (rien n'est fermé)",
                 "Prêt. Bonne partie, GG !",
             };

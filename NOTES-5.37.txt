@@ -1,0 +1,9 @@
+Velox 5.37 — savoir si ça venait de derrière
+
+Les nouveautés
+- [Premium] Réécouter ma mort dit aussi « derrière » : quand ton jeu envoie du 5.1 ou du 7.1 dans Velox Studio, Velox te dit si un son net venait de derrière toi juste avant ta mort, de quel côté, et depuis combien de temps.
+- Mises à jour plus sûres : la nouvelle version est contrôlée à part avant de remplacer l'ancienne. Si elle ne démarre pas sur ton PC, ta version actuelle reste en place et Velox te le dit.
+- Mode simulation : Velox demande avant d'y passer, pour ne plus croire à un vrai nettoyage quand rien n'est supprimé.
+- Petits détails : le Studio son ne dit plus « Tout fonctionne » quand le câble manque, un bouton agrandit la fenêtre, les pluriels sont justes, et les champs et cases à cocher prennent les couleurs de Velox.
+
+Tes réglages, ton historique, ta planète et Premium sont conservés.

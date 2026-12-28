@@ -341,7 +341,7 @@ namespace NettoyagePC.Nouveau
                 grilleStudio = null; menuStudio = null;
                 if (cable) { zoneSimple.Children.Add(CarteStudio(v, studio)); zoneSimple.Children.Add(CarteOnde()); }
                 zoneSimple.Children.Add(Heros(m, et, cable, forceVue, styleVu, armeVue, mesPasVu));
-                zoneSimple.Children.Add(Cartes(p, ok, probleme));
+                zoneSimple.Children.Add(Cartes(p, ok, probleme, cable));
                 zoneSimple.Children.Add(DernieresParties(parties));
                 AjusterSimple(zoneSimple.Bounds.Width > 0 ? zoneSimple.Bounds.Width : 1000);
             }
@@ -577,8 +577,11 @@ namespace NettoyagePC.Nouveau
             return grilleHeros;
         }
 
-        private Control Cartes(ProfilAudio p, bool ok, string probleme)
+        private Control Cartes(ProfilAudio p, bool ok, string probleme, bool cable)
         {
+            // sans câble, Pas boostés ne peut pas tourner : jamais « Tout fonctionne » à côté de « À installer »
+            bool sansCable = !cable;
+            if (sansCable) { ok = false; probleme = Langue.T("Il manque VB-Cable pour Pas boostés : suis le guide."); }
             grilleCartes = new Grid { ColumnDefinitions = new ColumnDefinitions("*,12,*,12,*") };
             Func<string, Color, Control> icone = (cle, c) => new Border
             {
@@ -610,7 +613,7 @@ namespace NettoyagePC.Nouveau
             var c2 = carte("Curseurs", Studio.Violet, "Profil", p != null ? Langue.T(p.Carte) : Langue.T(AudioJeu.NomProfil(r)), Studio.Texte,
                 p != null ? Langue.T(p.Texte) : Langue.T("Réglage personnalisé"), "Changer", () => Ouvrir(moduleProfils));
             var c3 = carte(ok ? "Coche" : "Alerte", ok ? Studio.Vert : Studio.Ambre, "Vérification", Langue.T(ok ? "Tout fonctionne" : "À vérifier"), ok ? Studio.Vert : Studio.Ambre,
-                ok ? Langue.T("Égaliseur, câble, casque") : probleme, "Détails", () => Ouvrir(moduleVerif));
+                ok ? Langue.T("Égaliseur, câble, casque") : probleme, "Détails", () => Ouvrir(sansCable ? moduleGuide : moduleVerif));
             Grid.SetColumn(c2, 2); Grid.SetColumn(c3, 4);
             grilleCartes.Children.Add(c1); grilleCartes.Children.Add(c2); grilleCartes.Children.Add(c3);
             return grilleCartes;

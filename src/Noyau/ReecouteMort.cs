@@ -3,7 +3,9 @@
 // avec Velox, et une fiche. Les dix dernières sont gardées (environ 12 Mo chacune).
 //
 // Le côté : dans un son stéréo, seuls la gauche et la droite se distinguent. Un son au centre peut venir de devant, de
-// derrière ou du joueur lui-même : Velox le dit, il ne devine pas. Mesuré sur de vraies parties (27 et 29/11/2026) : au
+// derrière ou du joueur lui-même : Velox le dit, il ne devine pas. Derrière : quand le jeu envoie du 5.1 ou du 7.1, le niveau
+// de chaque voie est noté dans la fiche tous les 20 ms (AnneauMort.Autour), et un son porté surtout par l'arrière est dit
+// « derrière toi ». Jamais « devant » : c'est aussi là que sortent les tirs et les pas du joueur. Mesuré sur de vraies parties (27 et 29/11/2026) : au
 // moment d'une mort, Call of Duty coupe tout son pendant 0,6 à 1 s, et les tirs reçus juste avant sont nettement d'un côté
 // (de 5 à 10 dB) alors que les sons du joueur sont au centre.
 using System;
@@ -24,6 +26,9 @@ namespace NettoyagePC
         /// <summary>Niveau moyen de chaque voie reçue du jeu (dB, −120 : rien), ordre de Windows. Vide : mort d'une version d'avant.</summary>
         public double[] Voies = new double[0];
 
+        /// <summary>5.1 ou 7.1 : niveau de chaque voie tous les 20 ms (AnneauMort.Autour). Null en stéréo ou avant la 5.37.</summary>
+        public byte[] Autour;
+
         /// <summary>En 5.1 ou 7.1 : le jeu a-t-il vraiment envoyé du son sur les côtés ou l'arrière ? Null en stéréo.</summary>
         public bool? AutourDuJoueur { get { return Voies.Length != 6 && Voies.Length != 8 ? (bool?)null : Voies.Skip(4).Any(x => x > -80); } }
     }
@@ -34,7 +39,7 @@ namespace NettoyagePC
         public double Debut, Fin;
         /// <summary>−1 : à gauche, +1 : à droite.</summary>
         public int Cote;
-        internal double Energie;
+        internal double Energie, EnergieG, EnergieD;
     }
 
     /// <summary>Ce que le son dit de cette mort.</summary>
@@ -50,6 +55,14 @@ namespace NettoyagePC
         public int Verdict;
         /// <summary>Première fois où ce côté s'est fait entendre dans les cinq dernières secondes (secondes avant la fin).</summary>
         public double PremierAvant;
+        /// <summary>Vrai si l'arrière a pu être jugé (jeu en 5.1 ou 7.1).</summary>
+        public bool ArriereConnu;
+        /// <summary>Niveau de l'arrière (0 à 1), tous les PasS. Null si inconnu.</summary>
+        public float[] Arriere;
+        /// <summary>Moments où le son venait surtout de derrière (Cote 0 : derrière, sans côté net).</summary>
+        public List<SonDeCote> Derrieres = new List<SonDeCote>();
+        /// <summary>Un son net venait de derrière dans les dernières secondes ; son côté (−1, 0, +1) ; quand il a commencé.</summary>
+        public bool Derriere; public int CoteDerriere; public double DerriereAvant;
         public const double PasS = 0.02;
     }
 
@@ -67,7 +80,7 @@ namespace NettoyagePC
 
         /// <summary>Écrit une mort (la fiche en dernier : sans elle, la mort n'existe pas), puis retire les plus anciennes.
         /// Rend son nom.</summary>
-        internal static string Ecrire(DateTime quand, string jeu, string reglage, int fe, long position, short[] sans, short[] avec, double[] voies = null)
+        internal static string Ecrire(DateTime quand, string jeu, string reglage, int fe, long position, short[] sans, short[] avec, double[] voies = null, byte[] autour = null)
         {
             Directory.CreateDirectory(Dossier);
             string nom = quand.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture), b = Path.Combine(Dossier, nom);
@@ -78,6 +91,7 @@ namespace NettoyagePC
                 {
                     { "Quand", quand.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) }, { "Jeu", jeu }, { "Reglage", reglage }, { "Touche", position / (double)fe },
                     { "Voies", (voies ?? new double[0]).Select(x => (object)x).ToList() },
+                    { "Autour", autour == null ? "" : Convert.ToBase64String(autour) },
                 }));
             }
             catch { Effacer(nom); throw; }
@@ -101,7 +115,7 @@ namespace NettoyagePC
                         string b = Path.GetFileNameWithoutExtension(f);
                         if (d == null || !DateTime.TryParseExact(Json.Texte(d, "Quand"), "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out q)) continue;
                         if (!File.Exists(Chemin(b, false)) || !File.Exists(Chemin(b, true))) continue;
-                        l.Add(new MortGardee { Base = b, Quand = q, Jeu = Json.Texte(d, "Jeu"), Reglage = Json.Texte(d, "Reglage"), Touche = Math.Max(0, Json.Double(d, "Touche")), Voies = LireVoies(d) });
+                        l.Add(new MortGardee { Base = b, Quand = q, Jeu = Json.Texte(d, "Jeu"), Reglage = Json.Texte(d, "Reglage"), Touche = Math.Max(0, Json.Double(d, "Touche")), Voies = LireVoies(d), Autour = LireAutour(d) });
                     }
                     catch { }
                 }
@@ -115,6 +129,13 @@ namespace NettoyagePC
             object o; var l = d.TryGetValue("Voies", out o) ? o as System.Collections.IEnumerable : null;
             if (l == null || o is string) return new double[0];
             try { return l.Cast<object>().Take(16).Select(x => Convert.ToDouble(x, CultureInfo.InvariantCulture)).ToArray(); } catch { return new double[0]; }
+        }
+
+        private static byte[] LireAutour(Dictionary<string, object> d)
+        {
+            string s = Json.Texte(d, "Autour");
+            if (string.IsNullOrEmpty(s)) return null;
+            try { return Convert.FromBase64String(s); } catch { return null; }
         }
 
         public static string Chemin(string nom, bool avec) { return Path.Combine(Dossier, nom + (avec ? "-avec.wav" : "-sans.wav")); }
@@ -170,16 +191,26 @@ namespace NettoyagePC
         /// <summary>Le verdict porte sur ces dernières secondes.</summary>
         internal const double VerdictS = 3, AvantS = 5;
 
-        /// <summary>Analyse le son d'origine (« sans Velox », stéréo) : la mort, les sons d'un côté, le verdict.</summary>
-        public static AnalyseMort Analyser(float[] t, int fe, double touche)
+        /// <summary>« Derrière » : son porté surtout par l'arrière, au moins ce temps-là dans les dernières secondes. Un écho très
+        /// bref d'un tir du joueur ne suffit pas.</summary>
+        internal const double DerriereMinS = 0.1;
+
+        /// <summary>Bande des pas et des tirs (700 à 8000 Hz) : les graves (explosions, véhicules) ne disent pas le côté.
+        /// (Filtres écrits pour 48 kHz : fréquences ramenées à celle du son.)</summary>
+        internal static void Bande(int fe, out DemoAudio.Biquad haut, out DemoAudio.Biquad bas)
+        {
+            double kf = DemoAudio.Frequence / (double)fe;
+            haut = DemoAudio.Biquad.PasseHaut(700 * kf, 0.7); bas = DemoAudio.Biquad.PasseBas(Math.Min(20000, 8000 * kf), 0.7);
+        }
+
+        /// <summary>Analyse le son d'origine (« sans Velox », stéréo) : la mort, les sons d'un côté, le verdict. « autour » (niveau
+        /// de chaque voie, « canaux » voies) : dit aussi ce qui venait de derrière.</summary>
+        public static AnalyseMort Analyser(float[] t, int fe, double touche, byte[] autour = null, int canaux = 0)
         {
             int pas = (int)(fe * AnalyseMort.PasS), n = t.Length / 2 / pas;
             var r = new AnalyseMort { Duree = t.Length / 2 / (double)fe, Gauche = new float[n], Droite = new float[n] };
             var eg = new double[n]; var ed = new double[n]; var muet = new bool[n];
-            // bande des pas et des tirs : les graves (explosions, véhicules) ne disent pas le côté
-            // (filtres écrits pour 48 kHz : fréquences ramenées à celle du son)
-            double kf = DemoAudio.Frequence / (double)fe, haut = Math.Min(20000, 8000 * kf);
-            var hg = DemoAudio.Biquad.PasseHaut(700 * kf, 0.7); var hd = hg; var bg = DemoAudio.Biquad.PasseBas(haut, 0.7); var bd = bg;
+            DemoAudio.Biquad hg, bg; Bande(fe, out hg, out bg); var hd = hg; var bd = bg;
             for (int k = 0; k < n; k++)
             {
                 double sg = 0, sd = 0; float crete = 0;
@@ -195,6 +226,7 @@ namespace NettoyagePC
             r.Fin = Math.Max(0, Math.Min(r.Duree, touche));
             ChercherSilence(r, muet);
             int finK = Math.Min(n, (int)Math.Round(r.Fin / AnalyseMort.PasS));
+            JugerArriere(r, autour, canaux, finK);
             // niveaux lissés sur 100 ms : un côté se juge sur un son entier, pas sur 20 ms
             var lg = Lisser(eg); var ld = Lisser(ed);
             var db = new double[n];
@@ -219,6 +251,59 @@ namespace NettoyagePC
             r.Cotes.RemoveAll(x => x.Fin - x.Debut < 0.07);
             Juger(r);
             return r;
+        }
+
+        /// <summary>
+        /// Derrière ? Chaque enceinte tire vers sa direction, du poids de son niveau : la moyenne dit d'où vient le son à cet
+        /// instant. Il vient de derrière si elle dépasse nettement les côtés (au-delà de 112° en 7.1, de 95° en 5.1), et si l'arrière sort de
+        /// son propre fond. Un tir du joueur au même instant ramène la moyenne devant : Velox ne dit alors rien.
+        /// </summary>
+        private static void JugerArriere(AnalyseMort r, byte[] autour, int canaux, int finK)
+        {
+            if (autour == null || (canaux != 6 && canaux != 8) || autour.Length < canaux) return;
+            int n = autour.Length / canaux; finK = Math.Min(finK, n);
+            // cosinus de la direction de chaque voie (1 : devant, −1 : derrière) ; ordre de Windows : arrière avant côtés
+            var vers = canaux == 8 ? new[] { 0.866, 0.866, 1, 0, -0.707, -0.707, 0, 0 } : new[] { 0.866, 0.866, 1, 0, -0.342, -0.342 };
+            double limite = canaux == 8 ? -0.35 : -0.25;
+            var voies = new double[canaux][];
+            for (int c = 0; c < canaux; c++)
+            {
+                var e = new double[n];
+                for (int k = 0; k < n; k++) { int o = autour[k * canaux + c]; e[k] = o == 0 ? 0 : Math.Pow(10, (o / 2.0 - 120) / 10); }
+                voies[c] = e;   // (pas lissé : un pas derrière s'entend aussi entre deux balles du joueur)
+                if (c == 4) r.Arriere = e.Select(x => (float)x).ToArray();
+                else if (c == 5) r.Arriere = r.Arriere.Select((x, k) => Hauteur(x + e[k])).ToArray();
+            }
+            r.ArriereConnu = true;
+            var db = new double[n]; for (int k = 0; k < n; k++) db[k] = 10 * Math.Log10(voies[4][k] + voies[5][k] + 1e-12);
+            var tri = db.Take(finK).Where(x => x > -110).OrderBy(x => x).ToList();
+            if (tri.Count == 0) return;
+            double fond = Math.Max(-75, tri[tri.Count / 5]);
+            SonDeCote m = null;
+            for (int k = 0; k < finK; k++)
+            {
+                if (db[k] < fond + AuDessusDuFond) continue;
+                double total = 0, y = 0;
+                for (int c = 0; c < canaux; c++) if (c != 3) { total += voies[c][k]; y += voies[c][k] * vers[c]; }
+                if (y > limite * total) continue;
+                double debut = k * AnalyseMort.PasS;
+                if (m == null || debut - m.Fin > 0.2) r.Derrieres.Add(m = new SonDeCote { Debut = debut });
+                m.Fin = debut + AnalyseMort.PasS; m.Energie++; m.EnergieG += voies[4][k]; m.EnergieD += voies[5][k];
+            }
+            // (Energie : ici, le nombre de tranches vraiment portées par l'arrière)
+            r.Derrieres.RemoveAll(x => x.Energie * AnalyseMort.PasS < 0.05);
+            foreach (var x in r.Derrieres) x.Cote = CoteNet(x.EnergieG, x.EnergieD);
+            var proches = r.Derrieres.Where(x => x.Fin > r.Fin - VerdictS).ToList();
+            if (proches.Sum(x => x.Energie) * AnalyseMort.PasS < DerriereMinS) return;
+            r.Derriere = true; r.CoteDerriere = CoteNet(proches.Sum(x => x.EnergieG), proches.Sum(x => x.EnergieD));
+            r.DerriereAvant = r.Fin - Math.Max(r.Fin - AvantS, r.Derrieres.First(x => x.Fin > r.Fin - AvantS).Debut);
+        }
+
+        /// <summary>−1 ou +1 si un côté dépasse l'autre de EcartCote dB, sinon 0.</summary>
+        private static int CoteNet(double g, double d)
+        {
+            double e = 10 * Math.Log10((d + 1e-12) / (g + 1e-12));
+            return Math.Abs(e) < EcartCote ? 0 : e > 0 ? 1 : -1;
         }
 
         /// <summary>À la mort, le jeu coupe tout son (0,3 s au moins) : le dernier silence total autour de la touche. Le son qui

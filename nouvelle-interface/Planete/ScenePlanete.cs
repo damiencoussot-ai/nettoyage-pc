@@ -1129,7 +1129,7 @@ namespace NettoyagePC.Nouveau.Planete
             if (temoin)
             {
                 string t = e.TemoinAttend ? (e.TemoinRaison == "question" ? T_("Le Témoin t'attend pour la question du soir.") : T_("Le Témoin a quelque chose à te rappeler."))
-                    : string.Format(T_("Ton jardin : {0} fleur(s), {1} pierre(s)."), e.Fleurs, e.Pierres);
+                    : Langue.F("Ton jardin : {0} fleur(s), {1} pierre(s).", e.Fleurs, e.Pierres);
                 Ecrire(c, t, x + 16, y + 14, 13, C(255, 207, 107)); y += 26;
             }
             y += 6;
@@ -1328,7 +1328,7 @@ namespace NettoyagePC.Nouveau.Planete
             var e = Etat;
             string t = e.TemoinAttend
                 ? (e.TemoinRaison == "question" ? T_("Il t'attend pour la question du soir.") : T_("Il a quelque chose à te rappeler…"))
-                : string.Format(T_("Il veille sur ta planète. Ton jardin : {0} fleur(s), {1} pierre(s)."), e.Fleurs, e.Pierres);
+                : Langue.F("Il veille sur ta planète. Ton jardin : {0} fleur(s), {1} pierre(s).", e.Fleurs, e.Pierres);
             OuvrirBulle(x, y, T_("Le Témoin"), t);
             bulle.Boutons.Add((e.TemoinAttend ? T_("Lui répondre") : T_("Lui parler"), 2, _ => { Demander(() => Actions?.OuvrirVelox(null, "temoin")); bulle = null; }));
         }

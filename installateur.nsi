@@ -25,7 +25,7 @@ SetCompressor /SOLID lzma
 ; (nom interne de la clé, jamais affiché : les versions déjà installées et winget la cherchent sous ce nom)
 !define CLE_DESINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\NettoyagePC"
 !define CLE_RUN "Software\Microsoft\Windows\CurrentVersion\Run"
-; 0 : première installation ; 1 : Velox.exe remplacé (copie dans « precedente ») ; 2 : passage depuis NettoyagePC.exe
+; 0 : première installation ; 1 : Velox.exe remplacé (l'ancien va dans « precedente ») ; 2 : passage depuis NettoyagePC.exe
 Var Precedente
 ; dossier d'avant (Program Files\Nettoyage PC), et programme à lancer à la fin
 Var AncienDossier
@@ -128,6 +128,17 @@ Function .onInstSuccess
         ; « Pas boostés » était allumé (sans son moteur, le son n'arrive plus au casque), ou Velox était ouvert et
         ; l'installation l'a fermé : Velox est relancé tout de suite, même si la case « Lancer » est décochée.
         Exec '"$WINDIR\explorer.exe" "$ALancer"'
+    ${EndIf}
+FunctionEnd
+
+; Installation arrêtée en route (disque plein, annulation) : Velox, fermé ou privé de son moteur de son, est relancé
+Function .onInstFailed
+    ${If} $ALancer != ""
+    ${AndIf} ${FileExists} "$ALancer"
+        ${If} ${Silent}
+        ${OrIf} $MoteurArrete == 1
+            Exec '"$WINDIR\explorer.exe" "$ALancer"'
+        ${EndIf}
     ${EndIf}
 FunctionEnd
 
@@ -304,32 +315,100 @@ Function RetirerAncienne
     ClearErrors
 FunctionEnd
 
+; Déplace $8 vers $9 (même disque). Un antivirus peut tenir le fichier quelques secondes : plusieurs essais. $6 = 0 si c'est fait
+Function Deplacer
+    StrCpy $6 0
+    ${Do}
+        ClearErrors
+        Rename "$8" "$9"
+        ${IfNot} ${Errors}
+            StrCpy $6 0
+            ${ExitDo}
+        ${EndIf}
+        IntOp $6 $6 + 1
+        Sleep 500
+    ${LoopUntil} $6 >= 20
+    ClearErrors
+FunctionEnd
+
+; La nouvelle version n'est pas installée : elle est retirée, celle en place n'a pas changé
+Function GarderAncienne
+    SetOutPath "$TEMP"   ; (le dossier courant ne peut pas être retiré)
+    Sleep 500
+    RMDir /r "$INSTDIR\nouvelle"
+    RMDir "$INSTDIR\precedente"
+    RMDir "$INSTDIR"     ; seulement s'il est vide : créé pour cette installation
+    ClearErrors
+FunctionEnd
+
 ; --- Sections
 Section "${NOM} (obligatoire)" SecPrincipal
     SectionIn RO
     SetShellVarContext all
     SetOutPath "$INSTDIR"
-    Call AttendreFermeture
-
-    ; --- Retour arrière : la version en place est mise de côté avant d'être remplacée. Une installation d'avant le
-    ; changement de nom n'est pas touchée ici : elle est retirée plus bas, une fois la nouvelle contrôlée.
+    ; version en place, relancée si la nouvelle n'est pas installée. Une installation d'avant le changement de nom reste
+    ; complète : elle est retirée plus bas, une fois la nouvelle en place.
     StrCpy $Precedente 0
     StrCpy $ALancer "$INSTDIR\Velox.exe"
-    RMDir /r "$INSTDIR\precedente"
     ${If} ${FileExists} "$INSTDIR\Velox.exe"
-        CreateDirectory "$INSTDIR\precedente"
-        CopyFiles /SILENT "$INSTDIR\Velox.exe" "$INSTDIR\precedente"
-        CopyFiles /SILENT "$INSTDIR\LISEZMOI.txt" "$INSTDIR\precedente"
         StrCpy $Precedente 1
     ${ElseIf} ${FileExists} "$INSTDIR\${ANCIEN_EXE}"
         StrCpy $Precedente 2
-        StrCpy $7 "$INSTDIR\${ANCIEN_EXE}"
+        StrCpy $ALancer "$INSTDIR\${ANCIEN_EXE}"
     ${ElseIf} ${FileExists} "$AncienDossier\${ANCIEN_EXE}"
         StrCpy $Precedente 2
-        StrCpy $7 "$AncienDossier\${ANCIEN_EXE}"
+        StrCpy $ALancer "$AncienDossier\${ANCIEN_EXE}"
+    ${EndIf}
+    Call AttendreFermeture
+
+    ; --- La nouvelle version est d'abord posée à part (dossier « nouvelle ») et contrôlée là : fenêtre et pages créées sans
+    ; être affichées. La version en place n'est pas touchée avant la fin de ce contrôle : programme abîmé, bloqué par
+    ; l'antivirus ou coupure de courant, il reste toujours un Velox qui marche.
+    RMDir /r "$INSTDIR\nouvelle"
+    SetOutPath "$INSTDIR\nouvelle"
+    File "Velox.exe"
+    SetOutPath "$INSTDIR"
+    ; $0 : code du programme, « error » s'il n'a pas pu être lancé, « timeout » s'il ne répond plus (il s'arrête seul à 2 min)
+    nsExec::Exec /TIMEOUT=180000 '"$INSTDIR\nouvelle\Velox.exe" --autocontrole'
+    Pop $0
+    ${If} $0 != 0
+        ${If} $Precedente != 0
+            Call GarderAncienne
+            MessageBox MB_ICONEXCLAMATION "La nouvelle version de ${NOM} n'a pas passé son contrôle de démarrage (code $0) : ta version actuelle reste en place, rien n'est perdu.$\r$\n$\r$\nDétails : %LOCALAPPDATA%\NettoyagePC\demarrage.log" /SD IDOK
+            SetErrorLevel 2
+            Goto fin
+        ${Else}
+            MessageBox MB_ICONEXCLAMATION "${NOM} est installé, mais son contrôle de démarrage a signalé un problème (code $0).$\r$\nS'il ne s'ouvre pas, envoie le fichier %LOCALAPPDATA%\NettoyagePC\demarrage.log à la personne qui t'aide." /SD IDOK
+        ${EndIf}
     ${EndIf}
 
-    File "Velox.exe"
+    ; --- Échange : l'ancien programme va dans « precedente », le nouveau prend sa place (deux changements de nom)
+    ${If} $Precedente == 1
+        RMDir /r "$INSTDIR\precedente"
+        CreateDirectory "$INSTDIR\precedente"
+        StrCpy $8 "$INSTDIR\Velox.exe"
+        StrCpy $9 "$INSTDIR\precedente\Velox.exe"
+        Call Deplacer
+    ${EndIf}
+    ${If} $6 == 0
+    ${OrIf} $Precedente != 1
+        StrCpy $8 "$INSTDIR\nouvelle\Velox.exe"
+        StrCpy $9 "$INSTDIR\Velox.exe"
+        Call Deplacer
+        ${If} $6 != 0
+        ${AndIf} $Precedente == 1
+            Rename "$INSTDIR\precedente\Velox.exe" "$INSTDIR\Velox.exe"
+        ${EndIf}
+    ${EndIf}
+    ${If} $6 != 0
+        Call GarderAncienne
+        MessageBox MB_ICONEXCLAMATION "Le programme n'a pas pu être remplacé (un antivirus l'analyse peut-être) : ta version actuelle de ${NOM} reste en place. Réessaie dans quelques minutes." /SD IDOK
+        SetErrorLevel 2
+        Goto fin
+    ${EndIf}
+    RMDir /r "$INSTDIR\nouvelle"
+    StrCpy $ALancer "$INSTDIR\Velox.exe"
+
     ; nouveau nom de fichier pour l'icône Velox : Windows garde en cache l'image d'un fichier par son chemin,
     ; un nouveau fichier oblige les raccourcis à montrer le nouveau logo
     File "Velox.ico"
@@ -341,34 +420,6 @@ Section "${NOM} (obligatoire)" SecPrincipal
     File "legal\CONFIDENTIALITE.txt"
     File "legal\MENTIONS-LEGALES.txt"
     SetOutPath "$INSTDIR"
-
-    ; --- Auto-contrôle de la nouvelle version (fenêtre et pages créées sans être affichées) ; échec = retour à la version précédente
-    ExecWait '"$INSTDIR\Velox.exe" --autocontrole' $0
-    ${If} $0 != 0
-        ${If} $Precedente != 0
-            ${If} $Precedente == 1
-                CopyFiles /SILENT "$INSTDIR\precedente\Velox.exe" "$INSTDIR"
-                CopyFiles /SILENT "$INSTDIR\precedente\LISEZMOI.txt" "$INSTDIR"
-            ${Else}
-                ; l'ancienne installation est toujours complète : la nouvelle est retirée, l'ancienne sera relancée
-                StrCpy $ALancer $7
-                Delete "$INSTDIR\Velox.exe"
-                ${If} $7 == "$AncienDossier\${ANCIEN_EXE}"
-                    SetOutPath "$TEMP"
-                    Delete "$INSTDIR\Velox.ico"
-                    Delete "$INSTDIR\LISEZMOI.txt"
-                    Delete "$INSTDIR\mise-a-jour.json"
-                    RMDir /r "$INSTDIR\legal"
-                    RMDir "$INSTDIR"
-                ${EndIf}
-            ${EndIf}
-            MessageBox MB_ICONEXCLAMATION "La nouvelle version de ${NOM} n'a pas passé son contrôle de démarrage (code $0) : la version précédente a été remise en place, rien n'est perdu.$\r$\n$\r$\nDétails : %LOCALAPPDATA%\NettoyagePC\demarrage.log" /SD IDOK
-            SetErrorLevel 2
-            Goto fin
-        ${Else}
-            MessageBox MB_ICONEXCLAMATION "${NOM} est installé, mais son contrôle de démarrage a signalé un problème (code $0).$\r$\nS'il ne s'ouvre pas, envoie le fichier %LOCALAPPDATA%\NettoyagePC\demarrage.log à la personne qui t'aide." /SD IDOK
-        ${EndIf}
-    ${EndIf}
 
     Call RetirerAncienne
     WriteUninstaller "$INSTDIR\Desinstaller.exe"
@@ -535,6 +586,7 @@ Section "Uninstall"
     Delete "$INSTDIR\mise-a-jour.json"
     RMDir /r "$INSTDIR\maj"
     RMDir /r "$INSTDIR\precedente"
+    RMDir /r "$INSTDIR\nouvelle"
     RMDir /r "$INSTDIR\legal"
     ; outils téléchargés au premier usage (PresentMon pour la Preuve en FPS, installateur d'Equalizer APO) ; le dossier
     ; vbcable est gardé s'il est encore là (VB-Cable gardé : c'est avec lui qu'on le retire)

@@ -576,7 +576,7 @@ Aucun problème détecté sur tes disques.	No problem found on your disks.	No se
 ^Mémoire vive utilisée à (\d+) %\.$	Memory used at $1 %.	Memoria usada al $1 %.
 ^PC non redémarré depuis (\d+) jours : un redémarrage le rendra plus rapide\.$	PC not restarted for $1 days: a restart will make it faster.	PC sin reiniciar desde hace $1 días: un reinicio lo hará más rápido.
 ^(\d+) programmes se lancent au démarrage : Windows démarre plus lentement\.$	$1 programs start with Windows: Windows starts more slowly.	$1 programas se inician con Windows: Windows arranca más despacio.
-^(\d+) programme\(s\) au démarrage\.$	$1 startup program(s).	$1 programa(s) al inicio.
+^(\d+) programme(?:\(s\)|s)? au démarrage\.$	$1 startup program(s).	$1 programa(s) al inicio.
 ^Disque en mauvaise santé : (.+)\. Sauvegarde tes données\.$	Disk in poor health: $1. Back up your data.	Disco en mal estado: $1. Haz una copia de tus datos.
 ^Signatures antivirus vieilles de (\d+) jours\.$	Antivirus signatures $1 days old.	Firmas antivirus de hace $1 días.
 ^Antivirus actif : (.+)$	Active antivirus: $1	Antivirus activo: $1
@@ -586,23 +586,23 @@ Aucun problème détecté sur tes disques.	No problem found on your disks.	No se
 ^Pilote graphique \((.+)\) vieux de (\d+) mois : une version plus récente existe sûrement\.$	Graphics driver ($1) $2 months old: a newer version surely exists.	Controlador gráfico ($1) de hace $2 meses: seguro que existe una versión más reciente.
 ^Pilote graphique récent \((.+)\)\.$	Recent graphics driver ($1).	Controlador gráfico reciente ($1).
 ^Mémoire vive à (\d+) MT/s au lieu de (\d+) MT/s : active le profil EXPO / XMP dans le BIOS pour plus de performances\.$	Memory at $1 MT/s instead of $2 MT/s: turn on the EXPO / XMP profile in the BIOS for more performance.	Memoria a $1 MT/s en lugar de $2 MT/s: activa el perfil EXPO / XMP en la BIOS para más rendimiento.
-^(\d+) problème\(s\), (\d+) point\(s\) à améliorer\. Clique sur « Optimiser en 1 clic » ou corrige les points un par un ci-dessous\.$	$1 problem(s), $2 thing(s) to improve. Click "Optimize in 1 click" or fix them one by one below.	$1 problema(s), $2 punto(s) por mejorar. Pulsa «Optimizar en 1 clic» o corrígelos uno a uno abajo.
+^(\d+) problème(?:\(s\)|s)?, (\d+) point(?:\(s\)|s)? à améliorer\. Clique sur « Optimiser en 1 clic » ou corrige les points un par un ci-dessous\.$	$1 problem(s), $2 thing(s) to improve. Click "Optimize in 1 click" or fix them one by one below.	$1 problema(s), $2 punto(s) por mejorar. Pulsa «Optimizar en 1 clic» o corrígelos uno a uno abajo.
 ^(\S+ [KMGT]B) libres$	$1 free	$1 libres
-^Total : (.+) en (\d+) passage\(s\)$	Total: $1 in $2 run(s)	Total: $1 en $2 pasada(s)
+^Total : (.+) en (\d+) passage(?:\(s\)|s)?$	Total: $1 in $2 run(s)	Total: $1 en $2 pasada(s)
 ^Aujourd'hui : (\d+) / 100$	Today: $1 / 100	Hoy: $1 / 100
-^(\d+) mise\(s\) à jour disponible\(s\) ; (\d+) cochée\(s\) \((.+)\)\. Coche ou décoche, puis « Installer la sélection »\.$	$1 update(s) available; $2 ticked ($3). Tick or untick, then "Install the selection".	$1 actualización(es) disponible(s); $2 marcada(s) ($3). Marca o desmarca y luego «Instalar la selección».
-^(\d+) jeu\(x\) détecté\(s\)\. « Booster et lancer » : mode performances \+ RAM libérée, puis retour automatique au mode normal quand tu quittes le jeu\.$	$1 game(s) found. "Boost and play": performance mode + freed RAM, then back to normal automatically when you quit the game.	$1 juego(s) detectado(s). «Potenciar y jugar»: modo rendimiento + RAM liberada, y vuelta automática a la normalidad al salir del juego.
-^(\d+) réglage\(s\) peuvent être améliorés\. Passe la souris sur chaque ligne pour le détail\. Tout est réversible depuis l'Historique\.$	$1 setting(s) can be improved. Hover over each line for details. Everything is reversible from the History.	$1 ajuste(s) se pueden mejorar. Pasa el ratón sobre cada línea para ver el detalle. Todo es reversible desde el Historial.
-^(\d+) application\(s\) trouvée\(s\), (\d+) cochée\(s\)\.$	$1 app(s) found, $2 ticked.	$1 aplicación(es) encontrada(s), $2 marcada(s).
-^(\d+) ancienne\(s\) version\(s\) cochée\(s\) : (.+) à récupérer\.$	$1 old version(s) ticked: $2 to recover.	$1 versión(es) antigua(s) marcada(s): $2 por recuperar.
-^(\d+) extension\(s\), aucune n'est suspecte\. ✔$	$1 extension(s), none is suspicious. ✔	$1 extensión(es), ninguna es sospechosa. ✔
-^(\d+) extension\(s\), dont (\d+) à vérifier \(en orange\)\. Si tu ne la reconnais pas, supprime-la depuis le navigateur\.$	$1 extension(s), $2 of which to check (in orange). If you don't recognize one, remove it from the browser.	$1 extensión(es), de las cuales $2 por revisar (en naranja). Si no la reconoces, elimínala desde el navegador.
+^(\d+) mise(?:\(s\)|s)? à jour disponible(?:\(s\)|s)? ; (\d+) cochée(?:\(s\)|s)? \((.+)\)\. Coche ou décoche, puis « Installer la sélection »\.$	$1 update(s) available; $2 ticked ($3). Tick or untick, then "Install the selection".	$1 actualización(es) disponible(s); $2 marcada(s) ($3). Marca o desmarca y luego «Instalar la selección».
+^(\d+) jeu(?:\(x\)|x)? détecté(?:\(s\)|s)?\. « Booster et lancer » : mode performances \+ RAM libérée, puis retour automatique au mode normal quand tu quittes le jeu\.$	$1 game(s) found. "Boost and play": performance mode + freed RAM, then back to normal automatically when you quit the game.	$1 juego(s) detectado(s). «Potenciar y jugar»: modo rendimiento + RAM liberada, y vuelta automática a la normalidad al salir del juego.
+^(\d+) réglage(?:\(s\)|s)? peuvent être améliorés\. Passe la souris sur chaque ligne pour le détail\. Tout est réversible depuis l'Historique\.$	$1 setting(s) can be improved. Hover over each line for details. Everything is reversible from the History.	$1 ajuste(s) se pueden mejorar. Pasa el ratón sobre cada línea para ver el detalle. Todo es reversible desde el Historial.
+^(\d+) application(?:\(s\)|s)? trouvée(?:\(s\)|s)?, (\d+) cochée(?:\(s\)|s)?\.$	$1 app(s) found, $2 ticked.	$1 aplicación(es) encontrada(s), $2 marcada(s).
+^(\d+) ancienne(?:\(s\)|s)? version(?:\(s\)|s)? cochée(?:\(s\)|s)? : (.+) à récupérer\.$	$1 old version(s) ticked: $2 to recover.	$1 versión(es) antigua(s) marcada(s): $2 por recuperar.
+^(\d+) extension(?:\(s\)|s)?, aucune n'est suspecte\. ✔$	$1 extension(s), none is suspicious. ✔	$1 extensión(es), ninguna es sospechosa. ✔
+^(\d+) extension(?:\(s\)|s)?, dont (\d+) à vérifier \(en orange\)\. Si tu ne la reconnais pas, supprime-la depuis le navigateur\.$	$1 extension(s), $2 of which to check (in orange). If you don't recognize one, remove it from the browser.	$1 extensión(es), de las cuales $2 por revisar (en naranja). Si no la reconoces, elimínala desde el navegador.
 ^Tes barrettes sont prévues pour (\d+) MT/s mais tournent à (\d+) MT/s : le profil (\S+) n'est pas activé dans le BIOS\. L'activer donne environ (\d+) % de bande passante mémoire en plus \(plus de FPS minimum dans les jeux, Windows plus réactif\)\. C'est un réglage prévu par le fabricant, sans risque pour les barrettes\.$	Your memory modules are rated for $1 MT/s but run at $2 MT/s: the $3 profile isn't enabled in the BIOS. Enabling it gives about $4 % more memory bandwidth (higher minimum FPS in games, snappier Windows). It's a setting provided by the manufacturer, with no risk for the modules.	Tus módulos están previstos para $1 MT/s pero funcionan a $2 MT/s: el perfil $3 no está activado en la BIOS. Activarlo da alrededor de un $4 % más de ancho de banda de memoria (más FPS mínimos en los juegos, Windows más ágil). Es un ajuste previsto por el fabricante, sin riesgo para los módulos.
 ^(.+) · bridée à (\d+) MT/s$	$1 · limited to $2 MT/s	$1 · limitada a $2 MT/s
 ^✔ Les barrettes tournent à leur vitesse prévue \((\d+) MT/s\) : le profil (\S+) est bien activé\.$	✔ The modules run at their rated speed ($1 MT/s): the $2 profile is enabled.	✔ Los módulos funcionan a su velocidad prevista ($1 MT/s): el perfil $2 está activado.
-^(\d+) modification\(s\) annulée\(s\)\.$	$1 change(s) undone.	$1 cambio(s) deshecho(s).
-^(\d+) réglage\(s\) appliqué\(s\)\.$	$1 setting(s) applied.	$1 ajuste(s) aplicado(s).
-^(\d+) fenêtre\(s\) en cours de fermeture\.$	$1 window(s) closing.	$1 ventana(s) cerrándose.
+^(\d+) modification(?:\(s\)|s)? annulée(?:\(s\)|s)?\.$	$1 change(s) undone.	$1 cambio(s) deshecho(s).
+^(\d+) réglage(?:\(s\)|s)? appliqué(?:\(s\)|s)?\.$	$1 setting(s) applied.	$1 ajuste(s) aplicado(s).
+^(\d+) fenêtre(?:\(s\)|s)? en cours de fermeture\.$	$1 window(s) closing.	$1 ventana(s) cerrándose.
 ^(.+) se lance\.\.\. Bon jeu !$	$1 is starting... Have fun!	$1 se está iniciando... ¡Buen juego!
 ~Disque 	Disk 	Disco 
 ANALYSE	ANALYZING	ANALIZANDO
@@ -704,8 +704,8 @@ Connecte-toi à Internet : la licence doit être vérifiée de temps en temps.	C
 ^Acheter Premium \((.+)\)$	Buy Premium ($1)	Comprar Premium ($1)
 ^Acheter \((.+)\)$	Buy ($1)	Comprar ($1)
 ^(.+) une seule fois · toutes les versions 4 et 5 · (\d+) PC$	$1 one time · all version 4 and 5 releases · $2 PCs	$1 un solo pago · todas las versiones 4 y 5 · $2 PC
-^Ton PC a besoin de toi : (\d+) chose\(s\) à régler\.$	Your PC needs you: $1 thing(s) to fix.	Tu PC te necesita: $1 cosa(s) por arreglar.
-^Ton PC va bien, mais (\d+) chose\(s\) peuvent être améliorées\.$	Your PC is fine, but $1 thing(s) can be improved.	Tu PC está bien, pero $1 cosa(s) se pueden mejorar.
+^Ton PC a besoin de toi : (\d+) chose(?:\(s\)|s)? à régler\.$	Your PC needs you: $1 thing(s) to fix.	Tu PC te necesita: $1 cosa(s) por arreglar.
+^Ton PC va bien, mais (\d+) chose(?:\(s\)|s)? peuvent être améliorées\.$	Your PC is fine, but $1 thing(s) can be improved.	Tu PC está bien, pero $1 cosa(s) se pueden mejorar.
 ^Dernier démarrage : (.+)  \((.+) jusqu'au bureau \+ (.+) de programmes au démarrage\)   ·   moyenne des 10 derniers : (.+)$	Last startup: $1  ($2 to the desktop + $3 of startup programs)   ·   average of the last 10: $4	Último inicio: $1  ($2 hasta el escritorio + $3 de programas al inicio)   ·   media de los 10 últimos: $4
 # --- 4.2 : Premium (gardien, sauvegarde automatique, plantages, batterie, couleurs), essai, achat, informations légales
 Les outils des pros : gardien, sauvegarde automatique, plantages, démarrage, performances.	Pro tools: guardian, automatic backup, crashes, startup, performance.	Herramientas profesionales: guardián, copia de seguridad automática, bloqueos, arranque, rendimiento.
@@ -1779,7 +1779,15 @@ Arrêter la recherche	Stop the search	Detener la búsqueda
 Astuce : prends cette fenêtre en photo avec ton téléphone pour garder les étapes sous les yeux dans le BIOS.	Tip: take a photo of this window with your phone to keep the steps in front of you in the BIOS.	Consejo: hazle una foto a esta ventana con el móvil para tener los pasos a la vista en la BIOS.
 Attends qu'elle se termine : la mesure serait faussée.	Wait for it to finish: the measurement would be skewed.	Espera a que termine: la medición saldría falseada.
 Attends qu'elle se termine, ou arrête-la avec le bouton « Arrêter » en bas de la fenêtre.	Wait for it to finish, or stop it with the "Stop" button at the bottom of the window.	Espera a que termine, o detenla con el botón «Detener» en la parte inferior de la ventana.
-Au premier lancement, rien n'est modifié : tu vois ce qui serait fait. Clique pour passer en mode réel.	On first launch, nothing is changed: you see what would be done. Click to switch to real mode.	En el primer inicio no se cambia nada: ves lo que se haría. Pulsa para pasar al modo real.
+Velox agit pour de vrai. Clique pour passer en simulation : tu vois ce qui serait fait, rien n'est modifié.	Velox really makes the changes. Click to switch to simulation: you see what would be done, nothing is changed.	Velox actúa de verdad. Pulsa para pasar a la simulación: ves lo que se haría, no se cambia nada.
+Simulation : tu vois ce qui serait fait, rien n'est modifié. Clique pour revenir en mode réel.	Simulation: you see what would be done, nothing is changed. Click to go back to real mode.	Simulación: ves lo que se haría, no se cambia nada. Pulsa para volver al modo real.
+Passer en simulation ?	Switch to simulation?	¿Pasar a la simulación?
+En simulation, Velox montre ce qu'il ferait, sans rien modifier : un nettoyage ne libère rien. Pour revenir en mode réel, clique de nouveau sur ce bouton.	In simulation, Velox shows what it would do without changing anything: a cleanup frees nothing. To go back to real mode, click this button again.	En simulación, Velox muestra lo que haría sin cambiar nada: una limpieza no libera nada. Para volver al modo real, pulsa de nuevo este botón.
+Passer en simulation	Switch to simulation	Pasar a la simulación
+Rester en mode réel	Stay in real mode	Seguir en modo real
+Agrandir	Maximize	Maximizar
+Rétablir la taille	Restore size	Restaurar tamaño
+Il manque VB-Cable pour Pas boostés : suis le guide.	Boosted footsteps needs VB-Cable: follow the guide.	Falta VB-Cable para Pasos potenciados: sigue la guía.
 Aucun doublon trouvé parmi {0} fichier(s). ✔	No duplicates found among {0} file(s). ✔	No se encontraron duplicados entre {0} archivo(s). ✔
 Aucun fichier de cette taille dans ce dossier.	No file of this size in this folder.	No hay archivos de este tamaño en esta carpeta.
 Aucun programme au démarrage.	No startup programs.	Ningún programa al inicio.
@@ -1954,7 +1962,8 @@ Non : tu payes {0} une seule fois, et Premium reste actif pour toutes les versio
 Non appliqué :	Not applied:	No aplicado:
 Non modifié	Not changed	Sin cambios
 Non modifié pour :	Not changed for:	Sin cambios para:
-Non retirée(s) :	Not removed:	No quitada(s):
+Non retirée :	Not removed:	No quitada:
+Non retirées :	Not removed:	No quitadas:
 Non touchés :	Not touched:	No tocados:
 Oui, lancer	Yes, start	Sí, iniciar
 Ouvre {0}	Open {0}	Abre {0}
@@ -2754,7 +2763,6 @@ RANG : {0}  ·  NIV. {1}  ·  {2} XP  ·  {3}/{4} SUCCÈS	RANK: {0}  ·  LVL {1}
 INITIALISATION DU MODE JEU	INITIALISING GAME MODE	INICIANDO EL MODO JUEGO
 BOOST ENGAGÉ	BOOST ENGAGED	BOOST ACTIVADO
 Alimentation : performances élevées	Power: high performance	Energía: alto rendimiento
-Mémoire vive libérée	Memory freed	Memoria liberada
 Applications gourmandes repérées (rien n'est fermé)	Heavy apps spotted (nothing is closed)	Aplicaciones pesadas detectadas (no se cierra nada)
 Prêt. Bonne partie, GG !	Ready. Have a good game, GG!	Listo. ¡Buena partida, GG!
 Clique n'importe où pour fermer · « Terminer le mode jeu » après ta partie	Click anywhere to close · "End game mode" after your game	Haz clic en cualquier sitio para cerrar · «Terminar el modo juego» después de tu partida
@@ -5177,7 +5185,6 @@ Aucune mort gardée pour l'instant. Il faut Pas boostés allumé et un jeu recon
 Reviens dans Velox après ta partie pour les réécouter.	Come back to Velox after your match to replay them.	Vuelve a Velox después de la partida para oírlas.
 Les dernières secondes : gauche en haut, droite en bas	The last seconds: left on top, right at the bottom	Los últimos segundos: izquierda arriba, derecha abajo
 Clique pour choisir d'où part la réécoute.	Click to choose where the replay starts.	Haz clic para elegir desde dónde empieza.
-Les deux sont joués au même volume. Velox distingue la gauche de la droite, pas devant de derrière. Un coéquipier qui tire compte aussi. Tout reste sur ton PC : les {0} dernières morts, puis les plus anciennes s'effacent.	Both are played at the same volume. Velox can tell left from right, not front from back. A teammate shooting counts too. Everything stays on your PC: the last {0} deaths, then the oldest are erased.	Los dos suenan al mismo volumen. Velox distingue la izquierda de la derecha, no delante de detrás. Un compañero que dispara también cuenta. Todo se queda en tu PC: las últimas {0} muertes, luego se borran las más antiguas.
 Effacer cette mort	Erase this death	Borrar esta muerte
 ta mort	your death	tu muerte
 la touche	the key	la tecla
@@ -5204,3 +5211,22 @@ Pas boostés est coupé : la touche ne garde rien tant qu'il n'est pas rallumé.
 Réécouter ma mort : les 30 dernières secondes, sans et avec Velox	Replay my death: the last 30 seconds, without and with Velox	Volver a oír mi muerte: los últimos 30 segundos, sin y con Velox
 Velox Studio est sur la sortie du câble qui n'accepte pas le 7.1. Un clic le met sur la bonne ; choisis-le ensuite de nouveau dans ton jeu.	Velox Studio is on the cable output that does not support 7.1. One click moves it to the right one; then choose it again in your game.	Velox Studio está en la salida del cable que no admite 7.1. Un clic lo pone en la correcta; después vuelve a elegirlo en tu juego.
 Velox partout : dans le mélangeur de volume, le Gestionnaire des tâches et tes dossiers, Windows affiche maintenant « Velox » au lieu de « NettoyagePC ». La mise à jour s'occupe de tout, et garde tes réglages et Premium. Si tu avais baissé « NettoyagePC » dans le mélangeur, règle de nouveau le volume de « Velox ».	Velox everywhere: in the volume mixer, Task Manager and your folders, Windows now shows "Velox" instead of "NettoyagePC". The update takes care of everything and keeps your settings and Premium. If you had lowered "NettoyagePC" in the mixer, set the volume of "Velox" again.	Velox en todas partes: en el mezclador de volumen, el Administrador de tareas y tus carpetas, Windows muestra ahora «Velox» en lugar de «NettoyagePC». La actualización se ocupa de todo y conserva tus ajustes y Premium. Si habías bajado «NettoyagePC» en el mezclador, vuelve a ajustar el volumen de «Velox».
+Le premier son net derrière toi arrive {0} s avant {1}.	The first clear sound behind you comes {0} s before {1}.	El primer sonido claro detrás de ti llega {0} s antes de {1}.
+Juste avant, un son venait de derrière toi.	Just before, a sound came from behind you.	Justo antes, un sonido venía de detrás de ti.
+Juste avant, un son venait de derrière toi, à gauche.	Just before, a sound came from behind you, on the left.	Justo antes, un sonido venía de detrás de ti, a la izquierda.
+Juste avant, un son venait de derrière toi, à droite.	Just before, a sound came from behind you, on the right.	Justo antes, un sonido venía de detrás de ti, a la derecha.
+Le son le plus fort sur un côté venait de la gauche.	The loudest sound on one side came from the left.	El sonido más fuerte de un lado venía de la izquierda.
+Le son le plus fort sur un côté venait de la droite.	The loudest sound on one side came from the right.	El sonido más fuerte de un lado venía de la derecha.
+Derrière toi non plus : le danger était devant toi, couvert par tes propres tirs, ou il n'a pas fait de bruit.	Nothing behind you either: the danger was in front of you, covered by your own shots, or made no noise.	Detrás de ti tampoco: el peligro estaba delante, tapado por tus propios disparos, o no hizo ruido.
+Les dernières secondes : gauche en haut, droite au milieu, derrière en bas	The last seconds: left on top, right in the middle, behind at the bottom	Los últimos segundos: izquierda arriba, derecha en el medio, detrás abajo
+DERRIÈRE	BEHIND	DETRÁS
+Velox reconnaît la gauche, la droite et derrière. Devant, il ne dit rien : tes propres tirs et tes pas en viennent aussi.	Velox recognizes left, right and behind. It says nothing about the front: your own shots and footsteps come from there too.	Velox reconoce la izquierda, la derecha y detrás. De delante no dice nada: tus propios disparos y pasos también vienen de ahí.
+Sur cette mort, Velox distingue la gauche de la droite, pas devant de derrière : il faut un jeu en 5.1 ou 7.1 et une mort gardée depuis la 5.37.	For this death, Velox can tell left from right, not front from back: that needs a game in 5.1 or 7.1 and a death kept since 5.37.	En esta muerte, Velox distingue la izquierda de la derecha, no delante de detrás: hace falta un juego en 5.1 o 7.1 y una muerte guardada desde la 5.37.
+Les deux sont joués au même volume. Un coéquipier qui tire compte aussi. Tout reste sur ton PC : les {0} dernières morts, puis les plus anciennes s'effacent.	Both are played at the same volume. A teammate shooting counts too. Everything stays on your PC: the last {0} deaths, then the oldest are erased.	Los dos suenan al mismo volumen. Un compañero que dispara también cuenta. Todo se queda en tu PC: las últimas {0} muertes, luego se borran las más antiguas.
+Velox {0} n'a pas pu s'installer	Velox {0} could not be installed	Velox {0} no se pudo instalar
+La nouvelle version n'a pas passé son contrôle de démarrage, ou un autre programme a bloqué l'installation. Velox {0} est toujours là, avec tes réglages, ton historique et Premium.\n\nVelox ne te proposera plus cette version à l'ouverture. Tu peux réessayer dans la rubrique Mises à jour.	The new version did not pass its startup check, or another program blocked the installation. Velox {0} is still here, with your settings, your history and Premium.\n\nVelox will no longer offer this version when it opens. You can try again in the Updates section.	La nueva versión no pasó su control de inicio, u otro programa bloqueó la instalación. Velox {0} sigue aquí, con tus ajustes, tu historial y Premium.\n\nVelox ya no te propondrá esta versión al abrirse. Puedes volver a intentarlo en la sección Actualizaciones.
+# Nouveautés de la version 5.37
+Réécouter ma mort dit aussi « derrière » : quand ton jeu envoie du 5.1 ou du 7.1 dans Velox Studio, Velox te dit si un son net venait de derrière toi juste avant ta mort, de quel côté, et depuis combien de temps.	Replay my death can now say "behind": when your game sends 5.1 or 7.1 into Velox Studio, Velox tells you whether a clear sound came from behind you just before your death, on which side, and how long before.	Volver a oír mi muerte también dice «detrás»: cuando tu juego envía 5.1 o 7.1 a Velox Studio, Velox te dice si un sonido claro venía de detrás de ti justo antes de tu muerte, de qué lado y cuánto antes.
+Mises à jour plus sûres : la nouvelle version est contrôlée à part avant de remplacer l'ancienne. Si elle ne démarre pas sur ton PC, ta version actuelle reste en place et Velox te le dit.	Safer updates: the new version is checked separately before it replaces the old one. If it does not start on your PC, your current version stays in place and Velox tells you.	Actualizaciones más seguras: la nueva versión se comprueba aparte antes de reemplazar a la anterior. Si no arranca en tu PC, tu versión actual se queda en su sitio y Velox te lo dice.
+Mode simulation : Velox demande avant d'y passer, pour ne plus croire à un vrai nettoyage quand rien n'est supprimé.	Simulation mode: Velox asks before switching to it, so you no longer mistake it for a real cleanup when nothing is deleted.	Modo simulación: Velox pregunta antes de activarlo, para que no creas que es una limpieza real cuando no se borra nada.
+Petits détails : le Studio son ne dit plus « Tout fonctionne » quand le câble manque, un bouton agrandit la fenêtre, les pluriels sont justes, et les champs et cases à cocher prennent les couleurs de Velox.	Small details: the Sound studio no longer says "Everything works" when the cable is missing, a button maximizes the window, plurals are right, and fields and checkboxes use the Velox colors.	Pequeños detalles: el Estudio de sonido ya no dice «Todo funciona» cuando falta el cable, un botón agranda la ventana, los plurales son correctos y los campos y casillas usan los colores de Velox.

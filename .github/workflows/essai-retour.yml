@@ -1,0 +1,29 @@
+# Mise à jour ratée : la version en place doit rester et se rouvrir (tests/essai-retour.ps1). Programmes cassés exprès, sur
+# des machines jetables ; rien n'est publié. Se lance quand l'installateur change.
+name: Essai mise à jour ratée
+
+on:
+  pull_request:
+    paths: [ installateur.nsi, tests/essai-retour.ps1, .github/workflows/essai-retour.yml ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: essai-retour-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  retour:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        cas: [ refus, plantage, abime, fige, coupure, bloque, depuis535, reussite ]
+    name: ${{ matrix.cas }}
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./tests/essai-retour.ps1 -Cas '${{ matrix.cas }}'
