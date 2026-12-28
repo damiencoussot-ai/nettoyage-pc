@@ -281,6 +281,9 @@ namespace NettoyagePC
         /// <summary>Programmes d'anti-triche : tant que l'un tourne, Velox ne touche pas à la priorité du jeu.</summary>
         private static readonly string[] AntiTriche = { "vgc", "vgtray", "EasyAntiCheat", "EasyAntiCheat_EOS", "BEService", "BEService_x64", "FACEIT", "FACEITService", "faceit_ac", "EAAntiCheat.GameService", "Randgrid", "ricochet", "PnkBstrA", "PnkBstrB", "nProtect", "GameMon", "xigncode", "mhyprot2" };
 
+        /// <summary>Ce programme est un anti-triche : Velox n'y touche jamais.</summary>
+        internal static bool EstAntiTriche(string nom) { return AntiTriche.Contains(nom ?? "", StringComparer.OrdinalIgnoreCase); }
+
         public static bool AntiTricheActif()
         {
             foreach (string n in AntiTriche)

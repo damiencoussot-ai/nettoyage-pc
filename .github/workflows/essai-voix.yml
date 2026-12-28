@@ -1,0 +1,45 @@
+# Essai réel de « Velox te parle » sur un vrai Windows (machine GitHub jetable) : Velox télécharge et vérifie lui-même les
+# fichiers de voix, parle (Piper et voix de Windows), puis comprend ce qu'il vient de dire. Sans micro ni casque.
+name: Essai voix
+
+on:
+  pull_request:
+    paths:
+      - 'src/Noyau/Voix*.cs'
+      - 'tests/Velox.Tests/VoixEssais.cs'
+      - 'nouvelle-interface/NettoyagePC.Nouveau.csproj'
+      - '.github/workflows/essai-voix.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: essai-voix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # le même Velox.exe que chez la personne : un seul fichier, bibliothèques extraites au lancement
+      - name: Velox.exe en un seul fichier
+        shell: pwsh
+        run: |
+          dotnet publish nouvelle-interface/NettoyagePC.Nouveau.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishReadyToRun=false -o ${{ runner.temp }}\velox
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem ${{ runner.temp }}\velox | Format-Table Name, Length
+
+      - name: Télécharger, parler, comprendre
+        shell: pwsh
+        env:
+          VELOX_VOIX: 'telecharger'
+          VELOX_EXE: ${{ runner.temp }}\velox\Velox.exe
+        run: dotnet test tests/Velox.Tests -c Release --filter "FullyQualifiedName~VraieVoix" --logger "console;verbosity=detailed"

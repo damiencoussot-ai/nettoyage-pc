@@ -1609,6 +1609,13 @@ namespace NettoyagePC.Nouveau
                 for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(80); }
                 Capturer(f, dossier, "sombre-mode-streamer.png", rapport, ref erreurs);
                 f.ViderCalques(); ModeStreamer5.Exemple = null;
+                // Velox te parle : réglages d'exemple (rien n'est écouté ni écrit)
+                Voix5.Exemple = new ReglagesVoix { Mode = ReglagesVoix.ParTouche };
+                Voix5.Ouvrir(f);
+                for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(80); }
+                Capturer(f, dossier, "sombre-voix.png", rapport, ref erreurs);
+                f.ViderCalques(); Voix5.Exemple = null;
+                VoixEnJeu5.Capturer(dossier, (w, nom) => { using (var i = w.CaptureRenderedFrame()) i.Save(Path.Combine(dossier, nom)); rapport.AppendLine("OK : " + nom); });
                 // Velox Sync : classement d'exemple (rien n'est demandé au service)
                 VeloxSync5.Exemple = new System.Collections.Generic.List<PresetPartage>
                 {

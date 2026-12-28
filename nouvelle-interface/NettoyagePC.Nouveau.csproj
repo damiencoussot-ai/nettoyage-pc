@@ -57,6 +57,11 @@
     <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.0" />
     <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.0" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+    <!-- 6.0, « Velox te parle » : reconnaissance de la voix sans Internet (Apache 2.0). À partir de la 2.0, plus de code
+         GPL (espeak) dedans : ne pas revenir à une version 1.x -->
+    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.4" />
+    <!-- 6.0 : décompression bzip2 des modèles de voix (MIT) ; .NET et le « tar » de Windows 10 ne savent pas la faire -->
+    <PackageReference Include="SharpZipLib" Version="1.4.2" />
     <!-- dépendance d'Avalonia sous Linux : version corrigée (faille GHSA-xrw6-gwf8-vvr9, corrigée en 0.21.3) -->
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
   </ItemGroup>

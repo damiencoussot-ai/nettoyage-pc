@@ -71,6 +71,17 @@ namespace NettoyagePC.Nouveau
             Children.Add(Premium5.Carte(test, Habillage.Alpha(P.Accent, 110)));
             Children.Add(zoneTest);
 
+            // ---- 6.0 : la même aide, à la voix, sans quitter le jeu
+            var voix = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            var voixTextes = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+            voixTextes.Children.Add(new TextBlock { Text = Langue.T("Velox te parle"), FontFamily = Habillage.Corps, FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte), TextWrapping = TextWrapping.Wrap });
+            voixTextes.Children.Add(new TextBlock { Text = Langue.T("En pleine partie, dis « j'entends mal les pas » ou « mon jeu saccade » : Velox répare et te répond dans le casque."), FontFamily = Habillage.Corps, FontSize = 12.5, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap });
+            voix.Children.Add(voixTextes);
+            var bVoix = new BoutonNoyau("Régler la voix", true, 0, 36) { TaillePolice = 13.5, Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            bVoix.Clic += () => Voix5.Ouvrir(F);
+            Grid.SetColumn(bVoix, 1); voix.Children.Add(bVoix);
+            Children.Add(Premium5.Carte(voix, Habillage.Alpha(P.Accent, 110)));
+
             // ---- ou choisir
             Children.Add(Premium5.Titre("Qu'est-ce qui ne va pas ?"));
             foreach (var s in Depannage.Symptomes) grille.Children.Add(CarteSymptome(s));

@@ -7,9 +7,10 @@ EN BREF
 - Velox fonctionne sur votre ordinateur. Il n'y a ni compte à créer, ni publicité, ni pistage, ni télémétrie, ni cookies.
 - Le site officiel n'utilise ni cookie ni traceur publicitaire ; il compte seulement les visites, de façon anonyme et sans cookie (Cloudflare Web Analytics).
 - Vos fichiers, journaux et réglages restent sur votre ordinateur. Ils ne sont jamais envoyés à l'Éditeur.
-- Le logiciel n'utilise Internet que pour : vérifier les mises à jour, vérifier une licence Premium achetée, connaître la dernière version du pilote de votre carte graphique, télécharger l'outil de mesure PresentMon si vous utilisez la « Preuve en FPS », et les tests de connexion que vous lancez vous-même.
+- Le logiciel n'utilise Internet que pour : vérifier les mises à jour, vérifier une licence Premium achetée, connaître la dernière version du pilote de votre carte graphique, télécharger l'outil de mesure PresentMon si vous utilisez la « Preuve en FPS », télécharger les fichiers de voix si vous allumez « Velox te parle », et les tests de connexion que vous lancez vous-même.
 - Le rapport d'erreurs est facultatif et désactivé par défaut : si vous l'activez, vous voyez le texte exact (rendu anonyme) avant chaque envoi, et rien ne part sans votre clic (voir 3.12).
 - L'assistant local et ses réponses fonctionnent sur votre ordinateur (logiciel Ollama) : vos questions ne sont envoyées ni à l'Éditeur, ni sur Internet.
+- « Velox te parle » est coupé tant que vous ne l'allumez pas. Votre voix est comprise sur votre ordinateur : elle n'est ni enregistrée, ni envoyée. Le micro s'ouvre seulement pendant que vous maintenez la touche choisie ou, si vous préférez dire « Velox », tant que cette écoute est allumée.
 - Le carnet du Témoin reste sur votre ordinateur. Seulement si vous utilisez l'IA en ligne de Velox Premium (sans IA sur votre ordinateur), les textes nécessaires à chaque réponse passent par le service de l'Éditeur vers un fournisseur d'IA, sans y être gardés (voir 3.10).
 
 
@@ -46,6 +47,8 @@ Vous pouvez supprimer ces données à tout moment : désinstallez Velox, puis su
 Le logiciel interroge le service GitHub (GitHub, Inc.), qui héberge Velox, pour savoir s'il existe une nouvelle version, et télécharge celle-ci si vous l'acceptez. GitHub reçoit, comme pour tout site web, votre adresse IP et le nom du logiciel. Base légale : l'intérêt légitime de vous proposer des mises à jour de sécurité et de correction (vous pouvez ne pas les installer). Politique de GitHub : https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement
 
 Si vous utilisez la « Preuve en FPS », le logiciel télécharge aussi, au premier usage, l'outil libre PresentMon d'Intel depuis sa page officielle sur GitHub (github.com/GameTechDev/PresentMon), selon les mêmes règles.
+
+Si vous allumez « Velox te parle », le logiciel télécharge une seule fois, depuis GitHub (github.com/k2-fsa/sherpa-onnx et github.com/rhasspy/piper) et selon les mêmes règles, les fichiers qui servent à comprendre votre voix et à parler. Ensuite, tout fonctionne sans Internet.
 
 3.2 Licence Premium achetée et essai gratuit
 À l'activation d'une clé, puis environ une fois par semaine, le logiciel envoie au service de licences de l'Éditeur (hébergé par Cloudflare, Inc.) :
