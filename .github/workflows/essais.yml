@@ -38,6 +38,20 @@ jobs:
           path: tests/Velox.Tests/TestResults/
           if-no-files-found: ignore
 
+  # « Velox prévient » : lecture du pilote graphique et réponse de Windows quand aucun ancien pilote n'est gardé.
+  pilote-windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Pilote graphique sous Windows
+        run: dotnet test tests/Velox.Tests -c Release --filter "FullyQualifiedName~VigieEssais" --logger "console;verbosity=detailed"
+
   # Fluidité sur un vrai Windows (à la main : « Run workflow » sur la branche voulue) : ouverture de Velox avec et sans
   # code déjà compilé, ouverture de chaque rubrique avec les vraies lectures du PC, et repos sous un jeu en plein écran.
   fluidite:
@@ -55,7 +69,7 @@ jobs:
         shell: pwsh
         run: |
           foreach ($c in @(@('avec', 'true'), @('sans', 'false'))) {
-            dotnet publish nouvelle-interface/NettoyagePC.Nouveau.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "-p:PublishReadyToRun=$($c[1])" -p:InformationalVersion=5.38 -p:IncludeSourceRevisionInInformationalVersion=false -o $c[0]
+            dotnet publish nouvelle-interface/NettoyagePC.Nouveau.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "-p:PublishReadyToRun=$($c[1])" -p:InformationalVersion=5.39 -p:IncludeSourceRevisionInInformationalVersion=false -o $c[0]
             if ($LASTEXITCODE -ne 0) { throw "Compilation en échec" }
             "{0} : {1:N1} Mo" -f $c[0], ((Get-Item "$($c[0])\Velox.exe").Length / 1MB)
           }

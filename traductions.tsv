@@ -5285,3 +5285,79 @@ Réglage automatique : joue comme d'habitude, Velox essaie plusieurs réglages p
 Le son est comparé sur ton propre jeu : Velox garde quelques extraits de 20 secondes, passe 6 ou 7 réglages dessus une fois le jeu fermé, puis les efface. Rien n'est envoyé, et chaque changement s'annule.	The sound is compared on your own game: Velox keeps a few 20-second clips, runs 6 or 7 settings on them once the game is closed, then deletes them. Nothing is sent, and every change can be undone.	El sonido se compara con tu propio juego: Velox guarda algunos extractos de 20 segundos, prueba 6 o 7 ajustes con ellos cuando cierras el juego y luego los borra. No se envía nada, y cada cambio se puede deshacer.
 Ton casque : si Windows donne son modèle exact, Velox applique sa correction tout seul. Sinon, il te propose les modèles les plus proches.	Your headset: if Windows gives its exact model, Velox applies its correction by itself. Otherwise, it offers you the closest models.	Tus auriculares: si Windows indica el modelo exacto, Velox aplica su corrección solo. Si no, te propone los modelos más parecidos.
 Autopilote : un réglage qui a fait ses preuves reste appliqué à tes parties, même sans les FPS en direct.	Autopilot: a setting that has proven itself stays applied to your matches, even without live FPS.	Autopiloto: un ajuste que ha demostrado funcionar sigue aplicado en tus partidas, incluso sin los FPS en directo.
+# Velox prévient (5.39)
+Velox prévient	Velox warns you	Velox avisa
+J'ai moins de FPS qu'avant	I have fewer FPS than before	Tengo menos FPS que antes
+perte de FPS, nouveau pilote, mise à jour : Velox compare tes parties avant et après	FPS loss, new driver, update: Velox compares your sessions before and after	pérdida de FPS, nuevo controlador, actualización: Velox compara tus partidas antes y después
+Compare tes parties dans le temps : FPS et chaleur de la carte graphique, avant et après chaque pilote. Si ça se dégrade, Velox te le dit et te propose de revenir au pilote d'avant.	Compares your sessions over time: FPS and graphics card heat, before and after each driver. If things get worse, Velox tells you and offers to go back to the previous driver.	Compara tus partidas en el tiempo: FPS y calor de la tarjeta gráfica, antes y después de cada controlador. Si empeora, Velox te lo dice y te propone volver al controlador anterior.
+Tes FPS et ta chaleur, avant et après.	Your FPS and heat, before and after.	Tus FPS y tu temperatura, antes y después.
+un jeu perd des FPS ou la carte graphique chauffe plus qu'avant (comparé partie après partie)	a game loses FPS or the graphics card runs hotter than before (compared session after session)	un juego pierde FPS o la tarjeta gráfica se calienta más que antes (comparado partida a partida)
+Velox compare tes parties jeu par jeu. Si un jeu perd des FPS ou si ta carte graphique chauffe plus qu'avant, il te le dit, chiffres à l'appui.	Velox compares your sessions game by game. If a game loses FPS or your graphics card runs hotter than before, it tells you, with the numbers to back it up.	Velox compara tus partidas juego por juego. Si un juego pierde FPS o tu tarjeta gráfica se calienta más que antes, te lo dice con cifras.
+Comparaison de tes parties…	Comparing your sessions…	Comparando tus partidas…
+1 chose va moins bien qu'avant	1 thing is worse than before	1 cosa va peor que antes
+{0} choses vont moins bien qu'avant	{0} things are worse than before	{0} cosas van peor que antes
+Rien ne s'est dégradé dans tes parties	Nothing got worse in your sessions	Nada ha empeorado en tus partidas
+Velox apprend à connaître tes parties	Velox is getting to know your sessions	Velox está conociendo tus partidas
+Le reste de tes parties	The rest of your sessions	El resto de tus partidas
+Tes parties comparées	Your sessions compared	Tus partidas comparadas
+Il faut au moins {0} parties avant et {0} après pour comparer un jeu. Joue comme d'habitude, Velox s'occupe du reste.	Comparing a game takes at least {0} sessions before and {0} after. Play as usual, Velox takes care of the rest.	Para comparar un juego hacen falta al menos {0} partidas antes y {0} después. Juega como siempre, Velox se ocupa del resto.
+Chaleur : le gardien est arrêté	Heat: the guardian is off	Calor: el guardián está parado
+C'est lui qui relève la température de ta carte graphique pendant tes parties, une fois par minute, et qui te prévient.	It reads your graphics card's temperature while you play, once a minute, and warns you.	Es quien mide la temperatura de tu tarjeta gráfica mientras juegas, una vez por minuto, y te avisa.
+Ouvrir le gardien	Open the guardian	Abrir el guardián
+FPS : le compteur est arrêté	FPS: the counter is off	FPS: el contador está parado
+Velox compare les FPS des parties jouées avec les FPS en direct allumés. Windows demande ton autorisation à chaque démarrage de Velox.	Velox compares the FPS of sessions played with live FPS turned on. Windows asks for your permission each time Velox starts.	Velox compara los FPS de las partidas jugadas con los FPS en directo encendidos. Windows pide tu autorización cada vez que se inicia Velox.
+Allumer les FPS en direct	Turn on live FPS	Encender los FPS en directo
+chaleur	heat	calor
+avant / après le pilote {0}	before / after driver {0}	antes / después del controlador {0}
+cette semaine / les semaines d'avant	this week / the weeks before	esta semana / las semanas anteriores
+{0} / {2} avant, {1} / {2} après	{0} / {2} before, {1} / {2} after	{0} / {2} antes, {1} / {2} después
+maintenant	now	ahora
+FPS moyens, partie par partie	average FPS, session by session	FPS medios, partida a partida
+température, partie par partie	temperature, session by session	temperatura, partida a partida
+Windows a aussi été mis à jour entre les deux : {0}. L'écart peut venir de lui.	Windows was also updated in between: {0}. The difference may come from it.	Windows también se actualizó entre medias: {0}. La diferencia puede venir de ahí.
+Revenir au pilote d'avant	Go back to the previous driver	Volver al controlador anterior
+Changé entre les deux avec Velox : {0}	Changed in between with Velox: {0}	Cambiado entre medias con Velox: {0}
+Annuler « {0} »	Undo “{0}”	Deshacer «{0}»
+Annuler « {0} » ?	Undo “{0}”?	¿Deshacer «{0}»?
+Voir ce qui a changé sur le PC	See what changed on the PC	Ver qué ha cambiado en el PC
+Voir la santé du PC	See the PC's health	Ver la salud del PC
+Ne plus me le dire	Don't tell me again	No me lo digas más
+Le réglage redevient comme avant. Rien d'autre ne change.	The setting goes back to what it was. Nothing else changes.	El ajuste vuelve a como estaba. No cambia nada más.
+Annuler ce réglage	Undo this setting	Deshacer este ajuste
+Laisser comme ça	Leave it as is	Dejarlo así
+Le réglage n'a pas pu être annulé	The setting could not be undone	No se pudo deshacer el ajuste
+Réglage remis comme avant.	Setting restored.	Ajuste restaurado.
+Revenir au pilote d'avant ?	Go back to the previous driver?	¿Volver al controlador anterior?
+Windows remplace le pilote {0} par le dernier qu'il a gardé, comme le bouton « Version précédente » du Gestionnaire de périphériques.\n\nFerme tes jeux avant. L'écran peut devenir noir quelques secondes, et un redémarrage peut être nécessaire. Pour remettre le pilote {0} plus tard, il faudra le réinstaller avec l'outil du fabricant.	Windows replaces driver {0} with the last one it kept, like the “Roll Back Driver” button in Device Manager.\n\nClose your games first. The screen may go black for a few seconds, and a restart may be needed. To get driver {0} back later, you will have to reinstall it with the manufacturer's tool.	Windows sustituye el controlador {0} por el último que guardó, como el botón «Revertir al controlador anterior» del Administrador de dispositivos.\n\nCierra antes tus juegos. La pantalla puede quedarse en negro unos segundos y puede hacer falta reiniciar. Para recuperar el controlador {0} más tarde, tendrás que reinstalarlo con la herramienta del fabricante.
+Retour au pilote d'avant : Windows demande ton autorisation, puis ça peut prendre une ou deux minutes…	Going back to the previous driver: Windows asks for your permission, then it can take a minute or two…	Volviendo al controlador anterior: Windows pide tu autorización y luego puede tardar uno o dos minutos…
+Pilote installé maintenant : {0}.	Driver installed now: {0}.	Controlador instalado ahora: {0}.
+Joue comme d'habitude : après 3 parties, Velox te dira si c'est mieux. Windows Update ou l'outil du fabricant peuvent reproposer le nouveau pilote.	Play as usual: after 3 sessions, Velox will tell you whether it's better. Windows Update or the manufacturer's tool may offer the new driver again.	Juega como siempre: después de 3 partidas, Velox te dirá si va mejor. Windows Update o la herramienta del fabricante pueden volver a proponer el nuevo controlador.
+Redémarre pour finir le retour au pilote d'avant	Restart to finish going back to the previous driver	Reinicia para terminar de volver al controlador anterior
+Le pilote d'avant est revenu	The previous driver is back	El controlador anterior ha vuelto
+Windows a terminé le retour au pilote d'avant	Windows finished going back to the previous driver	Windows ha terminado de volver al controlador anterior
+Retour au pilote annulé : l'autorisation de Windows a été refusée. Rien n'a changé.	Driver rollback cancelled: Windows permission was refused. Nothing changed.	Vuelta al controlador cancelada: se rechazó la autorización de Windows. No ha cambiado nada.
+Ferme ton jeu d'abord	Close your game first	Cierra antes tu juego
+Changer de pilote pendant une partie ferait planter le jeu. Rien n'a changé.	Changing the driver during a match would crash the game. Nothing changed.	Cambiar de controlador durante una partida haría fallar el juego. No ha cambiado nada.
+Le pilote a changé entre-temps	The driver changed in the meantime	El controlador ha cambiado mientras tanto
+Velox n'a touché à rien. Rejoue quelques parties pour une nouvelle comparaison.	Velox touched nothing. Play a few more sessions for a new comparison.	Velox no ha tocado nada. Juega unas partidas más para una nueva comparación.
+Windows n'a pas gardé l'ancien pilote	Windows did not keep the old driver	Windows no guardó el controlador antiguo
+Rien n'a changé. Tu peux télécharger une version précédente sur le site officiel du fabricant.	Nothing changed. You can download an earlier version from the manufacturer's official site.	No ha cambiado nada. Puedes descargar una versión anterior en el sitio oficial del fabricante.
+Le retour au pilote d'avant n'a pas pu être confirmé	Going back to the previous driver could not be confirmed	No se pudo confirmar la vuelta al controlador anterior
+Windows n'a pas confirmé le changement (code {0}). Ton pilote actuel est toujours en place.	Windows did not confirm the change (code {0}). Your current driver is still in place.	Windows no confirmó el cambio (código {0}). Tu controlador actual sigue en su sitio.
+Ton jeu tourne moins bien qu'avant	Your game runs worse than before	Tu juego va peor que antes
+Ta carte graphique chauffe plus qu'avant	Your graphics card runs hotter than before	Tu tarjeta gráfica se calienta más que antes
+Clique pour comparer et, si tu veux, revenir au pilote d'avant.	Click to compare and, if you want, go back to the previous driver.	Haz clic para comparar y, si quieres, volver al controlador anterior.
+Clique pour voir la comparaison.	Click to see the comparison.	Haz clic para ver la comparación.
+Depuis le pilote {0}, {1} tourne à {2} au lieu de {3}	Since driver {0}, {1} runs at {2} instead of {3}	Desde el controlador {0}, {1} va a {2} en vez de {3}
+Depuis le pilote {0}, ta carte graphique est à {2} au lieu de {3} sur {1}	Since driver {0}, your graphics card is at {2} instead of {3} in {1}	Desde el controlador {0}, tu tarjeta gráfica está a {2} en vez de {3} en {1}
+{0} tourne à {1} cette semaine, contre {2} avant	{0} runs at {1} this week, versus {2} before	{0} va a {1} esta semana, frente a {2} antes
+Ta carte graphique est à {1} cette semaine sur {0}, contre {2} avant	Your graphics card is at {1} this week in {0}, versus {2} before	Tu tarjeta gráfica está a {1} esta semana en {0}, frente a {2} antes
+Mesuré sur {0} parties avant le changement de pilote et {1} après, même écran, même carte.	Measured over {0} sessions before the driver change and {1} after, same screen, same card.	Medido en {0} partidas antes del cambio de controlador y {1} después, misma pantalla, misma tarjeta.
+Mesuré sur {0} parties ces 7 derniers jours et {1} les 4 semaines d'avant, avec le même pilote et le même écran.	Measured over {0} sessions in the last 7 days and {1} in the 4 weeks before, with the same driver and screen.	Medido en {0} partidas en los últimos 7 días y {1} en las 4 semanas anteriores, con el mismo controlador y la misma pantalla.
+Une mise à jour du jeu ou un réglage graphique changé dans le jeu peut aussi l'expliquer. Si tu n'as rien changé, essaie de revenir au pilote d'avant : Velox comparera de nouveau.	A game update or a graphics setting changed in the game can also explain it. If you changed nothing, try going back to the previous driver: Velox will compare again.	Una actualización del juego o un ajuste gráfico cambiado en el juego también puede explicarlo. Si no has cambiado nada, prueba a volver al controlador anterior: Velox comparará de nuevo.
+Le pilote n'a pas changé. Cherche plutôt une mise à jour du jeu, un réglage graphique changé dans le jeu ou un programme ouvert à côté.	The driver hasn't changed. Look instead for a game update, a graphics setting changed in the game or a program running alongside.	El controlador no ha cambiado. Busca más bien una actualización del juego, un ajuste gráfico cambiado en el juego o un programa abierto al lado.
+La température de la pièce compte aussi. Si elle n'a pas changé, essaie de revenir au pilote d'avant : Velox comparera de nouveau.	Room temperature matters too. If it hasn't changed, try going back to the previous driver: Velox will compare again.	La temperatura de la habitación también cuenta. Si no ha cambiado, prueba a volver al controlador anterior: Velox comparará de nuevo.
+Si ta pièce n'est pas plus chaude, dépoussière les ventilateurs et les filtres (PC éteint et débranché) et vérifie que l'air circule autour du PC.	If your room isn't warmer, dust the fans and filters (PC off and unplugged) and check that air flows around the PC.	Si tu habitación no está más caliente, limpia el polvo de los ventiladores y filtros (PC apagado y desenchufado) y comprueba que el aire circula alrededor del PC.
+# Nouveautés de la version 5.39
+Velox prévient : Velox compare tes parties jeu par jeu. Si un jeu perd des FPS ou si ta carte graphique chauffe plus qu'avant, il te le dit une fois le jeu fermé, avec les chiffres d'avant et d'après.	Velox warns you: Velox compares your sessions game by game. If a game loses FPS or your graphics card runs hotter than before, it tells you once the game is closed, with the before and after numbers.	Velox avisa: Velox compara tus partidas juego por juego. Si un juego pierde FPS o tu tarjeta gráfica se calienta más que antes, te lo dice cuando cierras el juego, con las cifras de antes y después.
+Revenir au pilote d'avant : si tes FPS ont baissé depuis un nouveau pilote graphique, un bouton remet celui que Windows a gardé. Rien ne change sans ton clic.	Go back to the previous driver: if your FPS dropped since a new graphics driver, a button restores the one Windows kept. Nothing changes without your click.	Volver al controlador anterior: si tus FPS han bajado desde un nuevo controlador gráfico, un botón restaura el que Windows guardó. Nada cambia sin tu clic.

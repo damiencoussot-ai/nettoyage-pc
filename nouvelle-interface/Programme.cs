@@ -1934,6 +1934,18 @@ namespace NettoyagePC.Nouveau
                 Capturer(f, dossier, "sombre-sante.png", rapport, ref erreurs);
                 f.ViderCalques(); Sante5.Exemple = null;
 
+                Vigie5.Exemple = Vigie.Exemple();
+                foreach (var sombre in new[] { true, false })
+                {
+                    f.ChangerTheme(sombre); Vigie5.Ouvrir(f);
+                    Capturer(f, dossier, (sombre ? "sombre" : "clair") + "-velox-previent.png", rapport, ref erreurs);
+                    f.ViderCalques();
+                }
+                Vigie5.Exemple = new System.Collections.Generic.List<ComparaisonVigie>();
+                f.ChangerTheme(true); Vigie5.Ouvrir(f);
+                Capturer(f, dossier, "sombre-velox-previent-debut.png", rapport, ref erreurs);
+                f.ViderCalques(); Vigie5.Exemple = null;
+
                 Gardien5.Exemple = new ReglagesGardien { Actif = true, SauvegardeAuto = true };
                 Gardien5.Ouvrir(f);
                 Capturer(f, dossier, "sombre-gardien.png", rapport, ref erreurs);
@@ -1967,7 +1979,7 @@ namespace NettoyagePC.Nouveau
                 Capturer(f, dossier, "sombre-assistant.png", rapport, ref erreurs);
                 f.ViderCalques(); Assistant5.Essai = false;
             }
-            catch (Exception ex) { Batterie5.Exemple = null; Sante5.Exemple = null; Gardien5.Exemple = null; Enqueteur5.Exemple = null; Benchmark5.Exemple = null; Assistant5.Essai = false; erreurs++; rapport.AppendLine("ERREUR : outils Premium : " + ex); }
+            catch (Exception ex) { Batterie5.Exemple = null; Sante5.Exemple = null; Vigie5.Exemple = null; Gardien5.Exemple = null; Enqueteur5.Exemple = null; Benchmark5.Exemple = null; Assistant5.Essai = false; erreurs++; rapport.AppendLine("ERREUR : outils Premium : " + ex); }
 
             // outils Premium de la 5.2, avec des données d'exemple (rien n'est lu ni modifié)
             try

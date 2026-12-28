@@ -7,6 +7,8 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("5.39", "Velox prévient : Velox compare tes parties jeu par jeu. Si un jeu perd des FPS ou si ta carte graphique chauffe plus qu'avant, il te le dit une fois le jeu fermé, avec les chiffres d'avant et d'après.",
+                "Revenir au pilote d'avant : si tes FPS ont baissé depuis un nouveau pilote graphique, un bouton remet celui que Windows a gardé. Rien ne change sans ton clic."),
             N("5.38", "Réglage automatique : joue comme d'habitude, Velox essaie plusieurs réglages pendant tes parties, mesure les FPS et le son, et garde le meilleur. Si rien ne fait mieux que ton réglage, il ne change rien.",
                 "Le son est comparé sur ton propre jeu : Velox garde quelques extraits de 20 secondes, passe 6 ou 7 réglages dessus une fois le jeu fermé, puis les efface. Rien n'est envoyé, et chaque changement s'annule.",
                 "Ton casque : si Windows donne son modèle exact, Velox applique sa correction tout seul. Sinon, il te propose les modèles les plus proches.",
