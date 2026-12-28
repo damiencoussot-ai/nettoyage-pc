@@ -22,8 +22,11 @@ namespace NettoyagePC
         /// <summary>Force utilisée en ce moment (celle du jeu s'il a la sienne).</summary>
         int Force();
         string MettreForce(int force);
-        /// <summary>Programme (hors jeu) qui prend le plus de processeur ou de disque pendant une à deux secondes, ou null.</summary>
-        ProgrammeActif Genant();
+        /// <summary>La personne commence à parler : les mesures qui prennent du temps démarrent maintenant, la réponse attend moins.</summary>
+        void Preparer();
+        /// <summary>Programme (hors jeu, et hors de ceux que « sauf » écarte) qui prend le plus de processeur ou de disque
+        /// pendant une seconde ou plus, ou null.</summary>
+        ProgrammeActif Genant(Predicate<string> sauf);
         /// <summary>Fait passer ce programme derrière le jeu (priorité réduite, rien n'est fermé).</summary>
         bool Ralentir(string nom);
         void Retablir(string nom);
@@ -57,6 +60,13 @@ namespace NettoyagePC
         private readonly IMondeVoix monde;
         private readonly List<KeyValuePair<string, Func<string>>> pile = new List<KeyValuePair<string, Func<string>>>();
         private readonly object verrou = new object();
+        // l'échange en cours : « encore », « toujours pareil » ou « répète » parlent de ce qui vient d'être dit
+        private const int MemoireMs = 180000;
+        private IntentionVoix sujet;
+        private ReponseVoix derniere;
+        private long quand;
+        /// <summary>Programmes déjà passés derrière le jeu : si ça saccade encore, ce n'est pas eux, la cause est ailleurs.</summary>
+        private readonly HashSet<string> ralentis = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public VoixActions(IMondeVoix m) { monde = m; }
 
@@ -68,6 +78,7 @@ namespace NettoyagePC
         {
             var sens = VoixCommandes.Comprendre(phrase);
             ReponseVoix r;
+            if (derniere != null && Environment.TickCount64 - quand > MemoireMs) { sujet = IntentionVoix.Inconnu; derniere = null; }
             try { r = Faire(sens); }
             catch (Exception ex)
             {
@@ -75,6 +86,10 @@ namespace NettoyagePC
                 r = Rate("Je n'ai pas réussi : regarde dans Velox, rubrique Aide.");
             }
             r.Sens = sens;
+            // une phrase incomprise ne fait pas oublier le sujet ; « encore » et les autres suites le gardent
+            if (sens != IntentionVoix.Inconnu && sens < IntentionVoix.Encore) sujet = sens;
+            if (sens != IntentionVoix.Silence) derniere = r;
+            quand = Environment.TickCount64;
             return r;
         }
 
@@ -96,8 +111,60 @@ namespace NettoyagePC
                 case IntentionVoix.Temperature: return Temperature();
                 case IntentionVoix.Fps: return Images();
                 case IntentionVoix.Ping: return Latence();
+                case IntentionVoix.Encore: return Encore();
+                case IntentionVoix.PlusFort: return Cran(1);
+                case IntentionVoix.MoinsFort: return Cran(-1);
+                case IntentionVoix.Pareil: return Pareil();
+                case IntentionVoix.Merci: return Dire(derniere != null && derniere.Repare ? "Parfait, je laisse comme ça." : "Avec plaisir.");
+                case IntentionVoix.Repeter: return derniere != null ? new ReponseVoix { Texte = derniere.Texte, Echec = derniere.Echec } : Dire("Je n'ai encore rien dit.");
             }
-            return Rate("Je n'ai pas compris. Dis par exemple « j'entends mal les pas » ou « mon jeu saccade ».");
+            return Incompris();
+        }
+
+        private static ReponseVoix Incompris() { return Rate("Je n'ai pas compris. Dis par exemple « j'entends mal les pas » ou « mon jeu saccade »."); }
+
+        /// <summary>« Encore » : un cran de plus dans le même sens, ou une nouvelle recherche.</summary>
+        private ReponseVoix Encore()
+        {
+            switch (sujet)
+            {
+                case IntentionVoix.PasMoinsFort: case IntentionVoix.Gresille: return Cran(-1);
+                case IntentionVoix.Pas: case IntentionVoix.PasPlusFort: case IntentionVoix.PasAllumer: return Cran(1);
+                case IntentionVoix.Saccade: case IntentionVoix.Temperature: case IntentionVoix.Fps: case IntentionVoix.Ping: case IntentionVoix.Annuler: return Faire(sujet);
+            }
+            return Incompris();
+        }
+
+        /// <summary>« Toujours pareil » : la cause suivante du même problème.</summary>
+        private ReponseVoix Pareil()
+        {
+            switch (sujet)
+            {
+                case IntentionVoix.Pas: case IntentionVoix.PasPlusFort: case IntentionVoix.PasAllumer: return Pas();
+                case IntentionVoix.PasMoinsFort: return Cran(-1);
+                case IntentionVoix.Saccade: case IntentionVoix.Muet: case IntentionVoix.Gresille: return Faire(sujet);
+            }
+            return Dire("D'accord. Dis-moi ce qui ne va pas.");
+        }
+
+        /// <summary>Phrases que Velox dira souvent : leur son est fabriqué d'avance, elles partent sans attendre.</summary>
+        internal static List<string> Courantes()
+        {
+            var l = new List<string>
+            {
+                Langue.T("Je t'écoute. Dis « j'entends mal les pas », « mon jeu saccade » ou « remets comme avant »."), Langue.T("C'est remis comme avant."), Langue.T("Parfait, je laisse comme ça."), Langue.T("Avec plaisir."),
+                Langue.T("Je ne vois rien d'anormal en ce moment. Redis-le-moi juste au moment où ça saccade."), Incompris().Texte, Langue.T("C'est normal en jeu."), Langue.T("C'est déjà au maximum."), Langue.T("Pas boostés est coupé."),
+                Langue.T("Tout marche et la force est déjà au maximum. Vérifie dans le menu audio du jeu que la sortie est Velox Studio."), Langue.T("Trouvé : le moteur du son s'était arrêté. Je l'ai relancé."), Langue.T("Trouvé : Windows avait changé la sortie du son. Je l'ai remise sur Velox."), Langue.T(CasqueAbsent)
+            };
+            for (int i = 0; i < MoteurSon.Niveaux.Length; i++)
+            {
+                l.Add(Langue.F("Trouvé : Pas boostés était coupé. Je l'ai rallumé, force {0}.", NomForce(i)));
+                if (i == 0) continue;
+                l.Add(Langue.F("Tout marche, mais la force était sur {0}. Je l'ai montée sur {1}.", NomForce(i - 1), NomForce(i)));
+                l.Add(Langue.F("C'est monté, de {0} à {1}.", NomForce(i - 1), NomForce(i)));
+                l.Add(Langue.F("C'est baissé, de {0} à {1}.", NomForce(i), NomForce(i - 1)));
+            }
+            return l;
         }
 
         // ---------------------------------------------------------------- réponses
@@ -264,7 +331,7 @@ namespace NettoyagePC
             double gpu = monde.TempGpu(), cpu = monde.TempCpu();
             if (gpu >= 88) return Rate("Ta carte graphique est à {0} degrés : elle ralentit pour refroidir. Baisse les graphismes ou aère ton PC.", Entier(gpu));
             if (cpu >= monde.SeuilCpu()) return Rate("Ton processeur est à {0} degrés : il ralentit pour refroidir. Aère ton PC et vérifie son ventilateur.", Entier(cpu));
-            var g = monde.Genant();
+            var g = monde.Genant(ralentis.Contains);
             if (g != null)
             {
                 string nom = ActiviteProgrammes.NomLisible(g.Nom);
@@ -273,7 +340,10 @@ namespace NettoyagePC
                 if (non != null) return non;
                 string cible = g.Nom;
                 if (monde.Ralentir(cible))
-                    return Fait("priorite", () => { monde.Retablir(cible); return ""; }, "Trouvé : {0} travaillait en même temps que ton jeu. Je l'ai fait passer derrière, sans le fermer.", nom);
+                {
+                    ralentis.Add(cible);
+                    return Fait("priorite", () => { monde.Retablir(cible); ralentis.Remove(cible); return ""; }, "Trouvé : {0} travaillait en même temps que ton jeu. Je l'ai fait passer derrière, sans le fermer.", nom);
+                }
                 return Rate("C'est {0} qui travaille en même temps que ton jeu. Windows ne me laisse pas le ralentir : ferme-le si tu peux.", nom);
             }
             double ram = monde.RamPourcent();

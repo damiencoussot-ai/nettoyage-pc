@@ -6,18 +6,42 @@ using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace NettoyagePC.Nouveau
 {
     internal sealed class VoixMonde5 : IMondeVoix
     {
         private const double CoeurGenant = 50, DisqueGenant = 30.0 * 1048576;   // un demi-cœur, 30 Mo/s
+        private const int MesureMs = 1200;
         private readonly FenetrePrincipale f;
         public VoixMonde5(FenetrePrincipale f) { this.f = f; }
 
         public bool Simulation { get { return f.Simulation; } }
         public bool Tournoi { get { return MoteurSon.Lire().Tournoi; } }
-        public ReleveAide Relever() { return Depannage.Relever(false); }
+
+        // préparé pendant que la personne parle : ces lectures ne la font plus attendre
+        private const int PrepareMax = 15000;
+        private readonly object verrou = new object();
+        private Task<ReleveAide> releve;
+        private List<InstantaneProcessus.Ligne> processus;
+        private long quand;
+
+        public void Preparer()
+        {
+            var t = Task.Run(() => Depannage.Relever(false));
+            var p = InstantaneProcessus.Relever();
+            lock (verrou) { releve = t; processus = p; quand = Environment.TickCount64; }
+        }
+
+        public ReleveAide Relever()
+        {
+            Task<ReleveAide> t;
+            // servi une seule fois : après un changement, l'état est relu
+            lock (verrou) { t = Environment.TickCount64 - quand < PrepareMax ? releve : null; releve = null; }
+            if (t != null) try { return t.Result; } catch { }
+            return Depannage.Relever(false);
+        }
 
         public string BasculerPas(bool allumer) { return AudioJeu5.BasculerPasVoix(allumer); }
 
@@ -33,19 +57,23 @@ namespace NettoyagePC.Nouveau
             return "";
         }
 
-        public ProgrammeActif Genant()
+        public ProgrammeActif Genant(Predicate<string> sauf)
         {
-            // deux relevés à soi : ceux d'ActiviteProgrammes servent à la Boîte noire, chaque seconde
-            var avant = InstantaneProcessus.Relever(); long t = Environment.TickCount64;
+            // deux relevés à soi : ceux d'ActiviteProgrammes servent à la Boîte noire, chaque seconde. Le premier date en
+            // général du moment où la personne a commencé à parler : il ne reste rien à attendre
+            List<InstantaneProcessus.Ligne> avant; long t;
+            lock (verrou) { avant = Environment.TickCount64 - quand < PrepareMax ? processus : null; t = quand; processus = null; }
+            if (avant == null) { avant = InstantaneProcessus.Relever(); t = Environment.TickCount64; }
             if (avant == null) return null;
-            Thread.Sleep(1500);
+            int reste = (int)(MesureMs - (Environment.TickCount64 - t));
+            if (reste > 0) Thread.Sleep(reste);
             var apres = InstantaneProcessus.Relever();
             if (apres == null) return null;
             uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid);
             string jeu = ""; try { jeu = AudioJeu.JeuDetecte() ?? ""; } catch { }
             string devant = ""; try { using (var p = Process.GetProcessById((int)pid)) devant = p.ProcessName; } catch { }
             // un navigateur, c'est dix processus : ils sont additionnés. Le programme au premier plan n'est pas « derrière le jeu »
-            var l = InstantaneProcessus.Comparer(avant, apres, Environment.TickCount64 - t).Where(p => !p.Nom.Equals(devant, StringComparison.OrdinalIgnoreCase))
+            var l = InstantaneProcessus.Comparer(avant, apres, Environment.TickCount64 - t).Where(p => !p.Nom.Equals(devant, StringComparison.OrdinalIgnoreCase) && !p.Nom.Equals("piper", StringComparison.OrdinalIgnoreCase) && !sauf(p.Nom))
                 .GroupBy(p => p.Nom, StringComparer.OrdinalIgnoreCase).Select(g => new ProgrammeActif { Nom = g.Key, Pid = g.First().Pid, Coeur = g.Sum(x => x.Coeur), Disque = g.Sum(x => x.Disque) }).ToList();
             var pire = BoiteNoire.PlusGenant(l, 0, jeu);
             return pire != null && (pire.Coeur >= CoeurGenant || pire.Disque >= DisqueGenant) ? pire : null;

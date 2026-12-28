@@ -48,6 +48,16 @@ namespace NettoyagePC.Nouveau
             }
             catch { return false; }
         }
+        /// <summary>Affichage par-dessus le jeu : les clics passent à travers, jamais de focus, absent d'Alt+Tab, et caché à la
+        /// capture si la personne l'a demandé pour l'overlay (mode streamer).</summary>
+        internal static void PoserSurLeJeu(Window w)
+        {
+            var h = w.TryGetPlatformHandle();
+            if (h == null || !OperatingSystem.IsWindows()) return;
+            SetWindowLongPtr(h.Handle, GWL_EXSTYLE, new IntPtr(GetWindowLongPtr(h.Handle, GWL_EXSTYLE).ToInt64() | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
+            bool cacher = false; try { cacher = Parametres.Lire().OverlayCacheStream; } catch { }
+            SetWindowDisplayAffinity(h.Handle, cacher ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+        }
         [StructLayout(LayoutKind.Sequential)] private struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public int x, y; }
         private const int GWL_EXSTYLE = -20;
         private const long WS_EX_TRANSPARENT = 0x20, WS_EX_LAYERED = 0x80000, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x8000000;

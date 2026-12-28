@@ -1,6 +1,6 @@
 // Velox 6.0 - « Velox te parle » : allumer la voix, choisir quand Velox écoute, la touche, la voix et son volume, et essayer.
 // La voix est coupée tant que la personne ne l'a pas allumée ici : le micro n'est jamais ouvert sans son accord.
-// En jeu, la réponse est dite dans le casque et montrée un instant dans la même bulle que les raccourcis du Studio son.
+// En jeu, la réponse est dite dans le casque et montrée un instant par-dessus le jeu (VoixEnJeu5).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -33,7 +33,7 @@ namespace NettoyagePC.Nouveau
             Appliquer(ReglagesVoix.Lire());
         }
 
-        private static void Arreter() { var a = assistant; assistant = null; if (a != null) { a.Change -= SurChange; Task.Run(() => a.Dispose()); } }
+        private static void Arreter() { var a = assistant; assistant = null; VoixEnJeu5.Fermer(); if (a != null) { a.Change -= SurChange; Task.Run(() => a.Dispose()); } }
 
         private static List<PaquetVoix> Paquets(ReglagesVoix r) { return VoixInstallation.Necessaires(r.Grave, Langue.Code); }
         private static bool Installe(ReglagesVoix r) { return Paquets(r).All(VoixInstallation.Present); }
@@ -57,8 +57,8 @@ namespace NettoyagePC.Nouveau
             Dispatcher.UIThread.Post(() =>
             {
                 if (assistant == null) return;
-                if (e == EtatVoix.Ecoute) BulleAudio.Montrer(Langue.T("VELOX T'ÉCOUTE"), "", true);
-                else if (r != null) { BulleAudio.Montrer("VELOX", r.Texte, !r.Echec); if (page != null) page.MontrerReponse(phrase, r); }
+                VoixEnJeu5.Suivre(assistant.Son, e, phrase, r);
+                if (r != null && page != null) page.MontrerReponse(phrase, r);
             });
         }
 
@@ -85,6 +85,7 @@ namespace NettoyagePC.Nouveau
         {
             F = f; Spacing = 14; r = Exemple ?? ReglagesVoix.Lire();
             Children.Add(Premium5.Intro("Dis ce qui ne va pas sans quitter ton jeu : Velox cherche la cause, répare ce qu'il peut et te répond dans le casque. « Remets comme avant » défait son dernier changement."));
+            Children.Add(Premium5.Intro("Continue ensuite comme avec quelqu'un : « encore », « moins fort », « c'est toujours pareil », « répète »."));
             Children.Add(zone);
             Remplir();
         }
@@ -207,8 +208,7 @@ namespace NettoyagePC.Nouveau
             Task.Run(() => a.Demander(phrase)).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
                 if (t.IsFaulted) return;
-                MontrerReponse("", t.Result);
-                if (r.Volume > 0) a.DireTexte(t.Result.Texte);
+                a.Montrer(phrase, t.Result);   // comme en jeu : dit et affiché en haut de l'écran
             }));
         }
 

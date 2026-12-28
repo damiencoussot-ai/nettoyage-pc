@@ -9,17 +9,19 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace NettoyagePC
 {
     internal sealed class VoixParole : IDisposable
     {
-        private const int CacheMax = 150;
+        private const int CacheMax = 250;
         private readonly object verrou = new object();
         private readonly PaquetVoix voix;
         private readonly string langue;
         private Process piper;
         private Timer repos;
+        private bool jete;
         private CancellationTokenSource lecture = new CancellationTokenSource();
 
         /// <summary>« voix » : VoixInstallation.Claire ou Grave ; null : voix de Windows.</summary>
@@ -34,16 +36,77 @@ namespace NettoyagePC
                 .Replace("«", "").Replace("»", "").Replace("  ", " ").Trim();
         }
 
+        /// <summary>Début d'une phrase de la réponse : ses niveaux, sa première et sa dernière lettre.</summary>
+        internal delegate void DebutPhrase(float[][] niveaux, int premiere, int derniere);
+
+        /// <summary>Découpe une réponse en phrases (début et fin de chacune) : la première est dite pendant que la suivante se
+        /// fabrique, et une phrase fixe est retrouvée même quand celle d'à côté change.</summary>
+        internal static List<KeyValuePair<int, int>> Phrases(string t)
+        {
+            var l = new List<KeyValuePair<int, int>>(); int de = 0;
+            for (int i = 0; i < t.Length; i++)
+                if (i == t.Length - 1 || ((t[i] == '.' || t[i] == '!' || t[i] == '?') && t[i + 1] == ' ' && i - de >= 8))
+                { if (t.Substring(de, i + 1 - de).Trim() != "") l.Add(new KeyValuePair<int, int>(de, i + 1)); de = i + 1; }
+            return l;
+        }
+
         /// <summary>Dit ce texte dans le casque et attend la fin (ou Arreter). « volume » : 0 à 100. "" si c'est fait.</summary>
-        public string Dire(string texte, int volume, Action debut = null)
+        public string Dire(string texte, int volume, DebutPhrase debut = null)
         {
             CancellationToken stop;
             lock (lecture) { if (lecture.IsCancellationRequested) lecture = new CancellationTokenSource(); stop = lecture.Token; }
-            float[] son; int fe;
-            string err = Fabriquer(texte, out son, out fe);
-            if (err != "" || stop.IsCancellationRequested) return err;
-            Regler(son, volume);
-            return MoteurSon.JouerSur(MoteurSon.SortieCasque(), son, 2, fe, stop, _ => { if (debut != null) debut(); });
+            string sortie = null;
+            var phrases = Phrases(texte);
+            Func<int, Task<Pret>> preparer = i => i >= phrases.Count ? null : Task.Run(() => Preparer(texte.Substring(phrases[i].Key, phrases[i].Value - phrases[i].Key).Trim(), volume));
+            var suivante = preparer(0);
+            for (int i = 0; i < phrases.Count; i++)
+            {
+                var p = suivante.Result;
+                if (p.Erreur != "" || stop.IsCancellationRequested) return p.Erreur;
+                suivante = preparer(i + 1);
+                if (sortie == null) sortie = MoteurSon.SortieCasque();
+                int de = phrases[i].Key, a = phrases[i].Value;
+                string err = MoteurSon.JouerSur(sortie, p.Son, 2, p.Frequence, stop, _ => { if (debut != null) debut(p.Niveaux, de, a); });
+                if (err != "" || stop.IsCancellationRequested) return err;
+            }
+            return "";
+        }
+
+        private sealed class Pret { public string Erreur; public float[] Son; public int Frequence; public float[][] Niveaux; }
+
+        private Pret Preparer(string phrase, int volume)
+        {
+            var p = new Pret();
+            p.Erreur = Fabriquer(phrase, out p.Son, out p.Frequence);
+            if (p.Erreur != "") return p;
+            Regler(p.Son, volume);
+            p.Niveaux = SpectreVoix.Phrase(p.Son, p.Frequence);
+            return p;
+        }
+
+        /// <summary>Lance Piper sans attendre (la personne commence à parler : la voix sera chargée quand il faudra répondre).</summary>
+        public void Prechauffer()
+        {
+            if (voix != null) ThreadPool.QueueUserWorkItem(_ => { lock (verrou) { if (jete) return; try { Lancer(); Reposer(); } catch (Exception ex) { JournalDemarrage.Erreur("voix (Piper)", ex); TuerPiper(); } } });
+        }
+
+        /// <summary>Fabrique d'avance le son des réponses courantes, une phrase à la fois (une vraie réponse passe entre deux).</summary>
+        public void Garder(IEnumerable<string> textes)
+        {
+            if (voix == null) return;
+            foreach (string t in textes)
+                foreach (var p in Phrases(t))
+                {
+                    lock (verrou)
+                    {
+                        if (jete) return;
+                        string dit = Prononcer(t.Substring(p.Key, p.Value - p.Key).Trim()), f = Fichier(dit);
+                        if (File.Exists(f)) continue;
+                        try { Directory.CreateDirectory(Cache); ParPiper(dit, f + ".tmp"); File.Move(f + ".tmp", f, true); }
+                        catch (Exception ex) { JournalDemarrage.Erreur("voix (phrases d'avance)", ex); TuerPiper(); return; }
+                    }
+                    Thread.Sleep(50);
+                }
         }
 
         /// <summary>Se taire tout de suite.</summary>
@@ -68,8 +131,9 @@ namespace NettoyagePC
                 {
                     Directory.CreateDirectory(Cache);
                     string dit = voix != null ? Prononcer(texte) : texte;
-                    string f = Path.Combine(Cache, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes((voix != null ? voix.Cle : "windows-" + langue) + "|" + dit)), 0, 12).ToLowerInvariant() + ".wav");
-                    if (!File.Exists(f))
+                    string f = Fichier(dit);
+                    if (File.Exists(f)) { try { File.SetLastWriteTimeUtc(f, DateTime.UtcNow); } catch { } }   // les plus vieilles partent d'abord
+                    else
                     {
                         string essai = f + ".tmp";
                         bool fait = false;
@@ -92,6 +156,8 @@ namespace NettoyagePC
             }
         }
 
+        private string Fichier(string dit) { return Path.Combine(Cache, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes((voix != null ? voix.Cle : "windows-" + langue) + "|" + dit)), 0, 12).ToLowerInvariant() + ".wav"); }
+
         private static void Alleger()
         {
             foreach (var x in new DirectoryInfo(Cache).GetFiles("*.wav").OrderByDescending(x => x.LastWriteTimeUtc).Skip(CacheMax)) try { x.Delete(); } catch { }
@@ -102,19 +168,28 @@ namespace NettoyagePC
         internal static string Programme { get { return Path.Combine(VoixInstallation.Dossier(VoixInstallation.Piper), "piper", OperatingSystem.IsWindows() ? "piper.exe" : "piper"); } }
 
         /// <summary>Piper reste ouvert deux minutes entre deux phrases : charger la voix prend plus de temps que parler.</summary>
+        private void Lancer()
+        {
+            if (piper != null && !piper.HasExited) return;
+            TuerPiper();
+            var i = new ProcessStartInfo(Programme) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, WorkingDirectory = Path.GetDirectoryName(Programme), StandardInputEncoding = new UTF8Encoding(false) };
+            i.ArgumentList.Add("--model"); i.ArgumentList.Add(Path.Combine(VoixInstallation.Dossier(voix), "voix.onnx"));
+            i.ArgumentList.Add("--json-input"); i.ArgumentList.Add("--quiet");
+            // la voix grave est le deuxième locuteur du modèle « upmc » ; le modèle « siwis » n'en a qu'un et refuse l'option
+            if (voix == VoixInstallation.Grave) { i.ArgumentList.Add("--speaker"); i.ArgumentList.Add("1"); }
+            piper = Process.Start(i);
+            try { piper.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
+        }
+
+        private void Reposer()
+        {
+            if (repos != null) repos.Dispose();
+            repos = new Timer(_ => { lock (verrou) TuerPiper(); }, null, TimeSpan.FromMinutes(2), Timeout.InfiniteTimeSpan);
+        }
+
         private void ParPiper(string texte, string f)
         {
-            if (piper == null || piper.HasExited)
-            {
-                TuerPiper();
-                var i = new ProcessStartInfo(Programme) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, WorkingDirectory = Path.GetDirectoryName(Programme), StandardInputEncoding = new UTF8Encoding(false) };
-                i.ArgumentList.Add("--model"); i.ArgumentList.Add(Path.Combine(VoixInstallation.Dossier(voix), "voix.onnx"));
-                i.ArgumentList.Add("--json-input"); i.ArgumentList.Add("--quiet");
-                // la voix grave est le deuxième locuteur du modèle « upmc » ; le modèle « siwis » n'en a qu'un et refuse l'option
-                if (voix == VoixInstallation.Grave) { i.ArgumentList.Add("--speaker"); i.ArgumentList.Add("1"); }
-                piper = Process.Start(i);
-                try { piper.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
-            }
+            Lancer();
             using (new Timer(_ => { try { piper.Kill(); } catch { } }, null, 15000, Timeout.Infinite))
             {
                 piper.StandardInput.WriteLine(Json.Ecrire(new Dictionary<string, object> { { "text", texte }, { "output_file", f } }).Replace("\r", "").Replace("\n", " "));
@@ -123,8 +198,7 @@ namespace NettoyagePC
                 if (piper.StandardOutput.ReadLine() == null) throw new InvalidOperationException("Piper s'est arrêté");
             }
             if (!File.Exists(f) || new FileInfo(f).Length <= 44) throw new InvalidOperationException("Piper n'a rien écrit");
-            if (repos != null) repos.Dispose();
-            repos = new Timer(_ => { lock (verrou) TuerPiper(); }, null, TimeSpan.FromMinutes(2), Timeout.InfiniteTimeSpan);
+            Reposer();
         }
 
         private void TuerPiper()
@@ -177,6 +251,6 @@ namespace NettoyagePC
             throw new InvalidDataException("WAV");
         }
 
-        public void Dispose() { Arreter(); lock (verrou) { if (repos != null) repos.Dispose(); repos = null; TuerPiper(); } }
+        public void Dispose() { Arreter(); lock (verrou) { jete = true; if (repos != null) repos.Dispose(); repos = null; TuerPiper(); } }
     }
 }

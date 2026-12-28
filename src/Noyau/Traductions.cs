@@ -5142,7 +5142,6 @@ namespace NettoyagePC
             "Windows refuse l'accès au micro : autorise-le dans Paramètres, Confidentialité, Microphone.", "Windows is blocking the microphone: allow it in Settings, Privacy, Microphone.", "Windows bloquea el micrófono: permítelo en Configuración, Privacidad, Micrófono.",
             "Le micro n'a pas pu démarrer.", "The microphone couldn't start.", "El micrófono no ha podido arrancar.",
             "Velox n'arrive pas à parler : la réponse est écrite à l'écran.", "Velox can't speak: the answer is shown on screen.", "Velox no consigue hablar: la respuesta aparece en pantalla.",
-            "VELOX T'ÉCOUTE", "VELOX IS LISTENING", "VELOX TE ESCUCHA",
             "Velox te parle", "Velox talks to you", "Velox te habla",
             "Dis ce qui ne va pas sans quitter ton jeu : Velox cherche la cause, répare ce qu'il peut et te répond dans le casque. « Remets comme avant » défait son dernier changement.", "Say what's wrong without leaving your game: Velox looks for the cause, fixes what it can and answers in your headset. \"Undo\" reverts its last change.", "Di qué va mal sin salir del juego: Velox busca la causa, arregla lo que puede y te responde en los auriculares. «Como antes» deshace su último cambio.",
             "Coupée", "Off", "Apagada",
@@ -5179,6 +5178,12 @@ namespace NettoyagePC
             "Régler la voix", "Set up the voice", "Ajustar la voz",
             "En pleine partie, dis « j'entends mal les pas » ou « mon jeu saccade » : Velox répare et te répond dans le casque.", "In the middle of a match, say \"I can't hear footsteps\" or \"my game stutters\": Velox fixes it and answers in your headset.", "En plena partida, di «no oigo los pasos» o «mi juego va a tirones»: Velox lo arregla y te responde en los auriculares.",
             "Dis ce qui ne va pas en jeu : Velox répare et te répond dans le casque", "Say what's wrong in game: Velox fixes it and answers in your headset", "Di qué va mal en el juego: Velox lo arregla y te responde en los auriculares",
+            "Parfait, je laisse comme ça.", "Perfect, I'll leave it like that.", "Perfecto, lo dejo así.",
+            "Avec plaisir.", "You're welcome.", "De nada.",
+            "Je n'ai encore rien dit.", "I haven't said anything yet.", "Todavía no he dicho nada.",
+            "D'accord. Dis-moi ce qui ne va pas.", "Okay. Tell me what's wrong.", "De acuerdo. Dime qué va mal.",
+            "j'entends mal les pas", "I can't hear footsteps", "no oigo los pasos",
+            "Continue ensuite comme avec quelqu'un : « encore », « moins fort », « c'est toujours pareil », « répète ».", "Then carry on as you would with a person: \"more\", \"too loud\", \"still the same\", \"repeat\".", "Luego sigue como con una persona: «otra vez», «menos fuerte», «sigue igual», «repite».",
         };
         private static readonly string[] Prefixes =
         {

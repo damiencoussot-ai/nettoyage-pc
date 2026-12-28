@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace NettoyagePC
 {
@@ -62,7 +63,7 @@ namespace NettoyagePC
 
     internal sealed class VoixAssistant : IDisposable
     {
-        private const int EcouteMaxMs = 10000, SuiteMs = 6000, Images = VoixReconnaissance.Frequence;
+        private const int EcouteMaxMs = 10000, SuiteMs = 7000, Images = VoixReconnaissance.Frequence;
 
         private readonly ReglagesVoix reglages;
         private readonly VoixActions actions;
@@ -70,17 +71,20 @@ namespace NettoyagePC
         private readonly VoixParole parole;
         private readonly Thread fil;
         private readonly AutoResetEvent travail = new AutoResetEvent(false);
-        private readonly Queue<float[]> phrases = new Queue<float[]>();
+        private readonly Queue<Entendu> phrases = new Queue<Entendu>();
+        private readonly IMondeVoix monde;
         private volatile bool fini, parleEnCours;
+        private int tour;
 
         /// <summary>État, phrase entendue (« » si aucune) et réponse. Appelé sur un fil à part.</summary>
         public event Action<EtatVoix, string, ReponseVoix> Change;
-        /// <summary>Niveau du micro ou de la voix, de 0 à 1 (animation).</summary>
-        public volatile float Niveau;
+        /// <summary>Niveaux du micro, puis de la voix de Velox (animation).</summary>
+        public readonly SonVoix Son = new SonVoix();
 
         public VoixAssistant(ReglagesVoix r, IMondeVoix monde, string langue)
         {
             reglages = r;
+            this.monde = monde;
             actions = new VoixActions(monde);
             // « dire Velox » : chaque phrase est écoutée, le modèle reste chargé
             reconnaissance = new VoixReconnaissance(VoixInstallation.Dossier(VoixInstallation.Ecoute), langue, r.Mode == ReglagesVoix.ParNom ? 0 : 5);
@@ -94,7 +98,12 @@ namespace NettoyagePC
             }) { IsBackground = true, Name = "Velox voix" };
         }
 
-        public void Demarrer() { fil.Start(); Dire(EtatVoix.Pret, "", null); }
+        public void Demarrer()
+        {
+            fil.Start(); Dire(EtatVoix.Pret, "", null);
+            // une seule fois : le son des réponses courantes est ensuite sur le disque
+            if (reglages.Volume > 0) Task.Run(() => { for (int i = 0; i < 80 && !fini; i++) Thread.Sleep(250); if (!fini) parole.Garder(VoixActions.Courantes()); });
+        }
 
         private void Dire(EtatVoix e, string phrase, ReponseVoix r) { var c = Change; if (c != null) try { c(e, phrase, r); } catch (Exception ex) { JournalDemarrage.Erreur("voix (affichage)", ex); } }
 
@@ -116,35 +125,62 @@ namespace NettoyagePC
 
         private void Ecouter()
         {
+            Interlocked.Increment(ref tour); parleEnCours = false;
             parole.Arreter();   // la touche coupe aussi la parole à Velox
+            Son.Vider();
             var son = new List<float[]>();
-            using (var micro = new VoixMicro(m => { lock (son) son.Add(m); Niveau = (float)Math.Min(1, DecoupeurVoix.Niveau(m) * 8); }))
+            var ecoute = new EcouteAnticipee();
+            Task<string> avance = null;
+            bool enCours = true;
+            var micro = new VoixMicro(m =>
             {
-                string err = micro.Ouvrir();
-                if (err != "") { Repondre("", new ReponseVoix { Texte = Langue.T(err), Echec = true }); return; }
-                reconnaissance.Prechauffer();
-                Dire(EtatVoix.Ecoute, "", null);
-                long debut = Environment.TickCount64;
-                while (!fini && Enfoncee() && Environment.TickCount64 - debut < EcouteMaxMs) Thread.Sleep(15);
-                Thread.Sleep(200);   // la fin du dernier mot
-            }
-            Niveau = 0;
-            float[] tout; lock (son) tout = DecoupeurVoix.Coller(son);
+                Son.Micro(m);
+                lock (son)
+                {
+                    if (!enCours) return;
+                    son.Add(m);
+                    if (!ecoute.Ajouter(DecoupeurVoix.Niveau(m))) return;
+                    // la personne s'est tue : sa phrase est comprise pendant qu'elle lâche la touche
+                    var tout = DecoupeurVoix.Coller(son);
+                    var t = avance = Task.Run(() => reconnaissance.Transcrire(tout));
+                    t.ContinueWith(x => { bool ici; lock (son) ici = enCours; if (ici && x.Result != "") Dire(EtatVoix.Ecoute, x.Result, null); }, TaskContinuationOptions.OnlyOnRanToCompletion);
+                }
+            });
+            string err = micro.Ouvrir();
+            if (err != "") { micro.Dispose(); Repondre("", new ReponseVoix { Texte = Langue.T(err), Echec = true }); return; }
+            // pendant qu'elle parle, tout ce que la réponse demandera se prépare
+            reconnaissance.Prechauffer(); parole.Prechauffer(); monde.Preparer();
+            Dire(EtatVoix.Ecoute, "", null);
+            long debut = Environment.TickCount64;
+            while (!fini && Enfoncee() && Environment.TickCount64 - debut < EcouteMaxMs) Thread.Sleep(15);
+            long lachee = Environment.TickCount64;
+            // la fin du dernier mot, seulement s'il n'est pas déjà fini
+            while (Environment.TickCount64 - lachee < 200) { lock (son) if (ecoute.Calme) break; Thread.Sleep(15); }
+            float[] entier; Task<string> pret;
+            lock (son) { enCours = false; entier = DecoupeurVoix.Coller(son); pret = ecoute.AJour ? avance : null; }
+            Task.Run(() => micro.Dispose());   // Windows met parfois du temps à fermer le micro
+            Son.Vider();
             // appui bref (moins d'une demi-seconde) : une touche effleurée, pas une question
-            if (fini || tout.Length < Images / 2 + Images / 5) { Dire(EtatVoix.Pret, "", null); return; }
+            if (fini || entier.Length < Images / 2 + Images / 5) { Dire(EtatVoix.Pret, "", null); return; }
             Dire(EtatVoix.Reflechit, "", null);
             if (son.Max(m => DecoupeurVoix.Niveau(m)) < 0.002) { Repondre("", new ReponseVoix { Texte = Langue.T("Ton micro ne m'envoie aucun son. Vérifie qu'il n'est pas coupé et que Windows l'autorise."), Echec = true }); return; }
-            Traiter(tout, true);
+            string texte = null;
+            if (pret != null) try { texte = pret.Result; } catch { }   // refait juste après, avec le vrai message si ça rate encore
+            if (texte == null) texte = Transcrire(entier, true);
+            if (texte != null) Traiter(texte);
         }
 
         // ---------------------------------------------------------------- « dire Velox »
 
+        private struct Entendu { public float[] Son; public int Numero, Parle; public bool Finie; }
+
         private void SurNom()
         {
             var d = new DecoupeurVoix();
-            long suiteJusqua = 0;
+            long suiteJusqua = 0; bool nomSeul = false;
             VoixMicro micro = null;
             reconnaissance.Prechauffer();
+            int traitee = 0, connueNumero = 0, connueParle = 0; string connue = null;
             try
             {
                 while (!fini)
@@ -155,8 +191,10 @@ namespace NettoyagePC
                         {
                             if (parleEnCours) { d.Vider(); return; }   // Velox ne s'écoute pas parler (enceintes)
                             var p = d.Ajouter(m);
-                            Niveau = d.EnPhrase ? (float)Math.Min(1, DecoupeurVoix.Niveau(m) * 8) : 0;
-                            if (p != null) { lock (phrases) { if (phrases.Count < 3) phrases.Enqueue(p); } travail.Set(); }
+                            bool pause = p == null && d.EnPause;
+                            if (p == null && !pause) return;
+                            lock (phrases) { if (phrases.Count < (pause ? 1 : 3)) phrases.Enqueue(new Entendu { Son = p ?? d.JusquIci(), Numero = d.Numero, Parle = d.Parle, Finie = !pause }); }
+                            travail.Set();
                         });
                         string err = micro.Ouvrir();
                         if (err != "")
@@ -169,12 +207,23 @@ namespace NettoyagePC
                         Dire(EtatVoix.Pret, "", null);
                     }
                     travail.WaitOne(500);
-                    float[] son = null;
-                    lock (phrases) if (phrases.Count > 0) son = phrases.Dequeue();
-                    if (son == null) continue;
-                    if (Traiter(son, Environment.TickCount64 < suiteJusqua)) suiteJusqua = Environment.TickCount64 + SuiteMs;
-                    else suiteJusqua = 0;
-                    lock (phrases) if (phrases.Count > 0) travail.Set();
+                    Entendu e; bool un = false;
+                    lock (phrases) { un = phrases.Count > 0; e = un ? phrases.Dequeue() : default(Entendu); if (phrases.Count > 0) travail.Set(); }
+                    if (!un || e.Numero == traitee) continue;
+                    bool suite = Environment.TickCount64 < suiteJusqua;
+                    // déjà comprise pendant la pause, et rien n'a été dit depuis
+                    string texte = e.Numero == connueNumero && e.Parle == connueParle ? connue : Transcrire(e.Son, suite && nomSeul);
+                    connue = texte; connueNumero = e.Numero; connueParle = e.Parle;
+                    if (texte == null) continue;
+                    string reste; bool nom = VoixCommandes.Appelle(texte, out reste);
+                    bool pourVelox = nom || (suite && (nomSeul || VoixCommandes.SuiteSansNom(texte)));
+                    if (!pourVelox) { if (e.Finie) suiteJusqua = 0; continue; }   // une conversation : ni affichée, ni gardée
+                    // simple pause : Velox ne répond que si la phrase veut déjà dire quelque chose, sinon il attend la fin
+                    if (!e.Finie) { var s = VoixCommandes.Comprendre(texte); if (s == IntentionVoix.Inconnu || s == IntentionVoix.Bonjour) continue; }
+                    traitee = e.Numero;
+                    Traiter(texte);
+                    nomSeul = nom && reste == "";
+                    suiteJusqua = Environment.TickCount64 + SuiteMs;
                 }
             }
             finally { if (micro != null) micro.Dispose(); }
@@ -182,47 +231,54 @@ namespace NettoyagePC
 
         // ---------------------------------------------------------------- commun
 
-        /// <summary>Comprend et répond. « pourVelox » : la phrase lui est adressée d'office (touche, ou juste après son nom).
-        /// Renvoie vrai si la personne a dit seulement « Velox » : la phrase suivante est pour lui.</summary>
-        private bool Traiter(float[] son, bool pourVelox)
+        /// <summary>Texte de ce son ; null si la reconnaissance ne marche pas (dit à la personne si « prevenir »).</summary>
+        private string Transcrire(float[] son, bool prevenir)
         {
-            string texte;
-            try { texte = reconnaissance.Transcrire(son); }
+            try { return reconnaissance.Transcrire(son); }
             catch (Exception ex)
             {
                 JournalDemarrage.Erreur("voix (reconnaissance)", ex);
-                if (pourVelox) Repondre("", new ReponseVoix { Texte = Langue.T("La reconnaissance de la voix ne marche pas. Ouvre « Velox te parle » dans l'Aide pour la réinstaller."), Echec = true });
-                return false;
+                if (prevenir) Repondre("", new ReponseVoix { Texte = Langue.T("La reconnaissance de la voix ne marche pas. Ouvre « Velox te parle » dans l'Aide pour la réinstaller."), Echec = true });
+                return null;
             }
-            string reste; bool nom = VoixCommandes.Appelle(texte, out reste);
-            if (!nom && !pourVelox) return false;   // une conversation : ni affichée, ni gardée
-            if (texte == "") { Repondre("", new ReponseVoix { Texte = Langue.T("Je n'ai rien entendu. Garde la touche enfoncée pendant que tu parles."), Echec = true }); return false; }
+        }
+
+        private void Traiter(string texte)
+        {
+            if (texte == "") { Repondre("", new ReponseVoix { Texte = Langue.T("Je n'ai rien entendu. Garde la touche enfoncée pendant que tu parles."), Echec = true }); return; }
             Dire(EtatVoix.Reflechit, texte, null);
             Repondre(texte, actions.Repondre(texte));
-            return nom && reste == "";
         }
 
         private void Repondre(string phrase, ReponseVoix r)
         {
+            Son.Vider();
             Dire(EtatVoix.Parle, phrase, r);
             if (!r.Muette && reglages.Volume > 0 && !fini)
             {
                 if (reglages.Mode == ReglagesVoix.ParNom) Parler(r.Texte);
                 // touche : la parole tourne à part, un nouvel appui la coupe aussitôt
-                else { ThreadPool.QueueUserWorkItem(_ => { Parler(r.Texte); if (!parleEnCours && !fini) Dire(EtatVoix.Pret, "", null); }); return; }
+                else { ThreadPool.QueueUserWorkItem(_ => { if (Parler(r.Texte) && !fini) Dire(EtatVoix.Pret, "", null); }); return; }
             }
             Dire(EtatVoix.Pret, "", null);
         }
 
-        private void Parler(string texte)
+        /// <summary>Vrai si Velox a parlé jusqu'au bout sans qu'une autre réponse commence.</summary>
+        private bool Parler(string texte)
         {
+            int moi = Interlocked.Increment(ref tour);
             parleEnCours = true;
-            try { string err = parole.Dire(texte, reglages.Volume); if (err != "") JournalDemarrage.Noter("voix : " + err); }
-            finally { parleEnCours = false; }
+            try
+            {
+                string err = parole.Dire(texte, reglages.Volume, (niveaux, de, a) => { if (Volatile.Read(ref tour) == moi) Son.Parole(niveaux, de, a, Environment.TickCount64); });
+                if (err != "") JournalDemarrage.Noter("voix : " + err);
+            }
+            finally { if (Volatile.Read(ref tour) == moi) parleEnCours = false; }
+            return Volatile.Read(ref tour) == moi;
         }
 
         /// <summary>« Essayer la voix » de la page Voix.</summary>
-        public void DireTexte(string texte) { ThreadPool.QueueUserWorkItem(_ => Parler(texte)); }
+        public void Montrer(string phrase, ReponseVoix r) { ThreadPool.QueueUserWorkItem(_ => Repondre(phrase, r)); }
 
         /// <summary>Phrase écrite au lieu d'être dite (essai depuis la page Voix) : même chemin, même réponse.</summary>
         public ReponseVoix Demander(string phrase) { return actions.Repondre(phrase); }

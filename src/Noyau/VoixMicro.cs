@@ -106,6 +106,13 @@ namespace NettoyagePC
         private double bruit = 0.003;
         private int silence, parle, suite;
 
+        /// <summary>Numéro de la phrase en cours, et ce qui y a été dit jusqu'ici (nombre de morceaux de voix).</summary>
+        public int Numero { get; private set; }
+        public int Parle { get { return parle; } }
+        /// <summary>La personne vient de se taire 300 ms : la phrase est peut-être finie, elle peut déjà être comprise.</summary>
+        public bool EnPause { get { return phrase.Count > 0 && silence == 6 && parle >= MorceauxMin; } }
+        public float[] JusquIci() { return Coller(phrase); }
+
         public bool EnPhrase { get { return phrase.Count > 0; } }
 
         /// <summary>Ajoute un morceau de 50 ms. Renvoie la phrase entière quand elle vient de finir, sinon null.</summary>
@@ -121,7 +128,7 @@ namespace NettoyagePC
                 while (avant.Count > MorceauxAvant) avant.Dequeue();
                 suite = voix ? suite + 1 : 0;
                 if (suite < 2) return null;   // un seul morceau fort : un clic de souris, une touche
-                phrase.AddRange(avant); avant.Clear(); parle = suite; silence = 0; suite = 0;
+                phrase.AddRange(avant); avant.Clear(); parle = suite; silence = 0; suite = 0; Numero++;
                 return null;
             }
             phrase.Add(m);

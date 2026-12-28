@@ -59,18 +59,38 @@ namespace Velox.Tests
         [InlineData("Mais elle est pas plus fort.", IntentionVoix.PasPlusFort)]
         [InlineData("Combien j'ai de f postes?", IntentionVoix.Fps)]
         [InlineData("Pelox remet comme avant.", IntentionVoix.Annuler)]
+        // la suite d'un échange
+        [InlineData("encore", IntentionVoix.Encore)]
+        [InlineData("Velox, encore un peu", IntentionVoix.Encore)]
+        [InlineData("encore plus fort", IntentionVoix.PlusFort)]
+        [InlineData("c'est trop fort", IntentionVoix.MoinsFort)]
+        [InlineData("Non.", IntentionVoix.Pareil)]
+        [InlineData("c'est toujours pareil", IntentionVoix.Pareil)]
+        [InlineData("ça ne change rien", IntentionVoix.Pareil)]
+        [InlineData("c'est pas mieux", IntentionVoix.Pareil)]
+        [InlineData("still the same", IntentionVoix.Pareil)]
+        [InlineData("sigue igual", IntentionVoix.Pareil)]
+        [InlineData("Oui.", IntentionVoix.Merci)]
+        [InlineData("merci Velox", IntentionVoix.Merci)]
+        [InlineData("c'est mieux", IntentionVoix.Merci)]
+        [InlineData("répète", IntentionVoix.Repeter)]
         // ce qui ne le concerne pas : jamais d'action au hasard
         [InlineData("", IntentionVoix.Inconnu)]
         [InlineData("il est au deuxième étage", IntentionVoix.Inconnu)]
         [InlineData("je ne sais pas", IntentionVoix.Inconnu)]
         [InlineData("passe à gauche", IntentionVoix.Inconnu)]
         [InlineData("on se retrouve dehors", IntentionVoix.Inconnu)]
+        [InlineData("oui il est là-bas", IntentionVoix.Inconnu)]
+        [InlineData("non pas par là", IntentionVoix.Inconnu)]
+        [InlineData("il y en a encore deux", IntentionVoix.Inconnu)]
         internal void Comprend(string phrase, IntentionVoix attendu) { Assert.Equal(attendu, VoixCommandes.Comprendre(phrase)); }
 
         [Theory]
         [InlineData("Velox mon jeu saccade", true, "mon jeu saccade")]
         [InlineData("Vlox, c'est quoi ma température", true, "c est quoi ma temperature")]
         [InlineData("ok Velux remet comme avant", true, "remet comme avant")]
+        [InlineData("merci Velox", true, "merci")]
+        [InlineData("ok Velox", true, "")]
         [InlineData("Celox coupe mon égaliseur", true, "coupe mon egaliseur")]
         [InlineData("Veulox remet comme avant", true, "remet comme avant")]
         [InlineData("Belox mangeait sa cade", true, "mangeait sa cade")]
@@ -96,7 +116,9 @@ namespace Velox.Tests
         public string BasculerPas(bool a) { if (ErreurSon == "") { R.PasActif = a; R.MoteurLance = true; R.MoteurErreur = ""; R.DefautEstCable = a; Faits.Add(a ? "allumer" : "couper"); } return ErreurSon; }
         public int Force() { return ForceSon; }
         public string MettreForce(int f) { if (ErreurSon == "") { ForceSon = f; Faits.Add("force " + f); } return ErreurSon; }
-        public ProgrammeActif Genant() { return Pire; }
+        public ProgrammeActif Second;
+        public void Preparer() { }
+        public ProgrammeActif Genant(Predicate<string> sauf) { return Pire != null && !sauf(Pire.Nom) ? Pire : Second != null && !sauf(Second.Nom) ? Second : null; }
         public bool Ralentir(string n) { if (PeutRalentir) Faits.Add("ralentir " + n); return PeutRalentir; }
         public void Retablir(string n) { Faits.Add("retablir " + n); }
         public double TempGpu() { return Gpu; }
@@ -226,6 +248,100 @@ namespace Velox.Tests
         {
             m.Gpu = m.Cpu = m.Images = m.Latence = -1;
             foreach (string p in new[] { "c'est quoi ma température", "combien de fps", "mon ping" }) { var r = v.Repondre(p); Assert.True(r.Echec, p); Assert.DoesNotContain("-1", r.Texte); }
+        }
+    }
+
+    /// <summary>Un échange de plusieurs phrases, et ce qui rend la réponse plus rapide.</summary>
+    public class VoixDialogueEssais
+    {
+        private readonly FauxMondeVoix m = new FauxMondeVoix();
+        private readonly VoixActions v;
+        public VoixDialogueEssais() { v = new VoixActions(m); }
+
+        [Fact]
+        public void EncoreContinueDansLeMemeSens()
+        {
+            v.Repondre("les pas plus forts"); Assert.Equal(100, m.ForceSon);
+            v.Repondre("encore"); Assert.Equal(130, m.ForceSon);
+            v.Repondre("moins fort"); Assert.Equal(100, m.ForceSon);
+            v.Repondre("baisse les pas"); Assert.Equal(65, m.ForceSon);
+            v.Repondre("encore"); Assert.True(m.ForceSon < 65);
+        }
+
+        [Fact]
+        public void SansSujetEncoreNeFaitRien() { Assert.True(v.Repondre("encore").Echec); Assert.Empty(m.Faits); }
+
+        [Fact]
+        public void ToujoursPareilChercheLaCauseSuivante()
+        {
+            m.Pire = new ProgrammeActif { Nom = "chrome", Coeur = 180 }; m.Second = new ProgrammeActif { Nom = "steam", Coeur = 90 };
+            v.Repondre("mon jeu saccade"); v.Repondre("c'est toujours pareil");
+            Assert.Equal(new[] { "ralentir chrome", "ralentir steam" }, m.Faits);
+            m.Ram = 96; Assert.Contains("96", v.Repondre("non").Texte);
+            v.Repondre("annule"); v.Repondre("annule"); m.Ram = 50;
+            v.Repondre("mon jeu saccade"); Assert.Equal("ralentir chrome", m.Faits[m.Faits.Count - 1]);   // rétabli : il peut l'être de nouveau
+        }
+
+        [Fact]
+        public void RemercierEtRepeterNeChangentRien()
+        {
+            string dit = v.Repondre("les pas plus forts").Texte; int f = m.ForceSon;
+            Assert.Equal(dit, v.Repondre("répète").Texte);
+            Assert.False(v.Repondre("merci").Echec); Assert.False(v.Repondre("non").Repare == false && m.ForceSon != f);
+        }
+
+        [Theory]
+        [InlineData("encore un peu", true)]
+        [InlineData("remets comme avant", true)]
+        [InlineData("non", false)]
+        [InlineData("oui", false)]
+        [InlineData("mon jeu saccade", false)]
+        [InlineData("non mais il y en a encore un plus fort que toi derrière", false)]
+        public void SansSonNomSeulementLesSuitesSures(string phrase, bool attendu) { Assert.Equal(attendu, VoixCommandes.SuiteSansNom(phrase)); }
+
+        [Fact]
+        public void LaPhraseEstCompriseEnAvanceMaisJamaisCoupee()
+        {
+            var e = new EcouteAnticipee();
+            Func<double, int, int> dire = (n, fois) => { int x = 0; for (int i = 0; i < fois; i++) if (e.Ajouter(n)) x++; return x; };
+            Assert.Equal(0, dire(0.001, 20)); Assert.False(e.AJour);     // silence : rien à comprendre
+            Assert.Equal(0, dire(0.05, 20)); Assert.False(e.Calme);
+            Assert.Equal(1, dire(0.001, 10)); Assert.True(e.AJour); Assert.True(e.Calme);
+            Assert.Equal(0, dire(0.05, 8)); Assert.False(e.AJour);        // elle reprend : le texte d'avant ne vaut plus rien
+            Assert.Equal(1, dire(0.001, 6)); Assert.True(e.AJour);
+        }
+
+        [Fact]
+        public void LaPauseDuneConversationEstReperee()
+        {
+            var d = new DecoupeurVoix(); var r = new Random(3); int pauses = 0; float[] fin = null;
+            Action<double, int> passer = (n, fois) => { for (int i = 0; i < fois; i++) { var b = new float[800]; for (int k = 0; k < 800; k++) b[k] = (float)((r.NextDouble() * 2 - 1) * n * 1.732); fin = d.Ajouter(b) ?? fin; if (d.EnPause) pauses++; } };
+            passer(0.002, 40); passer(0.08, 20); passer(0.002, 6);
+            Assert.Equal(1, pauses); Assert.Null(fin); int dit = d.Parle, no = d.Numero;
+            passer(0.002, 8); Assert.NotNull(fin); Assert.Equal(dit, d.Parle); Assert.Equal(no, d.Numero); Assert.Equal(1, pauses);
+        }
+
+        [Fact]
+        public void UneReponseEstDecoupeeEnPhrases()
+        {
+            string t = "Trouvé : Pas boostés était coupé. Je l'ai rallumé, force Fort.";
+            var p = VoixParole.Phrases(t);
+            Assert.Equal(2, p.Count); Assert.Equal(0, p[0].Key); Assert.Equal(t.Length, p[1].Value); Assert.Equal("Je l'ai rallumé, force Fort.", t.Substring(p[1].Key, p[1].Value - p[1].Key).Trim());
+            Assert.Single(VoixParole.Phrases("D'accord")); Assert.Empty(VoixParole.Phrases(""));
+            foreach (string c in VoixActions.Courantes()) Assert.DoesNotContain("{", c);
+        }
+
+        [Fact]
+        public void LesMotsSuiventLaVoix()
+        {
+            var son = new float[2 * 22050]; for (int i = 0; i < 22050; i++) son[2 * i] = son[2 * i + 1] = i < 11025 ? (float)Math.Sin(i * 2 * Math.PI * 400 / 22050) * .5f : 0;
+            var n = SpectreVoix.Phrase(son, 22050); Assert.InRange(n.Length, 29, 31);
+            var s = new SonVoix(); var b = new float[SpectreVoix.Bandes]; double l;
+            s.Lire(b, 0, out l); Assert.Equal(-1, l);
+            s.Parole(n, 10, 30, 1000);
+            Assert.True(s.Lire(b, 1250, out l) > .8); Assert.InRange(l, 14, 16); Assert.True(b[5] > b[15] * 2, b[5] + " " + b[15]);
+            Assert.True(s.Lire(b, 1800, out l) < .05); s.Lire(b, 9000, out l); Assert.Equal(30, l);
+            s.Vider(); s.Lire(b, 9000, out l); Assert.Equal(-1, l);
         }
     }
 
