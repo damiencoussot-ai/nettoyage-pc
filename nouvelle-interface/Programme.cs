@@ -2785,6 +2785,8 @@ namespace NettoyagePC.Nouveau
             rapport.AppendLine("Fin : " + erreurs + " erreur(s).");
             // planète vivante : scènes d'exemple dessinées sans écran
             erreurs += Planete.CapturesPlanete.Faire(dossier, rapport);
+            rapport.AppendLine("polices protégées : " + PolicesSures.Protegees + ", relectures sûres : " + PolicesSures.Relectures);
+            if (PolicesSures.Protegees == 0 || PolicesSures.Relectures == 0) { erreurs++; rapport.AppendLine("ERREUR : lecture sûre des polices inactive"); }
             File.WriteAllText(Path.Combine(dossier, "rapport.txt"), rapport.ToString());
             Console.WriteLine(rapport.ToString());
             return erreurs == 0 ? 0 : 1;

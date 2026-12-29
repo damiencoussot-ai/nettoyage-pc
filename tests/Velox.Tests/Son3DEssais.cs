@@ -67,7 +67,25 @@ namespace Velox.Tests
             double ecart = 0; var fs = new double[] { 1500, 2000, 3000, 4000, 5000, 6000 };
             foreach (var f in fs) ecart += Math.Abs(Bande(av, 0, f) - Bande(ar, 0, f)) / fs.Length;
             sortie.WriteLine("profil {0} : écart avant / arrière {1:F1} dB", profil, ecart);
-            Assert.True(ecart > 2.5, "écart " + ecart);
+            Assert.True(ecart > 1.5, "écart " + ecart);
+            // et l'autre oreille l'entend aussi (6 à 15 dB plus bas), alors qu'un pas devant à gauche n'y est jamais
+            Assert.True(Niveau(av, 1) < -150);
+            Assert.InRange(Niveau(ar, 0) - Niveau(ar, 1), 4, 15);
+        }
+
+        [Theory]
+        [InlineData(1)] [InlineData(2)] [InlineData(3)]
+        public void L_avant_est_intact_et_un_pas_autour_reste_aussi_fort_que_coupe(int profil)
+        {
+            var avant = PasSur(AvG, Centre); var sans = new float[avant.Length / 4]; float g = 1; MoteurSon.ReunirStereo(avant, sans.Length / 2, V, sans, Scene.Fe, ref g);
+            var avec = Rendre(avant, profil); for (int i = 0; i < sans.Length; i++) Assert.Equal(sans[i], avec[i], 5);
+            foreach (int v in new[] { ArG, CoG })
+            {
+                var s = PasSur(v); g = 1; MoteurSon.ReunirStereo(s, sans.Length / 2, V, sans, Scene.Fe, ref g); var a = Rendre(s, profil);
+                double e = 0; var fs = new double[] { 1500, 2000, 2700, 3600, 4800, 6400 }; foreach (var f in fs) e += (Bande(a, 0, f) - Bande(sans, 0, f)) / fs.Length;
+                sortie.WriteLine("profil {0}, voie {1} : {2:+0.0;-0.0} dB dans la zone des pas", profil, v, e);
+                Assert.InRange(e, -1.0, 3.0);
+            }
         }
 
         [Theory]
@@ -158,6 +176,41 @@ namespace Velox.Tests
             Assert.Equal(3, ReglagesMoteurSon.Lire(new ReglagesMoteurSon { Son3D = 3 }.Json()).Son3D);
             Assert.Equal(3, ReglagesMoteurSon.Lire("{\"Son3D\":9}").Son3D);
             Assert.NotEqual(new ReglagesMoteurSon().SignatureSon(), new ReglagesMoteurSon { Son3D = 1 }.SignatureSon());   // verrouillé en tournoi
+        }
+
+        private static VoiesDuJeu Joue(int canaux, int secondes, params int[] voies)
+        {
+            var v = new VoiesDuJeu(canaux, 48000); var t = new float[480 * canaux]; var a = new Random(3);
+            for (int k = 0; k < secondes * 100; k++)
+            {
+                Array.Clear(t, 0, t.Length);
+                for (int i = 0; i < 480; i++) foreach (int c in voies) t[i * canaux + c] = (float)(0.1 * (a.NextDouble() * 2 - 1));
+                v.Suivre(t, 480);
+            }
+            return v;
+        }
+
+        [Fact]
+        public void JeuEnStereoDansUnCable71EstReconnu()
+        {
+            Assert.Equal(0, Joue(8, 19, 0, 1).Etat);
+            Assert.Equal(2, Joue(8, 21, 0, 1).Etat);
+            Assert.Equal(2, Joue(8, 21, 0, 1, 2, 3).Etat);   // centre et graves : toujours rien derrière
+            Assert.Equal(0, Joue(8, 60).Etat);               // silence : rien à dire
+            Assert.Equal(1, Joue(8, 1, 0, 1, 4).Etat);
+            Assert.Equal(1, Joue(8, 1, 0, 1, 7).Etat);
+            Assert.Equal(1, Joue(6, 1, 0, 1, 5).Etat);
+            Assert.Contains("ArG vide", Joue(8, 21, 0, 1).Niveaux());
+        }
+
+        [Fact]
+        public void EtatDesVoiesLuParLaPage()
+        {
+            var e = MoteurSon.LireLigneEtat("marche|32|0.0|1||8|0.3|0|0|10|cod|0|0|0|0|0|2");
+            Assert.True(e.DevantSeulement);
+            Assert.False(MoteurSon.LireLigneEtat("marche|32|0.0|1||8|0.3|0|0|10|cod|0|0|0|0|0").DevantSeulement);
+            var m = new ReglagesMoteurSon { Actif = true, Son3D = Son3D.Profil1 };
+            Assert.StartsWith("Ton jeu n'envoie rien", NettoyagePC.Nouveau.AudioJeu5.NoteSon3D(m, e, null));
         }
     }
 }

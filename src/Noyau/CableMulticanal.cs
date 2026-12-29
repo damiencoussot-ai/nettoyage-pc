@@ -213,4 +213,45 @@ namespace NettoyagePC
             return f;
         }
     }
+
+    /// <summary>
+    /// Ce que le jeu envoie vraiment. Un câble en 7.1 ne dit pas que le jeu joue en 7.1 : réglé pour un casque (ou en stéréo),
+    /// il ne remplit que l'avant gauche et l'avant droite. « Derrière » n'existe alors nulle part dans le son, et le son 3D ne
+    /// fait que changer le timbre. Appelé par le moteur sur le son reçu, avant tout traitement.
+    /// </summary>
+    internal sealed class VoiesDuJeu
+    {
+        /// <summary>Secondes de son devant, sans rien autour, avant de le dire.</summary>
+        internal const int Assez = 20;
+        private const float Entendu = 0.003f, Present = 0.0002f;   // -50 et -74 dB
+        private readonly int fe; private long devant;
+        private readonly double[] energie; private long mesurees;
+        public VoiesDuJeu(int canaux, int fe) { Canaux = canaux; this.fe = fe; energie = new double[canaux]; }
+        public readonly int Canaux;
+        /// <summary>0 : pas encore su, 1 : le jeu joue aussi sur les côtés et derrière, 2 : seulement devant.</summary>
+        public int Etat { get; private set; }
+
+        public void Suivre(float[] t, int images)
+        {
+            if (Canaux != 6 && Canaux != 8) return;
+            float av = 0, au = 0;
+            for (int i = 0; i < images; i++)
+                for (int c = 0; c < Canaux; c++)
+                {
+                    float x = Math.Abs(t[i * Canaux + c]);
+                    energie[c] += x * x;
+                    if (c < 2) { if (x > av) av = x; } else if (c > 3 && x > au) au = x;
+                }
+            mesurees += images;
+            if (au > Present) { devant = 0; Etat = 1; }
+            else if (av > Entendu) { devant += images; if (devant >= (long)Assez * fe) Etat = 2; }
+        }
+
+        /// <summary>Niveau moyen de chaque voie depuis le début (dB), pour le journal.</summary>
+        public string Niveaux()
+        {
+            string[] noms = { "AvG", "AvD", "Centre", "Graves", Canaux == 8 ? "ArG" : "CôtéG", Canaux == 8 ? "ArD" : "CôtéD", "CôtéG", "CôtéD" };
+            return string.Join(", ", energie.Select((x, c) => noms[Math.Min(c, 7)] + " " + (x <= 0 || mesurees == 0 ? "vide" : (10 * Math.Log10(x / mesurees)).ToString("F0", CultureInfo.InvariantCulture))));
+        }
+    }
 }

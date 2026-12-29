@@ -163,6 +163,8 @@ namespace NettoyagePC
             public int LongSecondes, LongMax, LongTics, LongEnnemis;
             /// <summary>Casque absent (débranché, éteint, en veille) : le moteur l'attend et repart tout seul à son retour.</summary>
             public bool AttenteCasque;
+            /// <summary>Le câble est en 5.1 ou 7.1, mais le jeu ne joue que devant (VoiesDuJeu).</summary>
+            public bool DevantSeulement;
         }
 
         public static bool EnMarche()
@@ -210,6 +212,7 @@ namespace NettoyagePC
                     && int.TryParse(p[13], NumberStyles.Integer, c, out lt) && int.TryParse(p[14], NumberStyles.Integer, c, out le))
                 { e.LongMax = Math.Max(0, Math.Min(3600, lm)); e.LongSecondes = Math.Max(0, Math.Min(e.LongMax, ls)); e.LongTics = Math.Max(0, lt); e.LongEnnemis = Math.Max(0, le); }
                 if (p.Length >= 16) e.AttenteCasque = p[15] == "1";
+                if (p.Length >= 17) e.DevantSeulement = p[16] == "2";
             }
             catch { }
             return e;
@@ -217,13 +220,13 @@ namespace NettoyagePC
 
         private static string LigneEtat(bool marche, int latence, double reduction, bool jeu, string erreur, int canaux = 0, double reductionArme = 0,
             int reecoute = 0, int reecouteSecondes = 0, int memoire = 0, string jeuCle = "", int longSec = 0, int longMax = 0, int longTics = 0, int longEnnemis = 0,
-            bool attenteCasque = false)
+            bool attenteCasque = false, int voies = 0)
         {
             var c = CultureInfo.InvariantCulture;
             return (marche ? "marche" : "arret") + "|" + latence.ToString(c) + "|" + reduction.ToString("F1", c) + "|" + (jeu ? "1" : "0") + "|" + (erreur ?? "").Replace('|', ' ').Replace('\n', ' ').Replace('\r', ' ') + "|" + canaux.ToString(c) + "|" + reductionArme.ToString("F1", c)
                 + "|" + reecoute.ToString(c) + "|" + reecouteSecondes.ToString(c) + "|" + memoire.ToString(c) + "|" + (jeuCle ?? "")
                 + "|" + longSec.ToString(c) + "|" + longMax.ToString(c) + "|" + longTics.ToString(c) + "|" + longEnnemis.ToString(c)
-                + "|" + (attenteCasque ? "1" : "0");
+                + "|" + (attenteCasque ? "1" : "0") + "|" + voies.ToString(c);
         }
 
         /// <summary>Écrit l'état d'un coup (fichier temporaire puis remplacement) : la page ne lit jamais une ligne à moitié écrite.</summary>
@@ -597,6 +600,7 @@ namespace NettoyagePC
             int canaux = 2, fe = 48000; bool flottant = true; int bits = 32;
             bool jeu = false; string erreur = "", jeuCle = "";
             float[] tampon = new float[0];
+            VoiesDuJeu voies = null; string voiesJeu = ""; int voiesNotees = 0;   // ce que le jeu en cours envoie vraiment
             int forceEnCours = -1, armeEnCours = -1, styleEnCours = -1; bool mesPasEnCours = true;
             MemoireReecoute memoire = null;
             // « Réécouter ma mort » : les 30 dernières secondes, mises de côté par une touche (fil à part)
@@ -708,7 +712,14 @@ namespace NettoyagePC
                         relais.JoueurBouge = mesPasEnCours && DeplacementJoueur.Bouge;
                     }
                     comp = relais != null ? relais.Actuel : null;
-                    if (ren != null) ren.Relief3D = r.Traite(jeu) ? r.Son3D : Son3D.Coupe;   // la musique et les vidéos ne changent pas
+                    if (jeuCle != voiesJeu || (voies != null && voies.Canaux != canaux)) { voies = null; voiesNotees = 0; voiesJeu = jeuCle; }
+                    if (voies != null && voies.Etat != voiesNotees)
+                    {
+                        voiesNotees = voies.Etat;
+                        string dit = "Moteur audio : " + jeuCle + (voiesNotees == 1 ? " joue aussi sur les côtés ou derrière" : " ne joue que devant") + " (dB : " + voies.Niveaux() + ").";
+                        ThreadPool.QueueUserWorkItem(_ => JournalDemarrage.Noter(dit));   // fichier : jamais dans le fil du son
+                    }
+                    if (ren != null) ren.Relief3D = r.Traite(jeu) && voies != null && voies.Etat == 1 ? r.Son3D : Son3D.Coupe;   // musique, vidéos et jeu qui ne joue que devant : rien ne change (le 3D n'y ferait que changer le timbre)
                     // ouverture (ou réouverture après une erreur, une seconde plus tard)
                     if ((cap == null || ren == null) && t - derniereErreur >= 1000)
                     {
@@ -757,7 +768,7 @@ namespace NettoyagePC
                         string ligne = LigneEtat(cap != null && ren != null, lat, red, r.Traite(jeu), erreur, cap != null ? canaux : 0, redA,
                             memoire != null ? memoire.Phase : 0, memoire != null ? memoire.SecondesRestantes : 0, memoire != null ? memoire.Secondes : 0, jeuCle,
                             enrLong != null ? enrLong.Secondes : 0, enrLong != null ? enrLong.SecondesMax : (nouveauLong != null ? nouveauLong.SecondesMax : 0),
-                            enrLong != null ? enrLong.Tics : 0, enrLong != null ? enrLong.Ennemis : 0, absence.Absent && (cap == null || ren == null));
+                            enrLong != null ? enrLong.Tics : 0, enrLong != null ? enrLong.Ennemis : 0, absence.Absent && (cap == null || ren == null), voies != null ? voies.Etat : 0);
                         lock (verrouEtat)
                         {
                             etatEnAttente = ligne;
@@ -823,6 +834,7 @@ namespace NettoyagePC
                                     gainEntree = 1; gainSortie = 1;
                                 }
                             }
+                            if (jeu && jeuCle != "" && canaux > 2) { if (voies == null) voies = new VoiesDuJeu(canaux, fe); voies.Suivre(tampon, images); }
                             if (memoire == null || memoire.Phase == 0)
                             {
                                 if (memoire != null) memoire.GarderSec(tampon, images);
