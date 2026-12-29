@@ -1,5 +1,5 @@
 ﻿CONDITIONS DE VENTE DE VELOX PREMIUM
-Version du 16 novembre 2026
+Version du 29 décembre 2026
 
 
 1. LES PARTIES
@@ -32,9 +32,9 @@ Velox Premium est une licence logicielle qui débloque, dans Velox, les outils s
 - Kit de réinstallation (applications, pilotes, réseaux Wi-Fi) ;
 - Santé de la batterie des ordinateurs portables ;
 - Thèmes de couleur exclusifs.
-Les nouveaux outils Premium ajoutés dans les versions 4 et 5 sont inclus sans supplément.
+Les nouveaux outils Premium ajoutés dans les versions 4, 5 et 6 sont inclus sans supplément.
 
-Durée et étendue : Velox Premium est un abonnement mensuel. La licence est valable tant que l'abonnement est en cours, pour toutes les versions de Velox, sur 3 ordinateurs au plus en même temps. Les licences achetées en un seul paiement avant le passage à l'abonnement restent valables sans limite de durée pour toutes les versions 4 et 5.
+Durée et étendue : Velox Premium est un abonnement mensuel. La licence est valable tant que l'abonnement est en cours, pour toutes les versions de Velox, sur 3 ordinateurs au plus en même temps. Les licences achetées en un seul paiement avant le passage à l'abonnement restent valables sans limite de durée pour toutes les versions 4, 5 et 6.
 
 Configuration nécessaire et fonctionnement :
 - Windows 10 ou Windows 11, 64 bits (rien d'autre à installer) ;
