@@ -233,7 +233,7 @@ namespace NettoyagePC
 
         public void Suivre(float[] t, int images)
         {
-            if (Canaux != 6 && Canaux != 8) return;
+            if (Canaux != 6 && Canaux != 8 || Etat == 1) return;   // une fois entendu autour, c'est su : un menu en stéréo n'y change rien
             float av = 0, au = 0;
             for (int i = 0; i < images; i++)
                 for (int c = 0; c < Canaux; c++)
@@ -243,7 +243,7 @@ namespace NettoyagePC
                     if (c < 2) { if (x > av) av = x; } else if (c > 3 && x > au) au = x;
                 }
             mesurees += images;
-            if (au > Present) { devant = 0; Etat = 1; }
+            if (au > Present) Etat = 1;
             else if (av > Entendu) { devant += images; if (devant >= (long)Assez * fe) Etat = 2; }
         }
 

@@ -2543,7 +2543,8 @@ namespace NettoyagePC.Nouveau
             if (m.Son3D == Son3D.Coupe) return "";
             if (h != null && h.Present && h.Inclus && h.Actif) return "HeSuVi fait déjà du son 3D : coupe-le, sinon les deux se mélangent et la direction se brouille.";
             if (m.Actif && et.Marche && et.Erreur == "" && !Son3D.Possible(et.Canaux)) return "Le son arrive en stéréo : le son 3D attend un jeu réglé en 7.1 dans Velox Studio.";
-            if (m.Actif && et.Marche && et.Jeu && et.DevantSeulement) return "Ton jeu n'envoie rien derrière ni sur les côtés : le son 3D ne peut pas te dire d'où vient l'ennemi. Dans les options audio du jeu, mets la sortie en 7.1 et coupe son mode casque amélioré.";
+            if (m.Actif && et.Marche && et.CasqueMultivoies) return "Ton casque est réglé en 5.1 ou 7.1 dans Windows : le son 3D n'agit pas. Règle-le en stéréo.";
+            if (m.Actif && et.Marche && et.Jeu && et.DevantSeulement) return "Ton jeu n'envoie rien derrière ni sur les côtés pour l'instant. Dans les menus, c'est normal. En pleine partie, mets la sortie du jeu en 7.1 et coupe son mode casque amélioré.";
             return "";
         }
 

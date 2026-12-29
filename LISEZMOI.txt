@@ -28,7 +28,7 @@ Nouveautés de la version 6.0
 ------------------------------
 - Velox te parle : dis ce qui ne va pas sans quitter ton jeu, par exemple « j'entends mal les pas » ou « mon jeu saccade ». Velox cherche la cause, répare ce qu'il peut et te répond dans le casque. « Remets comme avant » défait son dernier changement.
 - La voix est coupée tant que tu ne l'allumes pas, dans l'Aide. Tu choisis une touche à maintenir ou le mot « Velox ». Tout se passe sur ton PC : ta voix n'est ni enregistrée ni envoyée.
-- Son 3D au casque : quand ton jeu envoie du 5.1 ou du 7.1 dans Velox Studio, un pas derrière toi sonne derrière toi, et plus comme un pas devant. Trois sons au choix dans le Studio son. Il est coupé tant que tu ne l'allumes pas.
+- Son 3D au casque : quand ton jeu envoie du 5.1 ou du 7.1 dans Velox Studio, un pas derrière toi sonne derrière toi, et plus comme un pas devant. Trois sons au choix dans le Studio son. Il est coupé tant que tu ne l'allumes pas. Coupe tout autre son 3D (jeu, Windows, HeSuVi) pendant ce temps. Mesures de têtes : KEMAR, © 1994 MIT Media Laboratory, Bill Gardner et Keith Martin ; sujet 1008 de la base LISTEN de l'IRCAM.
 - Autopilote : après une partie où le mode jeu était allumé, Windows ne reste plus en « Performances élevées » : ton mode d'alimentation d'avant revient.
 
 Nouveautés de la version 5.39
@@ -290,9 +290,6 @@ Nouveautés de la version 5.14
 - Test « Avant / après » : une scène de jeu jouée sans puis avec le Studio son, au même volume (comparaison
   honnête) ; « Comparer » garde lui aussi le même volume.
 - Velox installe Equalizer APO pour toi (fichier officiel vérifié), et la page Audio est beaucoup plus fluide.
-- Son 3D au casque (Studio son) : en 5.1 ou 7.1, Velox place chaque voie du jeu autour de ta tête. Coupe tout autre son
-  3D (jeu, Windows, HeSuVi) pendant ce temps. Mesures de têtes : KEMAR, © 1994 MIT Media Laboratory, Bill Gardner et
-  Keith Martin ; sujet 1008 de la base LISTEN de l'IRCAM.
 - Son 7.1 virtuel au casque : Velox pilote HeSuVi (gratuit, libre, installé à part) : allumé ou coupé, et choix
   du modèle (GSX, Dolby Atmos, DTS Headphone:X…) en un clic, annulable dans l'Historique.
 - Conseils de réglage dans le menu audio du jeu (Warzone : effets, musique, mono, acouphènes, mix), et alerte

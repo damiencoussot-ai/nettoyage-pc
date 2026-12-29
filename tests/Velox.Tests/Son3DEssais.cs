@@ -211,6 +211,19 @@ namespace Velox.Tests
             Assert.False(MoteurSon.LireLigneEtat("marche|32|0.0|1||8|0.3|0|0|10|cod|0|0|0|0|0").DevantSeulement);
             var m = new ReglagesMoteurSon { Actif = true, Son3D = Son3D.Profil1 };
             Assert.StartsWith("Ton jeu n'envoie rien", NettoyagePC.Nouveau.AudioJeu5.NoteSon3D(m, e, null));
+            e = MoteurSon.LireLigneEtat("marche|32|0.0|1||8|0.3|0|0|10|cod|0|0|0|0|0|3");   // casque lui-même en 7.1
+            Assert.False(e.DevantSeulement);
+            Assert.StartsWith("Ton casque est réglé", NettoyagePC.Nouveau.AudioJeu5.NoteSon3D(m, e, null));
+            Assert.Equal("", NettoyagePC.Nouveau.AudioJeu5.NoteSon3D(new ReglagesMoteurSon { Actif = true }, e, null));
+        }
+
+        [Fact]
+        public void UnMenuEnStereoNeFaitPasOublierLes71()
+        {
+            var v = Joue(8, 1, 0, 1, 4); var t = new float[480 * 8];
+            for (int i = 0; i < 480; i++) t[i * 8] = t[i * 8 + 1] = 0.1f;
+            for (int k = 0; k < 6000; k++) v.Suivre(t, 480);   // une minute de musique devant
+            Assert.Equal(1, v.Etat);
         }
     }
 }
