@@ -69,12 +69,25 @@ namespace NettoyagePC
         /// </summary>
         internal static void ReunirStereo(float[] src, int images, int canaux, float[] dst, int fe, ref float gain)
         {
+            for (int i = 0; i < images; i++) SommeStereo(src, i * canaux, canaux, out dst[2 * i], out dst[2 * i + 1]);
+            Limiter(dst, images, dst, fe, ref gain);
+        }
+
+        /// <summary>Une image réunie en stéréo, chaque voie à son niveau entier.</summary>
+        internal static void SommeStereo(float[] src, int b, int canaux, out float g, out float d)
+        {
+            AnneauMort.Stereo(src, b, canaux, out g, out d);   // (moitié du niveau)
+            g *= 2; d *= 2;
+        }
+
+        /// <summary>Tient une stéréo sous le maximum : le gain baisse juste ce qu'il faut, puis remonte. « src » peut être « dst ».</summary>
+        internal static void Limiter(float[] src, int images, float[] dst, int fe, ref float gain)
+        {
             const float max = 0.98f;
             float monte = 1 - (float)Math.Exp(-1 / (0.1 * fe));
             for (int i = 0; i < images; i++)
             {
-                float g, d; AnneauMort.Stereo(src, i * canaux, canaux, out g, out d);   // (moitié du niveau)
-                g *= 2; d *= 2;
+                float g = src[2 * i], d = src[2 * i + 1];
                 float crete = Math.Max(Math.Abs(g), Math.Abs(d));
                 gain += (1 - gain) * monte;
                 if (crete * gain > max) gain = max / crete;

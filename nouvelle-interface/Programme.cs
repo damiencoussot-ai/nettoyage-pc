@@ -289,7 +289,7 @@ namespace NettoyagePC.Nouveau
             releve.Defaut = casque; releve.NomDefaut = "Casque (Arctis Nova Pro)"; releve.Jeu = "cod.exe"; releve.Configurator = true;
             releve.HeSuVi = new EtatHeSuVi { Present = true, Inclus = true, Actif = true, Modele = "gsx", Appareil = "Casque (Arctis Nova Pro)" };
             releve.Cables.Add(new CableVirtuel { Nom = "VB-Cable", Sortie = "{0.0.0.00000000}.{abcdef01-2345-6789-abcd-ef0123456789}", Entree = "{0.0.1.00000000}.{abcdef01-2345-6789-abcd-ef0123456780}" });
-            releve.Moteur = new ReglagesMoteurSon { Actif = true, Force = 65, JeuxSeulement = true };
+            releve.Moteur = new ReglagesMoteurSon { Actif = true, Force = 65, JeuxSeulement = true, Son3D = Son3D.Accentue };
             releve.Moteur.ParJeu["cod"] = new[] { 100, 1 };
             releve.MoteurEtat = new MoteurSon.EtatMoteur { Marche = true, Jeu = true, LatenceMs = 24, Reduction = 14, Canaux = 8, ReductionArme = 7, Memoire = 10, JeuCle = "cod" };
             foreach (var m in new[] { "gsx;Sennheiser GSX", "atmos;Dolby Atmos for Headphones", "dtshx;DTS Headphone:X", "razer;Razer Surround", "sbx;Sound Blaster X-Fi MB", "cmss_game;Creative CMSS-3D Game", "dh-;Dolby Headphone", "oal;OpenAL" })
@@ -2239,6 +2239,15 @@ namespace NettoyagePC.Nouveau
                         && !visibles.Contains("Affichage :") && !visibles.Any(t => t.StartsWith("D'autres traitements sont actifs", StringComparison.Ordinal));
                     if (!simpleOk) { erreurs++; rapport.AppendLine("ERREUR : audio : mode Simple (modules experts encore visibles, ou essentiels cachés)"); }
                     Capturer(f, dossier, "sombre-audio-simple.png", rapport, ref erreurs);
+                    // son 3D : le choix et sa note (HeSuVi allumé dans l'exemple)
+                    if (!visibles.Contains("Accentué") || !visibles.Any(t => t.StartsWith("HeSuVi fait déjà du son 3D", StringComparison.Ordinal))) { erreurs++; rapport.AppendLine("ERREUR : audio : son 3D absent du mode Simple"); }
+                    foreach (var defil in f.GetVisualDescendants().OfType<ScrollViewer>().Where(x => x.Content is AudioJeu5).Take(1))
+                    {
+                        defil.Offset = new Vector(0, 460); Capturer(f, dossier, "sombre-audio-simple-son3d.png", rapport, ref erreurs);
+                        double l = f.Width; f.Width = 1000; for (int k = 0; k < 3; k++) Dispatcher.UIThread.RunJobs();
+                        Capturer(f, dossier, "petit-audio-simple-son3d.png", rapport, ref erreurs);
+                        f.Width = l; defil.Offset = new Vector(0, 0); for (int k = 0; k < 3; k++) Dispatcher.UIThread.RunJobs();
+                    }
                     // carte « Velox Studio » : à nommer, branché, Pas boostés coupé (son normal), débranché
                     {
                         var ex = AudioJeu5.Exemple; string idCable = ex.Cables[0].Sortie;

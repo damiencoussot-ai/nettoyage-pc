@@ -9,6 +9,7 @@ namespace NettoyagePC
         {
             N("6.0", "Velox te parle : dis ce qui ne va pas sans quitter ton jeu, par exemple « j'entends mal les pas » ou « mon jeu saccade ». Velox cherche la cause, répare ce qu'il peut et te répond dans le casque. « Remets comme avant » défait son dernier changement.",
                 "La voix est coupée tant que tu ne l'allumes pas, dans l'Aide. Tu choisis une touche à maintenir ou le mot « Velox ». Tout se passe sur ton PC : ta voix n'est ni enregistrée ni envoyée.",
+                "Son 3D au casque : quand ton jeu envoie du 5.1 ou du 7.1 dans Velox Studio, un pas derrière toi sonne derrière toi, et plus comme un pas devant. Trois sons au choix dans le Studio son. Il est coupé tant que tu ne l'allumes pas.",
                 "Autopilote : après une partie où le mode jeu était allumé, Windows ne reste plus en « Performances élevées » : ton mode d'alimentation d'avant revient."),
             N("5.39", "Velox prévient : Velox compare tes parties jeu par jeu. Si un jeu perd des FPS ou si ta carte graphique chauffe plus qu'avant, il te le dit une fois le jeu fermé, avec les chiffres d'avant et d'après.",
                 "Revenir au pilote d'avant : si tes FPS ont baissé depuis un nouveau pilote graphique, un bouton remet celui que Windows a gardé. Rien ne change sans ton clic."),

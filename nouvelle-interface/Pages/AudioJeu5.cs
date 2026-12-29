@@ -2029,7 +2029,7 @@ namespace NettoyagePC.Nouveau
             var et = v.MoteurEtat ?? new MoteurSon.EtatMoteur();
             bool cable = v.Cables.Count > 0;
             int forceVue, armeVue, styleVu; bool mesPasVu; m.Effectifs(et.JeuCle, out forceVue, out armeVue, out styleVu, out mesPasVu);
-            string sig = cable + "|" + m.Actif + "|" + forceVue + "|" + armeVue + "|" + m.ParJeuActif + "|" + styleVu + "|" + et.JeuCle + "|" + m.JeuxSeulement + "|" + mesPasVu + "|" + pasOccupe + "|" + (et.Erreur != "");
+            string sig = cable + "|" + m.Actif + "|" + forceVue + "|" + armeVue + "|" + m.ParJeuActif + "|" + styleVu + "|" + et.JeuCle + "|" + m.JeuxSeulement + "|" + mesPasVu + "|" + pasOccupe + "|" + (et.Erreur != "") + "|" + m.Son3D + "|" + NoteSon3D(m, et, v.HeSuVi);
             if (sig != signaturePas)
             {
                 signaturePas = sig;
@@ -2081,6 +2081,20 @@ namespace NettoyagePC.Nouveau
                     }
                     ToolTip.SetTip(ligneArme, Langue.T("Tes tirs sont joués au centre du son, ceux des ennemis viennent d'une direction. Velox baisse seulement tes rafales : un ennemi qui marche sur le côté pendant que tu tires reste audible. Un son faible devant toi n'est pas touché."));
                     blocReglages.Children.Add(ligneArme);
+                    // son 3D pour casque : devant, côté et derrière séparés
+                    var ligne3D = new WrapPanel();
+                    ligne3D.Children.Add(NomLigne("Son 3D :"));
+                    for (int i = 0; i < Son3D.Noms.Length; i++)
+                    {
+                        int i3 = i;
+                        var b = Puce(Langue.T(Son3D.Noms[i]), () => ReglerSon3D(i3));
+                        Marquer(b, m.Son3D == i, Studio.Magenta);
+                        ligne3D.Children.Add(b);
+                    }
+                    ToolTip.SetTip(ligne3D, Langue.T(AideSon3D));
+                    blocReglages.Children.Add(ligne3D);
+                    string note3D = NoteSon3D(m, et, v.HeSuVi);
+                    if (note3D != "") blocReglages.Children.Add(Studio.T(Langue.T(note3D), 12, Studio.Ambre));
                     var ligneOptions = new WrapPanel();
                     var bJeux = Puce(Langue.T("Seulement en jeu"), () => ReglerPas(null, !m.JeuxSeulement));
                     ToolTip.SetTip(bJeux, Langue.T("Le son est traité seulement quand un jeu reconnu tourne (Warzone, Valorant, CS2…) : musique et vidéos restent intactes."));
@@ -2515,6 +2529,32 @@ namespace NettoyagePC.Nouveau
                 var m = MoteurSon.LirePourModifier(); AppliquerReglagePas(m, JeuEnCoursMoteur(), null, null, style, null); MoteurSon.Ecrire(m);   // le moteur l'applique dans la demi-seconde
                 if (Releve != null) Releve.Moteur = m;
                 Confirmer(F, Langue.T("Style"), Langue.T(style == 1 ? "Puissant" : "Net"), true);
+                signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
+                signatureSimple = null; MajSimple(Releve ?? new ReleveAudioJeu());
+            }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
+        }
+
+        private const string AideSon3D = "Au casque, un pas derrière toi sonne derrière toi, et plus comme un pas devant. Chaque oreille est différente : essaie les profils et garde celui où tu te repères le mieux. Il faut le jeu en 5.1 ou 7.1 ; la musique et les vidéos ne changent pas.";
+
+        /// <summary>Ce qui empêche le son 3D de bien agir en ce moment, ou "".</summary>
+        internal static string NoteSon3D(ReglagesMoteurSon m, MoteurSon.EtatMoteur et, EtatHeSuVi h)
+        {
+            if (m.Son3D == Son3D.Coupe) return "";
+            if (h != null && h.Present && h.Inclus && h.Actif) return "HeSuVi fait déjà du son 3D : coupe-le, sinon les deux se mélangent et la direction se brouille.";
+            if (m.Actif && et.Marche && et.Erreur == "" && !Son3D.Possible(et.Canaux)) return "Le son arrive en stéréo : le son 3D attend un jeu réglé en 7.1 dans Velox Studio.";
+            return "";
+        }
+
+        private void ReglerSon3D(int profil)
+        {
+            if (exemple) return;
+            if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
+            try
+            {
+                var m = MoteurSon.LirePourModifier(); m.Son3D = profil; MoteurSon.Ecrire(m);   // le moteur glisse d'un son à l'autre en 30 ms
+                if (Releve != null) Releve.Moteur = m;
+                Confirmer(F, Langue.T("Son 3D"), Langue.T(Son3D.Noms[profil]), profil != Son3D.Coupe);
                 signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
                 signatureSimple = null; MajSimple(Releve ?? new ReleveAudioJeu());
             }

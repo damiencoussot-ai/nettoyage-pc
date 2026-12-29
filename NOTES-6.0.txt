@@ -3,6 +3,7 @@ Velox 6.0 — Velox te parle
 Les nouveautés
 - Velox te parle : dis ce qui ne va pas sans quitter ton jeu, par exemple « j'entends mal les pas » ou « mon jeu saccade ». Velox cherche la cause, répare ce qu'il peut et te répond dans le casque. « Remets comme avant » défait son dernier changement. La voix est ouverte à tous ; les réparations du son demandent Premium.
 - La voix est coupée tant que tu ne l'allumes pas, dans l'Aide. Tu choisis une touche à maintenir ou le mot « Velox ». Tout se passe sur ton PC : ta voix n'est ni enregistrée ni envoyée.
+- [Premium] Son 3D au casque : quand ton jeu envoie du 5.1 ou du 7.1 dans Velox Studio, un pas derrière toi sonne derrière toi, et plus comme un pas devant. Trois sons au choix dans le Studio son. Il est coupé tant que tu ne l'allumes pas.
 - [Premium] Autopilote : après une partie où le mode jeu était allumé, Windows ne reste plus en « Performances élevées » : ton mode d'alimentation d'avant revient.
 
 Tes réglages, ton historique, ta planète et Premium sont conservés.

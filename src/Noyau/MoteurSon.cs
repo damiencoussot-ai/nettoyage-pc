@@ -56,6 +56,8 @@ namespace NettoyagePC
         /// <summary>Touches de déplacement surveillées par « Mes pas plus discrets » (codes de touche Windows), ou null pour
         /// celles de base (ZQSD, WASD, flèches). Lettres, chiffres et flèches seulement, 16 au plus.</summary>
         public int[] TouchesPas;
+        /// <summary>Son 3D pour casque (voir la classe Son3D) : 0 coupé, 1 et 2 les profils, 3 accentué. Agit en jeu, en 5.1 ou 7.1.</summary>
+        public int Son3D;
         /// <summary>« Mode tournoi » : le réglage du son est verrouillé (ni raccourci, ni bouton ne le change) jusqu'à ce que le
         /// joueur coupe ce mode. Le voyant des pas de l'overlay est caché.</summary>
         public bool Tournoi;
@@ -108,6 +110,7 @@ namespace NettoyagePC
             Force = Math.Max(0, Math.Min(130, Force));
             Arme = Math.Max(0, Math.Min(2, Arme));
             Style = Math.Max(0, Math.Min(1, Style));
+            Son3D = Math.Max(0, Math.Min(NettoyagePC.Son3D.Dernier, Son3D));
             var pj = new Dictionary<string, int[]>();
             if (ParJeu != null)
                 foreach (var kv in ParJeu)
@@ -130,7 +133,7 @@ namespace NettoyagePC
             {
                 { "Actif", Actif }, { "Relais", Relais }, { "Force", Force }, { "JeuxSeulement", JeuxSeulement },
                 { "Source", Source }, { "Destination", Destination }, { "DefautAvant", DefautAvant }, { "Arme", Arme }, { "Style", Style },
-                { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "Tournoi", Tournoi }, { "Mort", Mort }, { "ToucheMort", ToucheMort }, { "TouchesPas", TouchesPas == null ? null : (object)TouchesPas.Select(x => (object)x).ToArray() }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)kv.Value.Select(x => (object)x).ToArray()) },
+                { "ParJeuActif", ParJeuActif }, { "RenommerAuRallumage", RenommerAuRallumage }, { "MesPas", MesPas }, { "Son3D", Son3D }, { "Tournoi", Tournoi }, { "Mort", Mort }, { "ToucheMort", ToucheMort }, { "TouchesPas", TouchesPas == null ? null : (object)TouchesPas.Select(x => (object)x).ToArray() }, { "ParJeu", (ParJeu ?? new Dictionary<string, int[]>()).ToDictionary(kv => kv.Key, kv => (object)kv.Value.Select(x => (object)x).ToArray()) },
             });
         }
 
@@ -156,6 +159,7 @@ namespace NettoyagePC
                 if (d.TryGetValue("ParJeuActif", out o) && o is bool pa) r.ParJeuActif = pa;
                 if (d.TryGetValue("RenommerAuRallumage", out o) && o is bool ra) r.RenommerAuRallumage = ra;
                 if (d.TryGetValue("MesPas", out o) && o is bool mp) r.MesPas = mp;
+                if (d.TryGetValue("Son3D", out o)) r.Son3D = (int)Math.Round(Convert.ToDouble(o, CultureInfo.InvariantCulture));
                 if (d.TryGetValue("Tournoi", out o) && o is bool tn) r.Tournoi = tn;
                 if (d.TryGetValue("Mort", out o) && o is bool mo) r.Mort = mo;
                 if (d.TryGetValue("ToucheMort", out o)) r.ToucheMort = (int)Math.Round(Convert.ToDouble(o, CultureInfo.InvariantCulture));

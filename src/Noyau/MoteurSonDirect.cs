@@ -470,6 +470,8 @@ namespace NettoyagePC
             public int Manques, Pertes;
             /// <summary>(casque) câble en 5.1 / 7.1, casque stéréo : Velox réunit les voies lui-même (voir ReunirStereo).</summary>
             public bool EnStereo; public float[] Stereo = new float[0]; public float GainStereo = 1;
+            /// <summary>Son 3D pour casque (voir Son3D) et profil voulu en ce moment (0 : coupé, ou aucun jeu en cours).</summary>
+            public Son3D Relief; public int Relief3D;
             public void Fermer()
             {
                 try { if (Client != null) Client.Stop(); } catch { }
@@ -706,6 +708,7 @@ namespace NettoyagePC
                         relais.JoueurBouge = mesPasEnCours && DeplacementJoueur.Bouge;
                     }
                     comp = relais != null ? relais.Actuel : null;
+                    if (ren != null) ren.Relief3D = r.Traite(jeu) ? r.Son3D : Son3D.Coupe;   // la musique et les vidéos ne changent pas
                     // ouverture (ou réouverture après une erreur, une seconde plus tard)
                     if ((cap == null || ren == null) && t - derniereErreur >= 1000)
                     {
@@ -891,7 +894,10 @@ namespace NettoyagePC
             if (ren.EnStereo)
             {
                 if (ren.Stereo.Length < 2 * images) ren.Stereo = new float[2 * images + 128];
-                ReunirStereo(t, images, canaux, ren.Stereo, fe, ref ren.GainStereo);
+                if (ren.Relief == null && ren.Relief3D != Son3D.Coupe && Son3D.Possible(canaux)) ren.Relief = new Son3D(canaux, fe);
+                if (ren.Relief != null) ren.Relief.Choisir(ren.Relief3D);
+                if (ren.Relief != null && ren.Relief.Agit) ren.Relief.Traiter(t, images, ren.Stereo, ref ren.GainStereo);
+                else ReunirStereo(t, images, canaux, ren.Stereo, fe, ref ren.GainStereo);
                 t = ren.Stereo; canaux = 2;
             }
             int pad;
