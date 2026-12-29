@@ -6,4 +6,4 @@ Les nouveautés
 - [Premium] Son 3D au casque : quand ton jeu envoie du 5.1 ou du 7.1 dans Velox Studio, un pas derrière toi sonne derrière toi, et plus comme un pas devant. Trois sons au choix dans le Studio son. Il est coupé tant que tu ne l'allumes pas.
 - [Premium] Autopilote : après une partie où le mode jeu était allumé, Windows ne reste plus en « Performances élevées » : ton mode d'alimentation d'avant revient.
 
-Tes réglages, ton historique, ta planète et Premium sont conservés.
+Tes réglages, ton historique, ta planète et Premium sont conservés. Les clés Premium payées une seule fois restent valables en 6.0.

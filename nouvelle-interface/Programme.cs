@@ -1772,7 +1772,7 @@ namespace NettoyagePC.Nouveau
                 Habillage.ChoisirCouleur("aurore"); f.ChangerTheme(true);
                 Etat5.Exemple = new System.Collections.Generic.List<EtatFonction>
                 {
-                    new EtatFonction { Id = "premium", Nom = "Premium", Groupe = EtatFonctions.Application, Actif = true, Detail = "Actif sur ce PC, pour les versions 4 et 5." },
+                    new EtatFonction { Id = "premium", Nom = "Premium", Groupe = EtatFonctions.Application, Actif = true, Detail = "Actif sur ce PC, pour les versions 4, 5 et 6." },
                     new EtatFonction { Id = "entretien", Nom = "Entretien automatique", Groupe = EtatFonctions.Automatique, Actif = true, Detail = "Nettoyage rapide chaque dimanche, optimisation complète toutes les 4 semaines, surveillance des disques." },
                     new EtatFonction { Id = "verifmaj", Nom = "Recherche des nouvelles versions", Groupe = EtatFonctions.Automatique, Actif = true, Detail = "À l'ouverture, puis toutes les 6 heures si la fenêtre reste ouverte." },
                     new EtatFonction { Id = "gardien", Nom = "Gardien en temps réel", Groupe = EtatFonctions.Automatique, Actif = true, Premium = true, Detail = "Veille en continu : démarrage, disque, antivirus, mémoire, chauffe.", Probleme = Langue.T("Activé, mais il ne tourne pas en ce moment."), Reparation = "gardien-demarrer" },

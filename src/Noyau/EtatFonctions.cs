@@ -40,7 +40,7 @@ namespace NettoyagePC
             var p = ajouter("premium", "Premium", premium, false);
             p.Groupe = Application;
             p.Detail = Licence.EnEssai ? Langue.F("Essai gratuit : {0} jour(s) restant(s).", Licence.JoursEssaiRestants)
-                : premium ? Langue.T("Actif sur ce PC, pour les versions 4 et 5.") : Langue.T("Version gratuite : les outils Premium sont verrouillés.");
+                : premium ? Langue.T("Actif sur ce PC, pour les versions 4, 5 et 6.") : Langue.T("Version gratuite : les outils Premium sont verrouillés.");
 
             // ---- entretien automatique (tâches planifiées)
             bool hebdo = false, complet = false, surveillance = false;
