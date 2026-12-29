@@ -57,7 +57,7 @@ namespace NettoyagePC
 
         public void Pause() { PauseJusqua = DateTime.Now.AddHours(1); S.Infobulle(Langue.T("Velox : gardien en pause")); }
 
-        public void Recharger() { R = ReglagesGardien.Lire(); if (!R.Actif) S.Quitter(); }
+        public void Recharger() { var lus = ReglagesGardien.Lire(); if (ReglagesGardien.Illisible) return; R = lus; if (!R.Actif) S.Quitter(); }
 
         public static void OuvrirAppli(string args)
         {
@@ -78,7 +78,7 @@ namespace NettoyagePC
         }
         private void Noter(string cle) { lock (etat) etat[cle] = DateTime.Now.ToString("o"); EnregistrerEtat(); }
         private bool Depuis(string cle, double heures) { return (DateTime.Now - Date(cle)).TotalHours >= heures; }
-        private void EnregistrerEtat() { try { Directory.CreateDirectory(Chemins.Local); string t; lock (etat) t = Json.Ecrire(etat); File.WriteAllText(FichierEtat, t); } catch { } }
+        private void EnregistrerEtat() { try { Directory.CreateDirectory(Chemins.Local); string t; lock (etat) t = Json.Ecrire(etat); FichierPartage.Remplacer(FichierEtat, t); } catch { } }
 
         // ------------------------------------------------------------ Vérifications (une fois par minute)
         public void Verifier()

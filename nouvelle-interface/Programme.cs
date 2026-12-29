@@ -49,6 +49,7 @@ namespace NettoyagePC.Nouveau
                     // nouveautés après une mise à jour, puis recherche d'une nouvelle version (« Installer maintenant »)
                     if (!Installation5.Apercu && FichierEssaiDemarrage == null) Dispatcher.UIThread.Post(() => MisesAJourAuto5.AuDemarrage(f, ProfilCree), DispatcherPriority.Background);
                 });
+                if (FichierEssaiDemarrage == null) f.PremiereOuverture(() => GardeInterface.Poser(t => f.Statut(t, true)));
                 bureau.MainWindow = f;
                 if (FichierEssaiDemarrage != null)
                 {

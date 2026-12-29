@@ -70,7 +70,7 @@ namespace NettoyagePC.Nouveau.Temoin
                     var fr = new FileInfo(FichierReglages);
                     DateTime tr = fr.Exists ? fr.LastWriteTimeUtc : default;
                     var r = !charge || forcer || tr != luReglages ? Json.LireFichier(FichierReglages) as Dictionary<string, object> : null;
-                    luReglages = tr;
+                    luReglages = FichierPartage.Illisible(FichierReglages) ? default : tr;
                     if (r != null)
                     {
                         Reglages.Actif = Json.Bool(r, "actif", true); Reglages.OuvrirSeul = Json.Bool(r, "ouvrirSeul", true);
@@ -85,6 +85,7 @@ namespace NettoyagePC.Nouveau.Temoin
                     if (charge && !forcer && t == lu && taille == luTaille) return;
                     charge = true; lu = t; luTaille = taille;
                     var d = Json.LireFichier(FichierCarnet) as Dictionary<string, object>;
+                    if (d == null && FichierPartage.Illisible(FichierCarnet)) { charge = false; return; }   // retenu un instant : relu au prochain passage, jamais réécrit vide
                     if (d == null) { if (ProchaineConfrontation == default) PlanifierConfrontation(true); return; }
                     Entrees = Json.Objets(Json.Valeur(d, "entrees")).Select(x => new Entree
                     {

@@ -275,7 +275,7 @@ namespace NettoyagePC
             try
             {
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(FichierEtat, Json.Ecrire(new Dictionary<string, object> { { "Jeu", jeu ?? "" }, { "Exe", DernierExe ?? "" }, { "Debut", DateTime.Now.ToString("o") }, { "PlanAvant", avant }, { "OneDrive", oneDrive }, { "Notifications", notifs } }));
+                FichierPartage.Remplacer(FichierEtat, Json.Ecrire(new Dictionary<string, object> { { "Jeu", jeu ?? "" }, { "Exe", DernierExe ?? "" }, { "Debut", DateTime.Now.ToString("o") }, { "PlanAvant", avant }, { "OneDrive", oneDrive }, { "Notifications", notifs } }));
             }
             catch { }
             return string.Join(", ", faits);
@@ -289,6 +289,7 @@ namespace NettoyagePC
             if (!Actif) return null;
             Dictionary<string, object> e = null;
             try { e = Json.LireFichier(FichierEtat) as Dictionary<string, object>; } catch { }
+            if (e == null && FichierPartage.Illisible(FichierEtat)) return null;   // retenu un instant : l'effacer aurait laissé le PC en « Performances élevées »
             try { File.Delete(FichierEtat); } catch { }
             if (e == null) return null;
             var s = new SessionJeu { Jeu = Json.Texte(e, "Jeu"), Fin = DateTime.Now };
@@ -308,7 +309,7 @@ namespace NettoyagePC
             try
             {
                 var l = Sessions(); l.Insert(0, s);
-                File.WriteAllText(FichierSessions, Json.Ecrire(l.Take(40).Select(x => (object)new Dictionary<string, object>
+                FichierPartage.Remplacer(FichierSessions, Json.Ecrire(l.Take(40).Select(x => (object)new Dictionary<string, object>
                     { { "Jeu", x.Jeu }, { "Debut", x.Debut.ToString("o") }, { "Fin", x.Fin.ToString("o") }, { "Performances", x.Performances }, { "OneDrive", x.OneDrive }, { "Notifications", x.Notifications } }).ToList()));
             }
             catch { }

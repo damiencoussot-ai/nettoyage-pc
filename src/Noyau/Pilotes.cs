@@ -109,7 +109,7 @@ namespace NettoyagePC
             var c = new ClassementMaj { Coche = !m.Facultative };
             string t = m.Titre;
             Func<string, bool> re = motif => Regex.IsMatch(t, motif, RegexOptions.IgnoreCase);
-            if (m.Categories.Contains("3689bdc8-b205-4af4-8d4a-a63924c5e9d5") || re("feature update|mise à jour des fonctionnalités|Windows 1\\d, version"))
+            if (m.Categories.Contains("3689bdc8-b205-4af4-8d4a-a63924c5e9d5") || re("feature update|mise à jour des fonctionnalités|^Windows 1\\d, version"))
             { c.Type = "Nouvelle version"; c.Coche = false; c.Conseil = "Gros changement : à faire depuis Windows Update, quand tu as le temps"; c.Ordre = 6; }
             else if (m.Categories.Contains("e0789628-ce08-4437-be74-2495b842f43b") || re("defender|security intelligence|veille de sécurité|KB2267602"))
             { c.Type = "Antivirus"; c.Coche = true; c.Conseil = "Recommandé : protection à jour"; c.Ordre = 0; }

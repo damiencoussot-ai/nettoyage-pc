@@ -58,7 +58,7 @@ namespace NettoyagePC
                 string f = Path.Combine(Dossier, DateTime.Now.ToString("yyyy-MM-dd") + ".json");
                 if (File.Exists(f)) return;
                 Directory.CreateDirectory(Dossier);
-                File.WriteAllText(f, Json.Ecrire(Prendre()));
+                FichierPartage.Remplacer(f, Json.Ecrire(Prendre()));
                 foreach (var ancien in Directory.GetFiles(Dossier, "*.json"))
                 {
                     DateTime d;
@@ -184,7 +184,7 @@ namespace NettoyagePC
                 var l = tous.Where(kv => kv.Key != "" && kv.Value > 0).OrderByDescending(kv => kv.Key).Take(400)
                     .Select(kv => (object)new Dictionary<string, object> { { "Date", kv.Key }, { "Total", kv.Value } }).ToArray();
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(FichierDemarrages, Json.Ecrire(l));
+                FichierPartage.Remplacer(FichierDemarrages, Json.Ecrire(l));
             }
             catch (Exception ex) { JournalDemarrage.Erreur("enregistrement des démarrages", ex); }
         }
@@ -254,9 +254,9 @@ namespace NettoyagePC
             for (int i = 1; i < inst.Count; i++)
             {
                 var a = inst[i - 1].Item2; var b = inst[i].Item2; DateTime d = inst[i].Item1.AddHours(9);
-                foreach (var n in Json.Textes(b, "Demarrage").Except(Json.Textes(a, "Demarrage"), StringComparer.OrdinalIgnoreCase))
+                if (Json.Valeur(a, "Demarrage") != null) foreach (var n in Json.Textes(b, "Demarrage").Except(Json.Textes(a, "Demarrage"), StringComparer.OrdinalIgnoreCase))
                     r.Changements.Add(new Changement { Date = d, Type = "Démarrage", Titre = Langue.F("Ajouté au démarrage : {0}", n), Suspicion = 2, Pourquoi = Langue.T("Il se lance à chaque démarrage et occupe le PC en arrière-plan."), Cible = "page:Demarrage" });
-                foreach (var n in Json.Textes(b, "Services").Except(Json.Textes(a, "Services"), StringComparer.OrdinalIgnoreCase))
+                if (Json.Valeur(a, "Services") != null) foreach (var n in Json.Textes(b, "Services").Except(Json.Textes(a, "Services"), StringComparer.OrdinalIgnoreCase))
                     r.Changements.Add(new Changement { Date = d, Type = "Service", Titre = Langue.F("Nouveau service automatique : {0}", n), Suspicion = 1, Pourquoi = Langue.T("Il tourne en permanence, même quand le programme est fermé."), Cible = "uri:services.msc" });
                 string alA = Json.Texte(a, "Alimentation"), alB = Json.Texte(b, "Alimentation");
                 if (alA != "" && alB != "" && alA != alB)

@@ -241,7 +241,8 @@ namespace NettoyagePC
 
         public static object LireFichier(string chemin)
         {
-            try { string t = FichierPartage.Lire(chemin); return t == null ? null : Lire(t); } catch { return null; }
+            try { string t = FichierPartage.Lire(chemin); FichierPartage.NoterLecture(chemin, true); return t == null ? null : Lire(t); }
+            catch { FichierPartage.NoterLecture(chemin, false); return null; }
         }
 
         /// <summary>Comme LireFichier, avant de modifier puis réécrire : null si le fichier manque ou est abîmé (une copie
@@ -250,6 +251,7 @@ namespace NettoyagePC
         public static object LirePourModifier(string chemin)
         {
             string t = FichierPartage.Lire(chemin);
+            FichierPartage.NoterLecture(chemin, true);
             if (string.IsNullOrWhiteSpace(t)) return null;
             var o = Lire(t);
             if (o == null) { try { File.Copy(chemin, chemin + ".abime", true); } catch { } }

@@ -873,12 +873,9 @@ namespace NettoyagePC.Nouveau.Planete
         {
             try
             {
-                Directory.CreateDirectory(Chemins.Local);
                 // écrit à côté puis remplace d'un coup : la planète ne lit jamais un fichier à moitié écrit
-                string provisoire = Fichier + ".tmp";
-                File.WriteAllText(provisoire, Json.Ecrire(new System.Collections.Generic.Dictionary<string, object> { { "v", 2 }, { "active", Active }, { "fps", Fps }, { "ville", Ville ?? "" }, { "lat", Latitude }, { "lon", Longitude }, { "theme", Theme ?? "classique" },
+                FichierPartage.Remplacer(Fichier, Json.Ecrire(new System.Collections.Generic.Dictionary<string, object> { { "v", 2 }, { "active", Active }, { "fps", Fps }, { "ville", Ville ?? "" }, { "lat", Latitude }, { "lon", Longitude }, { "theme", Theme ?? "classique" },
                     { "position", Position ?? "centre" }, { "taille", Taille ?? "moyenne" }, { "profil", Profil ?? "auto" }, { "fetes", Fetes }, { "tousEcrans", TousEcrans }, { "nomsToujours", NomsToujours } }));
-                File.Move(provisoire, Fichier, true);
                 cacheLu = null;
             }
             catch { }

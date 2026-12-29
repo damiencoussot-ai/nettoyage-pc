@@ -67,7 +67,7 @@ namespace NettoyagePC.Nouveau
             Spacing = 14; Margin = new Thickness(0, 0, 12, 0);
             var entete = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             var s = new StackPanel { Spacing = 6 };
-            tTitre = new TextBlock { Text = "Analyse du matériel…", FontFamily = Habillage.Affichage, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte), TextWrapping = TextWrapping.Wrap };
+            tTitre = new TextBlock { Text = Langue.T("Analyse du matériel…"), FontFamily = Habillage.Affichage, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte), TextWrapping = TextWrapping.Wrap };
             tDetail = new TextBlock { Text = Langue.T("Écrans, carte graphique et mémoire vive : Velox vérifie qu'ils donnent tout ce qu'ils peuvent. Rien n'est modifié."), FontFamily = Habillage.Corps, FontSize = 13.5, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap };
             s.Children.Add(tTitre); s.Children.Add(tDetail);
             entete.Children.Add(s);
@@ -83,7 +83,7 @@ namespace NettoyagePC.Nouveau
         {
             if (enCours) return;
             enCours = true; bRevoir.IsEnabled = false;
-            tTitre.Text = "Analyse du matériel…";
+            tTitre.Text = Langue.T("Analyse du matériel…");
             Task.Run(() => { try { return Potentiel.Analyser(); } catch { return new List<PointPotentiel>(); } }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
                 var P = Habillage.P;

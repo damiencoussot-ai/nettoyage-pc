@@ -49,7 +49,7 @@ namespace NettoyagePC
                     { "Date", c.Date.ToString("o", CultureInfo.InvariantCulture) }, { "Type", c.Type }, { "Avant", c.Avant }, { "Apres", c.Apres }, { "Octets", c.Octets },
                 }).ToList();
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(Fichier, Json.Ecrire(sortie));
+                FichierPartage.Remplacer(Fichier, Json.Ecrire(sortie));
             }
             catch (Exception ex) { JournalDemarrage.Erreur("rapport avant / après", ex); }
         }

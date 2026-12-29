@@ -120,7 +120,7 @@ namespace NettoyagePC
             if (d.MpPresent && !d.MpTempsReel && d.AutresAv.Count == 0) { Point("probleme", "Protection antivirus en temps réel désactivée.", "Ouvrir Sécurité Windows", "uri:windowsdefender://threat"); }
             else if (d.MpPresent && d.MpTempsReel && d.MpAge >= 7) { Point("attention", "Signatures antivirus vieilles de " + d.MpAge + " jours.", "Mettre à jour", "action:antivirus"); }
             else if (d.AutresAv.Count > 0) Point("ok", "Antivirus actif : " + string.Join(", ", d.AutresAv), null, null);
-            else Point("ok", "Antivirus Microsoft Defender actif et à jour.", null, null);
+            else if (d.MpPresent) Point("ok", "Antivirus Microsoft Defender actif et à jour.", null, null);   // Windows n'a rien répondu : rien à affirmer
             foreach (var a in d.AccesDistants)
             {
                 Point(a.Connexions > 0 ? "probleme" : "attention", Langue.F(a.Connexions > 0 ? "{0} est ouvert et connecté : quelqu'un peut voir ton écran." : "{0} est ouvert : il permet de prendre la main sur ton PC.", a.Nom), "Vérifier", "code:bouclier");

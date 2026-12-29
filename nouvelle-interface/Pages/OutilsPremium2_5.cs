@@ -212,7 +212,7 @@ namespace NettoyagePC.Nouveau
             F.Statut(Langue.F(coche ? "« {0} » sera de nouveau mise à jour…" : "« {0} » restera dans sa version actuelle…", a.Nom));
             Task.Run(() => MajAppsAuto.Exclure(a.Id, !coche)).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
-                if (t.Result) { a.Exclue = !coche; F.Statut(Langue.F(coche ? "« {0} » sera de nouveau mise à jour." : "« {0} » est exclue des mises à jour automatiques.", a.Nom)); }
+                if (!t.IsFaulted && t.Result) { a.Exclue = !coche; F.Statut(Langue.F(coche ? "« {0} » sera de nouveau mise à jour." : "« {0} » est exclue des mises à jour automatiques.", a.Nom)); }
                 else { F.Statut(Langue.F("winget a refusé le changement pour « {0} ».", a.Nom), true); Charger(); }
             }));
             return true;

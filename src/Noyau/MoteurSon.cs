@@ -1434,7 +1434,8 @@ namespace NettoyagePC
             try
             {
                 System.IO.Directory.CreateDirectory(Chemins.Local);
-                var lignes = Parties().Select(x => x.Ligne()).ToList();
+                // lu avec quelques essais : un fichier retenu un instant passait pour vide, et les 19 autres parties étaient effacées
+                var lignes = (FichierPartage.Lire(FichierParties) ?? "").Split('\n').Select(PartieJouee.Lire).Where(x => x != null).Select(x => x.Ligne()).ToList();
                 lignes.Add(p.Ligne());
                 if (lignes.Count > PartiesGardees) lignes.RemoveRange(0, lignes.Count - PartiesGardees);
                 string temp = FichierParties + ".tmp";

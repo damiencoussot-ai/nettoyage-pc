@@ -299,7 +299,7 @@ namespace NettoyagePC
             double m1a = BoiteNoire.Mediane(avec.Select(b => b.Fps1).ToList()), m1s = BoiteNoire.Mediane(sans.Select(b => b.Fps1).ToList());
             double sa = avec.Average(b => b.SaccadesMin), ss = sans.Average(b => b.SaccadesMin);
             e.Gain1 = m1s > 0 ? (m1a - m1s) / m1s : 0;
-            e.GainSaccades = ss >= 0.05 ? (ss - sa) / ss : 0;
+            e.GainSaccades = ss >= 0.05 ? (ss - sa) / ss : sa >= 0.2 ? -1 : 0;   // aucune saccade avant, et le réglage en apporte : ce n'est pas « pareil »
             double pMieux1 = MannWhitney(avec.Select(b => b.Fps1).ToList(), sans.Select(b => b.Fps1).ToList());
             double pPire1 = MannWhitney(sans.Select(b => b.Fps1).ToList(), avec.Select(b => b.Fps1).ToList());
             double pMoinsSac = MannWhitney(sans.Select(b => b.SaccadesMin).ToList(), avec.Select(b => b.SaccadesMin).ToList());
@@ -473,7 +473,7 @@ namespace NettoyagePC
                 lock (priorites) l = priorites.Select(kv => (object)new Dictionary<string, object> { { "Pid", kv.Key.ToString(CultureInfo.InvariantCulture) }, { "Avant", kv.Value.ToString() }, { "Debut", Debut(kv.Key) } }).ToList();
                 if (l.Count == 0 && planAvant == "") { if (File.Exists(FichierRetablir)) File.Delete(FichierRetablir); return; }
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(FichierRetablir, Json.Ecrire(new Dictionary<string, object> { { "Plan", planAvant }, { "Priorites", l } }));
+                FichierPartage.Remplacer(FichierRetablir, Json.Ecrire(new Dictionary<string, object> { { "Plan", planAvant }, { "Priorites", l } }));
             }
             catch { }
         }
@@ -575,7 +575,7 @@ namespace NettoyagePC
         private static void Ecrire(List<JeuAutopilote> tous)
         {
             Directory.CreateDirectory(Chemins.Local);
-            File.WriteAllText(Fichier, Json.Ecrire(tous.Take(30).Select(x => (object)new Dictionary<string, object>
+            FichierPartage.Remplacer(Fichier, Json.Ecrire(tous.Take(30).Select(x => (object)new Dictionary<string, object>
             {
                 { "Jeu", x.Jeu }, { "Cible", x.Cible ?? "" },
                 { "Essais", x.Essais.Select(e => (object)new Dictionary<string, object>

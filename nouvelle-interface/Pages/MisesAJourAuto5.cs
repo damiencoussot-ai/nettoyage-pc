@@ -101,7 +101,7 @@ namespace NettoyagePC.Nouveau
             f.EnregistrerReglage(r => r.ResumeSemaine = aujourdhui);
             Task.Run(() => ResumeSemaine.Calculer()).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
-                if (t.Result == null) return;
+                if (t.IsFaulted || t.Result == null) return;
                 // après le message « Prêt » du bilan
                 DispatcherTimer.RunOnce(() => f.Statut(t.Result.Texte), TimeSpan.FromSeconds(4));
             }));
@@ -111,7 +111,7 @@ namespace NettoyagePC.Nouveau
         {
             Task.Run(() => ResumeSemaine.Calculer()).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
-                if (t.Result != null) f.Demander(t.Result.Titre, t.Result.Texte, "Compris", null, r => { });
+                if (!t.IsFaulted && t.Result != null) f.Demander(t.Result.Titre, t.Result.Texte, "Compris", null, r => { });
             }));
         }
 

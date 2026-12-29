@@ -178,7 +178,7 @@ namespace NettoyagePC
             try
             {
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(Path.Combine(Chemins.Local, "sauvegarde-auto.json"), Json.Ecrire(new Dictionary<string, object>
+                FichierPartage.Remplacer(Path.Combine(Chemins.Local, "sauvegarde-auto.json"), Json.Ecrire(new Dictionary<string, object>
                 {
                     { "Date", DateTime.Now.ToString("o") }, { "Octets", copie }, { "Cible", cible }, { "Erreurs", erreurs.ToArray() }
                 }));
