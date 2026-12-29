@@ -1,0 +1,25 @@
+name: Repro polices (temporaire)
+on:
+  push:
+    branches: [ claude/project-thread-dgeg7w ]
+permissions:
+  contents: read
+jobs:
+  repro:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_TieredCompilation: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - shell: pwsh
+        run: |
+          dotnet build tests/ReproPolices -c Release -o r
+          ./r/ReproPolices.exe liste
+          foreach ($f in 'Bahnschrift','Segoe UI Symbol','Segoe UI Emoji','Segoe UI','Cascadia Mono') { foreach ($m in 'actuel','sur') { foreach ($k in 1..3) {
+            ./r/ReproPolices.exe $m $f 1500 2>&1 | Select-Object -First 6 | Out-String | Write-Host
+            Write-Host ("--> {0} {1} : code 0x{2:X8}" -f $m, $f, $LASTEXITCODE) } } }
+          exit 0

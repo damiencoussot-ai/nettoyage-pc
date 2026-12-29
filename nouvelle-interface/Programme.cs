@@ -197,7 +197,7 @@ namespace NettoyagePC.Nouveau
 
         public static AppBuilder BuildAvaloniaApp()
         {
-            return AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace();
+            return AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace().AvecPolicesSures();
         }
     }
 
@@ -240,7 +240,7 @@ namespace NettoyagePC.Nouveau
             {
                 JournalDemarrage.Noter("--- Auto-contrôle de Velox " + Appli.Version);
                 Habillage.Animations = false;
-                AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+                AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).AvecPolicesSures().SetupWithoutStarting();
                 try { Licence.Charger(); } catch { }
                 foreach (var code in new[] { "fr", "en" })
                 {
@@ -261,6 +261,7 @@ namespace NettoyagePC.Nouveau
                     f.Close();
                 }
                 Langue.Choisir("fr");
+                if (PolicesSures.Protegees == 0) throw new InvalidOperationException("lecture sûre des polices inactive");
                 JournalDemarrage.Noter("Auto-contrôle (version 5) réussi.");
                 return 0;
             }
@@ -1468,7 +1469,7 @@ namespace NettoyagePC.Nouveau
             // Audio jeu : calcul du fichier d'Equalizer APO, config.txt, Historique et annulation (dans un dossier d'essai : rien n'est lu ni écrit ailleurs)
             try { EssaisAudioJeu(rapport, ref erreurs); }
             catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : essais de l'audio jeu : " + ex); }
-            AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+            AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).AvecPolicesSures().SetupWithoutStarting();
             var f = new FenetrePrincipale(source) { Pseudo = "Damien" };
             f.Show();
             // style classique (l'apparence d'avant la 5.5), pour comparer

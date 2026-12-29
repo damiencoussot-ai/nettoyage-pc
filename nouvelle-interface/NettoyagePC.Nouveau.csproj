@@ -46,6 +46,11 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="11.3.0" />
+    <!-- PolicesSures.cs corrige une lecture dangereuse d'Avalonia : il lui faut quatre de ses classes internes (rien n'est
+         ajouté au programme). À revoir si la version d'Avalonia change -->
+    <PackageReference Include="Krafs.Publicizer" Version="2.3.2" PrivateAssets="all" />
+    <Publicize Include="Avalonia.Skia:Avalonia.Skia.GlyphTypefaceImpl;Avalonia.Skia:Avalonia.Skia.GlyphTypefaceImpl._typeface;Avalonia.Skia:Avalonia.Skia.FontManagerImpl" />
+    <Publicize Include="Avalonia.Skia:Avalonia.Skia.GlyphTypefaceImpl..ctor;Avalonia.Base:Avalonia.Media.IGlyphTypeface2;Avalonia.Base:Avalonia.Platform.IFontManagerImpl2" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.0" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.0" />
     <!-- rendu sans écran : captures automatiques de l'interface (essais et aperçus) -->
@@ -65,4 +70,12 @@
     <!-- dépendance d'Avalonia sous Linux : version corrigée (faille GHSA-xrw6-gwf8-vvr9, corrigée en 0.21.3) -->
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
   </ItemGroup>
+  <!-- PolicesSures.cs : compilation contre les vraies bibliothèques d'Avalonia (celles de « ref » cachent les classes internes) -->
+  <Target Name="VraiesBibliothequesAvalonia" AfterTargets="ResolveAssemblyReferences" BeforeTargets="PublicizeAssemblies">
+    <ItemGroup>
+      <_AvaloniaRef Include="@(ReferencePath)" Condition="'%(ReferencePath.NuGetPackageId)' == 'Avalonia'" />
+      <ReferencePath Remove="@(_AvaloniaRef)" />
+      <ReferencePath Include="@(_AvaloniaRef->'%(RootDir)%(Directory)..\..\lib\net8.0\%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
 </Project>

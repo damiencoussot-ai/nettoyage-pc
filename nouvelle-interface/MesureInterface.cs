@@ -37,7 +37,7 @@ namespace NettoyagePC.Nouveau
             {
                 JournalDemarrage.Preparer();
                 var chrono = Stopwatch.StartNew();
-                AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+                AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).AvecPolicesSures().SetupWithoutStarting();
                 try { Licence.Charger(); } catch { }
                 Langue.Choisir("fr");
                 Habillage.Gamer = gamer;

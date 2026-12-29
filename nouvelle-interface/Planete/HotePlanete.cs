@@ -339,7 +339,7 @@ namespace NettoyagePC.Nouveau.Planete
             int ic = Array.IndexOf(args, "--composition");
             // mode d'affichage d'Avalonia : celui par défaut s'affiche aussi sur le bureau surélevé (vérifié sous 24H2)
             string compo = ic >= 0 && ic + 1 < args.Length ? args[ic + 1] : "defaut";
-            var b = AppBuilder.Configure<AppPlanete>().UsePlatformDetect().LogToTrace();
+            var b = AppBuilder.Configure<AppPlanete>().UsePlatformDetect().LogToTrace().AvecPolicesSures();
             if (compo == "classique") b = b.With(new Win32PlatformOptions { CompositionMode = new[] { Win32CompositionMode.RedirectionSurface } });
             Composition = compo;
             AppDomain.CurrentDomain.UnhandledException += (o, e) => { try { JournalDemarrage.Erreur("planète : plantage", e.ExceptionObject as Exception); } catch { } };

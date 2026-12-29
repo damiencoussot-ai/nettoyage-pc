@@ -49,8 +49,8 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Pilote graphique sous Windows
-        run: dotnet test tests/Velox.Tests -c Release --filter "FullyQualifiedName~VigieEssais" --logger "console;verbosity=detailed"
+      - name: Pilote graphique et polices sous Windows
+        run: dotnet test tests/Velox.Tests -c Release --filter "FullyQualifiedName~VigieEssais|FullyQualifiedName~PolicesSuresEssais" --logger "console;verbosity=detailed"
 
   # Fluidité sur un vrai Windows (à la main : « Run workflow » sur la branche voulue) : ouverture de Velox avec et sans
   # code déjà compilé, ouverture de chaque rubrique avec les vraies lectures du PC, et repos sous un jeu en plein écran.
