@@ -412,6 +412,7 @@ namespace Velox.Tests
             try
             {
                 VoixReconnaissance.ProgrammeEssai = Environment.GetEnvironmentVariable("VELOX_EXE");   // le vrai Velox.exe publié, en un seul fichier
+                VoixParole.SansHasard = true;   // la même phrase dite autrement à chaque fois échouait par hasard (1 fois sur 11)
                 // « telecharger » : comme chez la personne, Velox télécharge et vérifie tout lui-même (vrai Windows sur GitHub)
                 bool telecharger = source == "telecharger";
                 if (telecharger)
@@ -444,7 +445,7 @@ namespace Velox.Tests
                                 Assert.Equal(cas.Value, VoixCommandes.Comprendre(texte));
                             }
             }
-            finally { try { Directory.Delete(VoixInstallation.Racine, true); } catch { } VoixInstallation.Racine = racine; }
+            finally { VoixParole.SansHasard = false; try { Directory.Delete(VoixInstallation.Racine, true); } catch { } VoixInstallation.Racine = racine; }
         }
     }
 }

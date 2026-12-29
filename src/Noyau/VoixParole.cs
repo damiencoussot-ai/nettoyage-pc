@@ -167,6 +167,9 @@ namespace NettoyagePC
 
         internal static string Programme { get { return Path.Combine(VoixInstallation.Dossier(VoixInstallation.Piper), "piper", OperatingSystem.IsWindows() ? "piper.exe" : "piper"); } }
 
+        /// <summary>(essais) Piper varie un peu à chaque phrase : sans ce hasard, l'essai entend toujours le même son.</summary>
+        internal static bool SansHasard;
+
         /// <summary>Piper reste ouvert deux minutes entre deux phrases : charger la voix prend plus de temps que parler.</summary>
         private void Lancer()
         {
@@ -177,6 +180,7 @@ namespace NettoyagePC
             i.ArgumentList.Add("--json-input"); i.ArgumentList.Add("--quiet");
             // la voix grave est le deuxième locuteur du modèle « upmc » ; le modèle « siwis » n'en a qu'un et refuse l'option
             if (voix == VoixInstallation.Grave) { i.ArgumentList.Add("--speaker"); i.ArgumentList.Add("1"); }
+            if (SansHasard) foreach (var a in new[] { "--noise_scale", "0", "--noise_w", "0" }) i.ArgumentList.Add(a);
             piper = Process.Start(i);
             try { piper.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
         }
