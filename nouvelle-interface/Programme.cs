@@ -76,6 +76,7 @@ namespace NettoyagePC.Nouveau
         [STAThread]
         public static int Main(string[] args)
         {
+            Langue.FixerFormats();
             int i = Array.IndexOf(args, "--captures");
             // --captures DOSSIER [--reel] : avec --reel (sous Windows), l'accueil montre le vrai bilan du PC (lecture seule)
             if (i >= 0 && i + 1 < args.Length) return Captures.Faire(args[i + 1], Array.IndexOf(args, "--reel") >= 0);

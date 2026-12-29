@@ -83,5 +83,25 @@ namespace Velox.Tests
             Assert.DoesNotContain(BilanPc.Points(new DonneesBilan()), p => p.Texte.Contains("Defender actif"));
             Assert.Contains(BilanPc.Points(new DonneesBilan { MpPresent = true, MpTempsReel = true }), p => p.Texte.Contains("Defender actif"));
         }
+
+        [Theory]
+        [InlineData("fr-FR")]
+        [InlineData("es-ES")]
+        [InlineData("fi-FI")]   // « 20.13 » pour l'heure
+        [InlineData("da-DK")]
+        [InlineData("sv-SE")]   // signe moins particulier
+        [InlineData("th-TH")]   // année 2569
+        [InlineData("fa-IR")]
+        [InlineData("ar-SA")]
+        public void Les_dates_ecrites_se_relisent_quel_que_soit_le_Windows(string nom)
+        {
+            var origine = System.Globalization.CultureInfo.GetCultureInfo(nom);
+            var c = Langue.Stable(origine);
+            var quand = new DateTime(2026, 12, 29, 20, 13, 0);
+            Assert.Equal("2026-12-29 20:13", quand.ToString("yyyy-MM-dd HH:mm", c));
+            Assert.Equal("2026-12-29T20:13:00", quand.ToString("yyyy-MM-ddTHH:mm:ss", c));
+            Assert.Equal("-5", (-5).ToString(c));
+            Assert.Equal(origine.NumberFormat.NumberDecimalSeparator, c.NumberFormat.NumberDecimalSeparator);   // le reste suit Windows
+        }
     }
 }

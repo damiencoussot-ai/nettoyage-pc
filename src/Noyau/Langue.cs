@@ -37,6 +37,37 @@ namespace NettoyagePC
                 try { motifs.Add(new KeyValuePair<Regex, string>(new Regex(Motifs[i], RegexOptions.CultureInvariant), Motifs[i + col])); } catch { }
         }
 
+        /// <summary>
+        /// Dates et nombres écrits pareil sur tous les PC, à appeler au tout début du programme. Velox écrit ses dates
+        /// (Historique, FPS, gains, Santé…) puis les relit sous une forme fixe : un Windows réglé avec « 20.13 » pour l'heure
+        /// (finnois, danois…) ou avec un autre calendrier (thaï, persan, saoudien) écrivait des dates que Velox ne relisait plus.
+        /// Le reste (virgule, ordre des dates) suit toujours Windows.
+        /// </summary>
+        public static void FixerFormats()
+        {
+            try
+            {
+                var c = Stable(System.Globalization.CultureInfo.CurrentCulture);
+                System.Globalization.CultureInfo.CurrentCulture = c;
+                System.Globalization.CultureInfo.DefaultThreadCurrentCulture = c;
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("formats de dates", ex); }
+        }
+
+        internal static System.Globalization.CultureInfo Stable(System.Globalization.CultureInfo culture)
+        {
+            var c = (System.Globalization.CultureInfo)culture.Clone();
+            if (!(c.DateTimeFormat.Calendar is System.Globalization.GregorianCalendar))
+            {
+                var gregorien = c.OptionalCalendars.OfType<System.Globalization.GregorianCalendar>().FirstOrDefault();
+                if (gregorien != null) c.DateTimeFormat.Calendar = gregorien;
+                else c.DateTimeFormat = (System.Globalization.DateTimeFormatInfo)System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.Clone();
+            }
+            c.DateTimeFormat.TimeSeparator = ":";
+            c.NumberFormat.NegativeSign = "-";
+            return c;
+        }
+
         /// <summary>Culture de la langue choisie (majuscules, dates).</summary>
         public static System.Globalization.CultureInfo Culture
         {
