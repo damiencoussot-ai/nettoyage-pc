@@ -2029,7 +2029,7 @@ namespace NettoyagePC.Nouveau
             var et = v.MoteurEtat ?? new MoteurSon.EtatMoteur();
             bool cable = v.Cables.Count > 0;
             int forceVue, armeVue, styleVu; bool mesPasVu; m.Effectifs(et.JeuCle, out forceVue, out armeVue, out styleVu, out mesPasVu);
-            string sig = cable + "|" + m.Actif + "|" + forceVue + "|" + armeVue + "|" + m.ParJeuActif + "|" + styleVu + "|" + et.JeuCle + "|" + m.JeuxSeulement + "|" + mesPasVu + "|" + pasOccupe + "|" + (et.Erreur != "") + "|" + m.Son3D + "|" + NoteSon3D(m, et, v.HeSuVi);
+            string sig = cable + "|" + m.Actif + "|" + forceVue + "|" + armeVue + "|" + m.ParJeuActif + "|" + styleVu + "|" + et.JeuCle + "|" + m.JeuxSeulement + "|" + m.Tournoi + "|" + mesPasVu + "|" + pasOccupe + "|" + (et.Erreur != "") + "|" + m.Son3D + "|" + NoteSon3D(m, et, v.HeSuVi);
             if (sig != signaturePas)
             {
                 signaturePas = sig;
@@ -2836,7 +2836,7 @@ namespace NettoyagePC.Nouveau
             else if (h.Actif && jeuVise.Cle == "cs2")
                 zoneSurround.Children.Add(Studio.T(Langue.T("Counter-Strike 2 spatialise déjà le son au casque : coupe le 7.1 virtuel pendant tes parties de CS2."), 12, Studio.Ambre));
             if (h.Actif) zoneSurround.Children.Add(Studio.T(Langue.T("Une seule spatialisation à la fois : laisse aussi coupés le son spatial de Windows (Windows Sonic, Dolby Atmos, DTS) sur cette sortie et le surround virtuel du logiciel de ton casque."), 11.5, Studio.Faible));
-            zoneSurround.Children.Add(Studio.T(Langue.T("Pour un vrai 7.1, ta sortie Windows doit être réglée en 7.1 (Paramètres > Son > ta sortie > Configurer), ou passe par Voicemeeter Input en 7.1. En stéréo, HeSuVi spatialise quand même la gauche et la droite. Le 7.1 maison de Velox arrive dans une prochaine version."), 11.5, Studio.Faible));
+            zoneSurround.Children.Add(Studio.T(Langue.T("Pour un vrai 7.1, ta sortie Windows doit être réglée en 7.1 (Paramètres > Son > ta sortie > Configurer), ou passe par Voicemeeter Input en 7.1. En stéréo, HeSuVi spatialise quand même la gauche et la droite. Velox a aussi son propre « Son 3D » (Pas boostés) : n'allume que l'un des deux."), 11.5, Studio.Faible));
         }
 
         private void ReglerSurround(bool? actif, string modele)

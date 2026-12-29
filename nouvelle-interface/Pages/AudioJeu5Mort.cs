@@ -211,6 +211,7 @@ namespace NettoyagePC.Nouveau
             // jusqu'à une seconde après la mort : la suite n'apprend rien
             var bout = Extrait(son, feMort, departMort, Math.Min(analyseMort.Duree, analyseMort.Fin + 1), k);
             if (bout.Length == 0) return;
+            ArreterTests();   // un test d'écoute en cours s'arrête proprement (égaliseur remis)
             double depart = departMort;
             int gen = ++generationLecture;
             System.Threading.Interlocked.Exchange(ref debutLectureMort, 0);

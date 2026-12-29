@@ -359,7 +359,7 @@ namespace NettoyagePC.Nouveau
                 MontrerRetard(marche ? et.LatenceMs : 0);
                 tTuileExplosions.Text = marche && et.Reduction >= 0.5 ? "−" + et.Reduction.ToString("0", c) + " dB" : marche ? "0 dB" : "—";
                 tTuileArme.Text = !marche ? "—" : armeVue == 0 ? Langue.T("Normale") : et.ReductionArme >= 0.5 ? "−" + et.ReductionArme.ToString("0", c) + " dB" : "0 dB";
-                tTuileSon.Text = !marche ? "—" : "● " + (et.Canaux >= 6 ? "7.1" : Langue.T("Stéréo"));
+                tTuileSon.Text = !marche ? "—" : "● " + (et.Canaux >= 8 ? "7.1" : et.Canaux >= 6 ? "5.1" : Langue.T("Stéréo"));
                 tTuileSon.Foreground = Studio.P(marche ? Studio.Vert : Studio.Discret);
                 // jauges : 24 dB de baisse remplissent la barre
                 RemplirJauge(gJaugeExplosions, marche ? et.Reduction / 24.0 : 0);

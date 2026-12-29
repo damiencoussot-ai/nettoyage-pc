@@ -85,7 +85,7 @@ namespace NettoyagePC.Nouveau
         {
             if (exemple) return;
             if (!OperatingSystem.IsWindows()) { F.Statut(Langue.T("Windows uniquement."), true); return; }
-            ArreterAud(true); etapeDir = -1; grilleDir.IsVisible = false;
+            ArreterTests(); ArreterMort();
             cal = new CalibrationOreille(hasardTest.Next());
             zoneCal.Children.Clear(); grilleCal.IsVisible = true;
             JouerCal();
@@ -144,7 +144,7 @@ namespace NettoyagePC.Nouveau
         {
             if (exemple) return;
             if (!OperatingSystem.IsWindows()) { F.Statut(Langue.T("Windows uniquement."), true); return; }
-            ArreterAud(true);
+            ArreterTests(); ArreterMort();   // un seul son à la fois : un test laissé en plan restait bloqué
             var v = Releve ?? new ReleveAudioJeu();
             dirSeptUn = v.HeSuVi != null && v.HeSuVi.Actif && v.HeSuVi.Inclus;
             ordreDir = TestDirection.Ordre(hasardTest); repDir.Clear(); etapeDir = 0;
@@ -187,7 +187,7 @@ namespace NettoyagePC.Nouveau
                 tAud.Text = Langue.T("Coupe d'abord « Son 7.1 virtuel » : il mélange les deux oreilles, le test serait faux. Rallume-le après.");
                 return;
             }
-            etapeDir = -1; grilleDir.IsVisible = false;
+            ArreterTests(); ArreterMort();
             int n = TestAudition.Frequences.Length;
             seuilG = new double?[n]; seuilD = new double?[n];
             essaisAud = new List<Tuple<int, int>>();
@@ -243,14 +243,17 @@ namespace NettoyagePC.Nouveau
         private void ArreterTests()
         {
             ArreterTest();
+            if (etapeDir >= 0 && tDir != null) tDir.Text = "";
+            if (cal != null && tCal != null) tCal.Text = "";
             etapeDir = -1; if (grilleDir != null) grilleDir.IsVisible = false;
+            cal = null; if (grilleCal != null) grilleCal.IsVisible = false;
             ArreterAud(true);
         }
 
         private void ArreterAud(bool remettre)
         {
             if (etapeAud < 0) return;
-            etapeAud = -1; generationAud++; ArreterTest(); bEntends.IsVisible = false;
+            etapeAud = -1; generationAud++; ArreterTest(); bEntends.IsVisible = false; tAud.Text = "";
             if (remettre) Contourner(F, false);
         }
 

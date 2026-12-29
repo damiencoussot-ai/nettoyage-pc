@@ -839,7 +839,7 @@ namespace NettoyagePC
                                 for (int i = 0; i < n; i++) { tampon[i] *= gainEntree; float a = Math.Abs(tampon[i]); if (a > crete) crete = a; }   // le volume de Windows retiré
                                 if (crete > 2f && montre.ElapsedMilliseconds - derniereVariation > 500 && ++depassements >= 3)
                                 {
-                                    sansCompensation = true; JournalDemarrage.Noter("Moteur audio : le pilote du câble n'applique pas le volume de Windows, compensation coupée.");
+                                    sansCompensation = true; ThreadPool.QueueUserWorkItem(_ => JournalDemarrage.Noter("Moteur audio : le pilote du câble n'applique pas le volume de Windows, compensation coupée."));
                                     for (int i = 0; i < n; i++) tampon[i] /= gainEntree;
                                     gainEntree = 1; gainSortie = 1;
                                 }

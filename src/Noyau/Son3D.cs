@@ -42,8 +42,10 @@ namespace NettoyagePC
         {
             if (!Possible(canaux)) throw new ArgumentException("5.1 ou 7.1 seulement");
             this.canaux = canaux; this.fe = fe; longueur = Math.Max(16, (int)Math.Ceiling(Points * (double)fe / FeTable));
+            // place prévue pour des paquets de 20 ms (toute la réserve de la capture) : rien à agrandir dans le fil du son
+            int place = fe / 50 + 1; a = new float[2 * place]; b = new float[2 * place]; bande = new float[place];
             passe = new float[canaux][]; silence = new int[canaux];
-            for (int c = 0; c < canaux; c++) { passe[c] = new float[longueur - 1]; silence[c] = longueur; }
+            for (int c = 0; c < canaux; c++) { passe[c] = new float[longueur - 1 + (c > 3 ? place : 0)]; silence[c] = longueur; }
             for (int p = Profil1; p <= Dernier; p++) filtres[p] = Charger(p);
         }
 
@@ -96,7 +98,8 @@ namespace NettoyagePC
             if (profil == Coupe) { for (int i = 0; i < n; i++) MoteurSon.SommeStereo(src, i * canaux, canaux, out r[2 * i], out r[2 * i + 1]); return; }
             var f = filtres[profil];
             for (int i = 0, k = 0; i < n; i++, k += canaux) { float m = 0.7071f * src[k + 2]; r[2 * i] = src[k] + m; r[2 * i + 1] = src[k + 1] + m; }
-            // paires gauche / droite dans l'ordre de Windows : 4-5 arrière (les côtés en 5.1), 6-7 côtés
+            // paires gauche / droite dans l'ordre de Windows : 4-5 arrière, 6-7 côtés. En 5.1 la paire 4-5 est la seule autour de
+            // la tête et porte à la fois les côtés et l'arrière : filtre arrière exprès, c'est derrière qu'on ne voit pas l'ennemi
             for (int c = 4; c < canaux; c += 2)
             {
                 int place = c == 6 ? 0 : 2;
