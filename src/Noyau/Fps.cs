@@ -470,7 +470,7 @@ namespace NettoyagePC
 
         public static void Enregistrer(List<MesureFps> l)
         {
-            try { Directory.CreateDirectory(Chemins.Local); File.WriteAllText(FichierHistorique, Json.Ecrire(l.OrderByDescending(m => m.Date).Take(300).Select(m => (object)m.VersJson()).ToArray())); }
+            try { Directory.CreateDirectory(Chemins.Local); FichierPartage.Remplacer(FichierHistorique, Json.Ecrire(l.OrderByDescending(m => m.Date).Take(300).Select(m => (object)m.VersJson()).ToArray())); }
             catch (Exception ex) { JournalDemarrage.Erreur("historique des FPS", ex); }
         }
 

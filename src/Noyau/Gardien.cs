@@ -23,6 +23,9 @@ namespace NettoyagePC
 
         private static string Fichier { get { return Path.Combine(Chemins.Local, "gardien.json"); } }
 
+        /// <summary>Vrai si la dernière lecture a échoué (fichier retenu un instant) : Lire a donné les réglages de base.</summary>
+        internal static bool Illisible { get { return FichierPartage.Illisible(Fichier); } }
+
         public static ReglagesGardien Lire()
         {
             var r = new ReglagesGardien();

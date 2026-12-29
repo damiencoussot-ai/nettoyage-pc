@@ -1108,6 +1108,23 @@ namespace NettoyagePC.Nouveau
             Construire();
         }
 
+        /// <summary>La page demandée. Si elle ne peut pas être construite, un message à sa place : Velox reste ouvert.
+        /// (contrôle après installation, captures et essais : l'erreur remonte, elle doit être vue)</summary>
+        private Control CreerPage(Rubrique r)
+        {
+            if (Source.Immediat) return r.Page();
+            try { return r.Page(); }
+            catch (Exception ex)
+            {
+                JournalDemarrage.Erreur("page « " + r.Cle + " »", ex);
+                return new TextBlock
+                {
+                    Text = Langue.T("Cette page n'a pas pu s'ouvrir. Le reste de Velox marche normalement : demande de l'aide dans la rubrique Aide, l'erreur est notée dans le rapport."),
+                    Margin = new Thickness(28, 20), FontFamily = Habillage.Corps, FontSize = 15, Foreground = Habillage.Pinceau(Habillage.P.Orange), TextWrapping = TextWrapping.Wrap,
+                };
+            }
+        }
+
         public void Afficher(string cle, bool anime)
         {
             if (ModeSimple)
@@ -1128,7 +1145,7 @@ namespace NettoyagePC.Nouveau
             if (numeroRubrique != null) numeroRubrique.Text = Langue.T("MODULE") + " " + (rang >= 0 ? (rang + 1).ToString("00") : "00") + " // " + Langue.T(Habillage.Gamer && r.Cle == "Accueil" ? "QG GAMER" : Module(r.Cle)).ToUpper(Langue.Culture);
             if (iconeEntete != null) { iconeEntete.Cle = r.Cle; iconeEntete.InvalidateVisual(); }
             if (anime && change && Habillage.Animations && !Habillage.Arrondi) { Decoder(nom); Balayer(); if (balayage != null) balayage.Lancer(); } else titre.Text = nom;
-            PoserPage(new ScrollViewer { Content = r.Page(), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            PoserPage(new ScrollViewer { Content = CreerPage(r), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             PlacerIndicateur(anime);
         }
 

@@ -130,6 +130,7 @@ namespace NettoyagePC.Nouveau.Planete
                     }
                 }
                 catch { }
+                if (FichierPartage.Illisible(Fichier)) return cache ?? p;   // retenu un instant : ne pas garder (puis réécrire) une planète repartie de zéro
                 cache = p; cacheLu = DateTime.Now;
                 return p;
             }
@@ -149,7 +150,7 @@ namespace NettoyagePC.Nouveau.Planete
                 { "album", p.Album.Values.Select(f => (object)string.Join("|", f.Nom, f.Premier, f.Dernier, f.Jours, f.Dore, f.JourDore, f.Monstre ? "1" : "0")).ToList() },
                 { "affection", p.Affection.Select(a => (object)(a.Key + "|" + a.Value + "|" + (p.Noms.TryGetValue(a.Key, out var n) ? n : ""))).ToList() },
             };
-            try { Directory.CreateDirectory(Chemins.Local); FichierSur.Ecrire(Fichier, Json.Ecrire(d)); sale = false; } catch (Exception ex) { JournalDemarrage.Erreur("planète : progrès", ex); }
+            try { Directory.CreateDirectory(Chemins.Local); sale = !FichierSur.Ecrire(Fichier, Json.Ecrire(d)); } catch (Exception ex) { JournalDemarrage.Erreur("planète : progrès", ex); }
         }
 
         private static DateTime Date(string s) { return DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var d) ? d : DateTime.MinValue; }

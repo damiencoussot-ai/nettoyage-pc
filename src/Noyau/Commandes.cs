@@ -57,7 +57,7 @@ namespace NettoyagePC
                 Directory.CreateDirectory(Chemins.Local);
                 var d = VersJson();
                 if (Vide) d["montrer"] = true;   // simple relance : la fenêtre revient (même cachée en fond)
-                File.WriteAllText(Fichier, Json.Ecrire(d));
+                FichierPartage.Remplacer(Fichier, Json.Ecrire(d));
                 using (var e = EventWaitHandle.OpenExisting(NomSignal)) e.Set();
                 return true;
             }

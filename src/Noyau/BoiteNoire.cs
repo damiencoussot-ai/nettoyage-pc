@@ -499,7 +499,7 @@ namespace NettoyagePC
                 var l = Parties();
                 l.Insert(0, s);
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(Fichier, Json.Ecrire(l.Take(20).Select(x => (object)VersDico(x)).ToList()));
+                FichierPartage.Remplacer(Fichier, Json.Ecrire(l.Take(20).Select(x => (object)VersDico(x)).ToList()));
             }
         }
 

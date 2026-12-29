@@ -733,6 +733,8 @@ namespace NettoyagePC
                     {
                         if (cap != null) cap.Fermer(); if (ren != null) ren.Fermer(); cap = null; ren = null;
                         if (format != IntPtr.Zero) { Marshal.FreeCoTaskMem(format); format = IntPtr.Zero; }
+                        // volume de Windows relu pour la sortie qui s'ouvre : les gains de la précédente ne valent plus
+                        gainEntree = 1; gainSortie = 1; volumeDb = 0; dernierVolume = -10000; depassements = 0;
                         erreur = Ouvrir(e, r, evenement, out cap, out ren, out format, out canaux, out fe, out flottant, out bits);
                         if (erreur != "")
                         {

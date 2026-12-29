@@ -43,8 +43,7 @@ namespace NettoyagePC
             var d = new Dictionary<string, string>();
             try
             {
-                if (!File.Exists(Fichier)) return d;
-                var o = Json.Lire(File.ReadAllText(Fichier)) as Dictionary<string, object>;
+                var o = Json.LireFichier(Fichier) as Dictionary<string, object>;
                 if (o == null) return d;
                 foreach (var kv in o)
                 {
@@ -56,10 +55,12 @@ namespace NettoyagePC
             return d;
         }
 
+        /// <summary>Les noms d'origine sont retenus par un autre programme : agir maintenant les perdrait.</summary>
+        private const string Retenu = "Le fichier des noms d'origine est retenu par un autre programme : rien n'a été modifié. Réessaie dans un instant.";
+
         private static void EcrireOrigines(Dictionary<string, string> d)
         {
-            Directory.CreateDirectory(Chemins.Local);
-            File.WriteAllText(Fichier, Json.Ecrire(d.ToDictionary(kv => kv.Key, kv => (object)kv.Value)));
+            FichierPartage.Remplacer(Fichier, Json.Ecrire(d.ToDictionary(kv => kv.Key, kv => (object)kv.Value)));
         }
 
         public static bool EstNomme(string id) { return NomActuel(id) == Nom; }
@@ -92,6 +93,7 @@ namespace NettoyagePC
             if (avant == Nom) { MoteurSon.SuivreNom(id); return ""; }
             if (!NomValide(avant)) return "Le nom actuel de cette sortie est illisible : rien n'a été modifié.";
             var o = Origines();
+            if (FichierPartage.Illisible(Fichier)) return Retenu;
             // une seule sortie s'appelle « Velox Studio » à la fois
             foreach (var autre in o.Keys.Where(k => k != id).ToList())
                 if (EstNomme(autre)) { string e0 = Renommer(autre, o[autre]); if (e0 != "") return e0; o.Remove(autre); }
@@ -110,6 +112,7 @@ namespace NettoyagePC
         {
             if (!Natif.EstWindows) return "";
             var o = Origines();
+            if (FichierPartage.Illisible(Fichier)) return Retenu;
             string err = "";
             foreach (var kv in o.ToList())
             {
@@ -127,6 +130,7 @@ namespace NettoyagePC
         {
             if (!Natif.EstWindows || !AudioWindows.IdValide(id)) return "";
             var o = Origines();
+            if (FichierPartage.Illisible(Fichier)) return Retenu;
             string avant;
             if (!o.TryGetValue(id, out avant) || !EstNomme(id)) return "";
             string err = Renommer(id, avant);

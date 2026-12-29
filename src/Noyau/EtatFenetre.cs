@@ -62,8 +62,8 @@ namespace NettoyagePC
         /// <summary>État enregistré (celui de base si le fichier manque ou est abîmé).</summary>
         public static EtatFenetre Lire()
         {
-            try { string t = FichierPartage.Lire(Fichier); return t == null ? new EtatFenetre() : Lire(t); }
-            catch { return new EtatFenetre(); }
+            try { string t = FichierPartage.Lire(Fichier); FichierPartage.NoterLecture(Fichier, true); return t == null ? new EtatFenetre() : Lire(t); }
+            catch { FichierPartage.NoterLecture(Fichier, false); return new EtatFenetre(); }
         }
 
         public static void Ecrire(EtatFenetre e)

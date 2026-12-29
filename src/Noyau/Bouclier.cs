@@ -40,15 +40,24 @@ namespace NettoyagePC
         /// <summary>Logiciels que l'utilisateur a déclarés de confiance (il s'en sert lui-même).</summary>
         public static HashSet<string> Confiance()
         {
-            try { if (File.Exists(FichierConfiance)) return new HashSet<string>(File.ReadAllLines(FichierConfiance).Select(x => x.Trim()).Where(x => x != ""), StringComparer.OrdinalIgnoreCase); } catch { }
-            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try { return LireConfiance(); } catch { return new HashSet<string>(StringComparer.OrdinalIgnoreCase); }
+        }
+
+        private static HashSet<string> LireConfiance()
+        {
+            return new HashSet<string>((FichierPartage.Lire(FichierConfiance) ?? "").Split('\n').Select(x => x.Trim()).Where(x => x != ""), StringComparer.OrdinalIgnoreCase);
         }
 
         public static void DefinirConfiance(string nom, bool confiance)
         {
-            var c = Confiance();
-            if (confiance) c.Add(nom); else c.Remove(nom);
-            try { Directory.CreateDirectory(Chemins.Local); File.WriteAllLines(FichierConfiance, c.ToArray()); } catch { }
+            // liste retenue par un autre programme : rien n'est écrit (elle aurait été remplacée par ce seul nom)
+            try
+            {
+                var c = LireConfiance();
+                if (confiance) c.Add(nom); else c.Remove(nom);
+                FichierPartage.Remplacer(FichierConfiance, string.Join(Environment.NewLine, c));
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("logiciels de confiance", ex); }
         }
 
         /// <summary>Logiciels de prise en main à distance ouverts en ce moment (de confiance compris).</summary>

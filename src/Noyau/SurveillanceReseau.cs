@@ -132,7 +132,7 @@ namespace NettoyagePC
             try
             {
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(Fichier, Json.Ecrire(l.OrderByDescending(x => x.Dernier).Take(300).Select(x => (object)new Dictionary<string, object>
+                FichierPartage.Remplacer(Fichier, Json.Ecrire(l.OrderByDescending(x => x.Dernier).Take(300).Select(x => (object)new Dictionary<string, object>
                 {
                     { "Mac", x.Mac }, { "Ip", x.Ip }, { "Nom", x.Nom }, { "Surnom", x.Surnom }, { "Premier", x.Premier.ToString("o") }, { "Dernier", x.Dernier.ToString("o") },
                     { "Connu", x.Connu }, { "Box", x.Box }, { "CePc", x.CePc }

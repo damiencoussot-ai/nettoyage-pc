@@ -150,11 +150,8 @@ namespace NettoyagePC.Nouveau.Planete
         {
             try
             {
-                Directory.CreateDirectory(Chemins.Local);
                 var d = new Dictionary<string, object> { { "vitalite", Math.Round(vitalite, 3) }, { "morte", morte }, { "renaissance", renaissance.ToString("o") }, { "dernier", dernierTick.ToString("o") } };
-                string tmp = Fichier + ".tmp";
-                File.WriteAllText(tmp, Json.Ecrire(d));
-                File.Move(tmp, Fichier, true);
+                FichierPartage.Remplacer(Fichier, Json.Ecrire(d));
             }
             catch { }
         }

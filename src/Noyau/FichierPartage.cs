@@ -17,6 +17,25 @@ namespace NettoyagePC
         /// <summary>Nombre d'essais et attente entre deux (≈ 0,4 s au plus en tout).</summary>
         internal const int Essais = 10, AttenteMs = 40;
 
+        // Fichiers présents mais retenus lors de leur dernière lecture : ce qui a été lu (« rien ») est faux. Le réécrire
+        // aurait effacé tout leur contenu (jeux réglés, historique, planète…) : l'écriture est refusée tant qu'une lecture
+        // n'a pas réussi (au plus 30 s).
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> illisibles = new System.Collections.Concurrent.ConcurrentDictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        internal const int IllisibleMs = 30000;
+
+        /// <summary>Vrai si ce fichier existe mais n'a pas pu être lu à l'instant : ne rien en conclure, ne pas le réécrire.</summary>
+        public static bool Illisible(string chemin)
+        {
+            long t;
+            return illisibles.TryGetValue(Path.GetFullPath(chemin), out t) && Environment.TickCount64 - t < IllisibleMs;
+        }
+
+        internal static void NoterLecture(string chemin, bool lue)
+        {
+            string plein = Path.GetFullPath(chemin); long t;
+            if (lue) illisibles.TryRemove(plein, out t); else illisibles[plein] = Environment.TickCount64;
+        }
+
         /// <summary>Texte du fichier, ou null s'il n'existe pas. Ouvert en laissant les autres écrire, remplacer ou effacer
         /// le fichier pendant la lecture. Exception si le fichier reste illisible après les nouveaux essais.</summary>
         public static string Lire(string chemin)
@@ -40,6 +59,7 @@ namespace NettoyagePC
         /// (le fichier d'origine n'est alors pas touché).</summary>
         public static void Remplacer(string chemin, string texte)
         {
+            if (Illisible(chemin)) throw new IOException("fichier retenu par un autre programme : " + Path.GetFileName(chemin) + " n'est pas remplacé");
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(chemin)));
             string temp = chemin + ".tmp";
             try

@@ -502,7 +502,7 @@ namespace NettoyagePC.Nouveau
 
         internal static void Comparer(FenetrePrincipale f, bool appuye)
         {
-            if (Exemple != null || f == null || !Licence.Premium || appuye == comparaison) return;
+            if (Exemple != null || f == null || (appuye && !Licence.Premium) || appuye == comparaison) return;   // (au relâchement, toujours remis : Premium a pu finir entre-temps)
             var r = Reglages;
             if (appuye && !r.Actif) { f.Statut(Langue.T("L'égaliseur est coupé : rien à comparer.")); return; }
             if (f.Simulation) { if (appuye) f.Statut(Langue.T("Simulation : le fichier d'Equalizer APO serait réécrit, rien n'est modifié."), true); return; }

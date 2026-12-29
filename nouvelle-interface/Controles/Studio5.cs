@@ -711,6 +711,7 @@ namespace NettoyagePC.Nouveau
         }
 
         protected override void OnPointerReleased(PointerReleasedEventArgs e) { base.OnPointerReleased(e); if (glisse) { glisse = false; e.Pointer.Capture(null); InvalidateVisual(); } }
+        protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e) { base.OnPointerCaptureLost(e); if (glisse) { glisse = false; InvalidateVisual(); } }   // (jeu passé devant pendant le glissement : la poignée suivait la souris)
         protected override void OnPointerExited(PointerEventArgs e) { base.OnPointerExited(e); if (survol >= 0) { survol = -1; InvalidateVisual(); } }
 
         protected override void OnKeyDown(KeyEventArgs e)

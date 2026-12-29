@@ -95,6 +95,7 @@ namespace NettoyagePC
                 string dossier = Path.GetDirectoryName(plein);
                 Directory.CreateDirectory(dossier);
                 if (!Protection.CheminSansLien(plein)) return false;
+                if (!ajouter && FichierPartage.Illisible(plein)) return false;   // contenu retenu, pas lu : ne pas l'effacer
                 if (ajouter && File.Exists(plein))
                 {
                     string ancien = File.ReadAllText(plein, Encoding.UTF8);
@@ -139,7 +140,7 @@ namespace NettoyagePC
         public static bool EcrireInterface(string chemin, string texte)
         {
             if (Ecrire(chemin, texte)) return true;
-            if (Appli.EstAdmin) return false;
+            if (Appli.EstAdmin || FichierPartage.Illisible(chemin)) return false;
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(chemin)));
