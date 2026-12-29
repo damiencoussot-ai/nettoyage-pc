@@ -78,6 +78,7 @@ namespace NettoyagePC.Nouveau
             var P = Habillage.P;
             Spacing = 10;
             Margin = new Thickness(0, 0, 12, 0);
+            Habillage.Liste(liste);
             Children.Add(new TextBlock { Text = "Gros fichiers", FontFamily = Habillage.Affichage, FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte) });
             var ligne = new WrapPanel { Orientation = Orientation.Horizontal };
             dossier.Text = Chemins.Profil;

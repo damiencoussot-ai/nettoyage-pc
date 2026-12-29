@@ -43,7 +43,7 @@ namespace NettoyagePC.Nouveau
             return Premium5.Carte(g, Habillage.Alpha(Habillage.P.Orange, 120));
         }
 
-        public static Border Cadre(Control c) { return new Border { Child = c, BorderBrush = Habillage.Pinceau(Habillage.P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3), ClipToBounds = true }; }
+        public static Border Cadre(Control c) { return Habillage.Cadre(c); }
     }
 
     // ================================================================== Mode jeu automatique
@@ -248,16 +248,17 @@ namespace NettoyagePC.Nouveau
             var ligne = new WrapPanel { Orientation = Orientation.Horizontal };
             foreach (var t in new[] { "Mes images (dossier Images)", "Choisir un dossier…" }) ou.Items.Add(Langue.T(t));
             ou.SelectedIndex = 0; ou.Margin = new Thickness(0, 0, 12, 6);
+            bool nomme = false;   // changer le texte de la ligne choisie la désélectionne : le choix du dossier se rouvrait sans fin
             ou.SelectionChanged += async (s, e) =>
             {
-                if (ou.SelectedIndex != 1) return;
+                if (nomme || ou.SelectedIndex != 1) return;
                 try
                 {
                     var top = TopLevel.GetTopLevel(this);
                     var choix = top == null ? null : await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Langue.T("Dossier où chercher les photos"), AllowMultiple = false });
                     var d = choix != null ? choix.FirstOrDefault() : null;
                     string chemin = d != null ? d.TryGetLocalPath() : null;
-                    if (!string.IsNullOrEmpty(chemin)) { dossierPerso = chemin; ou.Items[1] = Langue.T("Dossier :") + " " + chemin; ou.SelectedIndex = 1; }
+                    if (!string.IsNullOrEmpty(chemin)) { dossierPerso = chemin; nomme = true; try { ou.Items[1] = Langue.T("Dossier :") + " " + chemin; ou.SelectedIndex = 1; } finally { nomme = false; } }
                     else if (dossierPerso == "") ou.SelectedIndex = 0;
                 }
                 catch { ou.SelectedIndex = 0; }
@@ -274,7 +275,7 @@ namespace NettoyagePC.Nouveau
             Children.Add(OutilsPremium2.Cadre(tGroupes));
             Children.Add(vignettes);
             tPhotos = new Tableau(true, false, new Colonne("Corbeille ?", "2*"), new Colonne("Définition", "120", true, true, o => ((PhotoSimilaire)o).Pixels),
-                new Colonne("Taille", "90", true, true, o => ((PhotoSimilaire)o).Taille), new Colonne("Modifiée le", "130", false, true, o => ((PhotoSimilaire)o).Modif), new Colonne("Dossier", "2*"));
+                new Colonne("Taille", "90", true, true, o => ((PhotoSimilaire)o).Taille), new Colonne("Modifiée le", "150", false, true, o => ((PhotoSimilaire)o).Modif), new Colonne("Dossier", "2*"));
             tPhotos.HauteurListe = 170;
             tPhotos.CaseChangee = (o, coche) =>
             {
@@ -343,11 +344,11 @@ namespace NettoyagePC.Nouveau
             }, o => ((PhotoSimilaire)o).Supprimer);
             foreach (var p in g.Photos.Take(6))
             {
-                var cadre = new Border { Width = 150, Height = 112, Margin = new Thickness(0, 0, 8, 4), CornerRadius = Habillage.Rayon(3), ClipToBounds = true, BorderThickness = new Thickness(2), BorderBrush = Habillage.Pinceau(p.Supprimer ? Habillage.P.Bordure : Habillage.P.Vert), Background = Habillage.Pinceau(Habillage.P.Carte) };
+                var cadre = new Border { Width = 150, Height = 112, Margin = new Thickness(0, 0, 8, 4), CornerRadius = Habillage.Rayon(3), BorderThickness = new Thickness(2), BorderBrush = Habillage.Pinceau(p.Supprimer ? Habillage.P.Bordure : Habillage.P.Vert), Background = Habillage.Pinceau(Habillage.P.Carte) };
                 vignettes.Children.Add(cadre);
                 string chemin = p.Chemin;
                 Task.Run(() => { try { using (var fs = File.OpenRead(chemin)) return Avalonia.Media.Imaging.Bitmap.DecodeToWidth(fs, 300); } catch { return null; } })
-                    .ContinueWith(t => Dispatcher.UIThread.Post(() => { if (t.Result != null) cadre.Child = new Image { Source = t.Result, Stretch = Stretch.UniformToFill }; }));
+                    .ContinueWith(t => Dispatcher.UIThread.Post(() => { if (t.Result != null) cadre.Child = Habillage.Interieur(new Image { Source = t.Result, Stretch = Stretch.UniformToFill }, cadre.CornerRadius, 2); }));
             }
         }
 

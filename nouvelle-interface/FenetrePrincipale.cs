@@ -28,15 +28,16 @@ namespace NettoyagePC.Nouveau
         /// <summary>
         /// En anglais et en espagnol, tout texte affiché (TextBlock, y compris celui des listes, cases et menus déroulants)
         /// passe par la traduction : une phrase connue de la table est remplacée, le reste (noms de fichiers, chiffres) ne
-        /// bouge pas. En français, rien n'est fait.
+        /// bouge pas. En français, seules les espaces avant « ? », « ! », « : » et dans les guillemets deviennent insécables :
+        /// ces signes se retrouvaient parfois seuls au début ou au bout d'une ligne.
         /// </summary>
         static FenetrePrincipale()
         {
             TextBlock.TextProperty.Changed.AddClassHandler<TextBlock>((tb, e) =>
             {
                 var t = e.NewValue as string;
-                if (string.IsNullOrEmpty(t) || Langue.Code == "fr") return;
-                string r = Langue.T(t);
+                if (string.IsNullOrEmpty(t)) return;
+                string r = Langue.Code == "fr" ? Habillage.Insecables(t) : Langue.T(t);
                 if (r != t) tb.Text = r;
             });
             TextBox.WatermarkProperty.Changed.AddClassHandler<TextBox>((tb, e) =>
@@ -283,14 +284,14 @@ namespace NettoyagePC.Nouveau
             OptionOuverte(cle);
             if (ouvert) optionsOuvertes.Add(cle); else optionsOuvertes.Remove(cle);
             if (Source.Immediat) return;   // aperçus et essais : rien n'est enregistré
-            try { var r = Parametres.Lire(); r.OptionsOuvertes = string.Join(",", optionsOuvertes); r.Ecrire(); } catch { }
+            try { var r = Parametres.LirePourModifier(); r.OptionsOuvertes = string.Join(",", optionsOuvertes); r.Ecrire(); } catch { }
         }
 
         /// <summary>Modifie et enregistre les réglages (même fichier que la version 4) ; rien n'est écrit pendant les aperçus.</summary>
         internal void EnregistrerReglage(Action<Parametres> modifier)
         {
             if (Source.Immediat) return;
-            try { var r = Parametres.Lire(); modifier(r); r.Ecrire(); }
+            try { var r = Parametres.LirePourModifier(); modifier(r); r.Ecrire(); }
             catch (Exception ex) { JournalDemarrage.Erreur("réglages (version 5)", ex); }
         }
 
@@ -758,6 +759,14 @@ namespace NettoyagePC.Nouveau
             ZoneRecherche = recherche;
             recherche.PointerReleased += (s, e) => OuvrirPalette();
             recherche.IsVisible = !ModeSimple;
+            // petite fenêtre : la recherche se resserre pour laisser le titre de la page entier
+            g.SizeChanged += (s, e) =>
+            {
+                bool serre = e.NewSize.Width < 780;
+                if (recherche.Width == (serre ? 160 : 250)) return;
+                recherche.Width = serre ? 160 : 250;
+                ((Grid)recherche.Child).Children[1].IsVisible = !serre;   // « Ctrl+K » : rappelé dans les Réglages et l'Aide
+            };
             droite.Children.Add(recherche);
             var bTheme = new BoutonNoyau("", false, 38, 38) { Icone = P.Sombre ? "soleil" : "lune" };
             ToolTip.SetTip(bTheme, P.Sombre ? "Passer en thème clair" : "Passer en thème sombre");

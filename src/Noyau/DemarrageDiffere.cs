@@ -49,7 +49,8 @@ namespace NettoyagePC
         private static void Ecrire(List<ElementDiffere> l)
         {
             Directory.CreateDirectory(Chemins.Local);
-            FichierSur.Ecrire(Fichier, Json.Ecrire(l.Select(e => (object)new Dictionary<string, object> { { "Nom", e.Nom }, { "Appro", e.Appro }, { "NomAppro", e.NomAppro }, { "Secondes", e.Secondes } }).ToList()));
+            if (!FichierSur.Ecrire(Fichier, Json.Ecrire(l.Select(e => (object)new Dictionary<string, object> { { "Nom", e.Nom }, { "Appro", e.Appro }, { "NomAppro", e.NomAppro }, { "Secondes", e.Secondes } }).ToList())))
+                throw new IOException("la liste des programmes retardés n'a pas pu être enregistrée");
             MajRun(l.Count > 0);
         }
 
@@ -87,7 +88,8 @@ namespace NettoyagePC
                 var l = Lire();
                 l.RemoveAll(e => e.Appro.Equals(Registre.Normaliser(el.Appro), StringComparison.OrdinalIgnoreCase) && e.NomAppro == el.NomAppro);
                 l.Add(new ElementDiffere { Nom = el.Nom, Appro = Registre.Normaliser(el.Appro), NomAppro = el.NomAppro, Secondes = Math.Max(30, Math.Min(600, secondes)) });
-                Ecrire(l);
+                // liste pas enregistrée : le programme, coupé dans Windows, n'aurait plus été lancé par personne
+                try { Ecrire(l); } catch { GestionDemarrage.Approuver(el.Appro, el.NomAppro, true); throw; }
             }
         }
 

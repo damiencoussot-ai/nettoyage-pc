@@ -55,16 +55,17 @@ namespace NettoyagePC.Nouveau
             foreach (var d in lecteurs) cb.Items.Add(d.Name.TrimEnd('\\') + "  " + d.VolumeLabel + " — " + Langue.F("{0} utilisés sur {1}", Format.Taille(d.TotalSize - d.AvailableFreeSpace), Format.Taille(d.TotalSize)));
             cb.Items.Add(Langue.T("Mon dossier utilisateur")); cb.Items.Add(Langue.T("Choisir un dossier…"));
             cb.SelectedIndex = 0;
+            bool nomme = false;   // changer le texte de la ligne choisie la désélectionne : le choix du dossier se rouvrait sans fin
             cb.SelectionChanged += async (s, e) =>
             {
-                if (cb.SelectedIndex != cb.Items.Count - 1) return;
+                if (nomme || cb.SelectedIndex != cb.Items.Count - 1) return;
                 try
                 {
                     var top = TopLevel.GetTopLevel(this);
                     var choix = top == null ? null : await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = false });
                     var d = choix != null ? choix.FirstOrDefault() : null;
                     string c = d != null ? d.TryGetLocalPath() : null;
-                    if (!string.IsNullOrEmpty(c)) { perso = c; cb.Items[cb.Items.Count - 1] = Langue.T("Dossier :") + " " + c; cb.SelectedIndex = cb.Items.Count - 1; }
+                    if (!string.IsNullOrEmpty(c)) { perso = c; nomme = true; try { cb.Items[cb.Items.Count - 1] = Langue.T("Dossier :") + " " + c; cb.SelectedIndex = cb.Items.Count - 1; } finally { nomme = false; } }
                     else if (perso == "") cb.SelectedIndex = 0;
                 }
                 catch { cb.SelectedIndex = 0; }
@@ -87,7 +88,7 @@ namespace NettoyagePC.Nouveau
             tChemin = new TextBlock { Text = Langue.T("Choisis un disque puis clique sur « Analyser ». Clique sur un rectangle pour entrer dans le dossier."), FontFamily = Habillage.Affichage, FontSize = 14.5, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte), TextTrimming = TextTrimming.CharacterEllipsis };
             Children.Add(tChemin);
             zone.Fichiers = () => Interlocked.Read(ref fichiers);
-            Children.Add(new Border { Child = zone, CornerRadius = Habillage.Rayon(3), ClipToBounds = true, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1) });
+            Children.Add(Habillage.Cadre(zone));
             tInfo = new TextBlock { FontFamily = Habillage.Corps, FontSize = 12.5, Foreground = Habillage.Pinceau(P.Discret), TextTrimming = TextTrimming.CharacterEllipsis };
             Children.Add(tInfo);
             zone.SurvolChange += p => tInfo.Text = p == null ? "" : p.Libelle + "   —   " + Format.Taille(p.Taille) + "  (" + (totalCourant > 0 ? 100 * p.Taille / totalCourant : 0).ToString("N1", Appli.Fr) + " %)" + (p.Dossier ? "   ·   " + Langue.T("clic pour entrer") : "");

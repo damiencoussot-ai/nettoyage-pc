@@ -129,8 +129,8 @@ namespace NettoyagePC.Nouveau
             onde.DetachedFromVisualTree += (o, e) => Horloge.RetirerAmbiance(image);
             scene = new Border
             {
-                Height = 354, CornerRadius = new CornerRadius(Habillage.Arrondi ? 20 : 3), ClipToBounds = true, BorderBrush = Habillage.Pinceau(Magenta, 160), BorderThickness = new Thickness(1),
-                Background = Habillage.Pinceau(Color.FromRgb(10, 4, 26)), Child = new Panel { Children = { onde, colonne, bOutils } },
+                Height = 354, CornerRadius = new CornerRadius(Habillage.Arrondi ? 20 : 3), BorderBrush = Habillage.Pinceau(Magenta, 160), BorderThickness = new Thickness(1),
+                Background = Habillage.Pinceau(Color.FromRgb(10, 4, 26)), Child = Habillage.Interieur(new Panel { Children = { onde, colonne, bOutils } }, new CornerRadius(Habillage.Arrondi ? 20 : 3)),
             };
             scene.SizeChanged += (o, e) =>
             {
@@ -728,7 +728,7 @@ namespace NettoyagePC.Nouveau
                     var c = new StackPanel { Spacing = 4 };
                     c.Children.Add(new TextBlock { Text = (x.Obtenu ? "◆  " : "◇  ") + Langue.T(x.Nom), FontFamily = Habillage.Affichage, FontSize = 15, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(x.Obtenu ? P.Texte : P.Discret) });
                     c.Children.Add(new TextBlock { Text = Langue.T(x.Condition), FontFamily = Habillage.Corps, FontSize = 12, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap });
-                    c.Children.Add(new TextBlock { Text = Langue.T(x.Obtenu ? "DÉBLOQUÉ" : "VERROUILLÉ") + "  ·  " + Langue.T(Progression5.NomRarete(x.Rarete)) + "  ·  +" + x.Xp + " XP", FontFamily = Habillage.Console, FontSize = 10.5, LetterSpacing = 1.5, Foreground = Habillage.Pinceau(x.Obtenu ? rc : P.Discret) });
+                    c.Children.Add(new TextBlock { Text = Langue.T(x.Obtenu ? "DÉBLOQUÉ" : "VERROUILLÉ") + " · " + Langue.T(Progression5.NomRarete(x.Rarete)) + " · +" + x.Xp + "\u00A0XP", FontFamily = Habillage.Console, FontSize = 10.5, LetterSpacing = 0.5, TextWrapping = TextWrapping.Wrap, Foreground = Habillage.Pinceau(x.Obtenu ? rc : P.Discret) });
                     grille.Children.Add(new Cadre5
                     {
                         Child = c, Coupe = 10, Padding = new Thickness(14, 12), Margin = new Thickness(0, 0, 10, 10),

@@ -241,7 +241,19 @@ namespace NettoyagePC
 
         public static object LireFichier(string chemin)
         {
-            try { return File.Exists(chemin) ? Lire(File.ReadAllText(chemin, Encoding.UTF8)) : null; } catch { return null; }
+            try { string t = FichierPartage.Lire(chemin); return t == null ? null : Lire(t); } catch { return null; }
+        }
+
+        /// <summary>Comme LireFichier, avant de modifier puis réécrire : null si le fichier manque ou est abîmé (une copie
+        /// « .abime » est gardée), exception s'il existe mais reste illisible (retenu par un antivirus, un autre programme).
+        /// Le croire vide aurait remplacé tout son contenu.</summary>
+        public static object LirePourModifier(string chemin)
+        {
+            string t = FichierPartage.Lire(chemin);
+            if (string.IsNullOrWhiteSpace(t)) return null;
+            var o = Lire(t);
+            if (o == null) { try { File.Copy(chemin, chemin + ".abime", true); } catch { } }
+            return o;
         }
 
         /// <summary>JSON lisible (indenté), pour les fichiers.</summary>
@@ -640,6 +652,10 @@ namespace NettoyagePC
         public static string Fichier { get { return Chemins.Fichier("parametres.json"); } }
 
         public static Parametres Lire() { return Depuis(Json.LireFichier(Fichier) as Dictionary<string, object>); }
+
+        /// <summary>Réglages à modifier puis réécrire : exception si le fichier est retenu (les réglages par défaut auraient
+        /// remplacé les vrais).</summary>
+        public static Parametres LirePourModifier() { return Depuis(Json.LirePourModifier(Fichier) as Dictionary<string, object>); }
 
         /// <summary>Réglages lus depuis leur contenu JSON déjà décodé (null : réglages par défaut).</summary>
         internal static Parametres Depuis(Dictionary<string, object> d)

@@ -56,7 +56,7 @@ namespace NettoyagePC.Nouveau
             Grid.SetColumn(boutons, 1); etat.Children.Add(boutons);
             Children.Add(Premium5.Carte(etat, Habillage.Alpha(P.Accent, 90)));
 
-            Children.Add(new Border { Child = vue, CornerRadius = Habillage.Rayon(3), ClipToBounds = true, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1) });
+            Children.Add(Habillage.Cadre(vue));
 
             var r = Exemple ? new ReglagesPlanete() : ReglagesPlanete.Lire();
 

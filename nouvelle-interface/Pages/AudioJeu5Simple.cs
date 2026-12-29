@@ -419,8 +419,8 @@ namespace NettoyagePC.Nouveau
             foreach (Control x in new Control[] { onde, texte }) { var parent = x.Parent as Panel; if (parent != null) parent.Children.Remove(x); }
             var cadre = new Border
             {
-                Height = hauteur, CornerRadius = new CornerRadius(18), ClipToBounds = true, BorderBrush = Studio.P(Studio.Bord, 210), BorderThickness = new Thickness(1),
-                Background = Brushes.Transparent, Child = new Grid { Children = { onde, texte } },
+                Height = hauteur, CornerRadius = new CornerRadius(18), BorderBrush = Studio.P(Studio.Bord, 210), BorderThickness = new Thickness(1),
+                Background = Brushes.Transparent, Child = Habillage.Interieur(new Grid { Children = { onde, texte } }, new CornerRadius(18)),
             };
             AutomationProperties.SetName(cadre, Langue.T("Relief du son"));
             ToolTip.SetTip(cadre, Langue.T("Le son que tu entends, en direct : les graves à gauche, les aigus à droite. Le trait est le plafond des explosions, il s'éclaire quand Velox en retient une."));

@@ -90,7 +90,7 @@ namespace NettoyagePC.Nouveau
         private readonly BoutonNoyau bAttendre;
         private List<ElementDemarrage> liste = new List<ElementDemarrage>();
         private List<ElementDiffere> differes = new List<ElementDiffere>();
-        private readonly ComboBox delai = new ComboBox { Width = 110 };
+        private readonly ComboBox delai = new ComboBox { MinWidth = 140 };
         private bool enLecture;
 
         /// <summary>(captures) liste d'exemple : rien n'est lu sur le PC.</summary>
@@ -127,7 +127,7 @@ namespace NettoyagePC.Nouveau
                 detail.Text = el.Nom + " · " + Langue.T(c.TexteChoix) + " · " + Langue.T("impact") + " " + Langue.T(c.TexteImpact).ToLower(Langue.Culture) + " — " + Langue.T(c.Conseil);
                 detail.Foreground = Habillage.Pinceau(c.Choix == ChoixDemarrage.PeutAttendre ? Habillage.P.Accent : Habillage.P.Texte);
             };
-            Children.Add(new Border { Child = tableau, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3), ClipToBounds = true });
+            Children.Add(Habillage.Cadre(tableau));
             Children.Add(detail);
             info = new TextBlock { Text = "", FontFamily = Habillage.Corps, FontSize = 12.5, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap };
             var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
@@ -308,7 +308,7 @@ namespace NettoyagePC.Nouveau
                 new Colonne("Version", "1.2*"));
             tableau.HauteurListe = 440;
             tableau.DoubleClic += o => Desinstaller();
-            Children.Add(new Border { Child = tableau, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3), ClipToBounds = true });
+            Children.Add(Habillage.Cadre(tableau));
             var boutons = new WrapPanel { Orientation = Orientation.Horizontal };
             var bDes = new BoutonNoyau("Désinstaller", true, 140, 32) { TaillePolice = 13.5, Margin = new Thickness(0, 0, 10, 6) };
             bDes.Clic += Desinstaller;

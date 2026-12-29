@@ -71,7 +71,7 @@ namespace NettoyagePC.Nouveau
             pseudo.Watermark = Langue.T("Ton pseudo");
             contenu.Children.Add(pseudo);
             contenu.Children.Add(Titre("Comment veux-tu utiliser Velox ?"));
-            var choix = new Avalonia.Controls.Primitives.UniformGrid { Columns = 2 };
+            var choix = new Avalonia.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(0, 0, -12, 0) };
             carteSimple = Carte("Simple", "Trois gros boutons : Nettoyer, Vérifier, Appeler à l'aide. Idéal pour débuter ou pour un proche.", () => Choisir(true));
             carteComplet = Carte("Complet", "Toutes les rubriques et les outils : nettoyage, vitesse, sécurité, matériel, Premium.", () => Choisir(false));
             choix.Children.Add(carteSimple); choix.Children.Add(carteComplet);
@@ -91,7 +91,7 @@ namespace NettoyagePC.Nouveau
         {
             etape = 2;
             Entete("Pour quoi utilises-tu surtout ce PC ? Velox met en avant les bons outils (tu pourras changer à tout moment, en bas à gauche).");
-            var choix = new Avalonia.Controls.Primitives.UniformGrid { Columns = 3 };
+            var choix = new Avalonia.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(0, 0, -12, 0) };
             string[][] p =
             {
                 new[] { "Gamer", "Jouer : mode jeu, preuve en FPS, températures, niveaux et succès, look néon." },

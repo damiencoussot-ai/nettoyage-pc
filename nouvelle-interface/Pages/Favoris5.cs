@@ -299,7 +299,7 @@ namespace NettoyagePC.Nouveau
                 if (Habillage.Arrondi)
                 {
                     // style arrondi : les tuiles se partagent la largeur (4 par ligne, 2 en étroit)
-                    var grille = new Avalonia.Controls.Primitives.UniformGrid { Columns = Math.Min(4, l.Count) };
+                    var grille = new Avalonia.Controls.Primitives.UniformGrid { Columns = Math.Min(4, l.Count), Margin = new Thickness(0, 0, -12, 0) };
                     foreach (var o in l) grille.Children.Add(TuileArrondi(f, o));
                     grille.SizeChanged += (s, e) => { int c = e.NewSize.Width < 640 ? Math.Min(2, l.Count) : Math.Min(4, l.Count); if (grille.Columns != c) grille.Columns = c; };
                     bloc.Children.Add(grille);

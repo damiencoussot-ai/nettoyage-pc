@@ -73,8 +73,8 @@ namespace NettoyagePC
         // ------------------------------------------------------------ État (dates des dernières alertes, programmes connus au démarrage)
         private DateTime Date(string cle)
         {
-            DateTime d;
-            return DateTime.TryParse(Json.Texte(etat, cle), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out d) ? d : DateTime.MinValue;
+            DateTime d; string note; lock (etat) note = Json.Texte(etat, cle);
+            return DateTime.TryParse(note, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out d) ? d : DateTime.MinValue;
         }
         private void Noter(string cle) { lock (etat) etat[cle] = DateTime.Now.ToString("o"); EnregistrerEtat(); }
         private bool Depuis(string cle, double heures) { return (DateTime.Now - Date(cle)).TotalHours >= heures; }
@@ -123,10 +123,10 @@ namespace NettoyagePC
             double pct = 100.0 * (total - dispo) / total;
             memoireHaute = pct >= 92 ? memoireHaute + 1 : 0;
             if (memoireHaute < 3 || !Depuis("alerteMemoire", 2)) return;
-            Process pire = null; long max = 0;
-            int moi = Process.GetCurrentProcess().Id;
-            foreach (var p in Process.GetProcesses()) { try { if (p.WorkingSet64 > max && p.Id != moi) { max = p.WorkingSet64; pire = p; } } catch { } }
-            string qui = pire == null ? "" : " " + Langue.F("« {0} » utilise à lui seul {1}.", pire.ProcessName, Format.Taille(max));
+            string pire = null; long max = 0;
+            int moi = Environment.ProcessId;
+            foreach (var p in Process.GetProcesses()) using (p) { try { if (p.WorkingSet64 > max && p.Id != moi) { max = p.WorkingSet64; pire = p.ProcessName; } } catch { } }
+            string qui = pire == null ? "" : " " + Langue.F("« {0} » utilise à lui seul {1}.", pire, Format.Taille(max));
             Noter("alerteMemoire");
             string titre = Langue.F("Mémoire vive presque pleine ({0} %)", pct.ToString("0")), texte = Langue.T("Le PC risque de ralentir.") + qui + " " + Langue.T("Ferme les programmes dont tu n'as pas besoin.");
             S.SurUi(() => Notifier(titre, texte, 1, () => OuvrirAppli("--page Optimisation")));
@@ -217,6 +217,8 @@ namespace NettoyagePC
                 liste = connus == null || connus is string ? null : connus.Cast<object>().Select(Convert.ToString).ToList();
                 etat["demarrage"] = actuels.ToArray();
             }
+            // rien n'a changé : pas d'écriture sur le disque (elle se faisait toutes les deux minutes, toute la journée)
+            if (liste != null && liste.SequenceEqual(actuels)) return;
             EnregistrerEtat();
             if (liste == null) return;   // premier passage : on mémorise
             var nouveaux = actuels.Where(a => !liste.Contains(a)).Select(a => a.Substring(a.IndexOf('|') + 1)).Select(n => n.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? n.Substring(0, n.Length - 4) : n).ToList();

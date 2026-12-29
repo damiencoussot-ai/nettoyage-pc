@@ -161,7 +161,7 @@ namespace NettoyagePC.Nouveau
             s.Children.Add(new TextBlock { Text = BoiteNoire.NomJeu(p.Jeu) + "  ·  " + p.Debut.ToString("d MMM, HH:mm", Langue.Culture) + "  ·  " + Duree(p.Duree), FontFamily = Habillage.Console, FontSize = 12.5, Foreground = Habillage.Pinceau(P.Discret) });
             s.Children.Add(new TextBlock { Text = Langue.T(verdict), FontFamily = Habillage.Affichage, FontSize = 19, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(niveau == 0 ? P.Vert : niveau == 1 ? P.Texte : P.Orange), TextWrapping = TextWrapping.Wrap });
 
-            var grille = new Avalonia.Controls.Primitives.UniformGrid { Columns = 3 };
+            var grille = new Avalonia.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(0, 0, -10, 0) };
             grille.Children.Add(Tuile("NOTE DE FLUIDITÉ", p.Note >= 0 ? p.Note + " / 100" : "—", p.Note >= 80 ? P.Vert : p.Note >= 55 ? P.Texte : P.Orange));
             grille.Children.Add(Tuile("FPS MOYEN", p.FpsMoyen > 0 ? Math.Round(p.FpsMoyen).ToString() : "—"));
             grille.Children.Add(Tuile("FPS MINIMUM (1 %)", p.Fps1 > 0 ? Math.Round(p.Fps1).ToString() : "—"));

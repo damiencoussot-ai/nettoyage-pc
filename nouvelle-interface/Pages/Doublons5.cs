@@ -40,16 +40,17 @@ namespace NettoyagePC.Nouveau
             ligne.Children.Add(Etiquette("Où chercher :"));
             foreach (var t in new[] { "Mes dossiers (Documents, Images, Vidéos, Musique, Bureau, Téléchargements)", "Tout mon dossier utilisateur", "Choisir un dossier…" }) ou.Items.Add(Langue.T(t));
             ou.SelectedIndex = 0; ou.Margin = new Thickness(0, 0, 16, 6);
+            bool nomme = false;   // changer le texte de la ligne choisie la désélectionne : le choix du dossier se rouvrait sans fin
             ou.SelectionChanged += async (s, e) =>
             {
-                if (ou.SelectedIndex != 2) return;
+                if (nomme || ou.SelectedIndex != 2) return;
                 try
                 {
                     var top = TopLevel.GetTopLevel(this);
                     var choix = top == null ? null : await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Langue.T("Dossier où chercher les fichiers en double"), AllowMultiple = false });
                     var d = choix != null ? choix.FirstOrDefault() : null;
                     string chemin = d != null ? d.TryGetLocalPath() : null;
-                    if (!string.IsNullOrEmpty(chemin)) { dossierPerso = chemin; ou.Items[2] = Langue.T("Dossier :") + " " + chemin; ou.SelectedIndex = 2; }
+                    if (!string.IsNullOrEmpty(chemin)) { dossierPerso = chemin; nomme = true; try { ou.Items[2] = Langue.T("Dossier :") + " " + chemin; ou.SelectedIndex = 2; } finally { nomme = false; } }
                     else if (dossierPerso == "") ou.SelectedIndex = 0;
                 }
                 catch { ou.SelectedIndex = 0; }
@@ -106,7 +107,7 @@ namespace NettoyagePC.Nouveau
         }
 
         private static TextBlock Etiquette(string t) { return new TextBlock { Text = Langue.T(t), FontFamily = Habillage.Corps, FontSize = 13.5, Foreground = Habillage.Pinceau(Habillage.P.Texte), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 6) }; }
-        private static Control Cadre(Control c) { return new Border { Child = c, BorderBrush = Habillage.Pinceau(Habillage.P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3), ClipToBounds = true }; }
+        private static Control Cadre(Control c) { return Habillage.Cadre(c); }
         private void Info(string t, Color? c = null) { info.Text = t; info.Foreground = Habillage.Pinceau(c ?? Habillage.P.Discret); }
 
         private void Rechercher()

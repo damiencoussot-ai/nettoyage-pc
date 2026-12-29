@@ -25,11 +25,56 @@ namespace NettoyagePC.Nouveau
         }
     }
 
+    /// <summary>Une ligne (ou l'en-tête) : la largeur des colonnes ne dépend que de la largeur disponible, jamais des textes.
+    /// Avec une grille ordinaire, un texte long élargissait sa colonne dans sa seule ligne et décalait les suivantes.</summary>
+    internal sealed class LigneTableau : Panel
+    {
+        private const double LargeurCase = 34;
+        private readonly Colonne[] colonnes;
+        private readonly bool cases;
+
+        public LigneTableau(Colonne[] colonnes, bool cases) { this.colonnes = colonnes; this.cases = cases; }
+
+        private double[] Largeurs(double total)
+        {
+            int d = cases ? 1 : 0;
+            var l = new double[colonnes.Length + d];
+            if (cases) l[0] = LargeurCase;
+            double fixe = l.Sum(), parts = 0;
+            for (int i = 0; i < colonnes.Length; i++)
+                if (colonnes[i].Largeur.IsStar) parts += colonnes[i].Largeur.Value; else { l[i + d] = colonnes[i].Largeur.Value; fixe += l[i + d]; }
+            double reste = double.IsInfinity(total) ? 0 : Math.Max(0, total - fixe);
+            for (int i = 0; i < colonnes.Length; i++)
+                if (colonnes[i].Largeur.IsStar && parts > 0) l[i + d] = reste * colonnes[i].Largeur.Value / parts;
+            return l;
+        }
+
+        protected override Size MeasureOverride(Size dispo)
+        {
+            var l = Largeurs(dispo.Width);
+            double h = 0;
+            foreach (var c in Children) { c.Measure(new Size(l[Grid.GetColumn(c)], dispo.Height)); h = Math.Max(h, c.DesiredSize.Height); }
+            return new Size(double.IsInfinity(dispo.Width) ? l.Sum() : Math.Min(dispo.Width, l.Sum()), h);
+        }
+
+        protected override Size ArrangeOverride(Size final)
+        {
+            var l = Largeurs(final.Width);
+            foreach (var c in Children)
+            {
+                int k = Grid.GetColumn(c);
+                double x = 0; for (int i = 0; i < k; i++) x += l[i];
+                c.Arrange(new Rect(x, 0, l[k], final.Height));
+            }
+            return final;
+        }
+    }
+
     internal sealed class Tableau : DockPanel
     {
         private readonly Colonne[] colonnes;
         private readonly bool cases;
-        private readonly Grid entete = new Grid();
+        private readonly LigneTableau entete;
         private readonly ListBox liste = new ListBox();
         private List<object> elements = new List<object>();
         private Func<object, string[]> textes;
@@ -45,14 +90,15 @@ namespace NettoyagePC.Nouveau
         public Tableau(bool cases, bool multiple, params Colonne[] colonnes)
         {
             this.colonnes = colonnes; this.cases = cases;
+            entete = new LigneTableau(colonnes, cases);
             var P = Habillage.P;
             LastChildFill = true;
             liste.SelectionMode = multiple ? SelectionMode.Multiple : SelectionMode.Single;
             liste.Background = Habillage.Pinceau(P.Carte);
             liste.BorderThickness = new Thickness(0);
+            Habillage.Liste(liste);
             liste.SelectionChanged += (s, e) => { var h = SelectionChangee; if (h != null) h(); };
             liste.DoubleTapped += (s, e) => { var o = Selection; var h = DoubleClic; if (o != null && h != null) h(o); };
-            Definir(entete);
             for (int i = 0; i < colonnes.Length; i++)
             {
                 int k = i;
@@ -66,20 +112,13 @@ namespace NettoyagePC.Nouveau
                 Grid.SetColumn(t, i + (cases ? 1 : 0));
                 entete.Children.Add(t);
             }
-            var bandeau = new Border { Child = entete, Padding = new Thickness(14, 9, 14, 8), Background = Habillage.Pinceau(P.Sombre ? Color.FromRgb(8, 14, 26) : Color.FromRgb(244, 247, 250)), BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(0, 0, 0, 1) };
+            var bandeau = new Border { Child = entete, Padding = new Thickness(12, 9, 12, 8), Background = Habillage.Pinceau(P.Sombre ? Color.FromRgb(8, 14, 26) : Color.FromRgb(244, 247, 250)), BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(0, 0, 0, 1) };
             SetDock(bandeau, Dock.Top);
             Children.Add(bandeau);
             Children.Add(liste);
         }
 
         public double HauteurListe { set { liste.MaxHeight = value; liste.MinHeight = Math.Min(value, 120); } }
-
-        private void Definir(Grid g)
-        {
-            g.ColumnDefinitions.Clear();
-            if (cases) g.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(34)));
-            foreach (var c in colonnes) g.ColumnDefinitions.Add(new ColumnDefinition(c.Largeur));
-        }
 
         public void Remplir(IEnumerable<object> elements, Func<object, string[]> textes, Func<object, bool> coche = null, Func<object, bool> estompe = null)
         {
@@ -101,8 +140,7 @@ namespace NettoyagePC.Nouveau
             liste.Items.Clear();
             foreach (var o in l)
             {
-                var g = new Grid { Tag = o, Margin = new Thickness(0, 4) };
-                Definir(g);
+                var g = new LigneTableau(colonnes, cases) { Tag = o, Margin = new Thickness(0, 4) };
                 if (cases)
                 {
                     var cb = new CheckBox { IsChecked = coche != null && coche(o), VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) };
@@ -123,7 +161,7 @@ namespace NettoyagePC.Nouveau
             remplissage = false;
         }
 
-        private void RemplirLigne(Grid g, object o)
+        private void RemplirLigne(LigneTableau g, object o)
         {
             var P = Habillage.P;
             foreach (var ancien in g.Children.OfType<TextBlock>().ToList()) g.Children.Remove(ancien);
@@ -177,7 +215,7 @@ namespace NettoyagePC.Nouveau
             remplissage = true;
             foreach (var x in liste.Items)
             {
-                var g = x as Grid;
+                var g = x as LigneTableau;
                 if (g == null) continue;
                 var cb = g.Children.OfType<CheckBox>().FirstOrDefault();
                 if (cb != null && coche != null) cb.IsChecked = coche(g.Tag);

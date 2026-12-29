@@ -396,8 +396,7 @@ namespace NettoyagePC.Nouveau
                     Grid.SetRow(m, i + 1); Grid.SetColumn(m, c); g.Children.Add(m);
                 }
             }
-            var boite = Boite(g, new Thickness(0)); boite.ClipToBounds = true;
-            return boite;
+            return Boite(Habillage.Interieur(g, Habillage.Rayon(4)), new Thickness(0));
         }
 
         private void GererLicence()

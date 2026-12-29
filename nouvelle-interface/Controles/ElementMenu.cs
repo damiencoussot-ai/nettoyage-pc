@@ -150,8 +150,11 @@ namespace NettoyagePC.Nouveau
             }
             var nom = new FormattedText(Nom, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
                 new Typeface(Habillage.Corps, FontStyle.Normal, actif ? FontWeight.SemiBold : FontWeight.Normal), principal ? 14.5 : 13,
-                Habillage.Pinceau(principal ? texte : Habillage.Melanger(Color.FromRgb(160, 155, 205), Colors.White, Math.Max(vActif, survol * 0.6))))
-            { MaxTextWidth = Math.Max(10, r.Right - x - (Pastille != "" ? 46 : 6)), Trimming = TextTrimming.CharacterEllipsis, MaxLineCount = 1 };
+                Habillage.Pinceau(principal ? texte : Habillage.Melanger(Color.FromRgb(160, 155, 205), Colors.White, Math.Max(vActif, survol * 0.6))));
+            double place = Math.Max(10, r.Right - x - (Pastille != "" ? 46 : 6));
+            // nom plus long que la place (« Estudio de sonido ») : plus petit et sur deux lignes, au lieu d'être coupé
+            if (principal && nom.Width > place) { nom.SetFontSize(12.5); nom.MaxLineCount = 2; nom.LineHeight = 15; } else nom.MaxLineCount = 1;
+            nom.MaxTextWidth = place; nom.Trimming = TextTrimming.CharacterEllipsis;
             ctx.DrawText(nom, new Point(x, (Bounds.Height - nom.Height) / 2));
             if (Pastille != "")
             {

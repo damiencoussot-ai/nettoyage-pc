@@ -27,7 +27,7 @@ namespace NettoyagePC.Nouveau
             tDetail = new TextBlock { FontFamily = Habillage.Corps, FontSize = 14, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap };
             entete.Children.Add(tEtat); entete.Children.Add(tDetail);
             Children.Add(entete);
-            var grille = new Avalonia.Controls.Primitives.UniformGrid { Columns = 3 };
+            var grille = new Avalonia.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(0, 0, -18, 0) };
             grille.SizeChanged += (o, a) => grille.Columns = a.NewSize.Width < 640 ? 1 : 3;
             var bNettoyer = new GrosBouton5("nettoyer", "Nettoyer mon PC", "Supprime les fichiers inutiles. Tes documents et tes photos ne sont jamais touchés.", true);
             bNettoyer.Clic += () => F.LancerAction("standard", null, "Nettoyer le PC maintenant ?\n\nLes fichiers inutiles (temporaires, caches) sont supprimés. La Corbeille n'est vidée que si tu l'actives dans les Réglages. Tes documents, photos et vidéos ne sont jamais touchés.\n\nFerme ton navigateur Internet pour un meilleur résultat.");

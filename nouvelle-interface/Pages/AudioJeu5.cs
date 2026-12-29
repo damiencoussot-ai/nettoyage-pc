@@ -689,7 +689,7 @@ namespace NettoyagePC.Nouveau
         private const int OngletInstallation = 4;
         private readonly List<Tuple<Control, int>> modulesOnglet = new List<Tuple<Control, int>>();
         private int ongletExpert;
-        private StackPanel barreOnglets;
+        private WrapPanel barreOnglets;
 
         /// <summary>Range le module dans l'onglet o du mode Expert (renvoie son enveloppe, à ajouter à la place du module).</summary>
         private Control Onglet(int o, Control module)
@@ -701,11 +701,11 @@ namespace NettoyagePC.Nouveau
 
         private Control ConstruireOnglets()
         {
-            barreOnglets = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-            var defile = new ScrollViewer { Content = barreOnglets, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
+            // à la ligne quand la place manque : dans une zone qui défile, la barre passait sur les onglets et le dernier était coupé
+            barreOnglets = new WrapPanel { Orientation = Orientation.Horizontal };
             var cadre = new Border
             {
-                Child = defile, Padding = new Thickness(4), CornerRadius = new CornerRadius(14), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 12, 0),
+                Child = barreOnglets, Padding = new Thickness(2), CornerRadius = new CornerRadius(14), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 12, 0),
                 Background = Studio.P(Studio.Fond1, 220), BorderBrush = Studio.P(Studio.Bord), BorderThickness = new Thickness(1),
             };
             var mode = Segment(new[]
@@ -739,7 +739,7 @@ namespace NettoyagePC.Nouveau
                 };
                 var b = new Border
                 {
-                    Child = texte, Padding = new Thickness(16, 8), CornerRadius = new CornerRadius(10), Cursor = new Cursor(StandardCursorType.Hand), Focusable = true,
+                    Child = texte, Padding = new Thickness(14, 8), Margin = new Thickness(2), CornerRadius = new CornerRadius(10), Cursor = new Cursor(StandardCursorType.Hand), Focusable = true,
                     Background = actif ? Studio.Degrade(0, Studio.Violet, Studio.Magenta) : Brushes.Transparent,
                 };
                 AutomationProperties.SetName(b, Langue.T(OngletsExpert[i]));
@@ -2116,7 +2116,7 @@ namespace NettoyagePC.Nouveau
                         : Langue.F("{0} en cours : ton prochain changement sera retenu pour ce jeu.", nomJeu);
                     tParJeu = Studio.T(txtJeu, 12, Studio.Discret);
                     tParJeu.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
-                    tParJeu.Margin = new Thickness(8, 0, 0, 0);
+                    tParJeu.Margin = new Thickness(0, 0, 12, 8);   // même marge basse que les boutons de la ligne
                     ligneJeu.Children.Add(tParJeu);
                     if (m.ParJeuActif && m.ParJeu.Count > 0)
                     {
@@ -2144,7 +2144,7 @@ namespace NettoyagePC.Nouveau
                         bool flechesVues = Array.IndexOf(actuelles, 0x26) >= 0;
                         var saisie = new TextBox
                         {
-                            Text = lettres.ToString(), Width = 120, MaxLength = 16, FontFamily = Studio.Chiffres, FontSize = 12, Margin = new Thickness(0, 0, 8, 8), Watermark = "ZQSD", Padding = new Thickness(10, 5),
+                            Text = lettres.ToString(), Width = 120, MaxLength = 16, FontFamily = Studio.Chiffres, FontSize = 12, Margin = new Thickness(0, 0, 8, 8), Watermark = "ZQSD", Padding = new Thickness(10, 5), VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
                             Background = Studio.P(Studio.Fond1, 200), Foreground = Studio.P(Studio.Texte), BorderBrush = Studio.P(Studio.Bord), CornerRadius = new CornerRadius(10),
                         };
                         AutomationProperties.SetName(saisie, Langue.T("Tes touches de déplacement :"));
@@ -3004,6 +3004,7 @@ namespace NettoyagePC.Nouveau
                 sorties.Children.Add(CreerTranche(t, nom, sous, b.Physique ? Studio.Ambre : Studio.Cyan, b.Gain, b.G, b.D));
                 tranches.Add(t);
             }
+            rang.Margin = new Thickness(0, 0, 0, 16);   // place de la barre de défilement, sous les tranches
             zoneMix.Children.Add(new ScrollViewer { Content = rang, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled });
         }
 

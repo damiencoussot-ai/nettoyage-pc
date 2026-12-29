@@ -36,7 +36,7 @@ namespace NettoyagePC.Nouveau
             tableau = new Tableau(false, true, new Colonne("Date", "140", false, true, o => ((Modif)o).Date), new Colonne("Modification", "*"), new Colonne("État", "110"));
             tableau.HauteurListe = 360;
             tableau.SelectionChangee += () => bAnnuler.IsEnabled = tableau.Selections.Cast<Modif>().Any(m => !m.Annule);
-            Children.Add(new Border { Child = tableau, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3), ClipToBounds = true });
+            Children.Add(Habillage.Cadre(tableau));
             var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
             bAnnuler = new BoutonNoyau("Annuler la sélection", true, 180, 32) { TaillePolice = 13.5, IsEnabled = false };
             bAnnuler.Clic += () => Annuler(tableau.Selections.Cast<Modif>().Where(m => !m.Annule).Select(m => m.Id).ToList(), false);
@@ -108,7 +108,7 @@ namespace NettoyagePC.Nouveau
             {
                 var liste = Historique.Lire();
                 if (tout) ids = liste.Where(m => !m.Annule).Select(m => m.Id).ToList();
-                int ok = 0; var echecs = new List<string>();
+                int ok = 0; var echecs = new List<string>(); var annulees = new HashSet<string>();
                 // de la plus récente à la plus ancienne : quand plusieurs changements se suivent sur le même réglage,
                 // c'est l'état d'avant le plus ancien qui doit rester à la fin
                 for (int i = liste.Count - 1; i >= 0; i--)
@@ -117,11 +117,12 @@ namespace NettoyagePC.Nouveau
                     if (!ids.Contains(m.Id) || m.Annule) continue;
                     string raison = Historique.Annuler(m);
                     if (raison != "") { echecs.Add(Langue.T(m.Titre) + " : " + Langue.T(raison)); continue; }
-                    m.Annule = true; ok++;
+                    m.Annule = true; annulees.Add(m.Id); ok++;
                     // audio jeu : revenir à un état ancien défait aussi les changements faits après lui
-                    if (m.Type == "audiojeu") for (int k = i + 1; k < liste.Count; k++) if (liste[k].Type == "audiojeu") liste[k].Annule = true;
+                    if (m.Type == "audiojeu") for (int k = i + 1; k < liste.Count; k++) if (liste[k].Type == "audiojeu") { liste[k].Annule = true; annulees.Add(liste[k].Id); }
                 }
-                Historique.Ecrire(liste);
+                // seulement ces entrées : réécrire la liste lue au début effaçait ce qui a été ajouté ou marqué entre-temps
+                Historique.MarquerAnnulees(m => annulees.Contains(m.Id));
                 Charger();
                 F.Demander(Langue.F("{0} modification(s) annulée(s).", ok), echecs.Count > 0 ? Langue.T("Impossible d'annuler :") + "\n- " + string.Join("\n- ", echecs) : null, "Compris", null, r => { }, echecs.Count > 0);
             };
@@ -145,7 +146,7 @@ namespace NettoyagePC.Nouveau
         {
             var P = Habillage.P;
             double w = Bounds.Width, h = Bounds.Height;
-            ctx.DrawRectangle(Habillage.Pinceau(P.Carte), new Pen(Habillage.Pinceau(P.Bordure), 1), new RoundedRect(new Rect(0.5, 0.5, w - 1, h - 1), 3));
+            ctx.DrawRectangle(Habillage.Pinceau(P.Carte), new Pen(Habillage.Pinceau(P.Bordure), 1), new RoundedRect(new Rect(0.5, 0.5, w - 1, h - 1), Habillage.Rayon(3).TopLeft));
             double demi = w / 2, haut = 66, bas = h - 34;
             ctx.DrawLine(new Pen(Habillage.Pinceau(P.Bordure), 1), new Point(demi, 18), new Point(demi, h - 18));
 

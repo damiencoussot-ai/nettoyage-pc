@@ -80,7 +80,7 @@ namespace NettoyagePC.Nouveau
                 new Colonne("Temps de réponse", "130", true, true, o => ((ServeurDns)o).Temps < 0 ? double.MaxValue : ((ServeurDns)o).Temps), new Colonne("Particularité", "2.5*"));
             tableau.HauteurListe = 260;
             tableau.SelectionChangee += () => { var x = tableau.Selection as ServeurDns; bUtiliser.IsEnabled = x != null && x.Ip1 != ""; };
-            Children.Add(new Border { Child = tableau, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3), ClipToBounds = true });
+            Children.Add(Habillage.Cadre(tableau));
             var boutons = new WrapPanel { Orientation = Orientation.Horizontal };
             bComparer = new BoutonNoyau("Comparer les serveurs", false, 0, 34) { TaillePolice = 13.5, Margin = new Thickness(0, 0, 10, 6) };
             bComparer.Clic += Comparer;
