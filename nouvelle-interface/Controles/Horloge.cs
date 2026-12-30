@@ -20,6 +20,9 @@ namespace NettoyagePC.Nouveau
         private static int generation;
         private static bool demande;
         private static long derniereAmbiance = -1000;
+        /// <summary>Cadence des ambiances : descend toute seule sur un PC où elles coûtent trop.</summary>
+        internal static readonly RythmeAmbiance Rythme = new RythmeAmbiance(Environment.ProcessorCount);
+        private static DispatcherTimer lente;
 
         public static long Maintenant { get { return montre.ElapsedMilliseconds; } }
 
@@ -43,7 +46,7 @@ namespace NettoyagePC.Nouveau
         /// <summary>Fenêtre réduite ou en arrière-plan : les ambiances s'arrêtent (les animations en cours se terminent).</summary>
         public static void Pause(bool pause)
         {
-            enPause = pause;
+            enPause = pause; Rythme.Oublier();
             // une image demandée pendant que la fenêtre était réduite peut ne jamais arriver : on en redemande une
             if (!pause) { demande = false; generation++; Demarrer(); }
         }
@@ -55,6 +58,8 @@ namespace NettoyagePC.Nouveau
             if (Fenetre != null)
             {
                 if (demande || !Utile) return;
+                // plus que des ambiances, et ralenties : une minuterie, sans réveiller Velox à chaque image de l'écran
+                if (Rythme.Niveau > 0 && animations.Count == 0) { Attendre(); return; }
                 demande = true;
                 int g = generation;
                 try { Fenetre.RequestAnimationFrame(t => Image(g)); return; }
@@ -66,6 +71,22 @@ namespace NettoyagePC.Nouveau
                 minuteur.Tick += (s, e) => Tic();
             }
             if (!minuteur.IsEnabled) minuteur.Start();
+        }
+
+        private static void Attendre()
+        {
+            if (lente == null)
+            {
+                lente = new DispatcherTimer(DispatcherPriority.Render);
+                lente.Tick += (s, e) =>
+                {
+                    if (Fenetre == null || demande || !Utile || animations.Count > 0) { lente.Stop(); if (Utile) Demarrer(); return; }
+                    Tic();
+                };
+            }
+            var ecart = TimeSpan.FromMilliseconds(Rythme.Ecart);
+            if (lente.Interval != ecart) lente.Interval = ecart;
+            if (!lente.IsEnabled) lente.Start();
         }
 
         /// <summary>Une image de l'écran : avance les animations, puis en redemande une si besoin.</summary>
@@ -86,10 +107,16 @@ namespace NettoyagePC.Nouveau
                 try { continuer = animations[i](t); } catch { continuer = false; }
                 if (!continuer) animations.RemoveAt(i);
             }
-            // ambiances : 60 images par seconde au plus, même sur un écran 144 ou 240 Hz (l'œil n'y gagne rien, le PC si)
-            if (!enPause && Habillage.Animations && t - derniereAmbiance >= 12)   // marge : à 60 Hz les images tombent toutes les 16 ou 17 ms, parfois un peu avant
+            // ambiances : 60 images par seconde au plus, même sur un écran 144 ou 240 Hz (l'œil n'y gagne rien, le PC si), et moins
+            // sur un PC qui les dessine sans carte graphique
+            if (!enPause && ambiances.Count > 0 && Habillage.Animations && t - derniereAmbiance >= Rythme.Ecart - (Rythme.Niveau > 0 ? 6 : 0))
             {
                 derniereAmbiance = t;
+                if (Rythme.Image(t, () => Environment.CpuUsage.TotalTime.TotalMilliseconds, animations.Count == 0))
+                {
+                    JournalDemarrage.Noter("Interface : ambiances à " + new[] { 60, 30, 15 }[Rythme.Niveau] + " images par seconde au plus.");
+                    if (lente != null) lente.Interval = TimeSpan.FromMilliseconds(Rythme.Ecart);
+                }
                 foreach (var a in ambiances.ToArray()) { try { a(t); } catch { } }
             }
             if (minuteur != null && !Utile) minuteur.Stop();

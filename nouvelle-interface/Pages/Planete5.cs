@@ -170,7 +170,8 @@ namespace NettoyagePC.Nouveau
             {
                 if (!images) return;
                 TopLevel.GetTopLevel(this)?.RequestAnimationFrame(image);
-                if (t.TotalMilliseconds - derniereImage < 1000.0 / 30 - 3) return;   // 30 par seconde
+                // 30 par seconde ; 15 si ce PC peine à dessiner (pas de vraie carte graphique), sauf quand la souris la touche
+                if (t.TotalMilliseconds - derniereImage < 1000.0 / (Horloge.Rythme.Niveau > 0 && !vue.Scene.Touche ? 15 : 30) - 3) return;
                 derniereImage = t.TotalMilliseconds;
                 // Velox derrière une autre fenêtre : 10 images par seconde ; un jeu est ouvert : aucune (la carte graphique est à lui)
                 if (!F.IsActive && !Exemple && (DonneesPlanete.JeuOuvert || ++imagesFond % 3 != 0)) return;

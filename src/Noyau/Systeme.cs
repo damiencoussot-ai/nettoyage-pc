@@ -56,6 +56,9 @@ namespace NettoyagePC
         {
             get
             {
+                // puces récentes ou particulières, dont le nom ressemble à celui d'une carte : Ryzen 5 2400G (« RX Vega 11
+                // Graphics »), Core Ultra (« Arc(TM) Graphics », « Arc(TM) 140V GPU ») et PC ARM (« Adreno »)
+                if (System.Text.RegularExpressions.Regex.IsMatch(Nom, @"RX Vega \d{1,2} Graphics|Arc(\(TM\))? (Pro )?(Graphics|\d{3}[VTU])|Adreno", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return true;
                 if (System.Text.RegularExpressions.Regex.IsMatch(Nom, @"\b(RX|R9|R7|GeForce|RTX|GTX|Quadro|Arc A\d|Radeon Pro|FirePro|Tesla)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return false;
                 return System.Text.RegularExpressions.Regex.IsMatch(Nom, @"Radeon\(TM\) Graphics|Radeon Graphics|Vega \d+ Graphics|Radeon \d{3}M|UHD Graphics|HD Graphics|Iris|Intel\(R\) Graphics|Microsoft Basic", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             }

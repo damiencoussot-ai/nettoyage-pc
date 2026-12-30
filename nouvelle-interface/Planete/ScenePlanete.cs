@@ -1005,7 +1005,7 @@ namespace NettoyagePC.Nouveau.Planete
             if (ami != null) return string.Format(T_("{0} ({1}) a très faim : il dévore {2} Go. Il te prévient !"), Surnom(ami.Nom) ?? Joli(ami.Nom), Joli(ami.Nom), (ami.MemoireMo / 1024).ToString("0.0"));
             if (e.Disque >= 88) return string.Format(T_("La forêt étouffe : le disque {0} est plein à {1} %."), e.Lecteur, Math.Round(e.Disque));
             if (e.Ram >= 85) return string.Format(T_("Tempête : la mémoire est pleine à {0} %."), Math.Round(e.Ram));
-            if (gros != null) return string.Format(T_("Un monstre rôde : {0} dévore {1} Go."), gros.Nom, (gros.MemoireMo / 1024).ToString("0.0"));
+            if (gros != null) return string.Format(T_("Un monstre rôde : {0} dévore {1} Go."), Joli(gros.Nom), (gros.MemoireMo / 1024).ToString("0.0"));
             if (e.TempGo >= 3) return string.Format(T_("{0} Go de fichiers inutiles traînent. Un nettoyage s'impose."), e.TempGo.ToString("0.0"));
             if (e.Cpu >= 75) return string.Format(T_("Vent violent : le processeur tourne à {0} %."), Math.Round(e.Cpu));
             if (e.JoursAllume >= 6) return string.Format(T_("Le brouillard monte : pas de redémarrage depuis {0} jours."), Math.Floor(e.JoursAllume));

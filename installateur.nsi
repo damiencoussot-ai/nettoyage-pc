@@ -89,8 +89,10 @@ Function .onInit
         MessageBox MB_ICONSTOP "${NOM} nécessite une version 64 bits de Windows 10 ou 11."
         Abort
     ${EndIf}
+    ; .NET 10 ne tourne pas sur les deux premières versions de Windows 10 (2015) : il faut la 1607 (build 14393) ou plus récent
     ${IfNot} ${AtLeastWin10}
-        MessageBox MB_ICONSTOP "${NOM} est conçu pour Windows 10 et Windows 11.$\r$\nCe système est trop ancien."
+    ${OrIfNot} ${AtLeastBuild} 14393
+        MessageBox MB_ICONSTOP "${NOM} est conçu pour Windows 10 (version 1607 ou plus récente) et Windows 11.$\r$\nCe système est trop ancien : lance Windows Update, puis réessaie."
         Abort
     ${EndIf}
     SetRegView 64
