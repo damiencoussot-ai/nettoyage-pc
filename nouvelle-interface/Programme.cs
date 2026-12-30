@@ -206,7 +206,7 @@ namespace NettoyagePC.Nouveau
 
         public static AppBuilder BuildAvaloniaApp()
         {
-            return AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace().AvecPolicesSures().AvecAffichage(ModeAffichage.Demande(Environment.GetCommandLineArgs()));
+            return AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace().AvecPolicesSures().AvecAffichage(ModeAffichage.PourFenetre(Environment.GetCommandLineArgs()));
         }
     }
 

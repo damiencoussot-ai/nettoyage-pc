@@ -78,4 +78,31 @@ namespace Velox.Tests
             Assert.Equal(0, r.Niveau);
         }
     }
+
+    public class AffichageSansCarte
+    {
+        [Theory]
+        [InlineData(0x1414u, 0x8Cu, 2u, true)]     // Microsoft Basic Render Driver
+        [InlineData(0x1414u, 0x8Cu, 0u, true)]
+        [InlineData(0x10DEu, 0x2684u, 0u, false)]  // NVIDIA
+        [InlineData(0x8086u, 0x3E92u, 0u, false)]  // Intel
+        [InlineData(0x4D4F4351u, 0x36334330u, 0u, false)]  // Qualcomm
+        public void Seul_l_affichage_de_secours_de_Windows_compte_comme_sans_carte(uint fabricant, uint modele, uint drapeaux, bool attendu)
+        {
+            Assert.Equal(attendu, ModeAffichage.DeSecours(fabricant, modele, drapeaux));
+        }
+
+        [Fact]
+        public void La_description_de_carte_a_la_taille_que_Windows_attend()
+        {
+            Assert.Equal(312, System.Runtime.InteropServices.Marshal.SizeOf<ModeAffichage.DescriptionCarte>());
+        }
+
+        [Fact]
+        public void Un_mode_demande_est_respecte()
+        {
+            Assert.Equal("carte", ModeAffichage.PourFenetre(new[] { "--composition", "carte" }));
+            Assert.Equal("defaut", ModeAffichage.Demande(new string[0]));
+        }
+    }
 }

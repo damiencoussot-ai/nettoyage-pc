@@ -779,7 +779,10 @@ namespace NettoyagePC.Nouveau.Planete
                         bool sansImages = vue && i2 - i1 <= 1, reprise = i4 > i3;
                         rapport.AppendLine("sous deux fenêtres côte à côte : " + (i2 - i1) + " image(s) en 3 s (cachée : " + vue + ") ; fermées : " + (i4 - i3) + " image(s) en 1 s");
                         // la souris touche la planète : 60 images par seconde visées (si le PC suit)
-                        rapport.AppendLine("au repos : " + await Mesurer(3000));
+                        proc.Refresh(); var cpu1 = proc.TotalProcessorTime; long t1 = Stopwatch.GetTimestamp();
+                        string repos = await Mesurer(3000);
+                        proc.Refresh();
+                        rapport.AppendLine("au repos : " + repos + ", " + ((proc.TotalProcessorTime - cpu1).TotalSeconds / Stopwatch.GetElapsedTime(t1).TotalSeconds / Environment.ProcessorCount * 100).ToString("0.0") + " % du processeur");
                         lock (fenetre.Vue.Scene) fenetre.Vue.Scene.Appui(-5000, -5000); SuivreSouris();
                         rapport.AppendLine("cadence : " + rythme.Cadence(false, false) + " au repos, " + fps + " touchée, plafond " + rythme.Plafond + ", dessin allégé : " + rythme.Allege + ", carte graphique : " + rythme.Gpu.ToString("0.0") + " %");
                         rapport.AppendLine("touchée : " + await Mesurer(1000));
