@@ -219,7 +219,7 @@ namespace NettoyagePC.Nouveau
             lectureMort = quoi; MarquerMort();
             if (minuterieMort == null)
             {
-                minuterieMort = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+                minuterieMort = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };   // 30 et non 33 : pas de 15,6 ms
                 minuterieMort.Tick += (o, e) =>
                 {
                     long d = System.Threading.Interlocked.Read(ref debutLectureMort);

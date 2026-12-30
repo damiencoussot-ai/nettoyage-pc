@@ -510,7 +510,7 @@ namespace NettoyagePC.Nouveau
         {
             Source = source;
             Title = "Velox";
-            Width = 1240; Height = 800; MinWidth = 980; MinHeight = 640;
+            Width = 1240; Height = 800; MinWidth = EtatFenetre.LargeurMin; MinHeight = EtatFenetre.HauteurMin;
             // pas de barre de titre Windows : le contenu de Velox occupe toute la fenêtre, « réduire » et « quitter »
             // sont dans l'en-tête, et la fenêtre se déplace en tirant le haut (en-tête ou logo). Windows garde les bords
             // pour redimensionner, l'ombre, et l'aimantation (Win+flèches, glisser contre un bord de l'écran).
@@ -524,6 +524,13 @@ namespace NettoyagePC.Nouveau
             // taille, position et dernière rubrique de la fois d'avant ; le × peut laisser Velox en fond (raccourcis en jeu)
             Retenir = OperatingSystem.IsWindows() && !source.Immediat && App.FichierEssaiDemarrage == null && !Installation5.Apercu;
             if (Retenir) RetablirFenetre();
+            if (OperatingSystem.IsWindows() && !source.Immediat)
+            {
+                TenirDansEcran(true);
+                PremiereOuverture(() => TenirDansEcran(true));
+                ScalingChanged += (s, e) => TenirDansEcran(false);
+                try { Screens.Changed += (s, e) => TenirDansEcran(true); } catch { }
+            }
             Closing += (s, e) => SurFermeture(e);
             Construire();
             Horloge.Fenetre = this;
@@ -800,7 +807,7 @@ namespace NettoyagePC.Nouveau
                 long derniere = -1000;
                 ambianceRgb = ms =>
                 {
-                    if (ms - derniere < 33) return;   // 30 images par seconde suffisent pour un dégradé qui glisse
+                    if (ms - derniere < 30) return;   // 30 images par seconde suffisent pour un dégradé qui glisse
                     derniere = ms;
                     double d = (ms % 6000) / 6000.0;
                     for (int k = 0; k < arrets.Count; k++) arrets[k].Color = Habillage.Rgb(k / 6.0 - d);
@@ -859,6 +866,27 @@ namespace NettoyagePC.Nouveau
             // taille et position « normales » suivies pendant que la fenêtre n'est ni agrandie ni réduite
             PositionChanged += (s, e) => NoterNormale();
             PropertyChanged += (s, e) => { if (e.Property == BoundsProperty) NoterNormale(); };
+        }
+
+        /// <summary>Petit écran ou zoom de Windows (1366 × 768, portable 1080p à 150 %) : la fenêtre de 1240 × 800 y dépassait en haut et
+        /// en bas, avec les boutons « réduire » et « quitter » hors de l'écran. Elle prend au plus la zone libre de son écran.</summary>
+        private void TenirDansEcran(bool taille)
+        {
+            try
+            {
+                var ecran = (IsVisible ? Screens.ScreenFromWindow(this) : WindowStartupLocation == WindowStartupLocation.Manual ? Screens.ScreenFromPoint(Position) : null) ?? Screens.Primary;
+                if (ecran == null || ecran.Scaling <= 0) return;
+                double l = ecran.WorkingArea.Width / ecran.Scaling, h = ecran.WorkingArea.Height / ecran.Scaling;
+                if (l < 300 || h < 300) return;
+                MinWidth = Math.Min(EtatFenetre.LargeurMin, l); MinHeight = Math.Min(EtatFenetre.HauteurMin, h);
+                if (!taille || WindowState != WindowState.Normal) return;
+                bool reduite = false;
+                if (Width > l) { Width = l; reduite = true; }
+                if (Height > h) { Height = h; reduite = true; }
+                // déjà affichée (écran changé, station d'accueil débranchée) : l'en-tête reste sur l'écran
+                if (reduite && IsVisible) Position = new PixelPoint(ecran.WorkingArea.X + (int)((l - Width) * ecran.Scaling / 2), ecran.WorkingArea.Y + (int)((h - Height) * ecran.Scaling / 2));
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("fenêtre (taille de l'écran)", ex); }
         }
 
         private void NoterNormale()
@@ -1147,6 +1175,8 @@ namespace NettoyagePC.Nouveau
             if (anime && change && Habillage.Animations && !Habillage.Arrondi) { Decoder(nom); Balayer(); if (balayage != null) balayage.Lancer(); } else titre.Text = nom;
             PoserPage(new ScrollViewer { Content = CreerPage(r), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             PlacerIndicateur(anime);
+            // petit écran : le menu défile, la rubrique ouverte (Ctrl+9, bouton d'une page) reste en vue
+            ElementMenu choisi; if (menu.TryGetValue(r.Cle, out choisi)) choisi.BringIntoView();
         }
 
         // ---- fenêtre cachée ou réduite (en jeu) : la page est mise de côté

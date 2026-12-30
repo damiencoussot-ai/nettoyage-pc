@@ -20,7 +20,7 @@ namespace NettoyagePC.Nouveau
         private readonly FenetrePrincipale F;
         private readonly VuePlanete vue = new VuePlanete { Height = 440 };
         private readonly DonneesPlanete donnees = new DonneesPlanete(false) { DelaiComptage = TimeSpan.FromSeconds(2) };
-        private readonly DispatcherTimer image = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(1000.0 / 30) };
+        private bool images; private double derniereImage;   // images au rythme de l'écran (une minuterie de Windows en donnait 21 au lieu de 30)
         private readonly DispatcherTimer mesures = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         private readonly BoutonNoyau bActiver;
         private readonly TextBlock tEtat;
@@ -165,8 +165,13 @@ namespace NettoyagePC.Nouveau
             if (Exemple) { vue.Scene.Etat = EtatPlanete.Exemple(); vue.Scene.Demo = true; }
             else vue.Scene.Etat = donnees.Etat;
             vue.Scene.PanneauVisible = false;
-            image.Tick += (s, e) =>
+            Action<TimeSpan> image = null;
+            image = t =>
             {
+                if (!images) return;
+                TopLevel.GetTopLevel(this)?.RequestAnimationFrame(image);
+                if (t.TotalMilliseconds - derniereImage < 1000.0 / 30 - 3) return;   // 30 par seconde
+                derniereImage = t.TotalMilliseconds;
                 // Velox derrière une autre fenêtre : 10 images par seconde ; un jeu est ouvert : aucune (la carte graphique est à lui)
                 if (!F.IsActive && !Exemple && (DonneesPlanete.JeuOuvert || ++imagesFond % 3 != 0)) return;
                 vue.InvalidateVisual();
@@ -184,8 +189,8 @@ namespace NettoyagePC.Nouveau
             vue.PointerExited += (s, e) => { lock (vue.Scene) vue.Scene.Survoler(float.NaN, float.NaN); };
             vue.PointerMoved += (s, e) => { var p = e.GetPosition(vue); lock (vue.Scene) { vue.Scene.Survoler((float)p.X, (float)p.Y); vue.Scene.Deplacer((float)p.X, (float)p.Y); vue.Cursor = vue.Scene.Survol((float)p.X, (float)p.Y) != null ? new Cursor(StandardCursorType.Hand) : Cursor.Default; } };
             vue.PointerReleased += (s, e) => { if (e.InitialPressMouseButton != MouseButton.Left) return; var p = e.GetPosition(vue); lock (vue.Scene) vue.Scene.Relacher((float)p.X, (float)p.Y); };
-            AttachedToVisualTree += (o, e) => { attachee = true; vue.Scene.Echelle = (float)(TopLevel.GetTopLevel(this)?.RenderScaling ?? 1); if (!Exemple) donnees.Demarrer(); image.Start(); mesures.Start(); MajEtat(); };
-            DetachedFromVisualTree += (o, e) => { image.Stop(); mesures.Stop(); donnees.Arreter(); attachee = false; donnees.CroissanceEcrite = false; };
+            AttachedToVisualTree += (o, e) => { attachee = true; vue.Scene.Echelle = (float)(TopLevel.GetTopLevel(this)?.RenderScaling ?? 1); if (!Exemple) donnees.Demarrer(); mesures.Start(); MajEtat(); if (!images) { images = true; TopLevel.GetTopLevel(this)?.RequestAnimationFrame(image); } };
+            DetachedFromVisualTree += (o, e) => { images = false; mesures.Stop(); donnees.Arreter(); attachee = false; donnees.CroissanceEcrite = false; };
             MajEtat();
         }
 

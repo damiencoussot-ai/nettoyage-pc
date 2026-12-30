@@ -543,28 +543,38 @@ namespace NettoyagePC.Nouveau.Planete
             }
         }
 
+        private const int Rideau = 90;   // colonnes du rideau de l'aurore, quatre points chacune (bord doux, bas, haut, bord doux)
+        private readonly SKPoint[] rideauPoints = new SKPoint[Rideau * 4];
+        private readonly SKColor[] rideauTons = new SKColor[Rideau * 4];
+        private static readonly ushort[] rideauIndices = Enumerable.Range(0, (Rideau - 1) * 3).SelectMany(n => { int i = n / 3 * 4 + n % 3; return new[] { (ushort)i, (ushort)(i + 1), (ushort)(i + 4), (ushort)(i + 1), (ushort)(i + 5), (ushort)(i + 4) }; }).ToArray();
+
         /// <summary>Aurores boréales aux pôles quand le PC est en pleine forme (rideaux verts et violets qui ondulent).</summary>
         private void DessinerAurore(SKCanvas c)
         {
             if (aurore < .02f || vMort > .5f) return;
-            trait.Shader = null; trait.StrokeCap = SKStrokeCap.Round; trait.BlendMode = SKBlendMode.Plus;
+            // un seul dessin par rideau (triangles colorés) : 180 traits à la suite coûtaient à eux seuls un quart de l'image
+            plein.Shader = null; plein.Color = SKColors.White; plein.BlendMode = SKBlendMode.Plus;
             for (int pole = 0; pole < 2; pole++)
             {
                 float centre = pole == 0 ? -(float)Math.PI / 2 : (float)Math.PI / 2, largeur = pole == 0 ? .75f : .5f, force = pole == 0 ? 1 : .6f;
-                for (int i = 0; i < 90; i++)
+                // les traits d'avant se recouvraient : même lumière au total
+                float recouvre = R * .022f / (2 * largeur / 89 * R * 1.08f);
+                for (int i = 0; i < Rideau; i++)
                 {
-                    float u = i / 89f, a = centre + (u - .5f) * 2 * largeur;
+                    float u = i / (Rideau - 1f), a = centre + (u - .5f) * 2 * largeur;
                     float onde = .5f + .5f * (float)Math.Sin(T * .9f + u * 9 + pole * 2) * (float)Math.Sin(T * .37f + u * 4.3f);
-                    float h1 = R * (1.03f + .02f * onde), h2 = R * (1.1f + .13f * onde);
+                    float h1 = R * (1.03f + .02f * onde), h2 = R * (1.1f + .13f * onde), doux = R * .014f;
                     float bord = (float)Math.Sin(u * Math.PI);
-                    float al = aurore * force * bord * (.05f + .11f * onde);
+                    float al = Math.Min(1, aurore * force * bord * (.05f + .11f * onde) * recouvre);
                     var col = Mix((90, 255, 170), (170, 110, 255), .5f + .5f * (float)Math.Sin(T * .25f + u * 3));
-                    trait.StrokeWidth = R * .022f; trait.Color = Rgb(col, 1, al);
+                    SKColor vif = Rgb(col, 1, al), rien = Rgb(col, 1, 0);
                     float ca = (float)Math.Cos(a), sa = (float)Math.Sin(a);
-                    c.DrawLine(CX + ca * h1, CY + sa * h1, CX + ca * h2, CY + sa * h2, trait);
+                    void Point(int k, float r, SKColor t) { rideauPoints[i * 4 + k] = new SKPoint(CX + ca * r, CY + sa * r); rideauTons[i * 4 + k] = t; }
+                    Point(0, h1 - doux, rien); Point(1, h1 + doux / 2, vif); Point(2, h2 - doux / 2, vif); Point(3, h2 + doux, rien);
                 }
+                using (var v = SKVertices.CreateCopy(SKVertexMode.Triangles, rideauPoints, null, rideauTons, rideauIndices)) c.DrawVertices(v, SKBlendMode.Dst, plein);
             }
-            trait.BlendMode = SKBlendMode.SrcOver; trait.StrokeCap = SKStrokeCap.Butt;
+            plein.BlendMode = SKBlendMode.SrcOver;
         }
 
         /// <summary>Lueur sur l'atmosphère, du côté de la souris.</summary>
@@ -666,6 +676,32 @@ namespace NettoyagePC.Nouveau.Planete
             int visibles = (int)Math.Round(arbres.Length * Clamp(vDisque / 100, .12f, 1));
             float etouffe = Clamp((vDisque - 82) / 18, 0, 1), vent = .03f + vCpu / 100 * .22f;
             int pas = Etat.Modeste ? 2 : 1;   // PC modeste : un arbre sur deux (la forêt garde sa forme)
+            // forêt ordinaire : tous les troncs, puis tous les feuillages, placés directement (la carte graphique les reçoit en deux
+            // paquets au lieu de plusieurs centaines de petits dessins, chacun avec son repère)
+            if (vMort <= .5f && etouffe <= 0)
+            {
+                float fa = Etat.Palier >= 10 ? 1.2f : 1, haut = Etat.Palier >= 10 ? 1.25f : 1;
+                for (int passe = 0; passe < 2; passe++)
+                    for (int i = 0; i < visibles; i += pas)
+                    {
+                        var t = arbres[i]; float a = t.A + rot, L = Lumiere(a), h = 18 * t.H * z * haut;
+                        float penche = a + (float)Math.Sin(T * (1 + vCpu / 40) + t.Sway) * vent;
+                        float bx = CX + (float)Math.Cos(a) * (R - 1), by = CY + (float)Math.Sin(a) * (R - 1);
+                        float ux = (float)Math.Cos(penche), uy = (float)Math.Sin(penche);   // vers la cime ; (-uy, ux) : sur le côté
+                        if (passe == 0)
+                        {
+                            trait.Shader = null; trait.StrokeCap = SKStrokeCap.Butt; trait.Color = Rgb(Eteindre(Tronc), L); trait.StrokeWidth = 2.4f * z;
+                            c.DrawLine(bx, by, bx + ux * h * .55f, by + uy * h * .55f, trait);
+                            continue;
+                        }
+                        plein.Color = Rgb(Eteindre(FeuilleSaison(t.K > .5f ? Feuille : Feuille2, t.K)), L);
+                        float cote = 3.5f * z * fa, petit = 4.5f * z * t.H * fa;
+                        c.DrawCircle(bx + ux * h * .7f, by + uy * h * .7f, 6.5f * z * t.H * fa, plein);
+                        c.DrawCircle(bx + ux * h * .55f + uy * cote, by + uy * h * .55f - ux * cote, petit, plein);
+                        c.DrawCircle(bx + ux * h * .55f - uy * cote, by + uy * h * .55f + ux * cote, petit, plein);
+                    }
+                return;
+            }
             for (int i = 0; i < visibles; i += pas)
             {
                 var t = arbres[i]; float a = t.A + rot, L = Lumiere(a);

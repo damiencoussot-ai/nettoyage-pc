@@ -45,16 +45,18 @@
     <EmbeddedResource Include="..\legal\*.txt" LogicalName="legal.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="11.3.0" />
+    <!-- 11.3.6 au moins : avant, chaque minuterie réveillait Velox 64 fois par seconde sous Windows (durée d'attente calculée à
+         l'envers dans Win32DispatcherImpl), même fenêtre au repos -->
+    <PackageReference Include="Avalonia" Version="11.3.24" />
     <!-- PolicesSures.cs corrige une lecture dangereuse d'Avalonia : il lui faut quatre de ses classes internes (rien n'est
          ajouté au programme). À revoir si la version d'Avalonia change -->
     <PackageReference Include="Krafs.Publicizer" Version="2.3.2" PrivateAssets="all" />
-    <Publicize Include="Avalonia.Skia:Avalonia.Skia.GlyphTypefaceImpl;Avalonia.Skia:Avalonia.Skia.GlyphTypefaceImpl._typeface;Avalonia.Skia:Avalonia.Skia.FontManagerImpl" />
+    <Publicize Include="Avalonia.Skia:Avalonia.Skia.GlyphTypefaceImpl;Avalonia.Skia:Avalonia.Skia.GlyphTypefaceImpl.SKTypeface;Avalonia.Skia:Avalonia.Skia.FontManagerImpl" />
     <Publicize Include="Avalonia.Skia:Avalonia.Skia.GlyphTypefaceImpl..ctor;Avalonia.Base:Avalonia.Media.IGlyphTypeface2;Avalonia.Base:Avalonia.Platform.IFontManagerImpl2" />
-    <PackageReference Include="Avalonia.Desktop" Version="11.3.0" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
     <!-- rendu sans écran : captures automatiques de l'interface (essais et aperçus) -->
-    <PackageReference Include="Avalonia.Headless" Version="11.3.0" />
+    <PackageReference Include="Avalonia.Headless" Version="11.3.24" />
     <!-- pour le moteur : WMI, services, journaux d'événements, compteurs de performance, protection des données de licence -->
     <PackageReference Include="System.Management" Version="10.0.0" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.0" />

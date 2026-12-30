@@ -874,7 +874,7 @@ namespace NettoyagePC.Nouveau
                 EcouteDirecte.Demarrer();
                 if (minuterieDirect == null)
                 {
-                    minuterieDirect = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
+                    minuterieDirect = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(30) };   // 30 et non 33 : Windows compte par pas de 15,6 ms, 33 en donnait 47
                     minuterieDirect.Tick += (s, a) => ImageDirect();
                 }
                 minuterieDirect.Start();

@@ -124,7 +124,7 @@ namespace NettoyagePC.Nouveau
             }, Langue.T("Outils de jeu"), OuvrirMenu);
             // l'Onde : 30 images par seconde au plus ; plate et immobile sans son, elle n'est pas redessinée
             long derniere = -1000;
-            Action<long> image = ms => { if (ms - derniere < 33) return; derniere = ms; onde.Image(ms); };
+            Action<long> image = ms => { if (ms - derniere < 30) return; derniere = ms; onde.Image(ms); };
             onde.AttachedToVisualTree += (o, e) => Horloge.Ambiance(image);
             onde.DetachedFromVisualTree += (o, e) => Horloge.RetirerAmbiance(image);
             scene = new Border

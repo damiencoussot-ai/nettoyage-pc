@@ -210,6 +210,8 @@ namespace NettoyagePC.Nouveau.Planete
         private double derniere;
         public int Images;
         public static readonly Stopwatch TempsDessin = new Stopwatch();
+        /// <summary>(essai) Moments des images, en millisecondes : cadence réelle et régularité.</summary>
+        public static System.Collections.Generic.List<double> Moments;
 
         public override void Render(DrawingContext context)
         {
@@ -241,6 +243,7 @@ namespace NettoyagePC.Nouveau.Planete
                         c.Restore();
                     }
                     vue.Images++;
+                    var m = Moments; if (m != null) lock (m) m.Add(vue.chrono.Elapsed.TotalMilliseconds);
                 }
                 TempsDessin.Stop();
             }
@@ -311,7 +314,7 @@ namespace NettoyagePC.Nouveau.Planete
         private static IntPtr hwndCrochet;   // copie lue par le fil de la souris
         private static DateTime prochainEssai = DateTime.MinValue; private static double delaiEssai = 2;
         private static int largeurEcran, hauteurEcran, largeurPrincipal; private static double echelleEcran; private static bool masquee;
-        private static DispatcherTimer image, garde;
+        private static DispatcherTimer garde; private static BattementImages image;
         private static bool enPause, invisible, touchee, arret, bas;
         private static RythmePlanete rythme;
         private static string detailAccroche = "non accrochée";
@@ -517,12 +520,12 @@ namespace NettoyagePC.Nouveau.Planete
                 }
             });
             garde.Start();
-            image = new DispatcherTimer(TimeSpan.FromMilliseconds(1000.0 / fps), DispatcherPriority.Render, (s, e) =>
+            image = new BattementImages(() =>
             {
                 if (accrochee && !masquee) fenetre?.Vue.InvalidateVisual();
                 SuivreSouris();   // plus touchée : retour à la cadence de repos
             });   // rien n'est dessiné tant qu'elle est cachée
-            image.Start();
+            image.Demarrer(fps);
             InstallerCrochet();
             if (AppPlanete.FichierEssai != null) Essai();
         }
@@ -531,10 +534,8 @@ namespace NettoyagePC.Nouveau.Planete
         {
             if (image == null) return;
             fps = rythme.Cadence(touchee, bas);
-            if (masquee || enPause || invisible) { image.Stop(); return; }   // personne ne la voit : aucune image dessinée
-            var intervalle = TimeSpan.FromMilliseconds(1000.0 / fps);
-            if (image.Interval != intervalle) image.Interval = intervalle;
-            if (!image.IsEnabled) image.Start();
+            if (masquee || enPause || invisible) { image.Arreter(); return; }   // personne ne la voit : aucune image dessinée
+            image.Demarrer(fps);
         }
 
         /// <summary>60 images par seconde dès que la souris touche la planète, 30 au plus ensuite.</summary>
@@ -590,6 +591,7 @@ namespace NettoyagePC.Nouveau.Planete
             {
                 hwndCrochet = fenetre.Hwnd; delaiEssai = 2;
                 JournalDemarrage.Noter("Planète accrochée : " + detailAccroche);
+                RegleRythme();   // un autre écran n'a pas forcément la même fréquence (60, 144 Hz…)
                 return;
             }
             hwndCrochet = IntPtr.Zero;
@@ -720,7 +722,7 @@ namespace NettoyagePC.Nouveau.Planete
         {
             arret = true;
             RetirerCrochet();
-            image?.Stop(); garde?.Stop(); donnees.Arreter();
+            image?.Arreter(); garde?.Stop(); donnees.Arreter();
             try { fenetre?.Close(); } catch { }
             Bureau.RafraichirFond();
             vie?.Shutdown(0);
@@ -779,8 +781,12 @@ namespace NettoyagePC.Nouveau.Planete
                         bool sansImages = vue && i2 - i1 <= 1, reprise = i4 > i3;
                         rapport.AppendLine("sous deux fenêtres côte à côte : " + (i2 - i1) + " image(s) en 3 s (cachée : " + vue + ") ; fermées : " + (i4 - i3) + " image(s) en 1 s");
                         // la souris touche la planète : 60 images par seconde visées (si le PC suit)
+                        rapport.AppendLine("au repos : " + await Mesurer(3000));
                         lock (fenetre.Vue.Scene) fenetre.Vue.Scene.Appui(-5000, -5000); SuivreSouris();
                         rapport.AppendLine("cadence : " + rythme.Cadence(false, false) + " au repos, " + fps + " touchée, plafond " + rythme.Plafond + ", dessin allégé : " + rythme.Allege + ", carte graphique : " + rythme.Gpu.ToString("0.0") + " %");
+                        rapport.AppendLine("touchée : " + await Mesurer(1000));
+                        // l'horloge des images seule, sans dessin : ce que donnerait un PC dont la carte graphique suit
+                        rapport.AppendLine("horloge : " + (image.Precis ? "précise" : "ordinaire") + ", écran " + BattementImages.FrequenceEcran().ToString("0.0") + " Hz ; " + string.Join(" ; ", await Horloge(15), await Horloge(30), await Horloge(60)));
                         bool ok = sansImages && reprise && images > 20 && calque != null && Bureau.Parent(fenetre.Hwnd) == calque.Parent && ecart > 8;
                         rapport.AppendLine(ok ? "RÉSULTAT : OK" : "RÉSULTAT : ÉCHEC");
                         try { File.WriteAllText(AppPlanete.FichierEssai, rapport.ToString()); } catch { }
@@ -789,6 +795,28 @@ namespace NettoyagePC.Nouveau.Planete
                 }
                 catch (Exception ex) { rapport.AppendLine("ERREUR : " + ex); try { File.WriteAllText(AppPlanete.FichierEssai, rapport.ToString()); } catch { } vie?.Shutdown(1); }
             }, TimeSpan.FromSeconds(25));
+        }
+
+        private static async System.Threading.Tasks.Task<string> Mesurer(int ms)
+        {
+            var l = new System.Collections.Generic.List<double>(); VuePlanete.Moments = l;
+            await System.Threading.Tasks.Task.Delay(ms); VuePlanete.Moments = null;
+            lock (l) return Regularite(l);
+        }
+        private static async System.Threading.Tasks.Task<string> Horloge(int parSeconde)
+        {
+            var l = new System.Collections.Generic.List<double>(); var c = Stopwatch.StartNew();
+            var b = new BattementImages(() => l.Add(c.Elapsed.TotalMilliseconds));
+            image.Arreter(); b.Demarrer(parSeconde); await System.Threading.Tasks.Task.Delay(2000); b.Arreter();
+            return parSeconde + " voulues, " + Regularite(l);
+        }
+        internal static string Regularite(System.Collections.Generic.List<double> moments)
+        {
+            var e = new System.Collections.Generic.List<double>();
+            for (int i = 1; i < moments.Count; i++) e.Add(moments[i] - moments[i - 1]);
+            if (e.Count < 2) return moments.Count + " image(s)";
+            double duree = moments[moments.Count - 1] - moments[0]; e.Sort();
+            return (e.Count * 1000 / duree).ToString("0.0") + " images par seconde, une toutes les " + e[e.Count / 2].ToString("0.0") + " ms (les 5 % plus lentes : " + e[(int)(e.Count * .95)].ToString("0.0") + " ms)";
         }
 
         private static System.Drawing.Bitmap Capturer(string fichier)

@@ -51,6 +51,8 @@ namespace NettoyagePC.Nouveau
             public string[] GetInstalledFontFamilyNames(bool checkForUpdates) { return skia.GetInstalledFontFamilyNames(checkForUpdates); }
             public bool TryMatchCharacter(int codepoint, FontStyle fontStyle, FontWeight fontWeight, FontStretch fontStretch, CultureInfo culture, out Typeface typeface)
             { return skia.TryMatchCharacter(codepoint, fontStyle, fontWeight, fontStretch, culture, out typeface); }
+            public bool TryMatchCharacter(int codepoint, FontStyle fontStyle, FontWeight fontWeight, FontStretch fontStretch, CultureInfo culture, out IGlyphTypeface typeface)
+            { return ((IFontManagerImpl2)skia).TryMatchCharacter(codepoint, fontStyle, fontWeight, fontStretch, culture, out typeface) && Proteger(ref typeface); }
             public bool TryGetFamilyTypefaces(string familyName, out System.Collections.Generic.IReadOnlyList<Typeface> familyTypefaces)
             { return ((IFontManagerImpl2)skia).TryGetFamilyTypefaces(familyName, out familyTypefaces); }
 
@@ -63,7 +65,7 @@ namespace NettoyagePC.Nouveau
             {
                 // (la première police n'est pas libérée : elle partage celle de Skia avec la nouvelle)
                 var a = g as GlyphTypefaceImpl;
-                if (a != null) { g = new PoliceSure(a._typeface, a.FontSimulations); Protegees++; }
+                if (a != null) { g = new PoliceSure(a.SKTypeface, a.FontSimulations); Protegees++; }
                 return true;
             }
         }
@@ -76,7 +78,7 @@ namespace NettoyagePC.Nouveau
             bool IGlyphTypeface2.TryGetStream(out Stream stream)
             {
                 stream = null;
-                try { var octets = Lire(_typeface); if (octets != null) { stream = new MemoryStream(octets); Relectures++; } }
+                try { var octets = Lire(SKTypeface); if (octets != null) { stream = new MemoryStream(octets); Relectures++; } }
                 catch { }
                 return stream != null;
             }

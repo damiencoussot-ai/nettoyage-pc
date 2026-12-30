@@ -87,7 +87,7 @@ namespace NettoyagePC.Nouveau
                 if (!continuer) animations.RemoveAt(i);
             }
             // ambiances : 60 images par seconde au plus, même sur un écran 144 ou 240 Hz (l'œil n'y gagne rien, le PC si)
-            if (!enPause && Habillage.Animations && t - derniereAmbiance >= 15)
+            if (!enPause && Habillage.Animations && t - derniereAmbiance >= 12)   // marge : à 60 Hz les images tombent toutes les 16 ou 17 ms, parfois un peu avant
             {
                 derniereAmbiance = t;
                 foreach (var a in ambiances.ToArray()) { try { a(t); } catch { } }

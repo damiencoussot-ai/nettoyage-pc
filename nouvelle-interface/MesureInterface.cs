@@ -68,10 +68,10 @@ namespace NettoyagePC.Nouveau
                 f.ChangerTheme(true);   // reconstruite avec les animations
                 sortie.AppendLine("processeur au repos, page affichée (% d'un cœur, dessin compris) :");
                 Repos(reel ? 15000 : 3000);   // le compilateur de .NET et les lectures du PC lancées par les rubriques finissent avant les mesures
-                foreach (var cle in new[] { "Nettoyer", "Audio", "Accueil" })
+                foreach (var cle in f.Rubriques.Select(x => x.Cle).ToList())
                 {
-                    f.Afficher(cle, false); Repos(1500);   // fin des animations d'arrivée
-                    sortie.AppendLine("  " + cle.PadRight(12) + Repos(3000).ToString("F1").PadLeft(6));
+                    f.Afficher(cle, false); Repos(1200);   // fin des animations d'arrivée
+                    sortie.AppendLine("  " + cle.PadRight(12) + Repos(2000).ToString("F1").PadLeft(6));
                 }
                 Horloge.Pause(true); Repos(500);
                 sortie.AppendLine("  en arrière-plan" + Repos(2000).ToString("F1").PadLeft(5));

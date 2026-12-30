@@ -38,10 +38,11 @@ namespace NettoyagePC.Nouveau.Planete
             Plafond = max; Allege = auto && dejaAllege;
         }
 
-        /// <summary>Ce qu'elle peut prendre pour dépasser la cadence de repos : un demi-cœur, et jamais plus de PartMax. Jusqu'à 30
+        /// <summary>Ce qu'elle peut prendre pour dépasser la cadence de repos : un cœur le temps que la souris
+        /// la touche, et jamais plus de PartMax. (Un demi-cœur la bridait à 30 ou 45 sur un PC à 24 fils.) Jusqu'à 30
         /// images par seconde, seul PartMax compte : la limite en cœurs bridait à 10 ou 15 images, dessin allégé, un PC à
         /// 24 fils où la planète prenait 1 % du processeur.</summary>
-        public double BudgetCpu { get { return Math.Min(PartMax, 50.0 / coeurs); } }
+        public double BudgetCpu { get { return Math.Min(PartMax, 100.0 / coeurs); } }
 
         /// <summary>Part du budget que prendrait cette marche (1 = tout le budget).</summary>
         private double Charge(int marche, double cpu, double gpu, double ips)
