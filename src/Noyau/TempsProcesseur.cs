@@ -1,7 +1,8 @@
 // Velox - temps de processeur vraiment pris par Velox (30/12/2026).
-// Windows compte d'habitude le temps d'un programme par pas entiers de 15,6 ms : celui qui travaille au moment du battement paie
-// tout le pas, même pour 1 ms de dessin. Or une animation est réveillée justement par ce battement : son coût paraissait plusieurs
-// fois trop grand (ou nul), et la planète se freinait pour rien. Ici, les cycles que le noyau relève à chaque changement de tâche.
+// Windows compte d'habitude le temps d'un programme par pas entiers de 15,6 ms, au moment du battement de son horloge. Une animation
+// réveillée par ce même battement est donc mal comptée : sur un vrai Windows sans carte graphique, la planète paraissait prendre 14 %
+// du processeur (et même 0,5 %) quand elle en prenait 40, et son frein se réglait sur ces chiffres. Ici, les cycles que le noyau
+// relève à chaque changement de tâche : le même coût est trouvé sur les trois Windows essayés.
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
