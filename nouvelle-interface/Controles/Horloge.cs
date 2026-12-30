@@ -112,7 +112,7 @@ namespace NettoyagePC.Nouveau
             if (!enPause && ambiances.Count > 0 && Habillage.Animations && t - derniereAmbiance >= Rythme.Ecart - (Rythme.Niveau > 0 ? 6 : 0))
             {
                 derniereAmbiance = t;
-                if (Rythme.Image(t, () => Environment.CpuUsage.TotalTime.TotalMilliseconds, animations.Count == 0))
+                if (Rythme.Image(t, () => TempsProcesseur.Ms, animations.Count == 0))
                 {
                     JournalDemarrage.Noter("Interface : ambiances à " + new[] { 60, 30, 15 }[Rythme.Niveau] + " images par seconde au plus.");
                     if (lente != null) lente.Interval = TimeSpan.FromMilliseconds(Rythme.Ecart);

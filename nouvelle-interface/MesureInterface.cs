@@ -19,15 +19,13 @@ namespace NettoyagePC.Nouveau
         /// <summary>Processeur utilisé (en % d'un cœur) par la page affichée, animations comprises, pendant « duree » ms.</summary>
         private static double Repos(int duree)
         {
-            var p = Process.GetCurrentProcess();
             var montre = Stopwatch.StartNew();
-            double avant = p.TotalProcessorTime.TotalMilliseconds;
+            double avant = TempsProcesseur.Ms;
             // vraie boucle de la fenêtre (minuteries et rendu compris), arrêtée au bout de « duree »
             var boucle = new DispatcherFrame();
             DispatcherTimer.RunOnce(() => boucle.Continue = false, TimeSpan.FromMilliseconds(duree));
             Dispatcher.UIThread.PushFrame(boucle);
-            p.Refresh();
-            return (p.TotalProcessorTime.TotalMilliseconds - avant) / montre.ElapsedMilliseconds * 100;
+            return (TempsProcesseur.Ms - avant) / montre.ElapsedMilliseconds * 100;
         }
 
         public static int Executer(string fichier, bool gamer, bool reel)

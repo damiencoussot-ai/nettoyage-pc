@@ -94,8 +94,8 @@ namespace NettoyagePC.Nouveau.Planete
         public sealed class Etat { public bool Allege; public int Ips; public double Cpu = -1, Gpu = -1; public DateTime Le; }
 
         /// <summary>Règles du jugement : un bilan fait avec d'autres règles ne compte plus (les premiers essais de la 5.35 disaient « ce
-        /// PC peine » à des PC puissants).</summary>
-        private const int Version = 2;
+        /// PC peine » à des PC puissants ; jusqu'à la 5.39, le temps de processeur compté par Windows était faux).</summary>
+        private const int Version = 3;
 
         public static void Ecrire(Etat e)
         {
