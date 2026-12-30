@@ -339,11 +339,9 @@ namespace NettoyagePC.Nouveau.Planete
             // la licence : thèmes Premium de la planète, IA en ligne du Témoin (horloge du soir)
             try { Licence.Charger(); } catch (Exception ex) { JournalDemarrage.Erreur("planète : licence", ex); }
             JournalDemarrage.Noter("--- Planète de Velox " + Appli.Version + " : Windows " + Environment.OSVersion.Version);
-            int ic = Array.IndexOf(args, "--composition");
             // mode d'affichage d'Avalonia : celui par défaut s'affiche aussi sur le bureau surélevé (vérifié sous 24H2)
-            string compo = ic >= 0 && ic + 1 < args.Length ? args[ic + 1] : "defaut";
-            var b = AppBuilder.Configure<AppPlanete>().UsePlatformDetect().LogToTrace().AvecPolicesSures();
-            if (compo == "classique") b = b.With(new Win32PlatformOptions { CompositionMode = new[] { Win32CompositionMode.RedirectionSurface } });
+            string compo = ModeAffichage.Demande(args);
+            var b = AppBuilder.Configure<AppPlanete>().UsePlatformDetect().LogToTrace().AvecPolicesSures().AvecAffichage(compo);
             Composition = compo;
             AppDomain.CurrentDomain.UnhandledException += (o, e) => { try { JournalDemarrage.Erreur("planète : plantage", e.ExceptionObject as Exception); } catch { } };
             int code = b.StartWithClassicDesktopLifetime(args);

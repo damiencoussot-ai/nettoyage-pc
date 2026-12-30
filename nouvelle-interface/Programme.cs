@@ -60,7 +60,14 @@ namespace NettoyagePC.Nouveau
                     {
                         string texte = "fenêtre ouverte : " + ouverture + " ms\nbilan affiché : " + (int)(DateTime.Now - debut).TotalMilliseconds + " ms (note " + b.Score + ", " + b.Points.Count + " points)\n";
                         try { File.WriteAllText(FichierEssaiDemarrage, texte); } catch { }
-                        DispatcherTimer.RunOnce(() => bureau.Shutdown(0), TimeSpan.FromSeconds(2));
+                        // puis ce que coûte la vraie fenêtre posée à l'écran, sans que personne y touche (contour qui tourne compris)
+                        TimeSpan avant = TimeSpan.Zero;
+                        DispatcherTimer.RunOnce(() => avant = Environment.CpuUsage.TotalTime, TimeSpan.FromSeconds(10));
+                        DispatcherTimer.RunOnce(() =>
+                        {
+                            try { File.AppendAllText(FichierEssaiDemarrage, "accueil au repos : " + ((Environment.CpuUsage.TotalTime - avant).TotalSeconds / 8 * 100).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " % d'un cœur\n"); } catch { }
+                            bureau.Shutdown(0);
+                        }, TimeSpan.FromSeconds(18));
                     };
                     DispatcherTimer.RunOnce(() => { try { File.AppendAllText(FichierEssaiDemarrage, "délai dépassé (fenêtre : " + ouverture + " ms)\n"); } catch { } bureau.Shutdown(2); }, TimeSpan.FromSeconds(60));
                 }
@@ -199,7 +206,7 @@ namespace NettoyagePC.Nouveau
 
         public static AppBuilder BuildAvaloniaApp()
         {
-            return AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace().AvecPolicesSures();
+            return AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace().AvecPolicesSures().AvecAffichage(ModeAffichage.Demande(Environment.GetCommandLineArgs()));
         }
     }
 
