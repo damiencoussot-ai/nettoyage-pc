@@ -175,8 +175,10 @@ namespace NettoyagePC
             {
                 try
                 {
-                    if (!d.IsReady || string.Equals(d.Name, systeme, StringComparison.OrdinalIgnoreCase)) continue;
+                    // le type d'abord : demander si un lecteur est prêt réveille le disque, le lecteur de CD ou le réseau
+                    if (string.Equals(d.Name, systeme, StringComparison.OrdinalIgnoreCase)) continue;
                     if (d.DriveType != DriveType.Removable && d.DriveType != DriveType.Fixed && d.DriveType != DriveType.Network) continue;
+                    if (!d.IsReady) continue;
                     string m = Path.Combine(Chemins.Sauvegardes(d.RootDirectory.FullName), FichierMarqueur);
                     if (File.Exists(m) && File.ReadAllText(m).Trim() == id) return d.RootDirectory.FullName;
                 }

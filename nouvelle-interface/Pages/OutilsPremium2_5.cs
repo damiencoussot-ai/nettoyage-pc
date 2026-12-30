@@ -183,7 +183,14 @@ namespace NettoyagePC.Nouveau
 
         private void AfficherEtat()
         {
-            try { active = Exemple == null && MajAppsAuto.Active; } catch { active = false; }
+            MontrerEtat();
+            if (Exemple != null) return;
+            // la liste des tâches de Windows se lit en une fraction de seconde : hors du fil de l'interface
+            Task.Run(() => MajAppsAuto.Active).ContinueWith(t => Dispatcher.UIThread.Post(() => { active = !t.IsFaulted && t.Result; MontrerEtat(); }));
+        }
+
+        private void MontrerEtat()
+        {
             var d = MajAppsAuto.Derniere();
             tEtat.Text = Active ? Langue.T("Activé : chaque mercredi à 19h.") + (d.HasValue ? " " + Langue.F("Dernière fois : {0}.", d.Value.ToString("dd/MM/yyyy HH:mm")) : "")
                 : Langue.T("Désactivé : les applications ne se mettent à jour que si tu le demandes.");

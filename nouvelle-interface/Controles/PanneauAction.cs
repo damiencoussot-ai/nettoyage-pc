@@ -141,6 +141,23 @@ namespace NettoyagePC.Nouveau
             }
         }
 
+        // éclat qui va et vient : seulement tant que l'avancée est inconnue, barre affichée et Velox au premier plan (avant, la
+        // barre se redessinait à chaque image de l'écran, même fermée pendant une action)
+        private readonly Action<long> eclat;
+        private bool attachee, eclatEnMarche;
+        public BarreProgression()
+        {
+            eclat = t => { if (valeur < 0) InvalidateVisual(); };
+            AttachedToVisualTree += (s, e) => { attachee = true; ReglerEclat(); };
+            DetachedFromVisualTree += (s, e) => { attachee = false; ReglerEclat(); };
+        }
+        private void ReglerEclat()
+        {
+            bool marche = attachee && enCours;
+            if (marche == eclatEnMarche) return;
+            eclatEnMarche = marche;
+            if (marche) Horloge.Ambiance(eclat); else Horloge.RetirerAmbiance(eclat);
+        }
         public bool EnCours
         {
             get { return enCours; }
@@ -148,7 +165,8 @@ namespace NettoyagePC.Nouveau
             {
                 if (enCours == value) return;
                 enCours = value;
-                if (value && Habillage.Animations) { debut = Horloge.Maintenant; Horloge.Lancer(t => { InvalidateVisual(); return enCours; }); }
+                if (value) debut = Horloge.Maintenant;
+                ReglerEclat();
                 InvalidateVisual();
             }
         }

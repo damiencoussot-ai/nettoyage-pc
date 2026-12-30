@@ -5335,6 +5335,9 @@ namespace NettoyagePC
             "Annulation en cours…", "Undoing…", "Deshaciendo…",
             "Cette page n'a pas pu s'ouvrir. Le reste de Velox marche normalement : demande de l'aide dans la rubrique Aide, l'erreur est notée dans le rapport.", "This page could not open. The rest of Velox works normally: ask for help in the Help section, the error is noted in the report.", "Esta página no se pudo abrir. El resto de Velox funciona con normalidad: pide ayuda en la sección Ayuda, el error queda anotado en el informe.",
             "Le fichier des noms d'origine est retenu par un autre programme : rien n'a été modifié. Réessaie dans un instant.", "The original names file is held by another program: nothing was changed. Try again in a moment.", "Otro programa está usando el archivo de nombres originales: no se ha cambiado nada. Inténtalo de nuevo en un momento.",
+            "Recherche des disques…", "Looking for drives…", "Buscando discos…",
+            "Velox cherche encore tes disques : réessaie dans un instant.", "Velox is still looking for your drives: try again in a moment.", "Velox todavía está buscando tus discos: vuelve a intentarlo en un momento.",
+            "Mise à la corbeille…", "Moving to the Recycle Bin…", "Moviendo a la papelera…",
         };
         private static readonly string[] Prefixes =
         {

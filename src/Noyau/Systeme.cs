@@ -199,7 +199,7 @@ namespace NettoyagePC
                 string pf = Path.Combine(Chemins.ProgramFiles, "WindowsApps");
                 if (Directory.Exists(pf))
                 {
-                    var d = Directory.GetDirectories(pf, "Microsoft.DesktopAppInstaller_*_x64__8wekyb3d8bbwe").OrderByDescending(x => x).FirstOrDefault();
+                    var d = Directory.GetDirectories(pf, "Microsoft.DesktopAppInstaller_*__8wekyb3d8bbwe").Where(x => x.Contains("_x64__") || x.Contains("_arm64__")).OrderByDescending(x => x).FirstOrDefault();
                     if (d != null && File.Exists(Path.Combine(d, "winget.exe"))) return Path.Combine(d, "winget.exe");
                 }
             }

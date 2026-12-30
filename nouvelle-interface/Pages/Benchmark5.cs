@@ -43,7 +43,7 @@ namespace NettoyagePC.Nouveau
             l.Children.Add(Etiquette("Disque :"));
             try
             {
-                foreach (var d in DriveInfo.GetDrives().Where(d => { try { return d.IsReady && d.DriveType == DriveType.Fixed; } catch { return false; } }))
+                foreach (var d in DriveInfo.GetDrives().Where(d => { try { return d.DriveType == DriveType.Fixed && d.IsReady; } catch { return false; } }))
                 {
                     cbDisque.Items.Add(d.Name.TrimEnd('\\') + "  " + d.VolumeLabel + " (" + Langue.F("{0} libres", Format.Taille(d.AvailableFreeSpace)) + ")");
                     racines.Add(d.Name);

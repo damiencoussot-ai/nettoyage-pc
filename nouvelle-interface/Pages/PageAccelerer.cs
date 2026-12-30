@@ -320,7 +320,11 @@ namespace NettoyagePC.Nouveau
             bInutiles.Clic += () => AppsInutiles5.Ouvrir(F);
             boutons.Children.Add(bDes); boutons.Children.Add(bActu); boutons.Children.Add(bParam); boutons.Children.Add(bInutiles);
             Children.Add(boutons);
-            recherche.TextChanged += (s, e) => Afficher();
+            // la liste (souvent des centaines de lignes) est refaite quand la frappe s'arrête, pas à chaque lettre
+            var attente = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+            attente.Tick += (s, e) => { attente.Stop(); Afficher(); };
+            recherche.TextChanged += (s, e) => { attente.Stop(); attente.Start(); };
+            DetachedFromVisualTree += (s, e) => attente.Stop();
             AttachedToVisualTree += (s, e) => { if (applications.Count == 0) Charger(); };
         }
 

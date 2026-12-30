@@ -51,7 +51,7 @@ namespace NettoyagePC.Nouveau
             F = f;
             var P = Habillage.P;
             Spacing = 10;
-            lecteurs = DriveInfo.GetDrives().Where(d => { try { return d.IsReady && (d.DriveType == DriveType.Fixed || d.DriveType == DriveType.Removable); } catch { return false; } }).ToList();
+            lecteurs = DriveInfo.GetDrives().Where(d => { try { return (d.DriveType == DriveType.Fixed || d.DriveType == DriveType.Removable) && d.IsReady; } catch { return false; } }).ToList();
             foreach (var d in lecteurs) cb.Items.Add(d.Name.TrimEnd('\\') + "  " + d.VolumeLabel + " — " + Langue.F("{0} utilisés sur {1}", Format.Taille(d.TotalSize - d.AvailableFreeSpace), Format.Taille(d.TotalSize)));
             cb.Items.Add(Langue.T("Mon dossier utilisateur")); cb.Items.Add(Langue.T("Choisir un dossier…"));
             cb.SelectedIndex = 0;
