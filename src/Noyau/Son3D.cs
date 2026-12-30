@@ -12,10 +12,11 @@
 // - profil 1 : tête artificielle KEMAR, © 1994 MIT Media Laboratory (Bill Gardner et Keith Martin), libre d'usage si les auteurs
 //   sont cités ;
 // - profil 2 : sujet 1008 de la base LISTEN (IRCAM, 2002), publique et libre d'usage ;
-// - accentué : profil 1, avec la différence entre devant et derrière grossie (deux fois au plus), et l'écho d'une petite pièce
-//   sur les côtés et l'arrière seulement. Sans lui, « Accentué » ne s'éloignait du profil 1 que d'environ 1 dB et damien n'entendait
-//   pas de différence en jeu (30/12/2026). Des échos de moins de 35 ms se fondent dans le son : ils ne font pas un deuxième pas, ils
-//   donnent l'impression que le son est hors de la tête, alors que l'avant reste sec.
+// - accentué : profil 1, avec la différence entre devant et derrière grossie (deux fois au plus).
+// L'autre oreille ne reçoit que le haut du son (au-dessus de 500 à 1200 Hz) et 10 dB plus bas au moins. Jusqu'au 30/12/2026 elle
+// recevait aussi les graves : les deux arrières de COD sont presque le même son, ils s'additionnaient. Mesuré sur une vraie mort de
+// damien, qui trouvait le son bizarre : +3 dB de graves, et un écart gauche / droite de 5 dB au lieu de 8. Un écho essayé ce jour-là
+// sur « accentué » l'abaissait encore : retiré.
 // Même volume moyen que ReunirStereo pour des pas venant de tous les côtés (mesuré le 29/12/2026).
 using System;
 using System.Numerics;
@@ -32,7 +33,7 @@ namespace NettoyagePC
 
         private const int Points = 384, FeTable = 48000, FonduMs = 30;
         /// <summary>Filtres d'un profil : côté, puis arrière. Les deux oreilles sont en miroir : une paire est filtrée
-        /// en somme (gauche + droite) et en différence (gauche − droite), soit deux calculs au lieu de quatre. Faits par direction-pas/source/filtres_v2.py (dossier du projet).</summary>
+        /// en somme (gauche + droite) et en différence (gauche − droite), soit deux calculs au lieu de quatre. Faits par direction-pas/source/filtres_v4.py (dossier du projet).</summary>
         private readonly float[][][] filtres = new float[Dernier + 1][][];
         private readonly int canaux, fe, longueur;
         private readonly float[][] passe;        // derniers sons (centre, somme et différence de chaque paire), puis le paquet en cours
@@ -40,20 +41,13 @@ namespace NettoyagePC
         private int actuel, cible;               // profil entendu, profil demandé
         private float part;                      // fondu du profil entendu vers le profil demandé (0 à 1)
         private float[] a = new float[0], b = new float[0], bande = new float[0];
-        // échos d'« accentué » : retard (ms) et niveau, vers la même oreille puis vers l'autre (retards différents : c'est ce qui sort le
-        // son de la tête). « autourSon » : ce qui vient des côtés et de l'arrière dans ce paquet ; « salle » : ses 40 dernières ms
-        private static readonly float[] MemeMs = { 11.3f, 19.7f, 31.1f }, MemeNiveau = { 0.21f, 0.15f, 0.10f }, AutreMs = { 7.9f, 15.1f, 25.3f }, AutreNiveau = { 0.24f, 0.17f, 0.11f };
-        private readonly int[] meme = new int[3], autre = new int[3];
-        private float[] autourSon = new float[0]; private readonly float[] salle; private int posSalle; private bool salleServie, salleVide = true;
 
         public Son3D(int canaux, int fe)
         {
             if (!Possible(canaux)) throw new ArgumentException("5.1 ou 7.1 seulement");
             this.canaux = canaux; this.fe = fe; longueur = Math.Max(16, (int)Math.Ceiling(Points * (double)fe / FeTable));
             // place prévue pour des paquets de 20 ms (toute la réserve de la capture) : rien à agrandir dans le fil du son
-            int place = fe / 50 + 1; a = new float[2 * place]; b = new float[2 * place]; bande = new float[place]; autourSon = new float[2 * place];
-            for (int k = 0; k < 3; k++) { meme[k] = (int)(MemeMs[k] * fe / 1000); autre[k] = (int)(AutreMs[k] * fe / 1000); }
-            salle = new float[2 * (fe / 25)];
+            int place = fe / 50 + 1; a = new float[2 * place]; b = new float[2 * place]; bande = new float[place];
             passe = new float[canaux][]; silence = new int[canaux];
             for (int c = 0; c < canaux; c++) { passe[c] = new float[longueur - 1 + (c > 3 ? place : 0)]; silence[c] = longueur; }
             for (int p = Profil1; p <= Dernier; p++) filtres[p] = Charger(p);
@@ -75,8 +69,7 @@ namespace NettoyagePC
         {
             int n = images, h = longueur - 1;
             if (a.Length < 2 * n) { a = new float[2 * n]; b = new float[2 * n]; }
-            if (bande.Length < n) { bande = new float[n]; autourSon = new float[2 * n]; }
-            salleServie = false;
+            if (bande.Length < n) bande = new float[n];
             for (int c = 0; c < canaux; c++)
             {
                 if (c <= 3) continue;   // avant et face : gardés tels quels ; caisson : laissé de côté, comme dans ReunirStereo
@@ -99,8 +92,6 @@ namespace NettoyagePC
                 if (part >= 1) { actuel = cible; part = 0; }
             }
             for (int c = 0; c < canaux; c++) if (c > 3) Array.Copy(passe[c], n, passe[c], 0, h);
-            // échos pas servis : le passé de la pièce ne doit pas ressortir au prochain passage sur « accentué »
-            if (!salleServie && !salleVide) { Array.Clear(salle, 0, salle.Length); salleVide = true; }
             // éteint : le passé ne doit pas ressortir au prochain allumage
             if (!Agit) for (int c = 0; c < canaux; c++) { Array.Clear(passe[c], 0, passe[c].Length); silence[c] = longueur; }
             MoteurSon.Limiter(a, n, dst, fe, ref gain);
@@ -113,37 +104,12 @@ namespace NettoyagePC
             for (int i = 0, k = 0; i < n; i++, k += canaux) { float m = 0.7071f * src[k + 2]; r[2 * i] = src[k] + m; r[2 * i + 1] = src[k + 1] + m; }
             // paires gauche / droite dans l'ordre de Windows : 4-5 arrière, 6-7 côtés. En 5.1 la paire 4-5 est la seule autour de
             // la tête et porte à la fois les côtés et l'arrière : filtre arrière exprès, c'est derrière qu'on ne voit pas l'ennemi
-            bool piece = profil == Accentue; var s = piece ? autourSon : r;
-            if (piece) Array.Clear(s, 0, 2 * n);
             for (int c = 4; c < canaux; c += 2)
             {
                 int place = c == 6 ? 0 : 2;
-                if (Filtrer(c, f[place], n)) for (int i = 0; i < n; i++) { s[2 * i] += bande[i]; s[2 * i + 1] += bande[i]; }
-                if (Filtrer(c + 1, f[place + 1], n)) for (int i = 0; i < n; i++) { s[2 * i] += bande[i]; s[2 * i + 1] -= bande[i]; }
+                if (Filtrer(c, f[place], n)) for (int i = 0; i < n; i++) { r[2 * i] += bande[i]; r[2 * i + 1] += bande[i]; }
+                if (Filtrer(c + 1, f[place + 1], n)) for (int i = 0; i < n; i++) { r[2 * i] += bande[i]; r[2 * i + 1] -= bande[i]; }
             }
-            if (piece) Piece(s, n, r);
-        }
-
-        /// <summary>Ajoute à « r » les côtés et l'arrière, et leurs échos.</summary>
-        private void Piece(float[] s, int n, float[] r)
-        {
-            salleServie = true; salleVide = false;
-            int l = salle.Length / 2, p = posSalle;
-            for (int i = 0; i < n; i++)
-            {
-                float g = s[2 * i], d = s[2 * i + 1];
-                salle[2 * p] = g; salle[2 * p + 1] = d;
-                for (int k = 0; k < 3; k++)
-                {
-                    int m = p - meme[k]; if (m < 0) m += l;
-                    int o = p - autre[k]; if (o < 0) o += l;
-                    g += MemeNiveau[k] * salle[2 * m] + AutreNiveau[k] * salle[2 * o + 1];
-                    d += MemeNiveau[k] * salle[2 * m + 1] + AutreNiveau[k] * salle[2 * o];
-                }
-                r[2 * i] += g; r[2 * i + 1] += d;
-                if (++p == l) p = 0;
-            }
-            posSalle = p;
         }
 
         /// <summary>Une voie dans un filtre (rangé à l'envers : un simple produit) ; faux si la voie est muette.</summary>
@@ -196,90 +162,87 @@ namespace NettoyagePC
 
         private static readonly string[] Tables =
         {
-            "AAAAAAAAAAAAAAAAAAAAALIokPgg/Nz/sgIfBBkE4wIRAW3/nf68/l///v9aAH0AeQBOAAkA2v/j/wUA9f+W/xz/1f7b/g7/Uf+k/wsAYgCAAGkAWQB7AL4A5gDWAKQAbQAwAOX/oP+K/6//5f/6/+" +
-            "X/yv/D/8j/xv++/8b/3f/o/9X/tf+v/83/+P8TAB4AJwA0ADYAKgAfACgAPwBKADoAGgACAPn/9v/y//H/+P////j/5f/T/9L/3//t//P/8//w/+//7P/s//P/AwAUABwAGQAQAAkACgAPABYAGgAa" +
-            "ABUACwAAAPj/9v/7/wEAAgD7//D/6f/o/+z/8v/4//3/AAD+//j/9v/7/wcAEgAVABIADgAMAAoACAAJAA4AEwARAAgA/f/5//v//v/+//3/+//4//P/7f/s//P/+/8AAP//+//6//z///8DAAgADQ" +
-            "APAAwABwAEAAUACgAOAA4ACwAHAAIA/f/7//z//v8AAP7/+f/0//L/8//3//z///8AAP///f/8//3/AAAFAAkACgAHAAMAAQADAAYACAAIAAcABAAAAPv/+f/7//7/AAD+//n/9v/2//f/+f/8/wAA" +
-            "AgABAP7/+//9/wIABgAIAAcABQADAAEAAAABAAUABwAGAAIA/f/6//v//P/+///////9//r/9v/2//n//f8BAAEAAAD+//3//v8AAAMABgAIAAYAAwABAAAAAgAEAAYABAACAP///P/7//z//v8BAA" +
-            "EAAAD8//r/+v/8////AQABAAEAAAD+//3///8CAAUABgAEAAEAAAAAAAEAAgAEAAQAAwAAAP3//P/9/wAAAQABAP///v/8//z//f///wIAAwACAP///v/+/wAAAwAEAAQABAACAAAA//8AAAIABAAE" +
-            "AAIA///+//3//v///wAAAQAAAP7//P/8//3///8BAAIAAQD///7//v8AAAEAAwAEAAMAAQD/////AAACAAMAAgABAAAA////////AAABAAEAAAD///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
-            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABpBCYD2QIvAsYByAHNAXYB9QCpAJsAlABbAAcA6P8OADcAOAASAOr/5v/z/+z/" +
-            "2P/F/7r/u/+5/6//s//L/+3/FQAwADsARwBXAGEAZQBeAE8ARQA0ABUA9f/d/9T/2v/e/93/3//i/+T/4//f/93/4f/l/+T/4//k/+r/9f///wgAEQAXABoAGgAYABcAGQAaABgAEgAKAAEA+//1//" +
-            "D/7f/s/+r/5v/i/+D/4f/l/+j/6v/t/+//8f/z//b/+/8CAAgADAAOABAAEQAUABUAFwAYABcAFAAQAA0ACwALAAsACgAIAAQAAAD+//3//P/9//7/AAAAAAAA/////wIABAAGAAYABgAGAAYABQAE" +
-            "AAUABQAEAAEA/v/7//n/+P/3//b/9f/0//T/8//z//T/9f/3//j/+f/5//r/+v/8//3///8BAAIAAwAEAAQABgAHAAgACAAJAAgABwAFAAQAAwACAAIAAQAAAAAAAAAAAAEAAQACAAIAAgACAAIAAg" +
-            "ACAAIAAwACAAIAAgADAAQABAAFAAUABQAEAAIAAQAAAP/////+//3//f/8//z/+//7//v//P/8//z//P/9//7///////////////7//f/9//7//////////v/+//7//v/+/////////////v/+////" +
-            "//8AAAAAAAABAAEAAQACAAIAAwADAAMAAwADAAIAAgACAAMAAgABAAAA//////////8AAAAAAAAAAAAA////////AAAAAAAAAAAAAAAAAAABAAEAAgACAAIAAgACAAIAAgACAAIAAQABAAAA//////" +
-            "7//v/+//7//v/+//7//v/+//7///////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPQjnfZOBUQJCQQDABABHAJv/0D8qfxK" +
-            "/yAAxP43/sb/fgGjAfQAtgCfAOz/Ff/6/k7/GP91/nr+dv95AMgAxgAOAXgBhQFEARMB6wCAAOb/h/96/2j/Jv/7/hz/Wf92/4n/v////xQACAARAC4ANAAbAA8AIgAwACYAHwA1AFEAUQBAADsAQA" +
-            "A0ABgAAwD4/+P/w/+x/7b/uv+x/6z/vP/V/+L/6f/6/xEAHAAcACMAMQA2AC4AKAAsAC4AJAAZABcAFwANAP//+f/3/+//4f/a/9v/2f/S/8//1v/e/+D/4//u//v/AwAHABEAHQAiACIAJQArACwA" +
-            "JgAhACAAHQATAAkAAwD///b/7P/m/+X/4v/c/9v/3//i/+L/5P/s//T/9//7/wQADAARABMAGAAeACAAHQAcAB0AGwAUAA4ACgAHAP//+P/1//P/7v/p/+f/6f/o/+b/5//s//D/8v/2//z/AwAGAA" +
-            "kADwAUABYAFgAXABgAFwATABAADwALAAUAAAD+//z/9v/x//D/7//t/+v/6//s/+3/7f/v//T/+f/7////BQALAA0AEAATABcAFwAWABUAFAASAA0ACQAGAAIA/P/4//b/9P/w/+3/7f/u/+7/7f/u" +
-            "//L/9f/3//n//v8DAAUABwALAA4AEAAPABEAEwASAA8ADQAMAAsABgACAP7//P/4//T/8v/x/+//7f/t//D/8v/y//X/+f/9/wAAAwAHAAoADAAOABAAEQARAA8ADgANAAsACAAFAAMAAAD8//n/9/" +
-            "/1//P/8f/x//H/8v/y//P/9v/4//r//f8BAAQABgAIAAsADQAOAA4ADgAPAA0ACwAKAAgABQACAP///f/7//j/9v/1//T/8//y//P/9P/1//f/+f/8//7/AAACAAUACAAJAAoADAANAAwADAALAAoA" +
-            "CQAGAAQAAgAAAP3/+//6//j/9//2//b/9//4//j/+v/8//3//v///wAAAQABAAIAAgACAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/w0IApsBCgJLAtYBSQBi/y" +
-            "YBEf7P/g3/GQDe/wEA8P7OAMwA6AAkADAAtf8eADz/8f+g//D/cP9HADgAOAGNAAEBiQALAWYArAD1/zMAl/+q/1f/pf9b/5H/Yf+0/6X/2v+8/wAA3/8FANX/BwDr/xMA5f8cAAoAOAAWAEQANQBe" +
-            "ADUARQApADoAEQASAO//9v/V/9L/xP/T/8r/0P/K/+H/5v/z/+//AQACAAwABQAQABAAGAAPABYAFgAdABYAFwATABUACwAHAP///v/z//D/6v/s/+f/6f/p//D/8v/2//r/AQAHAAgADQAPABUAEg" +
-            "AUABMAFwASABIADgAQAAsABwABAAIA/P/5//L/9P/x//H/7P/w//D/8//w//X/9v/8//r///8AAAcABQAJAAgADgAKAAsABwAKAAQABAD9////+v/6//X/+P/z//b/8v/2//X/9//0//n/+P/8//v/" +
-            "AAABAAcABgANAA0AEgAQABQADwAUAAwADQAHAAgAAQAAAPz//v/5//r/9f/6//b/+f/1//n/+P/7//j//v/9/wIAAQAGAAYACwAJAAsACwANAAkACQAHAAcABAACAP/////6//n/9f/3//L/8//u//" +
-            "P/8P/0//H/9v/3//v//P///wIABAAGAAYACQAIAAkACAAKAAkACQAHAAcABwAFAAQAAQABAP3//v/6//r/9//4//b/9//5//r/+//+/wEAAwAGAAYACgAJAAwACgANAAoACwAHAAgABAAFAAEAAAD9" +
-            "//z/+v/5//j/9v/2//X/9v/2//f/9//5//r//P/+/wAAAgADAAUABgAHAAcACAAHAAgABwAGAAQABAACAAEA///+//3//P/6//r/+f/5//j/+P/5//r/+v/8//3///8AAAIABAAGAAYABwAHAAgACA" +
-            "AHAAYABgAEAAMAAgABAAAA//////7//v/+//7//v//////",
-            "AAAAAAAAAAAAAAAAAAAAAJAgngFC/kj9xf8zA80E4wNzASv/mf7h/00BVwGiALMAMwFjACD+g/z9/HH+Gv/5/j3/KADKAJAADwAYAKwAIwEKAZIAOAAxAEkAQwAxAEgAgwCZAFoA5v+H/2r/fv+Q/4" +
-            "P/bf9y/5D/ov+g/7H/7/87AFwASQAtAC8ASgBiAGoAaQBnAF8ARwAhAAIAAAAVACUAGQD1/9P/xP/D/8f/zf/c//D/+//z/+P/4//7/x8ANwA7ADMAKwAnACIAHwAkADEAOwAyABgA/f/w//T//P/9" +
-            "//b/7P/i/9b/yv/I/9T/6f/3//b/7P/m/+z/+/8LABcAHwAjACEAFgAMAAsAFQAhACEAFAABAPL/6v/n/+b/5//p/+f/3f/P/8f/zP/b/+r/8f/x/+//7//z//n/AwAQABwAHwAYAA0ABwAKABEAFQ" +
-            "ATAAsAAgD3/+7/6f/q//H/9v/y/+j/3//e/+T/7//4//7/AgADAAEAAAAEAA4AGwAiACAAGAARAA8AEAASABMAFAARAAkA/f/z//H/9//9//7/+v/0//H/8P/x//b///8HAAoABwADAAIACAARABgA" +
-            "HAAbABcAEgAOAAwADwASABMADQADAPr/9P/z//b/+f/6//f/8v/s/+n/7P/z//z/AQABAP7/+//7/wAABwAQABQAFAAPAAkABAACAAUACgALAAYA/f/1/+//7f/v//L/9f/0//D/6//o/+v/8v/6/w" +
-            "AAAQAAAP7//v8AAAYADAAQABEADQAHAAIAAgAEAAcABwADAP7/9//y//H/8//3//r/+v/2//L/8f/0//n/AAAFAAYABQADAAIABAAJAA8AEwASAA4ACQAGAAYACAAKAAoACAADAP3/+P/3//n//f//" +
-            "//3/+v/2//X/9//7/wEABQAGAAUAAgABAAMACAANABAADwALAAcABAAEAAUABwAIAAYAAQD7//f/9//5//z//f/8//r/+f/4//n//P///wEAAQAAAP////8AAAEAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
-            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACjAysBjQItAaICoQCiAswAugGIALQBaABFAaAAyQBMAKEAGAAGALv/yf+e/67/g/+l/7j/" +
-            "0f/d/9z/9/8DACUAEAAgAB8ANgA1ADMANQA1AD8ANgAqABUADAACAPL/6P/a/9n/2P/U/9H/0f/Y/9z/5//p//P/+f8BAAgADgAVAB0AJgAmACkAKgAoACQAIgAfABkAEwALAAIA/f/6//b/8//y//" +
-            "P/8v/v/+v/6//t//D/8f/0//X//P/+/wIAAwAKAA4AEgAQAA8ADQAOAAsADAAKAAoACAAHAAEA/v/7//r/+P/3//X/9f/z//X/9f/5//v/AQADAAYABwAJAAoACwAOAA0ADgAMAAoACAAGAAQAAQD/" +
-            "//3/+v/3//P/8v/x//P/8f/z//T/9v/2//f/+v/8////AAABAAAAAQABAAEAAQAAAAAA///9//v/+f/5//f/9//0//T/8v/y//L/8v/0//X/+P/4//r//P/+/wAAAgAFAAYACQAJAAoACwALAAsACw" +
-            "AKAAkABwAGAAQABAACAAIAAQAAAP//////////AAABAAEAAgACAAMABAAGAAcACQAKAAoACwALAAsACwALAAsACQAIAAYABQAEAAIAAQD///7//P/6//j/9//3//f/+P/4//j/+f/6//v//f///wEA" +
-            "AgADAAMABAAEAAQABQAFAAQABAACAAEA///9//z/+//6//n/9//3//f/9//4//n/+v/7//v//P/9////AAACAAIAAwADAAMAAwADAAMAAwACAAEAAAD///7//f/8//z//P/7//v/+//7//z//f/+//" +
-            "//AAABAAIAAwAEAAUABgAGAAcABwAHAAYABgAGAAYABQAEAAMAAgABAAAAAAAAAP//////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFAndfdO/icEsgboBTwDXgCP/lX+R/82" +
-            "AAwAx/6E/Vf9Qf5Q/7r/iP87/yb/SP+m/1EAHgGTAWoB+ADfAEwBvgGgAfQAOQDN/53/cP9E/zr/Qv8s//X+5v40/6//7//S/6D/rv/7/0UAYwBrAHsAjQCMAH8AgwCYAJQAWgAHANP/0P/d/9L/rv" +
-            "+P/4v/mf+s/8D/1f/k/+b/4v/p/wMAIwA0ADEAJQAgACkAOABBADsAKQAUAAgABwAKAAcA/f/w/+b/4P/h/+j/8P/y/+j/3P/c/+r/+P/7//P/7f/w//r/AgAHAAwAEAAQAA0ADgAYACQAJQAcABEA" +
-            "DgATABcAEgAIAP7/9//x/+7/7f/t/+n/4v/c/93/5P/t//H/8v/y//X//v8IABIAFgAWABUAFwAcAB8AHgAbABUADgAIAAQAAgAAAPr/8P/o/+b/6f/r/+n/5v/m/+n/7//0//r/AAAFAAYACAAMAB" +
-            "QAGQAZABUAEgASABQAEwAPAAsABQAAAPv/+P/3//X/8P/r/+n/6v/s/+//8f/y//P/9f/6/wAABgAIAAkACgANABEAEwATABIAEQAPAAwACgAKAAgABAD+//n/+P/5//f/8//v/+7/7//w//H/8v/1" +
-            "//f/+P/5//7/BAAJAAoACgALAA4AEgATABIAEAAOAAsACQAHAAQAAQD8//f/9P/y//L/8v/x/+//7//w//T/+P/7//3//v8BAAQACAALAA4ADgAOAA0ADQANAA0ADAAIAAQAAQAAAP///f/6//f/9f" +
-            "/0//P/9P/1//X/9f/1//f/+v/+/wEAAgACAAQABwAJAAsADAAMAAsACgAKAAoACQAIAAUAAgD///7//f/7//n/9v/0//P/9P/1//b/9v/3//j/+//9/wAAAwAFAAYABwAJAAsADQANAAsACgAJAAkA" +
-            "CAAFAAIAAAD+//v/+f/4//j/9//2//b/9v/4//r/+//8//3///8AAAEAAgACAAIAAgACAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8xB++4wEegHyApwChP60/0" +
-            "AD0P+k/rX+wf6gAND/Wf/0/pT/z/8HACYAqv+gAA0AEABQAI0AKgHlAM0AYwCjAK0AjwBGAN//5f+T/4X/Z/+I/5f/lf+G/3b/t//Q//j/1//l//L//f8cABQAQgA9AEkAMwAwAEEAOwA3AAUA+v/j" +
-            "/+P/2//S/9T/zf/S/8f/2P/h//n/9//z//f/+P8SAA8AHwAZAB4AHAAWACMAHQApABcAEwAKAAQACgAAAAYA/P/7//H/8v/2//r//v/y//b/8v/8//v/+/////7/AwD7/wMAAQALAAoABAAGAAEADA" +
-            "AHAAcAAQABAAIA/v////f//f/3//X/8f/v//T/8v/z/+z/8f/x//b/+f/2//7//P8CAAIACAAMAA4AEQAOABMAEQAVABQAEwARAAwACgAGAAcAAgAAAPr/9v/1//P/9f/y//X/8f/0//X/9//+////" +
-            "BAABAAYACAALAA4ACwAPAAsACwAJAAcABwAEAAIA/P/6//f/9//0//P/8f/w//H/8f/0//T/+f/4//v//////wYABAAJAAgACwAMAAoADQAJAAsABgAGAAUAAgACAP3//f/6//v/+v/4//j/9//5//" +
-            "n/+//8//////8AAAIAAwAHAAcACQAHAAkACQAIAAoABwAJAAUABQADAAEAAgD+//7/+v/6//n/+P/4//b/+P/3//f/9//5//v//P/+//7/AAABAAMABAAGAAcABwAHAAcABwAHAAYABAADAAIAAQD/" +
-            "//7//f/8//v/+f/6//n/+v/6//r/+//8//7///8BAAIAAwAEAAUABwAHAAgABwAHAAYABgAGAAQAAwABAAAA/v/9//z/+//6//n/+P/4//n/+v/7//v//P/+////AQACAAMABAAFAAYABQAGAAYABQ" +
-            "AEAAMAAwACAAEAAAD//////v/+//7//v/+////////////",
-            "AAAAAAAAAAAAAAAAAAAAAGsoEvjS++X/HAO2BJEEHwMnAXD/f/5w/gf/1/97AL4AowBZABQA9P/4/wAA6/+n/0L/4P6r/r3+FP+S/w0AZACMAJQAlQCmAMwA9wALAfAAowA1AMj/fv9p/4T/t//i//" +
-            "L/4//E/6v/p/+8/93/9v/5/+X/yP+0/7r/2v8KADcAUABRAEAALQAnADAAQwBRAE0AMwALAOX/0P/Q/+L/9v////b/4f/L/8L/yv/h//r/CgAJAPv/6//m//D/BwAhADEAMQAiAA8AAgACAA8AHgAl" +
-            "AB4ACwDz/+L/3//p//f/AAD+//H/4f/X/9r/6f/9/wwAEAAJAP3/9v/5/wcAGQAmACgAHQANAAAA/f8DAA4AFgATAAcA9v/p/+T/6//2//7////3/+r/4v/i/+z//P8JAA4ACgABAPr/+/8EABEAGw" +
-            "AdABYACgAAAPz/AQAKABEAEAAHAPr/7//q/+7/9////wAA+v/x/+n/6f/x//7/CQAOAAsAAwD9//z/AgAMABQAFgARAAcA/v/7//7/BQALAAsABAD5//D/7P/w//j///8AAPz/9f/v/+//9v8AAAoA" +
-            "DgALAAUA///+/wMADAATABQADgAFAP3/+v/9/wMACAAIAAIA+f/x/+7/8v/5/wAAAgD///j/8v/x//b///8IAAwACgAEAP///f8CAAkAEAASAA4ABgD+//r//P8BAAYABgACAPn/8v/w//P/+f8AAA" +
-            "MAAQD7//b/9f/5/wEACAAMAAoABQD///3/AAAGAAwADQAKAAQA/f/6//v/AAAEAAUAAgD7//X/8v/0//r/AAADAAEA/P/4//f/+/8BAAcACwAJAAUAAAD+/wEABgAKAAwACQADAP3/+v/7////AwAE" +
-            "AAEA/P/2//T/9v/7/wAAAgABAP3/+f/4//v/AQAGAAkACAAEAAAA/v8AAAUACQAKAAgAAgD9//v//P8AAAMAAwABAP3/+v/6//v//v8AAAEAAAD///7//v///wAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
-            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABhBBIDvQIWAr0B0gHnAZcBGAHJALMAmgBQAPH/1f8FADgAPgAcAPr/+f8DAPX/" +
-            "3f/J/73/uP+t/5z/oP+9/+X/EQAzAEYAWABoAHAAdQByAGYAWQBBABsA9f/X/8n/zP/T/9f/3P/f/97/3f/c/93/4//o/+j/6P/o/+r/8//+/wwAGQAhACQAIwAhAB8AHwAgAB4AGAAOAAAA9P/s/+" +
-            "j/5v/l/+T/4v/e/9v/2//f/+b/7P/x//T/9f/2//n//v8GAA4AEwAWABYAFAAUABUAFwAZABcAEwAOAAgABQAEAAQABAADAAAA/P/5//f/+P/7////AwAEAAMAAgACAAQACAALAA0ADAAKAAcABQAD" +
-            "AAMABAACAAAA+//2//P/8f/x//L/8v/x//D/7//v//H/9P/3//v//f/9//z//f/+/wEAAwAGAAcABgAFAAQABAAFAAcACAAHAAUAAwAAAP7//v/+///////+//3//f/+/wAAAwAFAAYABgAFAAUABQ" +
-            "AFAAYABwAGAAUABAADAAMAAwAEAAQABAACAP///f/7//v//P/8//z//P/6//r/+v/7//3//////wAAAAAAAAEAAgADAAQAAwABAP///v/9//3//v/+//7//P/7//r/+v/7//z//v/+//7//f/9//7/" +
-            "//8BAAMABAAEAAQABAAEAAUABgAHAAcABgAEAAMAAgABAAIAAQAAAP7//P/7//v//P/9//7///////7//v///wAAAQACAAMAAwADAAIAAgADAAQABAAEAAQAAgABAAEAAQABAAEAAAD///3//P/7//" +
-            "v//P/9//3//f/9//3//f/+/wAAAQABAAEAAQABAAEAAQACAAIAAgABAAEAAAD/////AAAAAAAA////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAABwjEPZiBpAKuwRjAIUBawIj/2X7vfuZ" +
-            "/oP/Cf6L/Yf/wQEmAngBPAEvAWIARP/t/if/1f75/dn9/f5ZAOEA7ABRAf0BOwLtAY8BSgHDAOr/Pf8I//T+qP5g/oD+7P4+/2j/rf8VAFYAUwBKAGUAeQBYACsAJwA+ADwAJwAyAF0AcgBeAEgATQ" +
-            "BOACwA+//a/8X/ov98/3D/fP+C/33/if+y/93/8/8DACIAQwBQAE8AVgBjAGAATgBBAEIAPgArABcAEAAMAPv/5f/a/9f/zP+6/7H/tf+4/7T/tf/E/9b/4P/p//z/EwAiACkAMwBDAEsASABEAEYA" +
-            "RAA4ACkAIAAZAAoA9v/p/+P/2f/L/8P/w//F/8L/wv/L/9f/3v/k//D/AAALABIAGgAnADAAMgAzADcAOQAzACoAJAAfABUABgD7//X/7f/i/9n/1v/W/9L/z//S/9n/3f/g/+f/8v/8/wIACQAUAB" +
-            "4AIwAlACoALQAsACcAJAAhABsAEQAIAAIA/P/z/+v/5v/j/9//2//a/93/3v/e/+H/6P/u//P/+P8BAAoAEQAWAB0AIwAmACYAJgAmACMAHQAWABEACwACAPj/8v/u/+n/4//f/97/3//f/+D/5P/p" +
-            "/+3/8f/4////BQAKAA8AFQAZABsAHQAeAB8AHgAbABcAEwAOAAkABAD9//b/8P/s/+n/5f/h/+D/4f/j/+X/6f/u//T/+f///wcADQASABUAGQAcAB4AHQAbABoAFwASAA4ACQAFAP//+P/0//H/7f" +
-            "/p/+b/5v/m/+b/5//r/+//8v/2//z/AgAGAAoADwATABcAGAAZABkAGQAXABMAEAANAAkAAwD+//r/9v/x/+7/7P/q/+n/6P/p/+z/7v/w//T/+f/9/wEABQAKAA4AEQASABUAFgAWABUAEwASAA8A" +
-            "CwAHAAMA///7//b/9P/y/+//7v/u/+//8f/y//T/9//6//z///8BAAIAAwAEAAQABAAEAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqw2vAeoBvwLdAhECZACH/x" +
-            "kBq/1D/pz+0f+W/6v/wP7rABsBNwFjAG0A8P86AC//0P97/7v/J/8GACUAUgG0ACoBxgBlAcEA6gAXAEUAkv+C/xH/Xf8a/03/GP98/43/2P+//woA/P8sAPX/GwAAACwA9v8fAAwARQAnAE8AQQB0" +
-            "AE8AVgAwAEAAGAAMANn/2f+5/7L/nP+s/6z/uv+1/9H/5P/9//z/DgAVACgAIAAlACQAMAAlACQAHwAoACEAGwARABMACgAAAPH/7v/l/9//0v/U/9X/2f/X/9//6v/1//z/AwAQABgAHwAfACUAJw" +
-            "ApACMAIwAgAB8AFQARAAsACAD9//f/8P/u/+X/4v/e/+H/3v/h/+H/6v/s//P/9f///wMACgAKABIAFAAZABYAGgAXABkAEQAPAAgABwD8//n/8v/y/+v/6v/l/+r/5//p/+j/7v/v//T/8//7//7/" +
-            "BQAFAA4AEAAZABgAHQAcACEAGQAbABMAFAAKAAYA/v/9//b/9P/u//H/7P/v/+v/8P/v//P/8f/3//j////+/wUABwANAA4AEwATABYAFAAVABIAEQANAAkABQADAP3/+v/z//P/7v/u/+j/6v/n/+" +
-            "v/6P/u/+7/9P/1//v///8EAAcACgANAA8AEQAQABEAEAAQAA0ADAAKAAgABQADAAEA/P/7//b/9//z//L/7//w//D/8v/1//f/+////wMABgAMAA0AEQARABQAEgAUABAAEAAMAAsABQAFAAAA/v/5" +
-            "//f/9P/z//H/7//v/+//8P/w//L/9f/3//r//f8AAAQABgAIAAsADQAOAA0ADgANAA0ACgAIAAYABAABAP7//P/6//f/9v/0//T/8//z//L/9P/2//f/+f/8//7/AQADAAYACQALAAwADQANAA0ADA" +
-            "AKAAkACAAFAAMAAQAAAP7//f/8//z//P/8//3//f/+//7/",
+            "AAAAAAAAAAAAAAAAAAAAAFMo5veV+1//NQKaA4oDTQJ9AOP+JP5W/gr/tv8cAEgATAAnAOj/v//O//P/5f+I/xL/z/7Y/g//U/+m/wsAXwB4AF4ASgBrAKsA0QDAAI8AWgAhANz/n/+S/8D///8aAAwA9//1" +
+            "///////5/wIAFwAgAAgA5P/Z//H/FAAoACkAKgAuACgAFQAEAAcAGQAhAA8A7//Y/9H/0f/S/9b/4v/u/+3/3//T/9f/6f/7/wQABQAEAAMAAAD+/wQAEQAfACQAHQAQAAYAAwAGAAsADQAMAAYA/f/z/+3/" +
+            "7f/0//3/AQD9//b/8f/z//r/AQAIAA4AEQAOAAcAAwAGAA8AFwAXABAACQAEAP//+//7//7/AgD///b/7f/q/+7/8//2//f/+P/4//b/8//0//3/BwAMAAwACAAGAAcACAAKAA0AEAAPAAoAAgD9//z/AAAC" +
+            "AAIA/v/6//X/8v/x//P/+P/7//z/+v/3//b/+v8AAAYACgAKAAkABwAFAAUABwAKAAwACwAGAAAA/f/9////AAD///7/+//3//P/8//2//v//v/+//v/+v/8//7/AgAGAAoADQALAAcABQAFAAkACwALAAgA" +
+            "BQABAP3/+//7//3////9//n/9P/z//T/9//6//z//v/9//v/+f/6////BAAIAAgABwAFAAQABAAFAAcACQAJAAYAAQD9//z//f/+/////v/7//j/9v/2//j//P///wEAAQD///7///8DAAYACAAJAAkABwAF" +
+            "AAMABAAGAAgABwADAP///f/8//z//P/9//3//P/5//b/9v/4//v//v////7//v/+////AAADAAcACAAHAAUAAwADAAQABQAGAAUAAwABAP7//P/8//7////+//z/+v/5//n/+v/9////AAAAAP///////wEA" +
+            "BAAGAAcABgAEAAMAAwADAAQABQAEAAMAAAD9//z//f/+//7//v/9//z//P/8//3//v8AAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+A+EA6v8F/77+AP9A/y3/Df8z/4v/z//b/9T/CABpAKwAsgCRAHQAeAB+AGUAPwAgAA0ACAACAPb/+/8NAB4AJwAaAP7/6f/c/87/wf+y/6f/" +
+            "qf+q/6X/pv+y/8z/7P8BAA0AGAAjACoALgAuAC8ANAA1AC8AKAAkACMAJQAjAB8AGQASAAgA/f/0/+3/6//o/+T/3//c/9v/3f/h/+b/6//x//T/9v/3//n///8FAAkACgAMAAwADAALAAwADQAQABAADgAL" +
+            "AAgABwAGAAYABQAEAAIA///9//z//P/+/////v/8//r/+f/4//n/+v/8//3//f/8//r/+P/5//v//f/+//7//v//////AAABAAMABQAGAAYABQAGAAcACAAJAAkACAAHAAUAAwADAAIAAgABAAAA/v/7//r/" +
+            "+f/4//j/+P/4//j/9//3//j/+v/7//3///8AAAEAAgADAAQABgAHAAgACAAIAAgACAAHAAcABgAFAAQAAgABAP///v/9//z/+//6//n/+f/5//r/+v/7//z//P/8//3//f///wEAAgADAAQABAAEAAQABAAE" +
+            "AAUABQAEAAMAAgACAAIAAQAAAP///v/+//3//f/9//7////+//7//f/9//7///8AAAEAAQABAAAAAAAAAAAAAQABAAEAAQAAAAAAAAAAAAAAAAAAAAAA////////AAABAAEAAQABAAAAAAABAAEAAgACAAIA" +
+            "AgABAAAAAAAAAP///////////v/+//3//f/+//7//v/+//7//v//////AAABAAIAAgACAAIAAgADAAMAAwAEAAMAAwACAAIAAQABAAEAAAD//////v/9//3//f/9//3//f/9//3//v/+//////8AAAAAAAAA" +
+            "AAAAAQABAAEAAQABAAAAAAAAAAAAAAAAAAAAAAAAAKMjE/bRBKsIWANR/2UAdAHP/rf7Pfz0/tf/if4N/qr/ZwGLAdsAnQCFANL//P7l/jr/Bf9k/mz+af9pALIAqQDrAE4BVQEPAdwAtABLALf/Yv9g/1r/" +
+            "Jv8J/zj/gf+p/8X/AgBHAF8AVABbAHYAdwBYAEUAUQBXAEMAMgBAAFIASAAuACMAIQAQAPH/2v/P/7r/nf+Q/5n/o/+g/6H/uP/W/+f/8/8HACAAKwAsADIAPgBAADQAKgAqACcAGQAKAAUAAQD1/+X/3//d" +
+            "/9b/yv/F/8r/zP/J/8z/2P/l/+v/8v8CABIAHAAiACwAOAA9ADsAOwA+ADwAMgApACQAHQAQAAIA+v/0/+r/3v/Z/9n/1v/S/9P/2v/f/+L/5//y//z/AQAHABAAGQAdAB4AIgAmACUAIAAcABoAFAALAAIA" +
+            "/P/2/+3/5f/h/9//2//X/9j/2//d/97/4//r//L/9//9/wYADwAUABgAHgAkACUAIwAjACMAIAAaABQAEQALAAMA/P/4//X/7//p/+j/6P/n/+b/5//r/+3/7//z//r/AAAEAAgADwAVABgAGQAcAB4AHQAZ" +
+            "ABYAEwAOAAgAAgD9//j/8f/s/+r/6P/k/+H/4v/m/+f/6P/s//L/9//6////BQALAA4AEAAVABgAGQAYABgAGQAWABIADQALAAgAAgD8//j/9P/w/+3/6//q/+n/6P/q/+7/8v/0//j//f8DAAgADAAQABMA" +
+            "FQAWABcAGAAWABMAEAAOAAoABQABAP3/+f/0//H/7v/t/+v/6f/q/+v/7f/v//L/9v/6//3/AQAGAAoADQAPABIAFAAUABQAEwASAA8ADAAJAAYAAgD+//r/9//0//H/7//u/+7/7v/u//D/8//1//j/+///" +
+            "/wMABgAJAAwADwAQABEAEgASABEADwANAAsACAAEAAEA/v/6//f/9P/z//L/8f/x//L/8//1//f/+f/8//7///8BAAIAAwADAAMAAwADAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAA8wh0+/P+XADg/jr+Ff4T/6L/iP1v/2AAqgBYAKYAvAB5ATcBxgCXAHcAFQD5/9b//P/1/83/tf84ADEAVgAHABIA9P/8/6D/sv+G/3n/Z/9g/43/pf/A/8L/CQARAEQAPABeAFgAbQBCAFEAPAA7" +
+            "ACMAGgAPABgAAQD///7/AAD4//H/5v/t/+T/3//d/+H/3P/j/+H/7v/2//v/+/8IAAwAEQASAA4AFQAPAAoABgAIAAAAAAD2//z/+P/5//T//P/4//7/+v8AAAAABwAAAAkABwANAAkADAALABEACgALAAkA" +
+            "CQAGAAEA/v/9//n/8//z//D/7//s/+z/7P/w/+7/8f/0//n/+/8AAAEACQAKAA4ADwAUABQAFgATABYAEwARAA0ADAAHAAUA///8//n/9//x//H/7v/u/+z/7P/t//D/8P/z//b/+v/9/wAABAAHAAsACgAO" +
+            "AA4AEQAPABAADwAPAAsACgAHAAYAAQD///z/+v/4//b/9P/0//P/9P/z//b/9v/5//r//P///wAAAgAEAAUABwAHAAgACQAJAAgACAAHAAcABQADAAEAAQD///z/+//7//n/+f/4//n/+v/5//v//P////7/" +
+            "AgAAAAUAAwAGAAQACAAGAAYABQAFAAUAAgACAAAAAAD9//3/+//8//r/+v/5//r/+v/7//v/+/////7/AQABAAQAAwAGAAYABwAIAAcABwAHAAcABQAFAAIAAgD/////+//8//n/+f/3//n/9v/5//j/+v/6" +
+            "//z//f/+/wEAAQAEAAQABgAGAAgABwAJAAgACAAHAAcABQAEAAIAAQD///7//P/7//r/+f/4//j/+P/5//n/+v/7//z//f/+/wAAAgADAAQABQAGAAYABwAHAAcABwAGAAUABAADAAIAAAD///7//f/8//z/" +
+            "/P/8//z//P/9//3//v/+//////8AAAAAAAAAAAEA",
+            "AAAAAAAAAAAAAAAAAAAAAEsgEQG6/c78V//GAlcEYwPyALP+Mf6I//0ADQFfAHYA/AAyAPn9b/z7/Hz+Lf8R/1j/QgDfAJ4AFwAbAKkAGAH2AHgAGgARACgAIgASACwAaQCDAEkA2/+F/3L/kP+r/6f/mf+l" +
+            "/8j/3f/d/+7/KwByAIwAcQBMAEUAVgBkAGEAVQBJADkAGQDu/8r/xf/Z/+n/3v+9/5//lf+b/6X/s//I/+P/9P/y/+f/6/8GACwARQBIAD4ANAAtACUAHgAgACoALwAjAAYA6f/b/9//5//p/+P/3P/V/83/" +
+            "xv/I/9n/8v8EAAcAAAD9/wUAFgAmADIAOAA7ADYAKAAbABcAHgAlACIAEQD8/+z/4v/e/93/3//i/+L/2v/P/8r/0//l//f/AQADAAMABQAKABEAGgAnADEAMgAoABoAEQARABUAFgAQAAYA+f/t/+L/3P/e" +
+            "/+T/6f/n/9//2P/Y/+L/7v/6/wIACAALAAoACgAOABkAJQArACcAHQAUAA8ADgAOAA0ACwAGAPz/7v/k/+L/5//u//D/7f/o/+b/5//r//L//f8HAAwACgAHAAcADgAXAB4AIAAeABkAEgAMAAkACQAMAAoA" +
+            "AwD4/+3/5//n/+r/7f/v/+3/6v/m/+X/6v/z//7/BgAIAAYABAAFAAoAEwAbAB8AHgAYABAACQAGAAgACwAKAAQA+v/x/+v/6f/q/+7/8f/y/+//6//q/+7/9/8AAAcACgAKAAkACQAMABEAFwAaABkAFAAN" +
+            "AAcABQAGAAcABQAAAPn/8f/s/+r/7P/x//T/9P/x/+7/7v/y//n/AQAHAAkACQAIAAcACQAOABQAFwAVABAACgAFAAQABAAFAAQAAQD7//T/7//t//D/9P/2//X/8//w//D/9P/5/wAABQAIAAcABgAFAAgA" +
+            "DAARABQAEgAOAAkABQADAAQABQAFAAIA/P/2//L/8v/1//f/+f/5//j/9//4//r//f8AAAIAAwACAAEAAQABAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADxAsf/sAAi/0YAYv5AAJ7+k//X/gkALv8VANf////1/0UAHQARADEAQgBnAGgAdAB4AJ8AgQCFAEkAVAAnAC0A5v/i/8H/yP+w/6L/nv+b/6f/n/+i/5r/" +
+            "sP+5/8v/2P/u/wEAHAAkADQAOgBLAEsAVABKAEkAPwA3AC0AIQAYAA0ABwD3//D/5v/h/9j/2v/Y/9r/2f/d/9//6P/u//b/+/8DAAgACwAJAAgACQALAAwACgAKAAcACAAFAAQAAAACAAEAAAD7//n/+P/6" +
+            "//v//v8BAAQABgAHAAcABgAJAAkACwAJAAkABgAFAAMAAQAAAP7//f/5//b/8//w/+//7v/w//D/8//z//X/+f/7////AgAHAAkADAAMAA4AEAASABQAEgASABAADgALAAcABgACAAAA+//3//P/8f/w/+7/" +
+            "7v/t/+//7//x//L/9f/5//z/AAACAAUACAAKAA0ADgAQABEAEQAPAA4ADAAKAAgABQADAAAA/v/7//n/9//2//X/9P/0//T/9P/1//f/+v/8//7/AAABAAMABAAGAAcACAAIAAkACAAHAAYABgAFAAQAAwAB" +
+            "AP///v/8//v/+//6//r/+v/6//r/+//8//7///8AAAEAAgACAAMABAAFAAUABgAFAAUAAwADAAIAAQAAAP///v/8//v/+v/6//r/+//7//z//P/9//3//v8AAAEAAgAEAAQABQAGAAcABwAHAAcABgAFAAMA" +
+            "AgAAAP///v/9//z/+//5//n/+P/5//n/+f/6//v//P/9//7/AAACAAMABAAFAAYABwAHAAcACAAHAAcABQAEAAMAAgABAP/////9//z/+v/6//n/+f/6//r/+v/7//v//P/9////AAABAAIAAgACAAMAAwAD" +
+            "AAMAAgACAAEAAQABAAAAAAAAAAAAAAAAAAAAAAAAAPcm2PbL/aQDHAY9BYUCqv/q/cP9yP7F/6f/cv5D/S39Kv5G/7n/jP9F/zP/WP+2/10AIgGMAVcB2gC4ABsBgwFbAakA7f+E/1r/Nf8U/xb/LP8k//z+" +
+            "/P5Z/+D/KgAVAOr//f9OAJgAtAC3AMEAywDAAKkAowCsAJwAVwD7/7//tv++/67/iP9p/2X/dv+L/6P/u//P/9X/1v/i/wEAJQA5ADgALgArADQAQgBKAEIALQAWAAcAAwACAPz/7//g/9T/zf/M/9P/3P/f" +
+            "/9f/zv/R/+L/9f/7//f/9f/9/woAFQAdACMAKAApACUAJgAuADcANgApABoAFQAWABYADgABAPT/6//k/+H/4P/g/93/1//U/9f/4f/s//P/9v/4//7/BwATAB0AIQAgAB4AHgAhACEAHgAYAA8ABgD9//f/" +
+            "9P/w/+n/3//X/9b/2//f/9//3v/h/+f/7//4/wAACQAQABMAFgAbACMAKAAnACIAHgAcABsAGAASAAsABAD8//b/8v/v/+z/6P/j/+H/4//m/+r/7v/x//T/+P/+/wYADAAQABEAEgAVABkAGgAZABYAEwAP" +
+            "AAsACAAFAAIA/P/1/+//7f/u/+3/6f/m/+b/6P/r/+7/8f/2//r//P8AAAYADQASABQAFAAVABgAGgAaABgAFAAQAAwABwADAAAA+//1//D/6//q/+r/6//q/+r/6v/t//P/+P/9/wAAAwAHAAsADwATABUA" +
+            "FQAUABMAEQAQAA8ADAAHAAEA/f/7//n/9v/y/+//7f/t/+3/7v/w//L/8//1//j//P8CAAUABwAJAAsADgARABIAEwASABAADgANAAsACQAGAAIA/v/6//j/9v/0//L/7//u/+7/8P/y//P/9f/3//r//f8B" +
+            "AAQACAAKAAwADQAOABAAEQARAA4ACwAJAAgABQACAP7/+//4//X/8//y//L/8v/y//L/9P/3//r//P/+////AQADAAQABAAEAAQABAADAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAA0Aki+ov+7//b/wz/PP7Z/qj/E/+t/nz/LABzALQAZwD8/3UAJwE1AfcAqwBOAD4AggCrAIwANwDe/6//nv+d/6f/i/9N/y//Lv83/3j/zP/f/8//2f/4/ywAZwB1AFkARwBKAE8ATwBNAE0ARQAl" +
+            "AAQA+f/9/wUA/v/Z/7j/vf/U/9//4//j/+f/8f/7/wIADwAcACAAFwAHAAQAEQAaABEAAgD2//H/9v/6//X/7//t/+r/6f/r//H/+v/+//3//P///wcAEwAZABQADwAQABMAFgAXABIADAAKAAcAAwABAAEA" +
+            "///7//P/7v/w//P/9P/w/+r/6f/u//L/8//0//b/+P/7//7/AQAHAAwADQANAA0AEQAWABcAFAARABAADgAOAAsABwADAAAA+//3//X/8//y/+//7f/s/+z/7v/x//P/9P/2//r//f8BAAUABwAKAAwADQAO" +
+            "ABAAEQARAA4ACwAKAAkABwAEAAAA/P/7//r/+P/2//X/9f/1//X/9P/2//n/+//7//3//v8BAAQABQAGAAcACAAIAAgACAAHAAcABQADAAEAAQAAAP7//f/7//v/+//6//v/+//7//z//P/9////AAABAAIA" +
+            "AgADAAQABQAGAAYABQAEAAQABAADAAIAAQD///7//v/8//v/+//6//n/+f/5//r/+//8//z//v///wEAAgAEAAUABwAHAAcABwAIAAgACAAGAAQAAwACAAEA///9//z/+v/5//j/+P/4//j/+P/4//n/+//9" +
+            "//7///8BAAIAAwAFAAYABwAIAAcABwAHAAcABwAGAAQAAwABAAAA///+//3/+//6//r/+v/5//n/+f/6//r/+//8//3///8AAAEAAQADAAQABgAGAAYABgAGAAYABgAFAAQAAwACAAAAAAD///7//f/8//z/" +
+            "/P/8//z//f/9//3//v//////AAAAAAAAAAABAAEA",
+            "AAAAAAAAAAAAAAAAAAAAAA4oa/dL+23/owIyBAAEhgKOAOH+Af4F/q3+i/86AIQAbwAqAOv/0f/Z/+T/0f+Q/y3/z/6e/rT+Dv+M/wUAWAB8AIAAfQCMALAA2ADrANAAhAAbALX/df9q/5D/zP8AABcADwD2" +
+            "/+L/4v/6/xsAMwA0ABwA+//i/+H/+/8jAEcAVwBOADQAGgAMABAAHgAoACEABgDf/7v/qf+u/8X/3v/s/+n/2v/J/8X/0v/t/wkAGQAZAAsA+//0//z/EQAnADQALwAdAAYA9v/1/wAADgAUAA0A+//l/9f/" +
+            "1//k//b/AwAEAPv/7v/o/+3///8UACMAJwAeABEACAAJABQAIwAsACkAGwAHAPf/8f/2////BQACAPb/5v/a/9j/4P/u//n//f/3/+3/5//q//b/BwAUABkAFAALAAMAAgAJABQAHAAbABEAAwD2//H/9f/9" +
+            "/wMAAwD6/+7/5P/i/+j/9P/+/wEA/v/3//L/9P/+/wwAFwAcABgAEAAIAAYACgASABgAFwAPAAMA+P/0//b//P8BAAAA+f/v/+b/5f/q//P//P8AAP3/+P/0//b//v8JABMAFwAUAA0ABgAFAAgADwAUABMA" +
+            "DAABAPf/8//1//r///////n/8P/p/+j/7v/3////AwABAPv/9//3//7/CAARABUAEgAMAAUAAwAGAAwAEQARAAsAAQD4//P/9P/5//3//f/5//H/6//q/+7/9////wMAAwD+//v/+/8AAAkAEQAUABIADAAG" +
+            "AAMABQAKAA4ADgAKAAEA+v/1//b/+v/+////+//1/+//7v/x//j///8DAAIA///7//v/AAAHAA4AEQAPAAoABAACAAMABwALAAsABwD///j/9f/1//n//f/9//v/9f/x/+//8//5////AwACAAAA/f/9/wEA" +
+            "BwANABAADgAKAAUAAwAEAAgACwALAAcAAAD7//j/+P/7//7////9//r/9//3//r//f8AAAEAAQAAAP////8AAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4A9QA3v8D/8v+Gv9d/0L/F/8x/33/tv+6/7j/+v9sALgAvwCcAH8AgAB/AGAAOQAdAAwABAD5/+7/+P8RACYAMQAnAA0A9//k/9D/wf+z/6f/" +
+            "o/+c/5P/lP+i/77/4/8BABQAIwAsAC8AMgA0ADYAOgA5ADIAKgAjAB4AHwAgACAAHQAUAAgA/P/x/+r/5//l/+P/3//Z/9X/1v/c/+X/7v/1//n/+//8//3/AQAHAA0AEAARAA4ACwAJAAkACwAOABAADgAK" +
+            "AAUAAQAAAAEAAwAEAAIA///8//r/+//+/wAAAgABAP///P/6//v//P///wEAAAD9//r/9//2//j/+//9//7//P/7//r/+//9/wEABAAGAAYABQAFAAYACQALAA0ADAAKAAgABQAEAAQABAAEAAMA///8//j/" +
+            "9v/2//b/9//3//b/9f/0//T/9v/5//3///8AAAEAAQACAAUACAAKAAwACwAKAAkACQAIAAgACAAHAAUAAgD///3//P/7//v/+v/4//f/9v/2//f/+f/7//z//f/9//3//v8AAAIABQAGAAcABgAFAAUABQAG" +
+            "AAcABgAFAAMAAQAAAP////////7//f/7//v/+v/7//3//v///////v/9//7/AAACAAMABAADAAIAAQAAAAEAAgACAAIAAQAAAP///v/+//////////7//v/9//3//v8AAAEAAgABAAEAAAABAAIABAAEAAUA" +
+            "BAADAAIAAAAAAAAAAAAAAP///v/8//v/+//8//3//f/9//z//P/9//7///8BAAIAAgACAAIAAgADAAQABQAGAAYABAADAAIAAgACAAEAAQAAAP7//f/8//v//P/8//z//P/8//z//P/9//7///8AAAEAAQAB" +
+            "AAEAAQABAAEAAQABAAEAAAAAAAAAAAAAAAAAAAAAAM8ijfXqBfcJBgSr/9IAugF7/tb6T/tE/j//1v1s/Xf/tgEYAmcBJwEXAUYAKP/T/g//vf7k/cn98f5KAMsAzwAtAdEBBgKwAU4BCAGCAK//Dv/m/uH+" +
+            "pf5v/qD+HP96/67/+/9oAKoApwCbALIAvgCXAGEAVABiAFUANwA4AFkAZQBIACsAKQAmAAEAzv+v/5z/ff9d/1j/a/95/3r/jv++/+3/BgAZADgAWABjAGAAYwBrAGMASwA5ADQAKwATAPv/8f/r/9n/w/+5" +
+            "/7n/sf+j/5//qf+y/7T/u//Q/+f/9v8CABgAMgBBAEgAUQBeAGMAXABUAFIASwA7ACcAGwAQAP7/6f/b/9T/y/++/7f/u/+//8D/xP/Q/9//6v/y/wAAEQAeACQALAA3AD4APQA7ADsAOQAvACIAGAAPAAIA" +
+            "8f/k/9z/1P/J/8L/wf/C/8L/wv/J/9P/2//i/+3/+/8HABAAGQAkAC4AMwA1ADgAOQA1AC4AKAAjABoADQACAPr/8//p/+H/3P/a/9f/1f/X/9z/3//i/+f/8P/5////BgAQABoAIAAlACoALwAwAC0AKgAn" +
+            "ACEAGAAOAAcA///0/+n/4v/e/9n/1P/S/9P/1f/X/9v/4v/p/+//9v///wgADgAUABoAHwAjACQAJAAkACMAHwAaABUADwAIAAEA+v/z/+z/5v/i/+D/3f/b/9z/3//j/+j/7v/1//3/BAALABMAGgAfACEA" +
+            "JAAmACYAIwAgABwAFwAQAAkAAwD9//b/7//p/+b/4v/f/93/3//g/+L/5f/q//D/9v/7/wIACQAOABIAFwAbAB4AHgAdAB0AGwAXABEADQAIAAIA+//2//H/7f/o/+X/5P/k/+T/5P/n/+z/8P/0//n/AAAF" +
+            "AAoADwAUABgAGgAbABwAHQAbABgAFQARAA0ABwABAP3/+P/z/+7/6//q/+j/6P/p/+z/7v/x//X/+f/8////AQAEAAUABgAGAAYABQAFAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAvQhf+1L/uAD2/ib+Bf7+/mH/MP0w/0YApQBYALEA6QDFAYMB/gC9AJAAGgDj/67/0//N/5//iv8lAD4AdAAhAC0AGAAhALP/rv91/2D/Qf8u/17/hv+s/7P/BgAjAGkAZACEAIEAmQBkAGIAQwA/" +
+            "ACAACQD3/wQA8f/t/+v/8//z/+3/3f/m/+P/3v/V/9f/1//h/93/6//5/wYABwATABsAJwAnAB4AIgAcABUACQAEAPv/+//q/+z/6f/t/+f/7f/r//f/9f/5//v/BwAEAAwACQATABQAFgASABoAFgAXABEA" +
+            "DwAOAAkAAQD8//j/8v/t/+b/5v/k/+P/4P/k/+b/6//s//L/+f8AAAIACgAPABYAGAAbABwAIQAdAB0AGQAZABMADwAHAAUA///5//P/8P/r/+n/5P/k/+X/5f/l/+n/7f/y//X/+f8AAAUACQAMABEAEwAX" +
+            "ABUAFwAXABcAEwARAA0ADAAGAAIA/f/7//b/8v/x/+//7v/t/+z/7//w//T/9P/5//z///8CAAUACAAKAAsADQANAA4ADQAMAAwACwAIAAYAAwACAP7//P/5//f/9v/0//L/9P/0//X/9v/3//v//f8AAAAA" +
+            "BgAFAAoACAAMAAoADQAKAAsACQAHAAUAAgABAP7//f/5//r/9//3//X/9f/1//b/9v/4//r/+v/+//7/AwADAAYABwAKAAoADAANAAwADAALAAkABwAHAAIAAQD9//3/+P/4//T/9f/z//T/8v/1//X/9//4" +
+            "//v//f///wIAAwAHAAgACgAKAA0ADAANAAsACwAJAAgABQAEAAEAAAD9//v/+f/4//b/9f/1//X/9f/2//b/+f/6//z//v8AAAIABAAGAAgACQAKAAoACgAKAAkACAAHAAUABAACAAAA/v/9//v/+v/5//n/" +
+            "+f/5//r/+//8//z//f/+////AAAAAAEAAQABAAEA",
         };
     }
 }

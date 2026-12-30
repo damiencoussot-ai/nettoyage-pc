@@ -68,9 +68,9 @@ namespace Velox.Tests
             foreach (var f in fs) ecart += Math.Abs(Bande(av, 0, f) - Bande(ar, 0, f)) / fs.Length;
             sortie.WriteLine("profil {0} : écart avant / arrière {1:F1} dB", profil, ecart);
             Assert.True(ecart > 1.5, "écart " + ecart);
-            // et l'autre oreille l'entend aussi (6 à 15 dB plus bas), alors qu'un pas devant à gauche n'y est jamais
+            // et l'autre oreille l'entend aussi (nettement plus bas), alors qu'un pas devant à gauche n'y est jamais
             Assert.True(Niveau(av, 1) < -150);
-            Assert.InRange(Niveau(ar, 0) - Niveau(ar, 1), 4, 15);
+            Assert.InRange(Niveau(ar, 0) - Niveau(ar, 1), 7, 20);
         }
 
         [Theory]
@@ -84,7 +84,7 @@ namespace Velox.Tests
                 var s = PasSur(v); g = 1; MoteurSon.ReunirStereo(s, sans.Length / 2, V, sans, Scene.Fe, ref g); var a = Rendre(s, profil);
                 double e = 0; var fs = new double[] { 1500, 2000, 2700, 3600, 4800, 6400 }; foreach (var f in fs) e += (Bande(a, 0, f) - Bande(sans, 0, f)) / fs.Length;
                 sortie.WriteLine("profil {0}, voie {1} : {2:+0.0;-0.0} dB dans la zone des pas", profil, v, e);
-                Assert.InRange(e, -1.0, profil == Son3D.Accentue ? 4.0 : 3.0);   // (accentué : un pas derrière ressort un peu plus)
+                Assert.InRange(e, -1.0, 3.0);
             }
         }
 
@@ -112,7 +112,7 @@ namespace Velox.Tests
                 sans += Total(r) / places.Length; avec += Total(Rendre(s, profil)) / places.Length;
             }
             sortie.WriteLine("profil {0} : {1:+0.0;-0.0} dB", profil, avec - sans);
-            Assert.InRange(avec - sans, -2, profil == Son3D.Accentue ? 3 : 2);   // accentué : les échos ajoutent un peu de son autour, jamais devant
+            Assert.InRange(avec - sans, -2, 2);
         }
 
         [Fact]
@@ -160,22 +160,22 @@ namespace Velox.Tests
             Assert.True(Mesure.Crete(r) <= 0.9801f); Assert.True(m.ElapsedMilliseconds < 2500);
         }
 
-        /// <summary>« Accentué » : un pas derrière garde son attaque, puis des échos différents à chaque oreille ; devant reste sec.</summary>
-        [Fact]
-        public void Accentue_met_une_piece_autour_mais_pas_devant()
+        /// <summary>Le défaut du 30/12/2026, vu sur une vraie mort : les deux arrières jouent presque le même son, plus fort d'un côté.
+        /// Les graves ne doivent pas gonfler, et l'écart entre les oreilles doit rester celui de « Coupé ».</summary>
+        [Theory]
+        [InlineData(1)] [InlineData(2)] [InlineData(3)]
+        public void Un_son_presque_pareil_des_deux_cotes_garde_ses_graves_et_son_cote(int profil)
         {
-            Func<int, int, double> queue = (voie, profil) =>
+            foreach (int v in new[] { ArG, CoG })
             {
-                var t = new float[4800 * V]; t[480 * V + voie] = 0.5f; var r = Rendre(t, profil); double s = 0;
-                for (int i = 2 * (480 + 480); i < r.Length; i++) s += r[i] * (double)r[i]; return 10 * Math.Log10(s / 0.25 + 1e-12);
-            };
-            sortie.WriteLine("après 10 ms : derrière profil 1 {0:F1}, accentué {1:F1} ; devant accentué {2:F1} dB", queue(ArG, 1), queue(ArG, 3), queue(AvG, 3));
-            Assert.True(queue(AvG, 3) < -100); Assert.InRange(queue(ArG, 3), -14, -4); Assert.True(queue(ArG, 3) > queue(ArG, 1) + 10);
-            // éteint puis rallumé : la pièce est vide
-            var d = new Son3D(V, Scene.Fe); float g = 1; var o = new float[960]; var x = new float[480 * V]; for (int i = 0; i < 480; i++) x[i * V + ArG] = 0.3f;
-            for (int k = 0; k < 10; k++) { d.Choisir(3); d.Traiter(x, 480, o, ref g); }
-            for (int k = 0; k < 10; k++) { d.Choisir(0); d.Traiter(new float[480 * V], 480, o, ref g); }
-            for (int k = 0; k < 10; k++) { d.Choisir(3); d.Traiter(new float[480 * V], 480, o, ref g); Assert.All(o, v => Assert.Equal(0f, v)); }
+                var a = new Random(8); var t = new float[Scene.Fe * 2 * V]; double grave = 0;
+                for (int i = 0; i < t.Length / V; i++) { double b = a.NextDouble() - 0.5; grave += (b - grave) * 0.05; t[i * V + v] = (float)(0.3 * grave + 0.03 * b); t[i * V + v + 1] = 0.4f * t[i * V + v]; }
+                var sans = new float[t.Length / 4]; float g = 1; MoteurSon.ReunirStereo(t, sans.Length / 2, V, sans, Scene.Fe, ref g); var avec = Rendre(t, profil);
+                foreach (double f in new[] { 60.0, 120, 250, 400 }) Assert.InRange(Bande(avec, 0, f) - Bande(sans, 0, f), -0.7, 0.7);
+                double e0 = Niveau(sans, 0) - Niveau(sans, 1), e = Niveau(avec, 0) - Niveau(avec, 1);
+                sortie.WriteLine("profil {0}, voie {1} : écart gauche / droite {2:F1} dB, coupé {3:F1} dB", profil, v, e, e0);
+                Assert.True(e > e0 - 1.5, "écart " + e + " au lieu de " + e0);
+            }
         }
 
         [Fact]
