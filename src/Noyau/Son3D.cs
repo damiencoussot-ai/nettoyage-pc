@@ -12,7 +12,10 @@
 // - profil 1 : tête artificielle KEMAR, © 1994 MIT Media Laboratory (Bill Gardner et Keith Martin), libre d'usage si les auteurs
 //   sont cités ;
 // - profil 2 : sujet 1008 de la base LISTEN (IRCAM, 2002), publique et libre d'usage ;
-// - accentué : profil 1, avec la différence entre devant et derrière grossie (deux fois au plus).
+// - accentué : profil 1, avec la différence entre devant et derrière grossie (deux fois au plus), et l'écho d'une petite pièce
+//   sur les côtés et l'arrière seulement. Sans lui, « Accentué » ne s'éloignait du profil 1 que d'environ 1 dB et damien n'entendait
+//   pas de différence en jeu (30/12/2026). Des échos de moins de 35 ms se fondent dans le son : ils ne font pas un deuxième pas, ils
+//   donnent l'impression que le son est hors de la tête, alors que l'avant reste sec.
 // Même volume moyen que ReunirStereo pour des pas venant de tous les côtés (mesuré le 29/12/2026).
 using System;
 using System.Numerics;
@@ -37,13 +40,20 @@ namespace NettoyagePC
         private int actuel, cible;               // profil entendu, profil demandé
         private float part;                      // fondu du profil entendu vers le profil demandé (0 à 1)
         private float[] a = new float[0], b = new float[0], bande = new float[0];
+        // échos d'« accentué » : retard (ms) et niveau, vers la même oreille puis vers l'autre (retards différents : c'est ce qui sort le
+        // son de la tête). « autourSon » : ce qui vient des côtés et de l'arrière dans ce paquet ; « salle » : ses 40 dernières ms
+        private static readonly float[] MemeMs = { 11.3f, 19.7f, 31.1f }, MemeNiveau = { 0.21f, 0.15f, 0.10f }, AutreMs = { 7.9f, 15.1f, 25.3f }, AutreNiveau = { 0.24f, 0.17f, 0.11f };
+        private readonly int[] meme = new int[3], autre = new int[3];
+        private float[] autourSon = new float[0]; private readonly float[] salle; private int posSalle; private bool salleServie, salleVide = true;
 
         public Son3D(int canaux, int fe)
         {
             if (!Possible(canaux)) throw new ArgumentException("5.1 ou 7.1 seulement");
             this.canaux = canaux; this.fe = fe; longueur = Math.Max(16, (int)Math.Ceiling(Points * (double)fe / FeTable));
             // place prévue pour des paquets de 20 ms (toute la réserve de la capture) : rien à agrandir dans le fil du son
-            int place = fe / 50 + 1; a = new float[2 * place]; b = new float[2 * place]; bande = new float[place];
+            int place = fe / 50 + 1; a = new float[2 * place]; b = new float[2 * place]; bande = new float[place]; autourSon = new float[2 * place];
+            for (int k = 0; k < 3; k++) { meme[k] = (int)(MemeMs[k] * fe / 1000); autre[k] = (int)(AutreMs[k] * fe / 1000); }
+            salle = new float[2 * (fe / 25)];
             passe = new float[canaux][]; silence = new int[canaux];
             for (int c = 0; c < canaux; c++) { passe[c] = new float[longueur - 1 + (c > 3 ? place : 0)]; silence[c] = longueur; }
             for (int p = Profil1; p <= Dernier; p++) filtres[p] = Charger(p);
@@ -65,7 +75,8 @@ namespace NettoyagePC
         {
             int n = images, h = longueur - 1;
             if (a.Length < 2 * n) { a = new float[2 * n]; b = new float[2 * n]; }
-            if (bande.Length < n) bande = new float[n];
+            if (bande.Length < n) { bande = new float[n]; autourSon = new float[2 * n]; }
+            salleServie = false;
             for (int c = 0; c < canaux; c++)
             {
                 if (c <= 3) continue;   // avant et face : gardés tels quels ; caisson : laissé de côté, comme dans ReunirStereo
@@ -88,6 +99,8 @@ namespace NettoyagePC
                 if (part >= 1) { actuel = cible; part = 0; }
             }
             for (int c = 0; c < canaux; c++) if (c > 3) Array.Copy(passe[c], n, passe[c], 0, h);
+            // échos pas servis : le passé de la pièce ne doit pas ressortir au prochain passage sur « accentué »
+            if (!salleServie && !salleVide) { Array.Clear(salle, 0, salle.Length); salleVide = true; }
             // éteint : le passé ne doit pas ressortir au prochain allumage
             if (!Agit) for (int c = 0; c < canaux; c++) { Array.Clear(passe[c], 0, passe[c].Length); silence[c] = longueur; }
             MoteurSon.Limiter(a, n, dst, fe, ref gain);
@@ -100,12 +113,37 @@ namespace NettoyagePC
             for (int i = 0, k = 0; i < n; i++, k += canaux) { float m = 0.7071f * src[k + 2]; r[2 * i] = src[k] + m; r[2 * i + 1] = src[k + 1] + m; }
             // paires gauche / droite dans l'ordre de Windows : 4-5 arrière, 6-7 côtés. En 5.1 la paire 4-5 est la seule autour de
             // la tête et porte à la fois les côtés et l'arrière : filtre arrière exprès, c'est derrière qu'on ne voit pas l'ennemi
+            bool piece = profil == Accentue; var s = piece ? autourSon : r;
+            if (piece) Array.Clear(s, 0, 2 * n);
             for (int c = 4; c < canaux; c += 2)
             {
                 int place = c == 6 ? 0 : 2;
-                if (Filtrer(c, f[place], n)) for (int i = 0; i < n; i++) { r[2 * i] += bande[i]; r[2 * i + 1] += bande[i]; }
-                if (Filtrer(c + 1, f[place + 1], n)) for (int i = 0; i < n; i++) { r[2 * i] += bande[i]; r[2 * i + 1] -= bande[i]; }
+                if (Filtrer(c, f[place], n)) for (int i = 0; i < n; i++) { s[2 * i] += bande[i]; s[2 * i + 1] += bande[i]; }
+                if (Filtrer(c + 1, f[place + 1], n)) for (int i = 0; i < n; i++) { s[2 * i] += bande[i]; s[2 * i + 1] -= bande[i]; }
             }
+            if (piece) Piece(s, n, r);
+        }
+
+        /// <summary>Ajoute à « r » les côtés et l'arrière, et leurs échos.</summary>
+        private void Piece(float[] s, int n, float[] r)
+        {
+            salleServie = true; salleVide = false;
+            int l = salle.Length / 2, p = posSalle;
+            for (int i = 0; i < n; i++)
+            {
+                float g = s[2 * i], d = s[2 * i + 1];
+                salle[2 * p] = g; salle[2 * p + 1] = d;
+                for (int k = 0; k < 3; k++)
+                {
+                    int m = p - meme[k]; if (m < 0) m += l;
+                    int o = p - autre[k]; if (o < 0) o += l;
+                    g += MemeNiveau[k] * salle[2 * m] + AutreNiveau[k] * salle[2 * o + 1];
+                    d += MemeNiveau[k] * salle[2 * m + 1] + AutreNiveau[k] * salle[2 * o];
+                }
+                r[2 * i] += g; r[2 * i + 1] += d;
+                if (++p == l) p = 0;
+            }
+            posSalle = p;
         }
 
         /// <summary>Une voie dans un filtre (rangé à l'envers : un simple produit) ; faux si la voie est muette.</summary>

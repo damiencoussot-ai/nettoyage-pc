@@ -142,7 +142,7 @@ namespace NettoyagePC
 
         public static void Demarrer()
         {
-            if (EnCours || !Natif.EstWindows) return;
+            if (Appli.Controle || EnCours || !Natif.EstWindows) return;
             try { Process.Start(new ProcessStartInfo(Chemins.Exe, "--gardien") { UseShellExecute = false, WorkingDirectory = Chemins.Ici }); }
             catch (Exception ex) { JournalDemarrage.Erreur("lancement du gardien", ex); }
         }

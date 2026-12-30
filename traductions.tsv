@@ -5507,3 +5507,10 @@ Le fichier des noms d'origine est retenu par un autre programme : rien n'a été
 Recherche des disques…	Looking for drives…	Buscando discos…
 Velox cherche encore tes disques : réessaie dans un instant.	Velox is still looking for your drives: try again in a moment.	Velox todavía está buscando tus discos: vuelve a intentarlo en un momento.
 Mise à la corbeille…	Moving to the Recycle Bin…	Moviendo a la papelera…
+{0} : ta touche a bien été vue, mais cette mort n'a pas pu être enregistrée. Coupe puis rallume Pas boostés, et réessaie.	{0}: your key press was seen, but this death could not be saved. Turn Boosted footsteps off and on again, then retry.	{0}: tu tecla se detectó, pero esta muerte no se pudo guardar. Desactiva y vuelve a activar Pasos potenciados e inténtalo de nuevo.
+Compare sur cette mort (ton réglage de jeu ne change pas) :	Compare on this death (your in-game setting does not change):	Compara con esta muerte (tu ajuste de juego no cambia):
+Préparation du son…	Preparing the sound…	Preparando el sonido…
+Le son 3D n'agissait pas pendant cette mort.	3D sound was not active during this death.	El sonido 3D no actuaba durante esta muerte.
+Le son 3D agissait bien pendant cette mort : {0}.	3D sound was active during this death: {0}.	El sonido 3D sí actuaba durante esta muerte: {0}.
+Cette mort ne peut plus être comparée : ses voies ont été effacées.	This death can no longer be compared: its channels were deleted.	Esta muerte ya no se puede comparar: sus canales se han borrado.
+Le son 3D agit en ce moment dans ton jeu : du son arrive sur les côtés ou derrière.	3D sound is active in your game right now: sound is coming from the sides or behind.	El sonido 3D está actuando ahora en tu juego: llega sonido por los lados o por detrás.

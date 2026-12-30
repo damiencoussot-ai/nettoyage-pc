@@ -331,7 +331,7 @@ namespace NettoyagePC.Nouveau
             var p = AudioJeu.ProfilDe(r.Gains);
             var parties = (v.Parties ?? new List<PartieJouee>()).AsEnumerable().Reverse().Take(5).ToList();
             var studio = LireStudio(v);
-            string sig = string.Join("|", studio, nomOccupe, AudioJeu.JeuVise(v.Jeu, r).Nom, cable, m.Actif, forceVue, armeVue, styleVu, mesPasVu, m.Son3D, NoteSon3D(m, et, v.HeSuVi), pasOccupe, et.Marche, et.Erreur, guideComplet, jeu, r.Actif, r.CalibActive, r.CalibNom, r.CalibSource,
+            string sig = string.Join("|", studio, nomOccupe, AudioJeu.JeuVise(v.Jeu, r).Nom, cable, m.Actif, forceVue, armeVue, styleVu, mesPasVu, m.Son3D, NoteSon3D(m, et, v.HeSuVi), Son3DAgit(m, et, v.HeSuVi), pasOccupe, et.Marche, et.Erreur, guideComplet, jeu, r.Actif, r.CalibActive, r.CalibNom, r.CalibSource,
                 AudioJeu.NomProfil(r), ok, probleme, string.Join(";", parties.Select(x => x.Ligne())), DateTime.Now.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
             if (sig != signatureSimple)
             {
@@ -555,7 +555,8 @@ namespace NettoyagePC.Nouveau
                 centre.Children.Add(Etiquette("Son 3D au casque"));
                 centre.Children.Add(new WrapPanel { Children = { Segment(Son3D.Noms.Select((n, i) => Tuple.Create(n, m.Son3D == i, (Action)(() => ReglerSon3D(i)), Langue.T(AideSon3D))), "son3d", 12, 13) } });
                 string note3D = NoteSon3D(m, et, (Releve ?? new ReleveAudioJeu()).HeSuVi);
-                centre.Children.Add(Studio.T(Langue.T(note3D != "" ? note3D : "Un pas derrière toi sonne derrière toi. Coupe le son 3D du jeu et de Windows."), 12.5, note3D != "" ? Studio.Ambre : Studio.Discret));
+                bool agit3D = Son3DAgit(m, et, (Releve ?? new ReleveAudioJeu()).HeSuVi);
+                centre.Children.Add(Studio.T(Langue.T(agit3D ? PreuveSon3D : note3D != "" ? note3D : "Un pas derrière toi sonne derrière toi. Coupe le son 3D du jeu et de Windows."), 12.5, agit3D ? Studio.Vert : note3D != "" ? Studio.Ambre : Studio.Discret));
                 // ton arme et tes propres pas (avant : seulement dans Expert)
                 sons = new StackPanel { Spacing = 10, Children = { Etiquette("Tes propres sons"), Studio.T(Langue.T("Ton arme"), 13, Studio.Texte, false, Studio.Titre) } };
                 string[] niveauxArme = { "Normale", "Réduite", "Très réduite" };

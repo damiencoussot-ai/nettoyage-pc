@@ -43,6 +43,8 @@ namespace NettoyagePC.Nouveau
         public List<PartieJouee> Parties = new List<PartieJouee>();
         /// <summary>« Réécouter ma mort » : morts gardées, de la plus récente à la plus ancienne.</summary>
         public List<MortGardee> Morts = new List<MortGardee>();
+        /// <summary>Quand une mort n'a pas pu être écrite (null : la dernière a bien été gardée).</summary>
+        public DateTime? EchecMort;
         /// <summary>Faux pour un relevé léger de la veille (page fermée) : la page attend un relevé complet pour s'afficher.</summary>
         public bool Complet = true;
 
@@ -75,7 +77,7 @@ namespace NettoyagePC.Nouveau
                     r.Cables = MoteurSon.Cables(r.Windows);
                     r.MoteurEtat = MoteurSon.LireEtat();
                     r.Parties = MoteurSon.Parties();
-                    r.Morts = ReecouteMort.Lister();
+                    r.Morts = ReecouteMort.Lister(); r.EchecMort = ReecouteMort.Echec();
                 }
                 // allumé mais moteur arrêté (PC redémarré sans gardien…) : relancé, ou coupé (casque remis) s'il ne démarre
                 // pas ou si Premium n'est plus actif
@@ -2029,7 +2031,7 @@ namespace NettoyagePC.Nouveau
             var et = v.MoteurEtat ?? new MoteurSon.EtatMoteur();
             bool cable = v.Cables.Count > 0;
             int forceVue, armeVue, styleVu; bool mesPasVu; m.Effectifs(et.JeuCle, out forceVue, out armeVue, out styleVu, out mesPasVu);
-            string sig = cable + "|" + m.Actif + "|" + forceVue + "|" + armeVue + "|" + m.ParJeuActif + "|" + styleVu + "|" + et.JeuCle + "|" + m.JeuxSeulement + "|" + m.Tournoi + "|" + mesPasVu + "|" + pasOccupe + "|" + (et.Erreur != "") + "|" + m.Son3D + "|" + NoteSon3D(m, et, v.HeSuVi);
+            string sig = cable + "|" + m.Actif + "|" + forceVue + "|" + armeVue + "|" + m.ParJeuActif + "|" + styleVu + "|" + et.JeuCle + "|" + m.JeuxSeulement + "|" + m.Tournoi + "|" + mesPasVu + "|" + pasOccupe + "|" + (et.Erreur != "") + "|" + m.Son3D + "|" + NoteSon3D(m, et, v.HeSuVi) + "|" + Son3DAgit(m, et, v.HeSuVi);
             if (sig != signaturePas)
             {
                 signaturePas = sig;
@@ -2095,6 +2097,7 @@ namespace NettoyagePC.Nouveau
                     blocReglages.Children.Add(ligne3D);
                     string note3D = NoteSon3D(m, et, v.HeSuVi);
                     if (note3D != "") blocReglages.Children.Add(Studio.T(Langue.T(note3D), 12, Studio.Ambre));
+                    if (Son3DAgit(m, et, v.HeSuVi)) blocReglages.Children.Add(Studio.T(Langue.T(PreuveSon3D), 12, Studio.Vert));
                     var ligneOptions = new WrapPanel();
                     var bJeux = Puce(Langue.T("Seulement en jeu"), () => ReglerPas(null, !m.JeuxSeulement));
                     ToolTip.SetTip(bJeux, Langue.T("Le son est traité seulement quand un jeu reconnu tourne (Warzone, Valorant, CS2…) : musique et vidéos restent intactes."));
@@ -2546,6 +2549,14 @@ namespace NettoyagePC.Nouveau
             if (m.Actif && et.Marche && et.CasqueMultivoies) return "Ton casque est réglé en 5.1 ou 7.1 dans Windows : le son 3D n'agit pas. Règle-le en stéréo.";
             if (m.Actif && et.Marche && et.Jeu && et.DevantSeulement) return "Ton jeu n'envoie rien derrière ni sur les côtés pour l'instant. Dans les menus, c'est normal. En pleine partie, mets la sortie du jeu en 7.1 et coupe son mode casque amélioré.";
             return "";
+        }
+
+        private const string PreuveSon3D = "Le son 3D agit en ce moment dans ton jeu : du son arrive sur les côtés ou derrière.";
+
+        /// <summary>Le son 3D est vraiment en train d'agir : un jeu tourne et envoie du son autour du joueur.</summary>
+        internal static bool Son3DAgit(ReglagesMoteurSon m, MoteurSon.EtatMoteur et, EtatHeSuVi h)
+        {
+            return m.Actif && m.Son3D != Son3D.Coupe && et.Marche && et.Erreur == "" && et.Jeu && et.AutourEntendu && NoteSon3D(m, et, h) == "";
         }
 
         private void ReglerSon3D(int profil)

@@ -84,7 +84,7 @@ namespace Velox.Tests
                 var s = PasSur(v); g = 1; MoteurSon.ReunirStereo(s, sans.Length / 2, V, sans, Scene.Fe, ref g); var a = Rendre(s, profil);
                 double e = 0; var fs = new double[] { 1500, 2000, 2700, 3600, 4800, 6400 }; foreach (var f in fs) e += (Bande(a, 0, f) - Bande(sans, 0, f)) / fs.Length;
                 sortie.WriteLine("profil {0}, voie {1} : {2:+0.0;-0.0} dB dans la zone des pas", profil, v, e);
-                Assert.InRange(e, -1.0, 3.0);
+                Assert.InRange(e, -1.0, profil == Son3D.Accentue ? 4.0 : 3.0);   // (accentué : un pas derrière ressort un peu plus)
             }
         }
 
@@ -112,7 +112,7 @@ namespace Velox.Tests
                 sans += Total(r) / places.Length; avec += Total(Rendre(s, profil)) / places.Length;
             }
             sortie.WriteLine("profil {0} : {1:+0.0;-0.0} dB", profil, avec - sans);
-            Assert.InRange(avec - sans, -2, 2);
+            Assert.InRange(avec - sans, -2, profil == Son3D.Accentue ? 3 : 2);   // accentué : les échos ajoutent un peu de son autour, jamais devant
         }
 
         [Fact]
@@ -158,6 +158,33 @@ namespace Velox.Tests
             Rendre(src, 1); var m = System.Diagnostics.Stopwatch.StartNew(); var r = Rendre(src, 3); m.Stop();
             sortie.WriteLine("5 s de 7.1 plein en {0} ms ({1:F1} % d'un cœur)", m.ElapsedMilliseconds, m.ElapsedMilliseconds / 50.0);
             Assert.True(Mesure.Crete(r) <= 0.9801f); Assert.True(m.ElapsedMilliseconds < 2500);
+        }
+
+        /// <summary>« Accentué » : un pas derrière garde son attaque, puis des échos différents à chaque oreille ; devant reste sec.</summary>
+        [Fact]
+        public void Accentue_met_une_piece_autour_mais_pas_devant()
+        {
+            Func<int, int, double> queue = (voie, profil) =>
+            {
+                var t = new float[4800 * V]; t[480 * V + voie] = 0.5f; var r = Rendre(t, profil); double s = 0;
+                for (int i = 2 * (480 + 480); i < r.Length; i++) s += r[i] * (double)r[i]; return 10 * Math.Log10(s / 0.25 + 1e-12);
+            };
+            sortie.WriteLine("après 10 ms : derrière profil 1 {0:F1}, accentué {1:F1} ; devant accentué {2:F1} dB", queue(ArG, 1), queue(ArG, 3), queue(AvG, 3));
+            Assert.True(queue(AvG, 3) < -100); Assert.InRange(queue(ArG, 3), -14, -4); Assert.True(queue(ArG, 3) > queue(ArG, 1) + 10);
+            // éteint puis rallumé : la pièce est vide
+            var d = new Son3D(V, Scene.Fe); float g = 1; var o = new float[960]; var x = new float[480 * V]; for (int i = 0; i < 480; i++) x[i * V + ArG] = 0.3f;
+            for (int k = 0; k < 10; k++) { d.Choisir(3); d.Traiter(x, 480, o, ref g); }
+            for (int k = 0; k < 10; k++) { d.Choisir(0); d.Traiter(new float[480 * V], 480, o, ref g); }
+            for (int k = 0; k < 10; k++) { d.Choisir(3); d.Traiter(new float[480 * V], 480, o, ref g); Assert.All(o, v => Assert.Equal(0f, v)); }
+        }
+
+        [Fact]
+        public void La_preuve_n_est_montree_que_si_le_son_3D_agit()
+        {
+            var m = new ReglagesMoteurSon { Actif = true, Son3D = 3 }; Func<string, bool> agit = f => NettoyagePC.Nouveau.AudioJeu5.Son3DAgit(m, MoteurSon.LireLigneEtat("marche|32|0.0|" + f), null);
+            Assert.True(agit("1||8|0.3|0|0|10|cod|0|0|0|0|0|1"));
+            Assert.False(agit("1||8|0.3|0|0|10|cod|0|0|0|0|0|2")); Assert.False(agit("1||8|0.3|0|0|10|cod|0|0|0|0|0|0")); Assert.False(agit("0||8|0.3|0|0|10||0|0|0|0|0|1"));
+            m.Son3D = 0; Assert.False(agit("1||8|0.3|0|0|10|cod|0|0|0|0|0|1"));
         }
 
         [Fact]

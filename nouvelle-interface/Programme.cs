@@ -243,6 +243,7 @@ namespace NettoyagePC.Nouveau
         /// </summary>
         public static int AutoControle()
         {
+            Appli.Controle = true;
             var garde = new System.Threading.Thread(() => { System.Threading.Thread.Sleep(120000); JournalDemarrage.Noter("Auto-contrôle (version 5) : délai dépassé."); Environment.Exit(3); }) { IsBackground = true };
             garde.Start();
             try
@@ -2337,7 +2338,7 @@ namespace NettoyagePC.Nouveau
                         bool aucune = textesMort().Any(t => t.StartsWith("Aucune mort gardée pour l'instant.", StringComparison.Ordinal));
                         AudioJeu5.Exemple.Morts = new System.Collections.Generic.List<MortGardee>
                         {
-                            new MortGardee { Base = "m3", Jeu = "cod", Quand = DateTime.Now.Date.AddMinutes(8), Reglage = "Net Ultra (force 130), ton arme 1" },
+                            new MortGardee { Base = "m3", Jeu = "cod", Quand = DateTime.Now.Date.AddMinutes(8), Reglage = "Net Ultra (force 130), ton arme 1", Son3D = 3, VoiesGardees = true },
                             new MortGardee { Base = "m2", Jeu = "cod", Quand = DateTime.Now.Date.AddMinutes(2), Reglage = "Net Ultra (force 130), ton arme 1" },
                             new MortGardee { Base = "m1", Jeu = "cod", Quand = hier.AddHours(21).AddMinutes(46), Reglage = "Net Ultra (force 130), ton arme 1" },
                         };

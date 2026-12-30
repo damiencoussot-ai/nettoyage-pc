@@ -167,6 +167,8 @@ namespace NettoyagePC
             public bool DevantSeulement;
             /// <summary>Le casque est lui-même réglé en 5.1 ou 7.1 dans Windows : Velox lui donne toutes les voies, sans son 3D.</summary>
             public bool CasqueMultivoies;
+            /// <summary>Le jeu a joué sur les côtés ou derrière, et Velox réunit les voies pour un casque stéréo.</summary>
+            public bool AutourEntendu;
         }
 
         public static bool EnMarche()
@@ -214,7 +216,7 @@ namespace NettoyagePC
                     && int.TryParse(p[13], NumberStyles.Integer, c, out lt) && int.TryParse(p[14], NumberStyles.Integer, c, out le))
                 { e.LongMax = Math.Max(0, Math.Min(3600, lm)); e.LongSecondes = Math.Max(0, Math.Min(e.LongMax, ls)); e.LongTics = Math.Max(0, lt); e.LongEnnemis = Math.Max(0, le); }
                 if (p.Length >= 16) e.AttenteCasque = p[15] == "1";
-                if (p.Length >= 17) { e.DevantSeulement = p[16] == "2"; e.CasqueMultivoies = p[16] == "3"; }
+                if (p.Length >= 17) { e.DevantSeulement = p[16] == "2"; e.CasqueMultivoies = p[16] == "3"; e.AutourEntendu = p[16] == "1"; }
             }
             catch { }
             return e;
@@ -362,6 +364,7 @@ namespace NettoyagePC
         {
             if (!Natif.EstWindows) return "Windows uniquement.";
             if (EnMarche()) return "";
+            if (Appli.Controle) return "Contrôle de l'installation en cours.";
             try
             {
                 var psi = new ProcessStartInfo(Chemins.Exe, "--moteur-son") { UseShellExecute = false, CreateNoWindow = true };
@@ -380,7 +383,7 @@ namespace NettoyagePC
         {
             try
             {
-                if (!Natif.EstWindows) return;
+                if (!Natif.EstWindows || Appli.Controle) return;
                 var r = Lire();
                 if (!r.Actif)
                 {
@@ -549,6 +552,7 @@ namespace NettoyagePC
             // ramasse-miettes de .NET : pas de longue pause « tout arrêté » pendant que le son tourne
             try { System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency; } catch { }
             try { Prechauffer(); } catch { }
+            ThreadPool.QueueUserWorkItem(_ => { try { ReecouteMort.Preparer(); } catch (Exception ex) { JournalDemarrage.Erreur("réécouter ma mort (préparation)", ex); } });
             // priorité « audio pro » de Windows (MMCSS) : le fil du son passe devant le reste, même quand le jeu charge le PC
             IntPtr mmcss = IntPtr.Zero;
             try { int idx = 0; mmcss = AvSetMmThreadCharacteristicsW("Pro Audio", ref idx); } catch { }
@@ -845,10 +849,11 @@ namespace NettoyagePC
                                 }
                             }
                             if (jeu && jeuCle != "" && canaux > 2) { if (voies == null || voies.Canaux != canaux) voies = new VoiesDuJeu(canaux, fe); voies.Suivre(tampon, images); }
+                            AnneauMort am = null;
                             if (memoire == null || memoire.Phase == 0)
                             {
                                 if (memoire != null) memoire.GarderSec(tampon, images);
-                                var am = veilleurMort.Anneau(canaux, fe);
+                                am = veilleurMort.Anneau(canaux, fe);
                                 if (am != null) am.GarderSans(tampon, images);
                                 extraits.Garder(tampon, images, canaux, fe);
                                 if (enrLong != null) { if (copieSans.Length < n) copieSans = new float[n]; Array.Copy(tampon, copieSans, n); }
@@ -859,14 +864,20 @@ namespace NettoyagePC
                                 if (comp != voyantVu) { if (comp != null) Array.Clear(comp.PasParCote, 0, 3); voyantVu = comp; }
                                 else if (comp != null) VoyantPas.Publier(comp.PasParCote, comp.SeuilVoyant);
                                 if (memoire != null) memoire.GarderTraite(tampon, images);
-                                if (am != null) am.GarderAvec(tampon, images);
                                 if (enrLong != null) enrLong.Ajouter(copieSans, tampon, images);
                             }
                             else { relais.Garder(tampon, images); memoire.Remplir(tampon, images); }   // réécoute : le son du jeu est remplacé par l'enregistrement
                             OndeSon.Publier(tampon, images, canaux, fe);   // pour le relief du Studio son (rien si personne ne le regarde)
+                            if (am != null) am.GarderVoies(tampon, images);
                             if (gainSortie != 1) for (int i = 0; i < n; i++) tampon[i] *= gainSortie;   // et remis : c'est le volume d'écoute
                             int manques = ren.Manques, pertes = ren.Pertes;
                             Jouer(ren, tampon, images, canaux, fe, flottant);
+                            // la mort gardée est ce que le casque vient de recevoir, son 3D compris (volume d'écoute retiré)
+                            if (am != null)
+                            {
+                                veilleurMort.Relief = ren.EnStereo && ren.Relief != null ? ren.Relief3D : Son3D.Coupe;
+                                if (ren.EnStereo && gainSortie > 0.01f) am.GarderEcoute(ren.Stereo, images, 0.5f / gainSortie); else am.GarderAvec(tampon, images, gainSortie > 0.01f ? 1 / gainSortie : 1);
+                            }
                             if (enrLong != null)
                             {
                                 if (ren.Manques != manques) enrLong.Noter("manque casque");

@@ -319,6 +319,49 @@ namespace Velox.Tests
             v.Suivre(true, 0x79, "", 2, 8000); Tour(v); Assert.Null(v.Anneau(2, 8000));   // jeu fermé : mémoire rendue
         }
 
+        /// <summary>7.1 : la mort gardée est ce que le casque a reçu, son 3D compris, et la recalculer depuis ses voies redonne
+        /// exactement le même son. Les trois dernières seulement gardent leurs voies.</summary>
+        [Theory]
+        [InlineData(1)] [InlineData(3)]
+        public void Le_son_3D_de_la_partie_est_dans_la_mort(int profil)
+        {
+            const int Fe = 48000; var v = new VeilleurMort(enfoncees.Contains, () => heure);
+            v.Suivre(true, 0x79, "cod", 8, Fe); Tour(v); v.Relief = profil;
+            var a = v.Anneau(8, Fe); var alea = new Random(4); var son = new Son3D(8, Fe); float gain = 1; var t = new float[480 * 8]; var o = new float[960];
+            Action<int> jouer = s => { for (int k = 0; k < 100 * s; k++) {
+                for (int i = 0; i < 480; i++) { float x = k % 30 < 8 ? (float)(0.1 * (alea.NextDouble() - 0.5)) : 0; t[i * 8 + 4] = x; t[i * 8] = 0.02f * (float)Math.Sin(i * 0.13); }
+                a.GarderSans(t, 480); a.GarderVoies(t, 480); son.Choisir(profil); son.Traiter(t, 480, o, ref gain);
+                for (int i = 0; i < 960; i++) o[i] *= 0.4f;            // volume d'écoute du joueur : il ne doit pas être dans la mort
+                a.GarderEcoute(o, 480, 0.5f / 0.4f); } };
+            jouer(5); Appuyer(v, 0x79); jouer(2); string nom = Tour(v, 2000);
+            var m = Assert.Single(ReecouteMort.Lister()); Assert.Equal(profil, m.Son3D); Assert.True(m.VoiesGardees); Assert.Contains("agissait bien", AudioJeu5.TexteSon3DMort(m));
+            int fe, c; var avec = ReecouteMort.LireWav(ReecouteMort.Chemin(nom, true), out fe); var voies = ReecouteMort.LireWavVoies(ReecouteMort.CheminVoies(nom), out fe, out c);
+            Assert.Equal(8, c); Assert.Equal(avec.Length / 2, voies.Length / 8);
+            var refait = ReecouteMort.AvecSon3D(voies, c, fe, profil); var coupe = ReecouteMort.AvecSon3D(voies, c, fe, 0); double ecart = 0;
+            for (int i = 2 * 4800; i < avec.Length; i++) { Assert.InRange(avec[i] - refait[i], -0.0005f, 0.0005f); ecart = Math.Max(ecart, Math.Abs(avec[i] - coupe[i])); }
+            Assert.True(ecart > 0.01, "le son 3D ne change rien : " + ecart);
+        }
+
+        [Fact]
+        public void Une_mort_ratee_se_voit_puis_s_oublie()
+        {
+            Assert.Null(ReecouteMort.Echec()); var d = new DateTime(2026, 12, 30, 18, 28, 29);
+            ReecouteMort.NoterEchec(d); Assert.Equal(d, ReecouteMort.Echec());
+            ReecouteMort.Ecrire(d, "cod", "", 8000, 100, new short[400], new short[400]); Assert.Null(ReecouteMort.Echec());
+            ReecouteMort.Preparer(); Assert.Single(ReecouteMort.Lister());   // la préparation du moteur ne laisse rien
+            Assert.Equal("", AudioJeu5.TexteSon3DMort(new MortGardee()));
+        }
+
+        [Fact]
+        public void Trois_morts_gardent_leurs_voies()
+        {
+            var t = new short[400]; var d = new DateTime(2026, 12, 30, 20, 0, 0);
+            for (int i = 0; i < 5; i++) ReecouteMort.Ecrire(d.AddMinutes(i), "cod", "", 8000, 100, t, t, null, null, new short[1600], 8, 3);
+            Assert.Equal(new[] { true, true, true, false, false }, ReecouteMort.Lister().Select(x => x.VoiesGardees).ToArray());
+            foreach (var m in ReecouteMort.Lister()) Assert.True(ReecouteMort.Effacer(m.Base));
+            Assert.Empty(Directory.GetFiles(ReecouteMort.Dossier));
+        }
+
         [Fact]
         public void Dix_morts_au_plus_et_une_mort_s_efface_en_entier()
         {

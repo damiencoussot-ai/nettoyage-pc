@@ -34,6 +34,14 @@ namespace NettoyagePC
 
         /// <summary>Dossier de l'essai automatique de l'interface (null en temps normal) : fixé au démarrage par l'interface.</summary>
         public static string DossierAutotest;
+
+        /// <summary>
+        /// « --autocontrole » : l'installateur ouvre toutes les pages de la nouvelle version, posée dans un dossier provisoire et
+        /// en administrateur, avant de la mettre en place. Rien ne doit être lancé ni changé sur le PC pendant ce temps. Le
+        /// 30/12/2026, la page Audio jeu y relançait « Pas boostés » : le moteur du son restait en marche depuis un programme
+        /// déplacé juste après, .NET ne trouvait plus ce qu'il charge au besoin, et aucune mort ne s'enregistrait.
+        /// </summary>
+        public static bool Controle;
         public static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
     }
 
