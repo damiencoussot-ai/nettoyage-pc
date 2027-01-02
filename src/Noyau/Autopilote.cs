@@ -111,11 +111,45 @@ namespace NettoyagePC
         }
 
         /// <summary>La partie est finie (jeu quitté, FPS en direct arrêtés, Velox fermé) : tout est rétabli.</summary>
-        public static void Terminer() { lock (verrou) Fin(); }
+        public static void Terminer() { lock (verrou) { Fin(); RetirerSansMesure(); } }
+
+        // ---- réglages déjà gagnants, sans rien mesurer (5.38) : les FPS en direct demandent une autorisation de Windows à chaque
+        // ouverture de Velox. Une fois les verdicts rendus, ils ne servent plus : le réglage gardé s'applique sans eux.
+        private static int pidSansMesure; private static string cibleSansMesure = "";
+        private static readonly List<string> sansMesure = new List<string>();
+
+        /// <summary>À appeler régulièrement quand les FPS en direct sont arrêtés : applique au jeu ouvert les réglages gardés pour
+        /// lui, une fois par partie. « application » vide : aucun jeu, tout est rétabli.</summary>
+        public static void SansMesure(string application, int pid)
+        {
+            lock (verrou)
+            {
+                if (actif) return;   // une partie est mesurée : c'est elle qui applique
+                if (string.IsNullOrEmpty(application) || pid <= 0) { RetirerSansMesure(); return; }
+                if (pid == pidSansMesure) return;
+                RetirerSansMesure();
+                pidSansMesure = pid;
+                var j = Charger().FirstOrDefault(x => x.Jeu.Equals(application, StringComparison.OrdinalIgnoreCase));
+                if (j == null) return;
+                cibleSansMesure = j.Cible;
+                foreach (var e in j.Essais.Where(x => x.Etat == "garde")) if (Appliquer(e.Reglage, true, pid, j.Cible)) sansMesure.Add(e.Reglage);
+            }
+        }
+
+        // sous verrou
+        private static void RetirerSansMesure()
+        {
+            foreach (string r in sansMesure) { try { Appliquer(r, false, pidSansMesure, cibleSansMesure); } catch { } }
+            sansMesure.Clear(); pidSansMesure = 0; cibleSansMesure = "";
+        }
+
+        /// <summary>Reste-t-il un réglage à essayer sur ce jeu (donc des FPS à mesurer) ? Vrai pour un jeu jamais essayé.</summary>
+        public static bool ResteAEssayer(JeuAutopilote j) { return j == null || j.Essais.Count == 0 || j.Essais.Any(e => e.Etat == "attente" || e.Etat == "test"); }
 
         // sous verrou
         private static void Debut(string application, int pid)
         {
+            RetirerSansMesure();
             actif = true; jeu = application; pidJeu = pid; secondesJeu = 0; sansImage = 0; numeroBloc = 0;
             donnees = Charger().FirstOrDefault(j => j.Jeu.Equals(application, StringComparison.OrdinalIgnoreCase)) ?? new JeuAutopilote { Jeu = application };
             Preparer(donnees);
@@ -123,7 +157,7 @@ namespace NettoyagePC
             gardesAppliques.Clear();
             foreach (var e in donnees.Essais.Where(x => x.Etat == "garde"))
                 if (Appliquer(e.Reglage, true, pid, donnees.Cible)) gardesAppliques.Add(e.Reglage);
-            essai = donnees.Essais.FirstOrDefault(x => x.Etat == "test") ?? donnees.Essais.FirstOrDefault(x => x.Etat == "attente");
+            essai = donnees.Essais.FirstOrDefault(x => x.Etat == "test" && Mesurable(x)) ?? donnees.Essais.FirstOrDefault(x => x.Etat == "attente" && Mesurable(x));
             if (essai != null) { essai.Etat = "test"; if (essai.Date == DateTime.MinValue) essai.Date = DateTime.Now; }
             NouveauBloc();
             Enregistrer(donnees);
@@ -149,7 +183,7 @@ namespace NettoyagePC
             blocAvec = numeroBloc % 4 == 1 || numeroBloc % 4 == 2;
             if (blocAvec && !Appliquer(essai.Reglage, true, pidJeu, donnees.Cible))
             {
-                essai.Etat = "impossible"; essai.Raison = "refus";
+                essai.Etat = "impossible"; essai.Raison = essai.Reglage == "alimentation" && DejaEnPerformances() ? "deja" : "refus";
                 Enregistrer(donnees); Annoncer(essai);
                 essai = null; blocAvec = false;
             }
@@ -172,9 +206,7 @@ namespace NettoyagePC
                     {
                         Annoncer(essai);
                         if (continuer && essai.Etat == "garde" && Appliquer(essai.Reglage, true, pidJeu, donnees.Cible)) gardesAppliques.Add(essai.Reglage);
-                        essai = donnees.Essais.FirstOrDefault(x => x.Etat == "attente");
-                        if (essai != null) { essai.Etat = "test"; essai.Date = DateTime.Now; Enregistrer(donnees); }
-                        numeroBloc = 0;
+                        Suivant();
                         if (continuer) NouveauBloc(); else blocAvec = false;
                         return;
                     }
@@ -182,6 +214,63 @@ namespace NettoyagePC
             }
             numeroBloc++;
             if (continuer) NouveauBloc(); else blocAvec = false;
+        }
+
+        // sous verrou : passe au réglage suivant
+        private static void Suivant()
+        {
+            essai = donnees.Essais.FirstOrDefault(x => x.Etat == "attente" && Mesurable(x));
+            if (essai != null) { essai.Etat = "test"; essai.Date = DateTime.Now; Enregistrer(donnees); }
+            numeroBloc = 0;
+        }
+
+        // ---- programmes que la personne a fait passer derrière le jeu à la voix (6.0). Sa demande passe avant les essais : un
+        // bloc « sans » ne remet pas le programme devant, et le bloc en cours, faussé par le changement, est recommencé.
+        private static readonly HashSet<string> demandes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // sous verrou : « retrait » ne se mesure pas tant que son programme est déjà derrière le jeu à la demande de la personne
+        private static bool Mesurable(EssaiAutopilote e) { return e.Reglage != "retrait" || !demandes.Contains(donnees.Cible); }
+
+        public static bool Demande(string nom) { lock (verrou) return demandes.Contains(nom ?? ""); }
+
+        /// <summary>Fait passer ce programme derrière le jeu jusqu'à NePlusDemander. Faux si Windows refuse.</summary>
+        public static bool Demander(string nom)
+        {
+            lock (verrou)
+            {
+                bool un = false;
+                foreach (var p in Process.GetProcessesByName(nom)) using (p) if (Priorite(p.Id, ProcessPriorityClass.BelowNormal)) un = true;
+                if (un) Demande(nom, true);
+                return un;
+            }
+        }
+
+        public static void NePlusDemander(string nom)
+        {
+            lock (verrou)
+            {
+                if (!demandes.Contains(nom)) return;
+                Demande(nom, false);
+                // un réglage déjà gagnant de l'Autopilote vise le même programme : il reste derrière jusqu'à la fin de la partie
+                if ((gardesAppliques.Contains("retrait") && donnees != null && donnees.Cible.Equals(nom, StringComparison.OrdinalIgnoreCase))
+                    || (sansMesure.Contains("retrait") && cibleSansMesure.Equals(nom, StringComparison.OrdinalIgnoreCase))) return;
+                try { foreach (var p in Process.GetProcessesByName(nom)) using (p) Retablir(p.Id, ProcessPriorityClass.BelowNormal); } catch { }
+            }
+        }
+
+        /// <summary>La partie est finie : plus rien n'est à garder derrière.</summary>
+        public static void OublierDemandes() { List<string> l; lock (verrou) l = demandes.ToList(); foreach (string n in l) NePlusDemander(n); }
+
+        // sous verrou : note le changement et recommence le bloc en cours
+        internal static void Demande(string nom, bool oui)
+        {
+            lock (verrou)
+            {
+                if (!(oui ? demandes.Add(nom) : demandes.Remove(nom)) || !actif || essai == null) return;
+                if (blocAvec) Appliquer(essai.Reglage, false, pidJeu, donnees.Cible);
+                if (!Mesurable(essai)) Suivant();   // il reste « en test » : ses blocs déjà faits servent à une prochaine partie
+                NouveauBloc();
+            }
         }
 
         private static void Fin()
@@ -210,7 +299,7 @@ namespace NettoyagePC
             double m1a = BoiteNoire.Mediane(avec.Select(b => b.Fps1).ToList()), m1s = BoiteNoire.Mediane(sans.Select(b => b.Fps1).ToList());
             double sa = avec.Average(b => b.SaccadesMin), ss = sans.Average(b => b.SaccadesMin);
             e.Gain1 = m1s > 0 ? (m1a - m1s) / m1s : 0;
-            e.GainSaccades = ss >= 0.05 ? (ss - sa) / ss : 0;
+            e.GainSaccades = ss >= 0.05 ? (ss - sa) / ss : sa >= 0.2 ? -1 : 0;   // aucune saccade avant, et le réglage en apporte : ce n'est pas « pareil »
             double pMieux1 = MannWhitney(avec.Select(b => b.Fps1).ToList(), sans.Select(b => b.Fps1).ToList());
             double pPire1 = MannWhitney(sans.Select(b => b.Fps1).ToList(), avec.Select(b => b.Fps1).ToList());
             double pMoinsSac = MannWhitney(sans.Select(b => b.SaccadesMin).ToList(), avec.Select(b => b.SaccadesMin).ToList());
@@ -247,6 +336,9 @@ namespace NettoyagePC
         /// <summary>Programmes d'anti-triche : tant que l'un tourne, Velox ne touche pas à la priorité du jeu.</summary>
         private static readonly string[] AntiTriche = { "vgc", "vgtray", "EasyAntiCheat", "EasyAntiCheat_EOS", "BEService", "BEService_x64", "FACEIT", "FACEITService", "faceit_ac", "EAAntiCheat.GameService", "Randgrid", "ricochet", "PnkBstrA", "PnkBstrB", "nProtect", "GameMon", "xigncode", "mhyprot2" };
 
+        /// <summary>Ce programme est un anti-triche : Velox n'y touche jamais.</summary>
+        internal static bool EstAntiTriche(string nom) { return AntiTriche.Contains(nom ?? "", StringComparer.OrdinalIgnoreCase); }
+
         public static bool AntiTricheActif()
         {
             foreach (string n in AntiTriche)
@@ -257,7 +349,7 @@ namespace NettoyagePC
         }
 
         /// <summary>Programme qui a le plus fait saccader ce jeu d'après la Boîte noire (au moins 3 saccades), en écartant
-        /// l'antivirus, Windows Update et les services de Windows, auxquels Velox ne touche jamais.</summary>
+        /// les anti-triche, l'antivirus, Windows Update et les services de Windows, auxquels Velox ne touche jamais.</summary>
         public static string CibleRetrait(string application)
         {
             try
@@ -267,7 +359,7 @@ namespace NettoyagePC
                     foreach (var s in p.Saccades.Where(k => k.Cause == "programme" && k.Programme != ""))
                     {
                         string f = ActiviteProgrammes.Famille(s.Programme);
-                        if (f == "antivirus" || f == "windowsupdate" || f == "windows" || f == "indexation" || ActiviteProgrammes.Ignore(s.Programme)) continue;
+                        if (f == "antivirus" || f == "windowsupdate" || f == "windows" || f == "indexation" || ActiviteProgrammes.Ignore(s.Programme) || EstAntiTriche(s.Programme)) continue;
                         int n; compte.TryGetValue(s.Programme, out n); compte[s.Programme] = n + 1;
                     }
                 var meilleur = compte.OrderByDescending(kv => kv.Value).FirstOrDefault();
@@ -278,6 +370,9 @@ namespace NettoyagePC
 
         private static readonly Dictionary<int, ProcessPriorityClass> priorites = new Dictionary<int, ProcessPriorityClass>();
         private static string planAvant = "";
+        /// <summary>Le mode d'alimentation d'avant attend la fin du mode jeu pour être remis.</summary>
+        public static bool PlanARendre { get { return planARendre; } }
+        private static volatile bool planARendre;
 
         private static bool AppliquerVraiment(string reglage, bool avec, int pid, string cible)
         {
@@ -290,6 +385,7 @@ namespace NettoyagePC
                 case "retrait":
                 {
                     if (string.IsNullOrEmpty(cible) || ActiviteProgrammes.Ignore(cible)) return false;
+                    if (!avec && demandes.Contains(cible)) return true;   // la personne l'a demandé à la voix : il reste derrière
                     bool un = false;
                     Process[] l;
                     try { l = Process.GetProcessesByName(cible); } catch { return false; }
@@ -340,6 +436,7 @@ namespace NettoyagePC
 
         private static bool PlanPerformances()
         {
+            if (planARendre) PlanRetablir();
             if (ModeJeuActif()) return false;   // le mode jeu gère déjà l'alimentation : rien à comparer
             string actuel = Alimentation.PlanActif();
             if (actuel == "" || actuel == Alimentation.Performances) return false;   // déjà en « Performances élevées » : rien à essayer
@@ -350,14 +447,22 @@ namespace NettoyagePC
             return false;
         }
 
+        private static bool DejaEnPerformances() { try { return OperatingSystem.IsWindows() && (ModeJeuActif() || Alimentation.PlanActif() == Alimentation.Performances); } catch { return false; } }
+
         private static bool PlanRetablir()
         {
-            if (planAvant == "") return true;
-            string avant = planAvant; planAvant = ""; NoterRetablir();
-            // seulement si personne n'a changé de mode entre-temps (le mode jeu, par exemple)
-            if (!ModeJeuActif() && Alimentation.PlanActif() == Alimentation.Performances) Alimentation.Activer(avant);
+            if (planAvant == "") { planARendre = false; return true; }
+            // mode jeu allumé après nous : il a trouvé « Performances élevées » déjà en place et ne le défera pas. Le mode d'avant
+            // est remis dès qu'il s'arrête (avant, il était oublié et le PC restait en « Performances élevées »)
+            if (ModeJeuActif()) { planARendre = true; return true; }
+            string avant = planAvant; planAvant = ""; planARendre = false; NoterRetablir();
+            // seulement si personne n'a changé de mode entre-temps
+            if (Alimentation.PlanActif() == Alimentation.Performances) Alimentation.Activer(avant);
             return true;
         }
+
+        /// <summary>À appeler de temps en temps quand PlanARendre est vrai.</summary>
+        public static void FinirPlan() { lock (verrou) if (planARendre) PlanRetablir(); }
 
         // ce que Velox a changé, pour le rétablir au prochain démarrage s'il est fermé brutalement
         private static void NoterRetablir()
@@ -368,7 +473,7 @@ namespace NettoyagePC
                 lock (priorites) l = priorites.Select(kv => (object)new Dictionary<string, object> { { "Pid", kv.Key.ToString(CultureInfo.InvariantCulture) }, { "Avant", kv.Value.ToString() }, { "Debut", Debut(kv.Key) } }).ToList();
                 if (l.Count == 0 && planAvant == "") { if (File.Exists(FichierRetablir)) File.Delete(FichierRetablir); return; }
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(FichierRetablir, Json.Ecrire(new Dictionary<string, object> { { "Plan", planAvant }, { "Priorites", l } }));
+                FichierPartage.Remplacer(FichierRetablir, Json.Ecrire(new Dictionary<string, object> { { "Plan", planAvant }, { "Priorites", l } }));
             }
             catch { }
         }
@@ -388,8 +493,11 @@ namespace NettoyagePC
                 File.Delete(FichierRetablir);
                 if (d == null) return;
                 string plan = Json.Texte(d, "Plan");
-                if (System.Text.RegularExpressions.Regex.IsMatch(plan, "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$") && !ModeJeuActif() && Alimentation.PlanActif() == Alimentation.Performances)
-                    Alimentation.Activer(plan);
+                if (System.Text.RegularExpressions.Regex.IsMatch(plan, "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"))
+                {
+                    if (ModeJeuActif()) lock (verrou) { planAvant = plan; planARendre = true; NoterRetablir(); }
+                    else if (Alimentation.PlanActif() == Alimentation.Performances) Alimentation.Activer(plan);
+                }
                 object pr;
                 if (d.TryGetValue("Priorites", out pr) && pr != null)
                     foreach (var o in Json.Objets(pr))
@@ -467,7 +575,7 @@ namespace NettoyagePC
         private static void Ecrire(List<JeuAutopilote> tous)
         {
             Directory.CreateDirectory(Chemins.Local);
-            File.WriteAllText(Fichier, Json.Ecrire(tous.Take(30).Select(x => (object)new Dictionary<string, object>
+            FichierPartage.Remplacer(Fichier, Json.Ecrire(tous.Take(30).Select(x => (object)new Dictionary<string, object>
             {
                 { "Jeu", x.Jeu }, { "Cible", x.Cible ?? "" },
                 { "Essais", x.Essais.Select(e => (object)new Dictionary<string, object>

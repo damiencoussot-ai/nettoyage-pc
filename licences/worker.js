@@ -774,7 +774,7 @@ async function discord(requete, env, ctx) {
 
   if (nom === 'ma-cle') {
     const liste = JSON.parse(await env.LICENCES.get('discord:' + id) || '[]');
-    if (liste.length === 0) return reponse('Aucune clé liée à ton compte Discord. Si tu as acheté sur le site, ta clé est dans l\'e-mail de Stripe ; sinon écris à ' + CONTACT + '.');
+    if (liste.length === 0) return reponse('Aucune clé liée à ton compte Discord. Si tu as acheté sur le site, ta clé t\'a été montrée juste après le paiement. Si tu ne l\'as plus, écris à ' + CONTACT + '.');
     const embeds = [];
     for (const c of liste.slice(-5)) {
       const lic = await lire(env, 'lic:' + c);

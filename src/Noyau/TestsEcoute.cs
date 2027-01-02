@@ -73,7 +73,7 @@ namespace NettoyagePC
             if (r.GaucheDroite >= 2) r.Conseil = "Gauche et droite semblent inversées : vérifie que ton casque est dans le bon sens (L sur l'oreille gauche).";
             else if (r.DevantDerriere >= 2)
                 r.Conseil = septUnVirtuel ? "Devant et derrière se confondent : essaie une autre tête virtuelle dans « Son 7.1 virtuel », puis refais le test. Garde celle qui donne le meilleur score."
-                    : "Devant et derrière se confondent : c'est normal en stéréo simple. Allume « Son 7.1 virtuel » (mode Expert), puis refais le test.";
+                    : "Devant et derrière se confondent : c'est normal, ce test ne passe pas par Pas boostés. En jeu, « Son 3D » (Pas boostés) ou « Son 7.1 virtuel » (mode Expert) les distingue : n'allume que l'un des deux.";
             else if (r.Score >= 6.5) r.Conseil = "Très bonne localisation : ton réglage place bien les pas autour de toi.";
             else r.Conseil = "Localisation moyenne : refais le test au calme. Si le score reste bas, essaie une autre tête virtuelle dans « Son 7.1 virtuel ».";
             return r;

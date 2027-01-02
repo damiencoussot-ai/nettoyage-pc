@@ -55,6 +55,48 @@ namespace Velox.Tests
             catch (UnauthorizedAccessException) { return true; }
         }
 
+        // ------------------------------------------------------------ Historique et réglages jamais effacés par une lecture ratée
+
+        [Fact]
+        public void Historique_abime_une_copie_est_gardee()
+        {
+            Historique.Ajouter("registre", "avant", null);
+            Assert.Single(Historique.Lire());
+            File.WriteAllText(Historique.Fichier, "[ { \"Id\": coupé net");
+            Historique.Ajouter("registre", "après", null);
+            Assert.Equal("après", Historique.Lire().Single().Titre);
+            Assert.Contains("coupé net", File.ReadAllText(Historique.Fichier + ".abime"));
+        }
+
+        [Fact]
+        public void Historique_illisible_n_est_pas_remplace()
+        {
+            Historique.Ajouter("registre", "à garder", null);
+            using (var retenu = new FileStream(Historique.Fichier, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                // Linux ne respecte ce verrou qu'entre ouvertures .NET : c'est justement ce que fait Velox
+                Assert.Throws<IOException>(() => Json.LirePourModifier(Historique.Fichier));
+                Historique.Ajouter("registre", "pendant", null);
+            }
+            Assert.Contains(Historique.Lire(), m => m.Titre == "à garder");
+        }
+
+        [Fact]
+        public void Historique_deux_fils_rien_n_est_perdu()
+        {
+            Parallel.For(0, 24, i => Historique.Ajouter("registre", "n" + i, null));
+            Assert.Equal(24, Historique.Lire().Count);
+        }
+
+        [Fact]
+        public void Reglages_absents_ou_vides_donnent_les_reglages_de_base()
+        {
+            Assert.Null(Json.LirePourModifier(Path.Combine(racine, "absent.json")));
+            string vide = Path.Combine(racine, "vide.json"); File.WriteAllText(vide, "");
+            Assert.Null(Json.LirePourModifier(vide));
+            Assert.Equal("fr", Parametres.LirePourModifier().Langue);
+        }
+
         private static void Ancien(string fichier) { File.SetLastWriteTimeUtc(fichier, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc)); }
         private static bool Inchange(string fichier) { return File.GetLastWriteTimeUtc(fichier) == new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc); }
 

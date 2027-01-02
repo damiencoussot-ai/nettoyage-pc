@@ -67,7 +67,7 @@ namespace NettoyagePC.Nouveau
             Spacing = 14; Margin = new Thickness(0, 0, 12, 0);
             var entete = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             var s = new StackPanel { Spacing = 6 };
-            tTitre = new TextBlock { Text = "Analyse du matériel…", FontFamily = Habillage.Affichage, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte), TextWrapping = TextWrapping.Wrap };
+            tTitre = new TextBlock { Text = Langue.T("Analyse du matériel…"), FontFamily = Habillage.Affichage, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte), TextWrapping = TextWrapping.Wrap };
             tDetail = new TextBlock { Text = Langue.T("Écrans, carte graphique et mémoire vive : Velox vérifie qu'ils donnent tout ce qu'ils peuvent. Rien n'est modifié."), FontFamily = Habillage.Corps, FontSize = 13.5, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap };
             s.Children.Add(tTitre); s.Children.Add(tDetail);
             entete.Children.Add(s);
@@ -83,7 +83,7 @@ namespace NettoyagePC.Nouveau
         {
             if (enCours) return;
             enCours = true; bRevoir.IsEnabled = false;
-            tTitre.Text = "Analyse du matériel…";
+            tTitre.Text = Langue.T("Analyse du matériel…");
             Task.Run(() => { try { return Potentiel.Analyser(); } catch { return new List<PointPotentiel>(); } }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
                 var P = Habillage.P;
@@ -176,9 +176,16 @@ namespace NettoyagePC.Nouveau
 
         public static void Ouvrir(FenetrePrincipale F)
         {
+            // hors du fil de l'interface : la liste des applications du Store se lit en une à deux secondes sur un PC lent
+            F.Statut("L'Assistance rapide s'ouvre…");
+            Task.Run(() => { try { return Paquets.Lister(true); } catch { return new List<Paquet>(); } }).ContinueWith(t => Dispatcher.UIThread.Post(() => OuvrirParmi(F, t.Result)));
+        }
+
+        private static void OuvrirParmi(FenetrePrincipale F, List<Paquet> paquets)
+        {
             try
             {
-                var p = Paquets.Lister(true).FirstOrDefault(x => x.Nom.Equals("MicrosoftCorporationII.QuickAssist", StringComparison.OrdinalIgnoreCase) && x.AppId != "");
+                var p = paquets.FirstOrDefault(x => x.Nom.Equals("MicrosoftCorporationII.QuickAssist", StringComparison.OrdinalIgnoreCase) && x.AppId != "");
                 if (p != null)
                 {
                     Process.Start(new ProcessStartInfo(Path.Combine(Chemins.Windows, "explorer.exe"), "shell:AppsFolder\\" + p.Famille + "!" + p.AppId) { UseShellExecute = false });
@@ -189,6 +196,7 @@ namespace NettoyagePC.Nouveau
                 if (File.Exists(ancien)) { Programmes.Ouvrir(ancien); F.Statut("L'Assistance rapide s'ouvre…"); return; }
             }
             catch (Exception ex) { JournalDemarrage.Erreur("assistance rapide (version 5)", ex); }
+            F.Statut("");
             F.Demander("L'Assistance rapide n'est pas installée", "C'est une application gratuite de Microsoft. L'installer depuis le Microsoft Store ?", "Ouvrir le Store", "Annuler", oui =>
             {
                 if (oui) Programmes.Ouvrir("ms-windows-store://pdp/?ProductId=" + IdStoreAssistance);

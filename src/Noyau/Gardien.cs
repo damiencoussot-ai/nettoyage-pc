@@ -13,7 +13,7 @@ namespace NettoyagePC
     internal class ReglagesGardien
     {
         public bool Actif;
-        public bool Demarrage = true, Disque = true, NettoyageAuto = true, Antivirus = true, Memoire = true, Temperature = true, Arnaque = true, Sante = true, RappelMensuel = true, NouveauxAppareils = true, ResumeSemaine = true;
+        public bool Demarrage = true, Disque = true, NettoyageAuto = true, Antivirus = true, Memoire = true, Temperature = true, Arnaque = true, Sante = true, RappelMensuel = true, NouveauxAppareils = true, ResumeSemaine = true, Vigie = true;
         public bool ModeJeuAuto, PauseOneDrive;            // mode jeu automatique : allumé de base avec le profil Gamer (5.25), sinon à activer soi-même
         public int SeuilDisque = 10;                      // % d'espace libre sur le disque de Windows
         public bool SauvegardeAuto;
@@ -22,6 +22,9 @@ namespace NettoyagePC
         public int SauvegardeJours = 1;                   // au plus une fois tous les N jours
 
         private static string Fichier { get { return Path.Combine(Chemins.Local, "gardien.json"); } }
+
+        /// <summary>Vrai si la dernière lecture a échoué (fichier retenu un instant) : Lire a donné les réglages de base.</summary>
+        internal static bool Illisible { get { return FichierPartage.Illisible(Fichier); } }
 
         public static ReglagesGardien Lire()
         {
@@ -34,7 +37,7 @@ namespace NettoyagePC
                 r.Demarrage = Json.Bool(d, "Demarrage", true); r.Disque = Json.Bool(d, "Disque", true); r.NettoyageAuto = Json.Bool(d, "NettoyageAuto", true);
                 r.Antivirus = Json.Bool(d, "Antivirus", true); r.Memoire = Json.Bool(d, "Memoire", true); r.Temperature = Json.Bool(d, "Temperature", true);
                 r.Arnaque = Json.Bool(d, "Arnaque", true); r.Sante = Json.Bool(d, "Sante", true);
-                r.RappelMensuel = Json.Bool(d, "RappelMensuel", true); r.NouveauxAppareils = Json.Bool(d, "NouveauxAppareils", true); r.ResumeSemaine = Json.Bool(d, "ResumeSemaine", true);
+                r.RappelMensuel = Json.Bool(d, "RappelMensuel", true); r.NouveauxAppareils = Json.Bool(d, "NouveauxAppareils", true); r.ResumeSemaine = Json.Bool(d, "ResumeSemaine", true); r.Vigie = Json.Bool(d, "Vigie", true);
                 r.ModeJeuAuto = d.ContainsKey("ModeJeuAuto") ? Json.Bool(d, "ModeJeuAuto") : ProfilGamer(); r.PauseOneDrive = Json.Bool(d, "PauseOneDrive");
                 long s = Json.Long(d, "SeuilDisque"); if (s >= 3 && s <= 30) r.SeuilDisque = (int)s;
                 r.SauvegardeAuto = Json.Bool(d, "SauvegardeAuto");
@@ -59,7 +62,7 @@ namespace NettoyagePC
                 FichierPartage.Remplacer(Fichier, Json.Ecrire(new Dictionary<string, object>
                 {
                     { "Actif", Actif }, { "Demarrage", Demarrage }, { "Disque", Disque }, { "NettoyageAuto", NettoyageAuto }, { "Antivirus", Antivirus },
-                    { "Memoire", Memoire }, { "Temperature", Temperature }, { "Arnaque", Arnaque }, { "Sante", Sante }, { "RappelMensuel", RappelMensuel }, { "NouveauxAppareils", NouveauxAppareils }, { "ResumeSemaine", ResumeSemaine }, { "ModeJeuAuto", ModeJeuAuto }, { "PauseOneDrive", PauseOneDrive }, { "SeuilDisque", SeuilDisque }, { "SauvegardeAuto", SauvegardeAuto },
+                    { "Memoire", Memoire }, { "Temperature", Temperature }, { "Arnaque", Arnaque }, { "Sante", Sante }, { "RappelMensuel", RappelMensuel }, { "NouveauxAppareils", NouveauxAppareils }, { "ResumeSemaine", ResumeSemaine }, { "Vigie", Vigie }, { "ModeJeuAuto", ModeJeuAuto }, { "PauseOneDrive", PauseOneDrive }, { "SeuilDisque", SeuilDisque }, { "SauvegardeAuto", SauvegardeAuto },
                     { "SauvegardeId", SauvegardeId }, { "SauvegardeLibelle", SauvegardeLibelle }, { "SauvegardeDossiers", SauvegardeDossiers.ToArray() }, { "SauvegardeJours", SauvegardeJours }
                 }));
             }
@@ -139,7 +142,7 @@ namespace NettoyagePC
 
         public static void Demarrer()
         {
-            if (EnCours || !Natif.EstWindows) return;
+            if (Appli.Controle || EnCours || !Natif.EstWindows) return;
             try { Process.Start(new ProcessStartInfo(Chemins.Exe, "--gardien") { UseShellExecute = false, WorkingDirectory = Chemins.Ici }); }
             catch (Exception ex) { JournalDemarrage.Erreur("lancement du gardien", ex); }
         }
@@ -172,8 +175,10 @@ namespace NettoyagePC
             {
                 try
                 {
-                    if (!d.IsReady || string.Equals(d.Name, systeme, StringComparison.OrdinalIgnoreCase)) continue;
+                    // le type d'abord : demander si un lecteur est prêt réveille le disque, le lecteur de CD ou le réseau
+                    if (string.Equals(d.Name, systeme, StringComparison.OrdinalIgnoreCase)) continue;
                     if (d.DriveType != DriveType.Removable && d.DriveType != DriveType.Fixed && d.DriveType != DriveType.Network) continue;
+                    if (!d.IsReady) continue;
                     string m = Path.Combine(Chemins.Sauvegardes(d.RootDirectory.FullName), FichierMarqueur);
                     if (File.Exists(m) && File.ReadAllText(m).Trim() == id) return d.RootDirectory.FullName;
                 }

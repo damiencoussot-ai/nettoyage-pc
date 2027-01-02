@@ -80,7 +80,7 @@ namespace NettoyagePC.Nouveau
         }
 
         protected override void OnPointerExited(PointerEventArgs e) { base.OnPointerExited(e); appui = false; VersSurvol(0); }
-        protected override void OnPointerPressed(PointerPressedEventArgs e) { base.OnPointerPressed(e); appui = true; InvalidateVisual(); e.Handled = true; }
+        protected override void OnPointerPressed(PointerPressedEventArgs e) { base.OnPointerPressed(e); appui = e.GetCurrentPoint(this).Properties.IsLeftButtonPressed; InvalidateVisual(); e.Handled = true; }
 
         protected override void OnPointerReleased(PointerReleasedEventArgs e)
         {

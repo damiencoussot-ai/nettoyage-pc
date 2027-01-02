@@ -83,12 +83,14 @@ namespace NettoyagePC.Nouveau
             O("aide", "Outils", "Aide à distance", "Recevoir de l'aide d'un proche, en sécurité.", Page("Outils", "Aide")),
             O("wifi", "Outils", "Test du Wi-Fi", "Signal, bande, canal et conseils.", f => Wifi5.Ouvrir(f)),
             O("boitenoire", "Accelerer", "Boîte noire du jeu", "Pourquoi ton jeu a saccadé.", f => BoiteNoire5.Ouvrir(f)),
+            O("reglageauto", "Accelerer", "Réglage automatique", "FPS et son réglés tout seuls, mesurés.", f => ReglageAuto5.Ouvrir(f)),
             O("autopilote", "Accelerer", "Autopilote du mode jeu", "Les réglages prouvés sur ton PC.", f => Autopilote5.Ouvrir(f)),
             O("coupable", "Accelerer", "Qui ralentit mon PC ?", "Le programme responsable, en 12 secondes.", f => Coupable5.Ouvrir(f)),
             O("extinction", "Outils", "Minuteur d'extinction", "Éteindre le PC dans un moment.", f => Extinction5.Ouvrir(f)),
 
             O("gardien", "Premium", "Gardien en temps réel", "Veille sur ton PC en continu.", Outil("gardien"), true),
             O("enqueteur", "Premium", "Pourquoi mon PC ralentit ?", "L'enquêteur désigne le coupable.", Outil("enqueteur"), true),
+            O("vigie", "Premium", "Velox prévient", "Tes FPS et ta chaleur, avant et après.", Outil("vigie"), true),
             O("sante", "Premium", "Santé prédictive", "Les signes qui annoncent une panne.", Outil("sante"), true),
             O("assistant", "Premium", "Assistant local", "Tes questions sur ton PC, sans Internet.", Outil("assistant"), true),
             O("fps", "Premium", "Preuve en FPS", "Les images par seconde, avant et après.", Outil("fps"), true),
@@ -297,7 +299,7 @@ namespace NettoyagePC.Nouveau
                 if (Habillage.Arrondi)
                 {
                     // style arrondi : les tuiles se partagent la largeur (4 par ligne, 2 en étroit)
-                    var grille = new Avalonia.Controls.Primitives.UniformGrid { Columns = Math.Min(4, l.Count) };
+                    var grille = new Avalonia.Controls.Primitives.UniformGrid { Columns = Math.Min(4, l.Count), Margin = new Thickness(0, 0, -12, 0) };
                     foreach (var o in l) grille.Children.Add(TuileArrondi(f, o));
                     grille.SizeChanged += (s, e) => { int c = e.NewSize.Width < 640 ? Math.Min(2, l.Count) : Math.Min(4, l.Count); if (grille.Columns != c) grille.Columns = c; };
                     bloc.Children.Add(grille);

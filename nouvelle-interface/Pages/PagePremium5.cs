@@ -229,6 +229,7 @@ namespace NettoyagePC.Nouveau
                 Tuple.Create("Trouver la panne", new[]
                 {
                     O("Pourquoi mon PC ralentit ?", "L'enquêteur retrace tout ce qui a changé (applications, pilotes, mises à jour, démarrage, réglages) et le compare aux performances : il désigne le coupable.", () => Enqueteur5.Ouvrir(F)),
+                    O("Velox prévient", "Compare tes parties dans le temps : FPS et chaleur de la carte graphique, avant et après chaque pilote. Si ça se dégrade, Velox te le dit et te propose de revenir au pilote d'avant.", () => Vigie5.Ouvrir(F)),
                     O("Santé prédictive", "Repère les signes qui annoncent une panne avant qu'elle arrive : erreurs du matériel et du disque, usure des SSD, batterie, chauffe. Avec la tendance.", () => Sante5.Ouvrir(F)),
                     O("Analyse des plantages", "Écrans bleus, arrêts brutaux, applications qui plantent, erreurs matérielles : la cause expliquée simplement, et quoi faire.", () => Plantages5.Ouvrir(F)),
                     O("Analyse du démarrage", "Combien de temps met ton PC à démarrer, et qui le ralentit : le pilote, le service ou le programme précis, sur les 90 derniers jours.", () => Demarrage5.Ouvrir(F)),
@@ -395,8 +396,7 @@ namespace NettoyagePC.Nouveau
                     Grid.SetRow(m, i + 1); Grid.SetColumn(m, c); g.Children.Add(m);
                 }
             }
-            var boite = Boite(g, new Thickness(0)); boite.ClipToBounds = true;
-            return boite;
+            return Boite(Habillage.Interieur(g, Habillage.Rayon(4)), new Thickness(0));
         }
 
         private void GererLicence()

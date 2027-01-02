@@ -19,15 +19,13 @@ namespace NettoyagePC.Nouveau
         /// <summary>Processeur utilisé (en % d'un cœur) par la page affichée, animations comprises, pendant « duree » ms.</summary>
         private static double Repos(int duree)
         {
-            var p = Process.GetCurrentProcess();
             var montre = Stopwatch.StartNew();
-            double avant = p.TotalProcessorTime.TotalMilliseconds;
+            double avant = TempsProcesseur.Ms;
             // vraie boucle de la fenêtre (minuteries et rendu compris), arrêtée au bout de « duree »
             var boucle = new DispatcherFrame();
             DispatcherTimer.RunOnce(() => boucle.Continue = false, TimeSpan.FromMilliseconds(duree));
             Dispatcher.UIThread.PushFrame(boucle);
-            p.Refresh();
-            return (p.TotalProcessorTime.TotalMilliseconds - avant) / montre.ElapsedMilliseconds * 100;
+            return (TempsProcesseur.Ms - avant) / montre.ElapsedMilliseconds * 100;
         }
 
         public static int Executer(string fichier, bool gamer, bool reel)
@@ -37,7 +35,7 @@ namespace NettoyagePC.Nouveau
             {
                 JournalDemarrage.Preparer();
                 var chrono = Stopwatch.StartNew();
-                AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+                AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).AvecPolicesSures().SetupWithoutStarting();
                 try { Licence.Charger(); } catch { }
                 Langue.Choisir("fr");
                 Habillage.Gamer = gamer;
@@ -68,10 +66,10 @@ namespace NettoyagePC.Nouveau
                 f.ChangerTheme(true);   // reconstruite avec les animations
                 sortie.AppendLine("processeur au repos, page affichée (% d'un cœur, dessin compris) :");
                 Repos(reel ? 15000 : 3000);   // le compilateur de .NET et les lectures du PC lancées par les rubriques finissent avant les mesures
-                foreach (var cle in new[] { "Nettoyer", "Audio", "Accueil" })
+                foreach (var cle in f.Rubriques.Select(x => x.Cle).ToList())
                 {
-                    f.Afficher(cle, false); Repos(1500);   // fin des animations d'arrivée
-                    sortie.AppendLine("  " + cle.PadRight(12) + Repos(3000).ToString("F1").PadLeft(6));
+                    f.Afficher(cle, false); Repos(1200);   // fin des animations d'arrivée
+                    sortie.AppendLine("  " + cle.PadRight(12) + Repos(2000).ToString("F1").PadLeft(6));
                 }
                 Horloge.Pause(true); Repos(500);
                 sortie.AppendLine("  en arrière-plan" + Repos(2000).ToString("F1").PadLeft(5));

@@ -67,7 +67,7 @@ namespace NettoyagePC
                     h[id] = disque;
                 }
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(FichierDisques, Json.Ecrire(h));
+                FichierPartage.Remplacer(FichierDisques, Json.Ecrire(h));
             }
             catch (Exception ex) { JournalDemarrage.Erreur("santé des disques", ex); }
         }
@@ -84,7 +84,7 @@ namespace NettoyagePC
                 h[k] = Math.Round(max, 1);
                 foreach (var ancien in h.Keys.Where(x => string.CompareOrdinal(x, DateTime.Now.AddDays(-400).ToString("yyyy-MM-dd")) < 0).ToList()) h.Remove(ancien);
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(FichierTemperatures, Json.Ecrire(h));
+                FichierPartage.Remplacer(FichierTemperatures, Json.Ecrire(h));
             }
             catch { }
         }
@@ -205,6 +205,7 @@ namespace NettoyagePC
                     var i = new IndicateurSante { Cle = "ssd", Nom = Langue.F("Usure du SSD {0}", Json.Texte(dd, "Nom")), Unite = "%", Seuil = 100 };
                     foreach (var p in u) { DateTime d; if (DateTime.TryParseExact(p.Key, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) i.Points.Add(Tuple.Create(d, Convert.ToDouble(p.Value, CultureInfo.InvariantCulture))); }
                     i.Points = i.Points.OrderBy(p => p.Item1).ToList();
+                    if (i.Points.Count == 0) continue;   // fichier abîmé : aucune date lisible
                     var der = i.Points.Last();
                     i.Valeur = Langue.F("{0} % d'usure", der.Item2.ToString("0"));
                     i.Etat = der.Item2 >= 90 ? "probleme" : der.Item2 >= 70 ? "attention" : "ok";

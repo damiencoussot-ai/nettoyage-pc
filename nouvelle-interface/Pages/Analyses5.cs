@@ -30,6 +30,8 @@ namespace NettoyagePC.Nouveau
             Child = g; Padding = new Thickness(10, 10, 14, 10); CornerRadius = Habillage.Rayon(3); Margin = new Thickness(0, 0, 10, 0);
             Background = Habillage.Pinceau(P.Carte); BorderBrush = Habillage.Pinceau(P.Bordure); BorderThickness = new Thickness(1);
         }
+        /// <summary>Change le libellé (singulier quand le nombre est 0 ou 1).</summary>
+        public void Libelle(string titre) { libelle.Text = Langue.T(titre); }
         /// <summary>niveau : 0 normal, 1 orange, 2 rouge, 3 vert.</summary>
         public void Definir(string v, int niveau)
         {
@@ -146,6 +148,9 @@ namespace NettoyagePC.Nouveau
             f.Ouvrir("Analyse des plantages", p, 1020);
         }
 
+        private static readonly string[] AuPluriel = { "écrans bleus", "arrêts brutaux", "erreurs matérielles ou de disque", "applications qui ont planté" };
+        private static readonly string[] AuSingulier = { "écran bleu", "arrêt brutal", "erreur matérielle ou de disque", "application qui a planté" };
+
         private Plantages5(FenetrePrincipale f)
         {
             F = f;
@@ -158,7 +163,7 @@ namespace NettoyagePC.Nouveau
             Grid.SetColumn(tIndice, 1); tete.Children.Add(tIndice);
             Children.Add(tete);
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*,*") };
-            tuiles = new[] { new TuileChiffre5("écrans bleus"), new TuileChiffre5("arrêts brutaux"), new TuileChiffre5("erreurs matérielles ou de disque"), new TuileChiffre5("applications qui ont planté") };
+            tuiles = AuPluriel.Select(x => new TuileChiffre5(x)).ToArray();
             for (int i = 0; i < 4; i++) { Grid.SetColumn(tuiles[i], i); g.Children.Add(tuiles[i]); }
             tuiles[3].Margin = new Thickness(0);
             Children.Add(g);
@@ -166,7 +171,7 @@ namespace NettoyagePC.Nouveau
             tableau = new Tableau(false, false, new Colonne("Quoi", "2.6*"), new Colonne("Type", "1.3*"), new Colonne("Fois", "60", true, true, o => ((LigneAnalyse)o).Nombre), new Colonne("Dernière fois", "150", false, true));
             tableau.HauteurListe = 220;
             tableau.SelectionChangee += () => { var l = tableau.Selection as LigneAnalyse; if (l != null) tDetail.Text = l.Detail; };
-            Children.Add(new Border { Child = tableau, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3), ClipToBounds = true });
+            Children.Add(Habillage.Cadre(tableau));
             tDetail = new TextBlock { Text = Langue.T("Clique sur une ligne pour voir l'explication."), FontFamily = Habillage.Corps, FontSize = 13, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap };
             Children.Add(tDetail);
             tTitreConseils = Premium5.Titre("Que faire ?"); tTitreConseils.IsVisible = false;
@@ -203,7 +208,7 @@ namespace NettoyagePC.Nouveau
             var P = Habillage.P;
             int[] niveaux;
             var chiffres = AnalysePlantages.Chiffres(d, out niveaux);
-            for (int i = 0; i < 4; i++) tuiles[i].Definir(chiffres[i].ToString(), niveaux[i]);
+            for (int i = 0; i < 4; i++) { tuiles[i].Definir(chiffres[i].ToString(), niveaux[i]); tuiles[i].Libelle(chiffres[i] == 1 ? AuSingulier[i] : AuPluriel[i]); }
             graph.Semaines = AnalysePlantages.Semaines(d); graph.InvalidateVisual();
             double indice = AnalysePlantages.Indice(d);
             tIndice.Text = indice >= 0 ? Langue.T("Indice de stabilité de Windows") + " : " + indice.ToString("0.0", Appli.Fr) + " / 10" : "";
@@ -254,7 +259,7 @@ namespace NettoyagePC.Nouveau
             tableau = new Tableau(false, false, new Colonne("Ce qui ralentit le démarrage", "2.6*"), new Colonne("Type", "1.1*"), new Colonne("Retard moyen", "110", true, true, o => ((LigneAnalyse)o).Valeur),
                 new Colonne("Fois", "60", true, true, o => ((LigneAnalyse)o).Nombre), new Colonne("Dernière fois", "120", false, true));
             tableau.HauteurListe = 220;
-            Children.Add(new Border { Child = tableau, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3), ClipToBounds = true });
+            Children.Add(Habillage.Cadre(tableau));
             var bas = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
             var bDemarrage = new BoutonNoyau("Gérer les programmes au démarrage", false, 0, 34) { TaillePolice = 13 };
             bDemarrage.Clic += () => { if (fenetre != null) fenetre.Fermer(); F.Executer("page:Demarrage", "Démarrage"); };

@@ -16,7 +16,7 @@
     <RootNamespace>NettoyagePC.Nouveau</RootNamespace>
     <ApplicationIcon>Assets\Velox.ico</ApplicationIcon>
     <!-- numéro écrit une seule fois, dans Base.cs (les propriétés du programme restaient en 5.14) -->
-    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../src/Noyau/Base.cs')), '(?&lt;=string Version = &quot;)5[0-9.]+(?=&quot;)'))</Version>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../src/Noyau/Base.cs')), '(?&lt;=string Version = &quot;)[0-9.]+(?=&quot;;\s*// version 5)'))</Version>
     <InformationalVersion>$(Version)-essai</InformationalVersion>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
@@ -45,11 +45,18 @@
     <EmbeddedResource Include="..\legal\*.txt" LogicalName="legal.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="11.3.0" />
-    <PackageReference Include="Avalonia.Desktop" Version="11.3.0" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.0" />
+    <!-- 11.3.6 au moins : avant, chaque minuterie réveillait Velox 64 fois par seconde sous Windows (durée d'attente calculée à
+         l'envers dans Win32DispatcherImpl), même fenêtre au repos -->
+    <PackageReference Include="Avalonia" Version="11.3.24" />
+    <!-- PolicesSures.cs corrige une lecture dangereuse d'Avalonia : il lui faut quatre de ses classes internes (rien n'est
+         ajouté au programme). À revoir si la version d'Avalonia change -->
+    <PackageReference Include="Krafs.Publicizer" Version="2.3.2" PrivateAssets="all" />
+    <Publicize Include="Avalonia.Skia:Avalonia.Skia.GlyphTypefaceImpl;Avalonia.Skia:Avalonia.Skia.GlyphTypefaceImpl.SKTypeface;Avalonia.Skia:Avalonia.Skia.FontManagerImpl" />
+    <Publicize Include="Avalonia.Skia:Avalonia.Skia.GlyphTypefaceImpl..ctor;Avalonia.Base:Avalonia.Media.IGlyphTypeface2;Avalonia.Base:Avalonia.Platform.IFontManagerImpl2" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
     <!-- rendu sans écran : captures automatiques de l'interface (essais et aperçus) -->
-    <PackageReference Include="Avalonia.Headless" Version="11.3.0" />
+    <PackageReference Include="Avalonia.Headless" Version="11.3.24" />
     <!-- pour le moteur : WMI, services, journaux d'événements, compteurs de performance, protection des données de licence -->
     <PackageReference Include="System.Management" Version="10.0.0" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
@@ -57,7 +64,20 @@
     <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.0" />
     <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.0" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+    <!-- 6.0, « Velox te parle » : reconnaissance de la voix sans Internet (Apache 2.0). À partir de la 2.0, plus de code
+         GPL (espeak) dedans : ne pas revenir à une version 1.x -->
+    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.4" />
+    <!-- 6.0 : décompression bzip2 des modèles de voix (MIT) ; .NET et le « tar » de Windows 10 ne savent pas la faire -->
+    <PackageReference Include="SharpZipLib" Version="1.4.2" />
     <!-- dépendance d'Avalonia sous Linux : version corrigée (faille GHSA-xrw6-gwf8-vvr9, corrigée en 0.21.3) -->
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
   </ItemGroup>
+  <!-- PolicesSures.cs : compilation contre les vraies bibliothèques d'Avalonia (celles de « ref » cachent les classes internes) -->
+  <Target Name="VraiesBibliothequesAvalonia" AfterTargets="ResolveAssemblyReferences" BeforeTargets="PublicizeAssemblies">
+    <ItemGroup>
+      <_AvaloniaRef Include="@(ReferencePath)" Condition="'%(ReferencePath.NuGetPackageId)' == 'Avalonia'" />
+      <ReferencePath Remove="@(_AvaloniaRef)" />
+      <ReferencePath Include="@(_AvaloniaRef->'%(RootDir)%(Directory)..\..\lib\net8.0\%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -150,11 +150,8 @@ namespace NettoyagePC.Nouveau.Planete
         {
             try
             {
-                Directory.CreateDirectory(Chemins.Local);
                 var d = new Dictionary<string, object> { { "vitalite", Math.Round(vitalite, 3) }, { "morte", morte }, { "renaissance", renaissance.ToString("o") }, { "dernier", dernierTick.ToString("o") } };
-                string tmp = Fichier + ".tmp";
-                File.WriteAllText(tmp, Json.Ecrire(d));
-                File.Move(tmp, Fichier, true);
+                FichierPartage.Remplacer(Fichier, Json.Ecrire(d));
             }
             catch { }
         }
@@ -405,7 +402,7 @@ namespace NettoyagePC.Nouveau.Planete
             finally { foreach (var p in liste) p.Dispose(); }
             JournalDemarrage.Noter("Planète : fermeture de " + nom + " demandée (" + fermes + " processus fermés, " + resistent + " fenêtre(s) encore ouverte(s))");
             if (resistent > 0) return string.Format(Langue.T("{0} n'est pas encore fermé : il te demande peut-être d'enregistrer. Regarde sa fenêtre."), nom);
-            return fermes > 0 ? string.Format(Langue.T("{0} est parti ({1} processus fermé(s))."), nom, fermes) : Langue.T("Windows a refusé de fermer ce programme.");
+            return fermes > 0 ? Langue.F("{0} est parti ({1} processus fermé(s)).", nom, fermes) : Langue.T("Windows a refusé de fermer ce programme.");
         }
 
         /// <summary>Même chose, en arrière-plan : la planète ne se fige jamais pendant la fermeture.</summary>

@@ -20,7 +20,7 @@ namespace NettoyagePC.Nouveau
         private static FicheMonPc cache;
         private readonly FenetrePrincipale F;
         private readonly TextBlock tResume;
-        private readonly UniformGrid grille = new UniformGrid { Columns = 2 };
+        private readonly UniformGrid grille = new UniformGrid { Columns = 2, Margin = new Thickness(0, 0, -10, 0) };
         private readonly StackPanel conseils = new StackPanel { Spacing = 8 };
 
         public PageMonPc5(FenetrePrincipale f)
@@ -75,7 +75,7 @@ namespace NettoyagePC.Nouveau
                 t.Children.Add(new TextBlock { Text = Langue.T(c.Titre), FontFamily = Habillage.Corps, FontSize = 14.5, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte), TextWrapping = TextWrapping.Wrap });
                 t.Children.Add(new TextBlock { Text = Langue.T(c.Texte), FontFamily = Habillage.Corps, FontSize = 13, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap });
                 Grid.SetColumn(t, 1); g.Children.Add(t);
-                conseils.Children.Add(new Border { Child = g, Padding = new Thickness(14, 12), Background = Habillage.Pinceau(P.Carte, 230), BorderBrush = Habillage.Pinceau(c.Priorite == 1 ? Habillage.Alpha(P.Orange, 90) : P.Bordure), BorderThickness = new Thickness(1) });
+                conseils.Children.Add(new Border { Child = g, Padding = new Thickness(14, 12), CornerRadius = Habillage.Rayon(3), Background = Habillage.Pinceau(P.Carte, 230), BorderBrush = Habillage.Pinceau(c.Priorite == 1 ? Habillage.Alpha(P.Orange, 90) : P.Bordure), BorderThickness = new Thickness(1) });
             }
             Habillage.Cascade(grille.Children.OfType<Control>().Concat(conseils.Children.OfType<Control>()), 40, 260);
         }

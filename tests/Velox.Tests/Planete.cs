@@ -25,8 +25,8 @@ namespace Velox.Tests
 
         [Theory]
         [InlineData(4, 3.5)]
-        [InlineData(16, 3.125)]   // un demi-cœur
-        [InlineData(32, 1.5625)]
+        [InlineData(24, 3.5)]
+        [InlineData(32, 3.125)]   // un cœur
         public void Le_budget_ne_grandit_pas_avec_le_processeur(int coeurs, double budget) { Assert.Equal(budget, new RythmePlanete(60, coeurs, true).BudgetCpu, 5); }
 
         [Fact]
@@ -135,6 +135,23 @@ namespace Velox.Tests
             Assert.False(s.Touche);          // ciel vide
             s.Survoler(400, 238);
             Assert.True(s.Touche);
+        }
+
+        [Theory]
+        [InlineData(30, 60, 2)] [InlineData(60, 60, 1)] [InlineData(15, 60, 4)] [InlineData(45, 60, 1)]
+        [InlineData(30, 144, 5)] [InlineData(60, 144, 2)] [InlineData(30, 75, 3)] [InlineData(60, 75, 1)] [InlineData(30, 240, 8)]
+        public void Une_image_dure_un_nombre_entier_de_tours_d_ecran(int voulues, double hz, int tours)
+        {
+            Assert.Equal(tours * 1000 / hz, BattementImages.Periode(voulues, hz), 6);
+        }
+
+        [Fact]
+        public void Ecran_de_frequence_inconnue_ou_arrondie_par_Windows()
+        {
+            Assert.Equal(1000.0 / 30, BattementImages.Periode(30, 0), 6);
+            Assert.Equal(1000.0 / 30, BattementImages.Periode(30, 1), 6);
+            Assert.Equal(59.94, BattementImages.Vraie(59), 2);
+            Assert.Equal(60, BattementImages.Vraie(60), 6);
         }
     }
 }

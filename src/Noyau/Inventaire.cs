@@ -155,7 +155,7 @@ namespace NettoyagePC
             {
                 var m = InfosMateriel.Lire();
                 long total = m.Barrettes.Sum(b => b.Capacite);
-                string ram = Format.Taille(total > 0 ? total : InfosPc.RamGo * 1073741824.0) + (m.Barrettes.Count > 0 ? " " + m.Barrettes[0].Type + ", " + m.Barrettes.Count + " barrette(s)" : "");
+                string ram = Format.Taille(total > 0 ? total : InfosPc.RamGo * 1073741824.0) + (m.Barrettes.Count > 0 ? " " + m.Barrettes[0].Type + ", " + Pluriels.Accorder(m.Barrettes.Count + " barrette(s)") : "");
                 if (m.Reelle > 0) ram += ", " + m.Reelle + " MT/s" + (m.Bridee ? " (bridée : prévue pour " + m.Prevue + ", profil " + m.Profil + " désactivé)" : "");
                 l("Mémoire vive : " + ram);
                 if (m.CarteMere != "") l("Carte mère : " + m.CarteMere + (m.Bios != "" ? " (BIOS " + m.Bios + ")" : ""));

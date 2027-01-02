@@ -114,13 +114,13 @@ namespace NettoyagePC
             }
             if (d.NbAttendre >= 3) { Point("attention", d.NbDemarrage + " programmes se lancent au démarrage, dont " + d.NbAttendre + " qui peuvent attendre : les désactiver accélère le démarrage.", "Gérer", "page:Demarrage"); }
             else if (d.NbDemarrage >= 10) { Point("attention", d.NbDemarrage + " programmes se lancent au démarrage : Windows démarre plus lentement.", "Gérer", "page:Demarrage"); }
-            else Point("ok", d.NbDemarrage + " programme(s) au démarrage.", "Gérer", "page:Demarrage");
+            else Point("ok", Pluriels.Accorder(d.NbDemarrage + " programme(s) au démarrage."), "Gérer", "page:Demarrage");
             if (d.Malades.Count > 0) { Point("probleme", "Disque en mauvaise santé : " + string.Join(", ", d.Malades) + ". Sauvegarde tes données.", "Voir les disques", "page:Materiel"); }
             else Point("ok", "Disques en bonne santé.", "Détails", "page:Materiel");
             if (d.MpPresent && !d.MpTempsReel && d.AutresAv.Count == 0) { Point("probleme", "Protection antivirus en temps réel désactivée.", "Ouvrir Sécurité Windows", "uri:windowsdefender://threat"); }
             else if (d.MpPresent && d.MpTempsReel && d.MpAge >= 7) { Point("attention", "Signatures antivirus vieilles de " + d.MpAge + " jours.", "Mettre à jour", "action:antivirus"); }
             else if (d.AutresAv.Count > 0) Point("ok", "Antivirus actif : " + string.Join(", ", d.AutresAv), null, null);
-            else Point("ok", "Antivirus Microsoft Defender actif et à jour.", null, null);
+            else if (d.MpPresent) Point("ok", "Antivirus Microsoft Defender actif et à jour.", null, null);   // Windows n'a rien répondu : rien à affirmer
             foreach (var a in d.AccesDistants)
             {
                 Point(a.Connexions > 0 ? "probleme" : "attention", Langue.F(a.Connexions > 0 ? "{0} est ouvert et connecté : quelqu'un peut voir ton écran." : "{0} est ouvert : il permet de prendre la main sur ton PC.", a.Nom), "Vérifier", "code:bouclier");

@@ -28,15 +28,16 @@ namespace NettoyagePC.Nouveau
         /// <summary>
         /// En anglais et en espagnol, tout texte affiché (TextBlock, y compris celui des listes, cases et menus déroulants)
         /// passe par la traduction : une phrase connue de la table est remplacée, le reste (noms de fichiers, chiffres) ne
-        /// bouge pas. En français, rien n'est fait.
+        /// bouge pas. En français, seules les espaces avant « ? », « ! », « : » et dans les guillemets deviennent insécables :
+        /// ces signes se retrouvaient parfois seuls au début ou au bout d'une ligne.
         /// </summary>
         static FenetrePrincipale()
         {
             TextBlock.TextProperty.Changed.AddClassHandler<TextBlock>((tb, e) =>
             {
                 var t = e.NewValue as string;
-                if (string.IsNullOrEmpty(t) || Langue.Code == "fr") return;
-                string r = Langue.T(t);
+                if (string.IsNullOrEmpty(t)) return;
+                string r = Langue.Code == "fr" ? Habillage.Insecables(t) : Langue.T(t);
                 if (r != t) tb.Text = r;
             });
             TextBox.WatermarkProperty.Changed.AddClassHandler<TextBox>((tb, e) =>
@@ -186,7 +187,7 @@ namespace NettoyagePC.Nouveau
                 var aa = a;
                 l.Add(new EntreeCommande { Titre = a.Titre, Detail = Simulation && a.Simu ? Langue.T("en simulation : rien n'est modifié") : a.SansAdmin ? "" : Langue.T("demande l'autorisation de Windows"), Type = "Action", Faire = () => LancerAction(aa.Cle) });
             }
-            foreach (var o in new[] { new[] { "plantages", "Analyse des plantages" }, new[] { "demarrage", "Analyse du démarrage" }, new[] { "enqueteur", "Pourquoi mon PC ralentit ?" }, new[] { "sante", "Santé prédictive" },
+            foreach (var o in new[] { new[] { "plantages", "Analyse des plantages" }, new[] { "demarrage", "Analyse du démarrage" }, new[] { "enqueteur", "Pourquoi mon PC ralentit ?" }, new[] { "sante", "Santé prédictive" }, new[] { "vigie", "Velox prévient" },
                 new[] { "fps", "Preuve en FPS" }, new[] { "gardien", "Gardien en temps réel" }, new[] { "assistant", "Assistant local" }, new[] { "benchmark", "Mesure des performances" }, new[] { "batterie", "Santé de la batterie" },
                 new[] { "modejeu", "Mode jeu automatique" }, new[] { "majapps", "Mises à jour automatiques des applications" }, new[] { "photos", "Photos en double et presque identiques" },
                 new[] { "reseau", "Surveillance du réseau" },
@@ -209,6 +210,7 @@ namespace NettoyagePC.Nouveau
             l.Add(new EntreeCommande { Titre = Langue.T("Minuteur d'extinction"), Detail = Langue.T("Éteindre le PC dans un moment."), Type = "Action", Faire = () => Extinction5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Test du Wi-Fi"), Detail = Langue.T("Signal, bande, canal et conseils."), Type = "Action", Faire = () => Wifi5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Boîte noire du jeu"), Detail = Langue.T("Premium : pourquoi ton jeu a saccadé, à la seconde près"), Type = "Action", Faire = () => BoiteNoire5.Ouvrir(this) });
+            l.Add(new EntreeCommande { Titre = Langue.T("Réglage automatique"), Detail = Langue.T("Premium : Velox essaie, mesure les FPS et le son, et garde le meilleur réglage"), Type = "Action", Faire = () => ReglageAuto5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Autopilote du mode jeu"), Detail = Langue.T("Premium : les réglages qui marchent vraiment sur ton PC, prouvés partie après partie"), Type = "Action", Faire = () => Autopilote5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Qui ralentit mon PC ?"), Detail = Langue.T("Le programme qui occupe le processeur, la mémoire ou le disque en ce moment"), Type = "Action", Faire = () => Coupable5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Audio jeu"), Detail = Langue.T("Premium : égaliseur de pas pour Call of Duty / Warzone, sorties audio, Voicemeeter"), Type = "Outil", Faire = () => AudioJeu5.Ouvrir(this) });
@@ -220,6 +222,7 @@ namespace NettoyagePC.Nouveau
             l.Add(new EntreeCommande { Titre = Langue.T("Je n'ai plus de place"), Detail = Langue.T("disque plein, stockage saturé, espace insuffisant : le nettoyage et les gros fichiers"), Type = "Problème", Faire = () => Afficher("Nettoyer", true) });
             l.Add(new EntreeCommande { Titre = Langue.T("Internet est lent"), Detail = Langue.T("connexion lente, Wi-Fi faible, ping élevé, ça coupe : les outils réseau"), Type = "Problème", Faire = () => { SousPage("Outils", "Reseau"); Afficher("Outils", true); } });
             l.Add(new EntreeCommande { Titre = Langue.T("Mon PC chauffe ou fait du bruit"), Detail = Langue.T("ventilateurs bruyants, surchauffe, température : la santé prédictive"), Type = "Problème", Faire = () => OuvrirOutil("sante") });
+            l.Add(new EntreeCommande { Titre = Langue.T("J'ai moins de FPS qu'avant"), Detail = Langue.T("perte de FPS, nouveau pilote, mise à jour : Velox compare tes parties avant et après"), Type = "Problème", Faire = () => OuvrirOutil("vigie") });
             l.Add(new EntreeCommande { Titre = Langue.T("Mon PC plante"), Detail = Langue.T("écran bleu, redémarre tout seul, se bloque : l'analyse des plantages"), Type = "Problème", Faire = () => OuvrirOutil("plantages") });
             l.Add(new EntreeCommande { Titre = Langue.T("FPS en direct dans l'overlay"), Detail = Langue.T("Premium : les images par seconde de ton jeu, en direct"), Type = "Action", Faire = () => Overlay5.BasculerFps(this, null) });
             l.Add(new EntreeCommande { Titre = Langue.T("Overlay : changer de coin"), Detail = Langue.T("Haut gauche, haut droite, bas droite, bas gauche"), Type = "Action", Faire = () => Overlay5.ChangerCoin(this) });
@@ -228,6 +231,7 @@ namespace NettoyagePC.Nouveau
             l.Add(new EntreeCommande { Titre = Langue.T("Rejoindre le Discord"), Detail = Langue.T("Le serveur officiel de Velox : aide, nouveautés, concours"), Type = "Action", Faire = () => { try { Programmes.Ouvrir(Boutique.UrlDiscord); } catch { } } });
             l.Add(new EntreeCommande { Titre = Langue.T("Partager mon rang sur Discord"), Detail = Langue.T("Copie ton code de joueur pour la commande /score"), Type = "Action", Faire = () => Progression5.PartagerDiscord(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Résoudre un problème"), Detail = Langue.T("Aide : Velox vérifie le son, Pas boostés, l'égaliseur et ses fonctions, puis te dit quoi faire"), Type = "Problème", Alias = "aide help ticket support souci bug", Faire = () => Afficher("Assistance", true) });
+            l.Add(new EntreeCommande { Titre = Langue.T("Velox te parle"), Detail = Langue.T("Dis ce qui ne va pas en jeu : Velox répare et te répond dans le casque"), Type = "Outil", Alias = "voix vocal micro parler voice speak voz", Faire = () => Voix5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Signaler un problème"), Detail = Langue.T("Rapport anonyme, montré avant l'envoi"), Type = "Action", Faire = () => Signaler5.Ouvrir(this) });
             l.Add(new EntreeCommande { Titre = Langue.T("Visite guidée"), Detail = Langue.T("30 secondes pour découvrir l'interface"), Type = "Action", Faire = () => { Afficher("Accueil", false); Visite5.Lancer(this); } });
             l.Add(new EntreeCommande { Titre = Langue.T("Avant / après"), Detail = Langue.T("Tes derniers nettoyages comparés"), Type = "Action", Faire = () => Ouvrir("Avant / après", Gains5.Comparaisons(AvantApres.Liste()), 720) });
@@ -280,14 +284,14 @@ namespace NettoyagePC.Nouveau
             OptionOuverte(cle);
             if (ouvert) optionsOuvertes.Add(cle); else optionsOuvertes.Remove(cle);
             if (Source.Immediat) return;   // aperçus et essais : rien n'est enregistré
-            try { var r = Parametres.Lire(); r.OptionsOuvertes = string.Join(",", optionsOuvertes); r.Ecrire(); } catch { }
+            try { var r = Parametres.LirePourModifier(); r.OptionsOuvertes = string.Join(",", optionsOuvertes); r.Ecrire(); } catch { }
         }
 
         /// <summary>Modifie et enregistre les réglages (même fichier que la version 4) ; rien n'est écrit pendant les aperçus.</summary>
         internal void EnregistrerReglage(Action<Parametres> modifier)
         {
             if (Source.Immediat) return;
-            try { var r = Parametres.Lire(); modifier(r); r.Ecrire(); }
+            try { var r = Parametres.LirePourModifier(); modifier(r); r.Ecrire(); }
             catch (Exception ex) { JournalDemarrage.Erreur("réglages (version 5)", ex); }
         }
 
@@ -428,7 +432,7 @@ namespace NettoyagePC.Nouveau
         {
             var outils = new Dictionary<string, Action>
             {
-                { "batterie", () => Batterie5.Ouvrir(this) }, { "sante", () => Sante5.Ouvrir(this) },
+                { "batterie", () => Batterie5.Ouvrir(this) }, { "sante", () => Sante5.Ouvrir(this) }, { "vigie", () => Vigie5.Ouvrir(this) },
                 { "gardien", () => Gardien5.Ouvrir(this) }, { "sauvegardeauto", () => Gardien5.Ouvrir(this) }, { "enqueteur", () => Enqueteur5.Ouvrir(this) },
                 { "fps", () => Fps5.Ouvrir(this) }, { "plantages", () => Plantages5.Ouvrir(this) }, { "demarrage", () => Demarrage5.Ouvrir(this) },
                 { "assistant", () => Assistant5.Ouvrir(this) }, { "benchmark", () => Benchmark5.Ouvrir(this) },
@@ -449,6 +453,7 @@ namespace NettoyagePC.Nouveau
             if (cle == "extinction") { Extinction5.Ouvrir(this); return true; }
             if (cle == "wifi") { Wifi5.Ouvrir(this); return true; }
             if (cle == "boitenoire") { BoiteNoire5.Ouvrir(this); return true; }
+            if (cle == "reglageauto") { ReglageAuto5.Ouvrir(this); return true; }
             if (cle == "autopilote") { Autopilote5.Ouvrir(this); return true; }
             if (cle == "coupable") { Coupable5.Ouvrir(this); return true; }
             if (cle == "audiojeu") { AudioJeu5.Ouvrir(this); return true; }
@@ -505,7 +510,7 @@ namespace NettoyagePC.Nouveau
         {
             Source = source;
             Title = "Velox";
-            Width = 1240; Height = 800; MinWidth = 980; MinHeight = 640;
+            Width = 1240; Height = 800; MinWidth = EtatFenetre.LargeurMin; MinHeight = EtatFenetre.HauteurMin;
             // pas de barre de titre Windows : le contenu de Velox occupe toute la fenêtre, « réduire » et « quitter »
             // sont dans l'en-tête, et la fenêtre se déplace en tirant le haut (en-tête ou logo). Windows garde les bords
             // pour redimensionner, l'ombre, et l'aimantation (Win+flèches, glisser contre un bord de l'écran).
@@ -519,6 +524,13 @@ namespace NettoyagePC.Nouveau
             // taille, position et dernière rubrique de la fois d'avant ; le × peut laisser Velox en fond (raccourcis en jeu)
             Retenir = OperatingSystem.IsWindows() && !source.Immediat && App.FichierEssaiDemarrage == null && !Installation5.Apercu;
             if (Retenir) RetablirFenetre();
+            if (OperatingSystem.IsWindows() && !source.Immediat)
+            {
+                TenirDansEcran(true);
+                PremiereOuverture(() => TenirDansEcran(true));
+                ScalingChanged += (s, e) => TenirDansEcran(false);
+                try { Screens.Changed += (s, e) => TenirDansEcran(true); } catch { }
+            }
             Closing += (s, e) => SurFermeture(e);
             Construire();
             Horloge.Fenetre = this;
@@ -527,6 +539,8 @@ namespace NettoyagePC.Nouveau
             Closed += (s, e) => Licence.Change -= surLicence;
             // profil Gamer : raccourci Ctrl+Alt+O de l'overlay en jeu, et suivi des sessions de mode jeu
             PremiereOuverture(() => { try { Overlay5.Initialiser(this); } catch (Exception ex) { JournalDemarrage.Erreur("overlay en jeu", ex); } });
+            // 6.0 : la voix repart si elle était allumée (coupée par défaut, le micro n'est pas ouvert)
+            PremiereOuverture(() => { try { Voix5.Demarrer(this); } catch (Exception ex) { JournalDemarrage.Erreur("voix", ex); } });
             // Audio jeu : veille de l'Auto Warzone et de la sortie par défaut (rien n'est lu tant que l'outil ne sert pas)
             Opened += (s, e) => { try { AudioJeu5.Demarrer(this); } catch (Exception ex) { JournalDemarrage.Erreur("audio jeu", ex); } };
             // BOOST automatique (Premium, par le gardien) : le bouton BOOST suit la partie, rapport de session à la fin
@@ -597,6 +611,7 @@ namespace NettoyagePC.Nouveau
         // ------------------------------------------------------------ construction (refaite à chaque changement de thème)
         private void Construire()
         {
+            Habillage.HabillerChamps(Resources);
             var P = Habillage.P;
             Background = Habillage.Pinceau(P.Fond);
             // mode simple : pas de menu, un seul écran à trois gros boutons
@@ -617,6 +632,8 @@ namespace NettoyagePC.Nouveau
             droite.Children.Add(new Panel { Children = { contenu, balayage } });
             racine.Children.Add(droite);
             // calque des questions (par-dessus tout, caché tant qu'aucune question n'est posée)
+            // style ou thème changé par Ctrl+K au-dessus d'une fenêtre ouverte : elle se ferme proprement (ses minuteries aussi)
+            if (calqueDialogue != null) foreach (var ouverte in calqueDialogue.Children.OfType<FenetreInterieure>().ToList()) ouverte.Fermer();
             calqueDialogue = new Panel { IsVisible = false };
             var fond = new Panel();
             if (Habillage.Hud) fond.Children.Add(new GrilleFond { IsHitTestVisible = false });   // grille holographique derrière les pages
@@ -637,8 +654,8 @@ namespace NettoyagePC.Nouveau
             var noms = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             noms.Children.Add(new TextBlock { Text = Habillage.Hud || Habillage.Arrondi ? "VELOX" : "Velox", FontFamily = Habillage.Affichage, FontSize = 17, FontWeight = Habillage.Hud ? FontWeight.Bold : FontWeight.SemiBold, Foreground = Brushes.White });
             string version = Installation5.Apercu ? Langue.T("Version 5.0 · aperçu") : Langue.T("Version") + " " + Appli.Version;
-            if (Habillage.Hud && !Installation5.Apercu) version = "v" + Appli.Version + " · " + Langue.T(Habillage.Gamer ? "MODE GAMER" : "EN LIGNE");
-            if (Habillage.Arrondi && !Installation5.Apercu) version = "v" + Appli.Version + " · " + Langue.T(Habillage.Gamer ? "mode gamer" : "en ligne");
+            if (Habillage.Hud && !Installation5.Apercu) version = "v" + Appli.Version + (Habillage.Gamer ? " · " + Langue.T("MODE GAMER") : "");
+            if (Habillage.Arrondi && !Installation5.Apercu) version = "v" + Appli.Version + (Habillage.Gamer ? " · " + Langue.T("mode gamer") : "");
             noms.Children.Add(new TextBlock { Text = Habillage.Hud ? version.ToUpper(Langue.Culture) : version, FontFamily = Habillage.Hud ? Habillage.Console : Habillage.Corps, FontSize = Habillage.Hud ? 10.5 : 11, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 150, Foreground = Habillage.Pinceau(Habillage.Hud ? Color.FromRgb(111, 168, 188) : Color.FromRgb(138, 160, 180)) });
             tete.Children.Add(noms);
             // le haut de la barre de menu (logo) sert aussi à déplacer la fenêtre ; une bande transparente couvre la marge
@@ -751,6 +768,14 @@ namespace NettoyagePC.Nouveau
             ZoneRecherche = recherche;
             recherche.PointerReleased += (s, e) => OuvrirPalette();
             recherche.IsVisible = !ModeSimple;
+            // petite fenêtre : la recherche se resserre pour laisser le titre de la page entier
+            g.SizeChanged += (s, e) =>
+            {
+                bool serre = e.NewSize.Width < 780;
+                if (recherche.Width == (serre ? 160 : 250)) return;
+                recherche.Width = serre ? 160 : 250;
+                ((Grid)recherche.Child).Children[1].IsVisible = !serre;   // « Ctrl+K » : rappelé dans les Réglages et l'Aide
+            };
             droite.Children.Add(recherche);
             var bTheme = new BoutonNoyau("", false, 38, 38) { Icone = P.Sombre ? "soleil" : "lune" };
             ToolTip.SetTip(bTheme, P.Sombre ? "Passer en thème clair" : "Passer en thème sombre");
@@ -760,9 +785,11 @@ namespace NettoyagePC.Nouveau
             // boutons de la fenêtre (il n'y a plus de barre de titre Windows)
             var bReduire = new BoutonFenetre("reduire") { VerticalAlignment = VerticalAlignment.Center };
             bReduire.Clic += () => WindowState = WindowState.Minimized;
+            bAgrandir = new BoutonFenetre("agrandir") { VerticalAlignment = VerticalAlignment.Center, Agrandie = WindowState == WindowState.Maximized };
+            bAgrandir.Clic += () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
             var bQuitter = new BoutonFenetre("quitter") { VerticalAlignment = VerticalAlignment.Center };
             bQuitter.Clic += () => Close();
-            droite.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 0, -10, 0), VerticalAlignment = VerticalAlignment.Center, Children = { bReduire, bQuitter } });
+            droite.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 0, -10, 0), VerticalAlignment = VerticalAlignment.Center, Children = { bReduire, bAgrandir, bQuitter } });
             Grid.SetColumn(droite, 1);
             g.Children.Add(droite);
             cadre.Children.Add(g);
@@ -782,7 +809,7 @@ namespace NettoyagePC.Nouveau
                 long derniere = -1000;
                 ambianceRgb = ms =>
                 {
-                    if (ms - derniere < 33) return;   // 30 images par seconde suffisent pour un dégradé qui glisse
+                    if (ms - derniere < 30) return;   // 30 images par seconde suffisent pour un dégradé qui glisse
                     derniere = ms;
                     double d = (ms % 6000) / 6000.0;
                     for (int k = 0; k < arrets.Count; k++) arrets[k].Color = Habillage.Rgb(k / 6.0 - d);
@@ -843,6 +870,27 @@ namespace NettoyagePC.Nouveau
             PropertyChanged += (s, e) => { if (e.Property == BoundsProperty) NoterNormale(); };
         }
 
+        /// <summary>Petit écran ou zoom de Windows (1366 × 768, portable 1080p à 150 %) : la fenêtre de 1240 × 800 y dépassait en haut et
+        /// en bas, avec les boutons « réduire » et « quitter » hors de l'écran. Elle prend au plus la zone libre de son écran.</summary>
+        private void TenirDansEcran(bool taille)
+        {
+            try
+            {
+                var ecran = (IsVisible ? Screens.ScreenFromWindow(this) : WindowStartupLocation == WindowStartupLocation.Manual ? Screens.ScreenFromPoint(Position) : null) ?? Screens.Primary;
+                if (ecran == null || ecran.Scaling <= 0) return;
+                double l = ecran.WorkingArea.Width / ecran.Scaling, h = ecran.WorkingArea.Height / ecran.Scaling;
+                if (l < 300 || h < 300) return;
+                MinWidth = Math.Min(EtatFenetre.LargeurMin, l); MinHeight = Math.Min(EtatFenetre.HauteurMin, h);
+                if (!taille || WindowState != WindowState.Normal) return;
+                bool reduite = false;
+                if (Width > l) { Width = l; reduite = true; }
+                if (Height > h) { Height = h; reduite = true; }
+                // déjà affichée (écran changé, station d'accueil débranchée) : l'en-tête reste sur l'écran
+                if (reduite && IsVisible) Position = new PixelPoint(ecran.WorkingArea.X + (int)((l - Width) * ecran.Scaling / 2), ecran.WorkingArea.Y + (int)((h - Height) * ecran.Scaling / 2));
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("fenêtre (taille de l'écran)", ex); }
+        }
+
         private void NoterNormale()
         {
             if (WindowState != WindowState.Normal || !IsVisible) return;
@@ -868,7 +916,7 @@ namespace NettoyagePC.Nouveau
         }
 
         /// <summary>Des raccourcis en jeu ne marchent que Velox ouvert : Ctrl+Alt+F6 à F10 (Studio son), Ctrl+Alt+O (overlay).</summary>
-        private static bool RaccourcisEnJeu { get { return RaccourcisAudio.Actifs || Overlay5.RaccourciActif; } }
+        private static bool RaccourcisEnJeu { get { return RaccourcisAudio.Actifs || Overlay5.RaccourciActif || Voix5.Active; } }
 
         private void SurFermeture(WindowClosingEventArgs e)
         {
@@ -941,8 +989,11 @@ namespace NettoyagePC.Nouveau
             catch (Exception ex) { JournalDemarrage.Erreur("icône près de l'horloge", ex); }
         }
 
+        private BoutonFenetre bAgrandir;
+
         private void AjusterMarges()
         {
+            if (bAgrandir != null) bAgrandir.Agrandie = WindowState == WindowState.Maximized;
             if (Content is Control c) c.Margin = WindowState == WindowState.Maximized ? OffScreenMargin : default;
         }
 
@@ -994,8 +1045,15 @@ namespace NettoyagePC.Nouveau
                 Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { point, texte } },
                 Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
             };
-            Avalonia.Controls.ToolTip.SetTip(b, "Au premier lancement, rien n'est modifié : tu vois ce qui serait fait. Clique pour passer en mode réel.");
-            b.PointerReleased += (s, e) => { Simulation = !Simulation; Construire(); };
+            ToolTip.SetTip(b, Langue.T(Simulation ? "Simulation : tu vois ce qui serait fait, rien n'est modifié. Clique pour revenir en mode réel."
+                : "Velox agit pour de vrai. Clique pour passer en simulation : tu vois ce qui serait fait, rien n'est modifié."));
+            b.PointerReleased += (s, e) =>
+            {
+                if (Simulation) { Simulation = false; Construire(); return; }
+                // un clic par erreur ne doit plus arrêter Velox sans le dire : un nettoyage ne libérait alors plus rien
+                Demander("Passer en simulation ?", "En simulation, Velox montre ce qu'il ferait, sans rien modifier : un nettoyage ne libère rien. Pour revenir en mode réel, clique de nouveau sur ce bouton.",
+                    "Passer en simulation", "Rester en mode réel", oui => { if (oui) { Simulation = true; Construire(); } });
+            };
             return b;
         }
 
@@ -1080,6 +1138,23 @@ namespace NettoyagePC.Nouveau
             Construire();
         }
 
+        /// <summary>La page demandée. Si elle ne peut pas être construite, un message à sa place : Velox reste ouvert.
+        /// (contrôle après installation, captures et essais : l'erreur remonte, elle doit être vue)</summary>
+        private Control CreerPage(Rubrique r)
+        {
+            if (Source.Immediat) return r.Page();
+            try { return r.Page(); }
+            catch (Exception ex)
+            {
+                JournalDemarrage.Erreur("page « " + r.Cle + " »", ex);
+                return new TextBlock
+                {
+                    Text = Langue.T("Cette page n'a pas pu s'ouvrir. Le reste de Velox marche normalement : demande de l'aide dans la rubrique Aide, l'erreur est notée dans le rapport."),
+                    Margin = new Thickness(28, 20), FontFamily = Habillage.Corps, FontSize = 15, Foreground = Habillage.Pinceau(Habillage.P.Orange), TextWrapping = TextWrapping.Wrap,
+                };
+            }
+        }
+
         public void Afficher(string cle, bool anime)
         {
             if (ModeSimple)
@@ -1100,8 +1175,10 @@ namespace NettoyagePC.Nouveau
             if (numeroRubrique != null) numeroRubrique.Text = Langue.T("MODULE") + " " + (rang >= 0 ? (rang + 1).ToString("00") : "00") + " // " + Langue.T(Habillage.Gamer && r.Cle == "Accueil" ? "QG GAMER" : Module(r.Cle)).ToUpper(Langue.Culture);
             if (iconeEntete != null) { iconeEntete.Cle = r.Cle; iconeEntete.InvalidateVisual(); }
             if (anime && change && Habillage.Animations && !Habillage.Arrondi) { Decoder(nom); Balayer(); if (balayage != null) balayage.Lancer(); } else titre.Text = nom;
-            PoserPage(new ScrollViewer { Content = r.Page(), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            PoserPage(new ScrollViewer { Content = CreerPage(r), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             PlacerIndicateur(anime);
+            // petit écran : le menu défile, la rubrique ouverte (Ctrl+9, bouton d'une page) reste en vue
+            ElementMenu choisi; if (menu.TryGetValue(r.Cle, out choisi)) choisi.BringIntoView();
         }
 
         // ---- fenêtre cachée ou réduite (en jeu) : la page est mise de côté

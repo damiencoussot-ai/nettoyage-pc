@@ -63,7 +63,7 @@ namespace NettoyagePC.Nouveau
             ClipToBounds = true;
             ambiance = t =>
             {
-                if (t - derniere < 16) return;
+                if (t - derniere < 12) return;
                 derniere = t; decalage = (t % 1400) / 1400.0; InvalidateVisual();
             };
             AttachedToVisualTree += (s, e) => Horloge.Ambiance(ambiance);
@@ -187,7 +187,6 @@ namespace NettoyagePC.Nouveau
             string[] lignes =
             {
                 "Alimentation : performances élevées",
-                "Mémoire vive libérée",
                 "Applications gourmandes repérées (rien n'est fermé)",
                 "Prêt. Bonne partie, GG !",
             };

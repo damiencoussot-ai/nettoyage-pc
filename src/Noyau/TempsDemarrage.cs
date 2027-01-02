@@ -29,7 +29,7 @@ namespace NettoyagePC
                     if (l.Any(x => Math.Abs((x.Item1 - allumage).TotalMinutes) < 2)) return;
                     l.Add(Tuple.Create(allumage, Math.Round(secondes, 1)));
                     Directory.CreateDirectory(Chemins.Local);
-                    File.WriteAllText(Fichier, Json.Ecrire(l.OrderByDescending(x => x.Item1).Take(200)
+                    FichierPartage.Remplacer(Fichier, Json.Ecrire(l.OrderByDescending(x => x.Item1).Take(200)
                         .Select(x => (object)new Dictionary<string, object> { { "Date", x.Item1.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }, { "Secondes", x.Item2 } }).ToList()));
                 }
             }

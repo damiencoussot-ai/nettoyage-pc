@@ -122,7 +122,7 @@ namespace NettoyagePC
 
         /// <summary>Programmes du système ou de la mesure elle-même : jamais désignés comme coupables.</summary>
         private static readonly HashSet<string> Ignores = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "System", "Registry", "Memory Compression", "smss", "csrss", "wininit", "winlogon", "lsass", "services", "dwm", "fontdrvhost", "Velox", "NettoyagePC", "PresentMon", "audiodg", "Secure System", "Idle", "_Total", "conhost" };
+            { "System", "Registry", "Memory Compression", "smss", "csrss", "wininit", "winlogon", "lsass", "services", "dwm", "fontdrvhost", "Velox", "NettoyagePC", "PresentMon", "piper", "audiodg", "Secure System", "Idle", "_Total", "conhost" };
 
         public static bool Ignore(string nom) { return Ignores.Contains(nom ?? ""); }
 
@@ -361,6 +361,7 @@ namespace NettoyagePC
         {
             if (s == null) return;
             try { Enregistrer(s); } catch { }
+            Vigie.NoterFps(s);   // « Velox prévient » : une ligne par partie, comparée dans le temps
             var a = PartieFinie;
             if (a != null) { try { a(s); } catch { } }
         }
@@ -498,7 +499,7 @@ namespace NettoyagePC
                 var l = Parties();
                 l.Insert(0, s);
                 Directory.CreateDirectory(Chemins.Local);
-                File.WriteAllText(Fichier, Json.Ecrire(l.Take(20).Select(x => (object)VersDico(x)).ToList()));
+                FichierPartage.Remplacer(Fichier, Json.Ecrire(l.Take(20).Select(x => (object)VersDico(x)).ToList()));
             }
         }
 

@@ -68,6 +68,7 @@ namespace NettoyagePC.Nouveau
                 CarteAction.Code("Preuve en FPS", "Mesure les images par seconde réelles d'un jeu, avant puis après un réglage : tu vois le vrai gain, en chiffres (PresentMon, l'outil gratuit d'Intel).", "Mesurer un jeu", () => Fps5.OuvrirPremium(f), true),
                 CarteAction.Code("Réglages des jeux", "Mode jeu de Windows, planification matérielle du GPU, optimisations pour le jeu en fenêtré : l'état de chacun et un conseil.", "Voir les réglages", () => ReglagesWindows5.Jeux(f)),
                 CarteAction.Code("Boîte noire du jeu", "Ton jeu saccade ? Pendant les FPS en direct (Premium), Velox enregistre ta partie et t'explique chaque saccade : un programme en arrière-plan, la chaleur, la mémoire, le disque… avec le FPS minimum et une note de fluidité.", "Voir le rapport", () => BoiteNoire5.Ouvrir(f)),
+                CarteAction.Code("Réglage automatique", "Velox reconnaît ton jeu et ton casque, essaie plusieurs réglages pendant tes vraies parties, mesure les FPS et le son, puis garde le meilleur (Premium). Un réglage qui n'apporte rien de mesurable n'est pas gardé.", "Ouvrir", () => ReglageAuto5.Ouvrir(f), true),
                 CarteAction.Code("Autopilote du mode jeu", "Les optimiseurs promettent des FPS sans le vérifier. L'Autopilote (Premium) essaie chaque réglage sur tes vraies parties, avec et sans, et garde seulement ce qui marche sur ton PC, preuve à l'appui. Rien n'est jamais fermé.", "Ouvrir", () => Autopilote5.Ouvrir(f)),
                 CarteAction.Code("Audio jeu", "Entends mieux les pas et les recharges dans Call of Duty / Warzone (Premium) : rubrique Studio son. Profils d'égaliseur, spectre en direct, sorties audio et Voicemeeter. Le jeu n'est jamais touché, et tout s'annule dans l'Historique.", "Ouvrir le studio", () => AudioJeu5.Ouvrir(f)),
                 CarteAction.Code("Ping des serveurs de jeu", "Le temps de réponse entre ton PC et les grandes régions de serveurs (Paris, Francfort, Londres, États-Unis…) : choisis la région la plus rapide dans tes jeux.", "Mesurer le ping", () => PingJeu5.Ouvrir(f)),
@@ -89,7 +90,7 @@ namespace NettoyagePC.Nouveau
         private readonly BoutonNoyau bAttendre;
         private List<ElementDemarrage> liste = new List<ElementDemarrage>();
         private List<ElementDiffere> differes = new List<ElementDiffere>();
-        private readonly ComboBox delai = new ComboBox { Width = 110 };
+        private readonly ComboBox delai = new ComboBox { MinWidth = 140 };
         private bool enLecture;
 
         /// <summary>(captures) liste d'exemple : rien n'est lu sur le PC.</summary>
@@ -126,7 +127,7 @@ namespace NettoyagePC.Nouveau
                 detail.Text = el.Nom + " · " + Langue.T(c.TexteChoix) + " · " + Langue.T("impact") + " " + Langue.T(c.TexteImpact).ToLower(Langue.Culture) + " — " + Langue.T(c.Conseil);
                 detail.Foreground = Habillage.Pinceau(c.Choix == ChoixDemarrage.PeutAttendre ? Habillage.P.Accent : Habillage.P.Texte);
             };
-            Children.Add(new Border { Child = tableau, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3), ClipToBounds = true });
+            Children.Add(Habillage.Cadre(tableau));
             Children.Add(detail);
             info = new TextBlock { Text = "", FontFamily = Habillage.Corps, FontSize = 12.5, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap };
             var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
@@ -307,7 +308,7 @@ namespace NettoyagePC.Nouveau
                 new Colonne("Version", "1.2*"));
             tableau.HauteurListe = 440;
             tableau.DoubleClic += o => Desinstaller();
-            Children.Add(new Border { Child = tableau, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3), ClipToBounds = true });
+            Children.Add(Habillage.Cadre(tableau));
             var boutons = new WrapPanel { Orientation = Orientation.Horizontal };
             var bDes = new BoutonNoyau("Désinstaller", true, 140, 32) { TaillePolice = 13.5, Margin = new Thickness(0, 0, 10, 6) };
             bDes.Clic += Desinstaller;
@@ -319,7 +320,11 @@ namespace NettoyagePC.Nouveau
             bInutiles.Clic += () => AppsInutiles5.Ouvrir(F);
             boutons.Children.Add(bDes); boutons.Children.Add(bActu); boutons.Children.Add(bParam); boutons.Children.Add(bInutiles);
             Children.Add(boutons);
-            recherche.TextChanged += (s, e) => Afficher();
+            // la liste (souvent des centaines de lignes) est refaite quand la frappe s'arrête, pas à chaque lettre
+            var attente = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+            attente.Tick += (s, e) => { attente.Stop(); Afficher(); };
+            recherche.TextChanged += (s, e) => { attente.Stop(); attente.Start(); };
+            DetachedFromVisualTree += (s, e) => attente.Stop();
             AttachedToVisualTree += (s, e) => { if (applications.Count == 0) Charger(); };
         }
 

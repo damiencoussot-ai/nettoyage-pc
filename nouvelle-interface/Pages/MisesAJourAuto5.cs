@@ -20,8 +20,9 @@ namespace NettoyagePC.Nouveau
         public static void AuDemarrage(FenetrePrincipale f, bool profilCree)
         {
             bool nouveautes = false;
+            try { nouveautes = MontrerMajRatee(f); } catch (Exception ex) { JournalDemarrage.Erreur("mise à jour non installée (version 5)", ex); }
             // 5.7 : annonce du nouveau nom (une fois), puis 5.5 : annonce du nouveau look
-            try { nouveautes = AnnonceVelox5.SiBesoin(f, profilCree); } catch (Exception ex) { JournalDemarrage.Erreur("annonce du nouveau nom (version 5)", ex); }
+            try { if (!nouveautes) nouveautes = AnnonceVelox5.SiBesoin(f, profilCree); } catch (Exception ex) { JournalDemarrage.Erreur("annonce du nouveau nom (version 5)", ex); }
             // 5.5 : annonce du nouveau look (une fois), à la place des nouveautés habituelles
             try { if (!nouveautes) nouveautes = Annonce5.SiBesoin(f, profilCree); } catch (Exception ex) { JournalDemarrage.Erreur("annonce du nouveau look (version 5)", ex); }
             try { if (!nouveautes) nouveautes = profilCree && MontrerNouveautes(f); } catch (Exception ex) { JournalDemarrage.Erreur("nouveautés (version 5)", ex); }
@@ -36,6 +37,37 @@ namespace NettoyagePC.Nouveau
             minuteur = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
             minuteur.Tick += (s, e) => Chercher(f);
             minuteur.Start();
+        }
+
+        // ------------------------------------------------------------------ mise à jour lancée, mais pas installée
+
+        private static string FichierMaj { get { return Chemins.Fichier("maj-lancee.txt"); } }
+        /// <summary>Version que l'installateur n'a pas pu mettre en place ici : plus proposée à l'ouverture ("" : aucune).</summary>
+        private static string ratee = "";
+
+        /// <summary>Ce que dit le fichier « version » ou « version|vue » écrit au lancement de l'installateur : la version
+        /// demandée est-elle toujours plus récente que celle qui tourne, et faut-il encore le dire ?</summary>
+        internal static string VersionRatee(string contenu, string actuelle, out bool aDire)
+        {
+            var m = Regex.Match((contenu ?? "").Trim(), @"^(\d+(?:\.\d+){1,3})(\|vue)?$");
+            aDire = m.Success && !m.Groups[2].Success && MisesAJour.Comparer(m.Groups[1].Value, actuelle) > 0;
+            return m.Success && MisesAJour.Comparer(m.Groups[1].Value, actuelle) > 0 ? m.Groups[1].Value : "";
+        }
+
+        /// <summary>L'installateur garde l'ancienne version si la nouvelle ne démarre pas : sans ce message, Velox se rouvrait
+        /// comme si de rien n'était, puis proposait encore la même mise à jour.</summary>
+        private static bool MontrerMajRatee(FenetrePrincipale f)
+        {
+            if (!File.Exists(FichierMaj)) return false;
+            bool aDire; ratee = VersionRatee(File.ReadAllText(FichierMaj), Appli.Version, out aDire);
+            if (ratee == "") { File.Delete(FichierMaj); return false; }
+            if (!aDire) return false;
+            JournalDemarrage.Noter("Mise à jour " + ratee + " non installée : version " + Appli.Version + " gardée.");
+            FichierSur.EcrireInterface(FichierMaj, ratee + "|vue");
+            f.Demander(Langue.F("Velox {0} n'a pas pu s'installer", ratee),
+                Langue.F("La nouvelle version n'a pas passé son contrôle de démarrage, ou un autre programme a bloqué l'installation. Velox {0} est toujours là, avec tes réglages, ton historique et Premium.\n\nVelox ne te proposera plus cette version à l'ouverture. Tu peux réessayer dans la rubrique Mises à jour.", Appli.Version),
+                "Compris", null, r => { });
+            return true;
         }
 
         /// <summary>
@@ -69,7 +101,7 @@ namespace NettoyagePC.Nouveau
             f.EnregistrerReglage(r => r.ResumeSemaine = aujourdhui);
             Task.Run(() => ResumeSemaine.Calculer()).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
-                if (t.Result == null) return;
+                if (t.IsFaulted || t.Result == null) return;
                 // après le message « Prêt » du bilan
                 DispatcherTimer.RunOnce(() => f.Statut(t.Result.Texte), TimeSpan.FromSeconds(4));
             }));
@@ -79,7 +111,7 @@ namespace NettoyagePC.Nouveau
         {
             Task.Run(() => ResumeSemaine.Calculer()).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
-                if (t.Result != null) f.Demander(t.Result.Titre, t.Result.Texte, "Compris", null, r => { });
+                if (!t.IsFaulted && t.Result != null) f.Demander(t.Result.Titre, t.Result.Texte, "Compris", null, r => { });
             }));
         }
 
@@ -111,7 +143,7 @@ namespace NettoyagePC.Nouveau
             Task.Run(() => { try { return MisesAJour.Verifier(); } catch { return null; } }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
                 var v = t.Result == null ? null : t.Result.FirstOrDefault();
-                if (v == null || v.UrlSetup == "" || v.UrlHash == "" || MisesAJour.Comparer(v.Version, Appli.Version) <= 0 || proposee || installation) return;
+                if (v == null || v.UrlSetup == "" || v.UrlHash == "" || MisesAJour.Comparer(v.Version, Appli.Version) <= 0 || (ratee != "" && MisesAJour.Comparer(v.Version, ratee) == 0) || proposee || installation) return;
                 proposee = true;   // une seule question par ouverture (« Plus tard »)
                 var integre = JournalVersions.Liste.FirstOrDefault(x => x.Key == v.Version);
                 var points = integre.Value != null ? integre.Value.Select(Langue.T).ToList()
@@ -146,7 +178,7 @@ namespace NettoyagePC.Nouveau
                 return ok;
             }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
-                if (t.Result) { F.Statut("Installation de la mise à jour…"); F.Close(); return; }
+                if (t.Result) { try { FichierSur.EcrireInterface(FichierMaj, v.Version); } catch { } F.Statut("Installation de la mise à jour…"); F.Close(); return; }
                 installation = false;
                 if (echec != null) echec();
                 F.Statut("Mise à jour non installée.", true);

@@ -163,6 +163,12 @@ namespace NettoyagePC
             public int LongSecondes, LongMax, LongTics, LongEnnemis;
             /// <summary>Casque absent (débranché, éteint, en veille) : le moteur l'attend et repart tout seul à son retour.</summary>
             public bool AttenteCasque;
+            /// <summary>Le câble est en 5.1 ou 7.1, mais le jeu ne joue que devant (VoiesDuJeu).</summary>
+            public bool DevantSeulement;
+            /// <summary>Le casque est lui-même réglé en 5.1 ou 7.1 dans Windows : Velox lui donne toutes les voies, sans son 3D.</summary>
+            public bool CasqueMultivoies;
+            /// <summary>Le jeu a joué sur les côtés ou derrière, et Velox réunit les voies pour un casque stéréo.</summary>
+            public bool AutourEntendu;
         }
 
         public static bool EnMarche()
@@ -210,6 +216,7 @@ namespace NettoyagePC
                     && int.TryParse(p[13], NumberStyles.Integer, c, out lt) && int.TryParse(p[14], NumberStyles.Integer, c, out le))
                 { e.LongMax = Math.Max(0, Math.Min(3600, lm)); e.LongSecondes = Math.Max(0, Math.Min(e.LongMax, ls)); e.LongTics = Math.Max(0, lt); e.LongEnnemis = Math.Max(0, le); }
                 if (p.Length >= 16) e.AttenteCasque = p[15] == "1";
+                if (p.Length >= 17) { e.DevantSeulement = p[16] == "2"; e.CasqueMultivoies = p[16] == "3"; e.AutourEntendu = p[16] == "1"; }
             }
             catch { }
             return e;
@@ -217,13 +224,13 @@ namespace NettoyagePC
 
         private static string LigneEtat(bool marche, int latence, double reduction, bool jeu, string erreur, int canaux = 0, double reductionArme = 0,
             int reecoute = 0, int reecouteSecondes = 0, int memoire = 0, string jeuCle = "", int longSec = 0, int longMax = 0, int longTics = 0, int longEnnemis = 0,
-            bool attenteCasque = false)
+            bool attenteCasque = false, int voies = 0)
         {
             var c = CultureInfo.InvariantCulture;
             return (marche ? "marche" : "arret") + "|" + latence.ToString(c) + "|" + reduction.ToString("F1", c) + "|" + (jeu ? "1" : "0") + "|" + (erreur ?? "").Replace('|', ' ').Replace('\n', ' ').Replace('\r', ' ') + "|" + canaux.ToString(c) + "|" + reductionArme.ToString("F1", c)
                 + "|" + reecoute.ToString(c) + "|" + reecouteSecondes.ToString(c) + "|" + memoire.ToString(c) + "|" + (jeuCle ?? "")
                 + "|" + longSec.ToString(c) + "|" + longMax.ToString(c) + "|" + longTics.ToString(c) + "|" + longEnnemis.ToString(c)
-                + "|" + (attenteCasque ? "1" : "0");
+                + "|" + (attenteCasque ? "1" : "0") + "|" + voies.ToString(c);
         }
 
         /// <summary>Écrit l'état d'un coup (fichier temporaire puis remplacement) : la page ne lit jamais une ligne à moitié écrite.</summary>
@@ -357,6 +364,7 @@ namespace NettoyagePC
         {
             if (!Natif.EstWindows) return "Windows uniquement.";
             if (EnMarche()) return "";
+            if (Appli.Controle) return "Contrôle de l'installation en cours.";
             try
             {
                 var psi = new ProcessStartInfo(Chemins.Exe, "--moteur-son") { UseShellExecute = false, CreateNoWindow = true };
@@ -375,7 +383,7 @@ namespace NettoyagePC
         {
             try
             {
-                if (!Natif.EstWindows) return;
+                if (!Natif.EstWindows || Appli.Controle) return;
                 var r = Lire();
                 if (!r.Actif)
                 {
@@ -470,6 +478,8 @@ namespace NettoyagePC
             public int Manques, Pertes;
             /// <summary>(casque) câble en 5.1 / 7.1, casque stéréo : Velox réunit les voies lui-même (voir ReunirStereo).</summary>
             public bool EnStereo; public float[] Stereo = new float[0]; public float GainStereo = 1;
+            /// <summary>Son 3D pour casque (voir Son3D) et profil voulu en ce moment (0 : coupé, ou aucun jeu en cours).</summary>
+            public Son3D Relief; public int Relief3D;
             public void Fermer()
             {
                 try { if (Client != null) Client.Stop(); } catch { }
@@ -527,6 +537,12 @@ namespace NettoyagePC
                 }
             }
             Reechantillonner(t, 480, 2, dst, 485);
+            // son 3D : ses calculs vectoriels ne sont jamais compilés d'avance dans le programme publié. Sans ça, le premier son
+            // venu de derrière prenait 3 ms ou plus dans le fil du son, au pire moment
+            var t8 = new float[480 * 8]; float gain = 1; var son3D = new Son3D(8, 48000);
+            for (int i = 0; i < t8.Length; i++) t8[i] = (i * 7919 % 1000 - 500) / 5000f;
+            for (int k = 0; k < 90; k++) { son3D.Choisir(k / 30 % 2 == 0 ? Son3D.Profil1 : Son3D.Coupe); son3D.Traiter(t8, 480, dst, ref gain); }
+            for (int k = 0; k < 40; k++) ReunirStereo(t8, 480, 8, dst, 48000, ref gain);
             new Remplissage().Suivre(480, 480, 576, 48000);
         }
 
@@ -536,6 +552,7 @@ namespace NettoyagePC
             // ramasse-miettes de .NET : pas de longue pause « tout arrêté » pendant que le son tourne
             try { System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency; } catch { }
             try { Prechauffer(); } catch { }
+            ThreadPool.QueueUserWorkItem(_ => { try { ReecouteMort.Preparer(); } catch (Exception ex) { JournalDemarrage.Erreur("réécouter ma mort (préparation)", ex); } });
             // priorité « audio pro » de Windows (MMCSS) : le fil du son passe devant le reste, même quand le jeu charge le PC
             IntPtr mmcss = IntPtr.Zero;
             try { int idx = 0; mmcss = AvSetMmThreadCharacteristicsW("Pro Audio", ref idx); } catch { }
@@ -595,10 +612,13 @@ namespace NettoyagePC
             int canaux = 2, fe = 48000; bool flottant = true; int bits = 32;
             bool jeu = false; string erreur = "", jeuCle = "";
             float[] tampon = new float[0];
+            VoiesDuJeu voies = null; string voiesJeu = ""; int voiesNotees = 0;   // ce que le jeu en cours envoie vraiment
             int forceEnCours = -1, armeEnCours = -1, styleEnCours = -1; bool mesPasEnCours = true;
             MemoireReecoute memoire = null;
             // « Réécouter ma mort » : les 30 dernières secondes, mises de côté par une touche (fil à part)
             var veilleurMort = new VeilleurMort(); int fMort = -1, aMort = -1, sMort = -1;
+            // réglage automatique (5.38) : quelques extraits du son du jeu, avant traitement, gardés par un fil à part
+            var extraits = new PreneurExtraits();
             // enregistrement long avec marqueurs : préparé par un autre fil (dossier, mémoire), puis pris ici
             EnregistrementLong enrLong = null; float[] copieSans = new float[0]; bool jeuNote = false;
             long dernierVolume = -10000; float gainEntree = 1, gainSortie = 1, volumeDb = 0;
@@ -664,6 +684,7 @@ namespace NettoyagePC
                         jeu = jeuCle != "";
                         if (forceEnCours != fMort || armeEnCours != aMort || styleEnCours != sMort) { fMort = forceEnCours; aMort = armeEnCours; sMort = styleEnCours; veilleurMort.Reglage(fMort < 0 ? "" : DecrireReglage(fMort, aMort, sMort)); }
                         veilleurMort.Suivre(r.GardeLesMorts && cap != null, r.ToucheMort, jeuCle, canaux, fe);
+                        extraits.Suivre(r.Actif && cap != null, jeuCle, canaux, fe);
                     }
                     if (enrLong == null && nouveauLong != null)
                     {
@@ -703,11 +724,21 @@ namespace NettoyagePC
                         relais.JoueurBouge = mesPasEnCours && DeplacementJoueur.Bouge;
                     }
                     comp = relais != null ? relais.Actuel : null;
+                    if (jeuCle != voiesJeu || (voies != null && voies.Canaux != canaux)) { voies = null; voiesNotees = 0; voiesJeu = jeuCle; }
+                    if (voies != null && voies.Etat != voiesNotees)
+                    {
+                        voiesNotees = voies.Etat;
+                        string dit = "Moteur audio : " + jeuCle + (voiesNotees == 1 ? " joue aussi sur les côtés ou derrière" : " ne joue que devant") + " (dB : " + voies.Niveaux() + ").";
+                        ThreadPool.QueueUserWorkItem(_ => JournalDemarrage.Noter(dit));   // fichier : jamais dans le fil du son
+                    }
+                    if (ren != null) ren.Relief3D = r.Traite(jeu) && voies != null && voies.Etat == 1 ? r.Son3D : Son3D.Coupe;   // musique, vidéos et jeu qui ne joue que devant : rien ne change (le 3D n'y ferait que changer le timbre)
                     // ouverture (ou réouverture après une erreur, une seconde plus tard)
                     if ((cap == null || ren == null) && t - derniereErreur >= 1000)
                     {
                         if (cap != null) cap.Fermer(); if (ren != null) ren.Fermer(); cap = null; ren = null;
                         if (format != IntPtr.Zero) { Marshal.FreeCoTaskMem(format); format = IntPtr.Zero; }
+                        // volume de Windows relu pour la sortie qui s'ouvre : les gains de la précédente ne valent plus
+                        gainEntree = 1; gainSortie = 1; volumeDb = 0; dernierVolume = -10000; depassements = 0;
                         erreur = Ouvrir(e, r, evenement, out cap, out ren, out format, out canaux, out fe, out flottant, out bits);
                         if (erreur != "")
                         {
@@ -751,7 +782,7 @@ namespace NettoyagePC
                         string ligne = LigneEtat(cap != null && ren != null, lat, red, r.Traite(jeu), erreur, cap != null ? canaux : 0, redA,
                             memoire != null ? memoire.Phase : 0, memoire != null ? memoire.SecondesRestantes : 0, memoire != null ? memoire.Secondes : 0, jeuCle,
                             enrLong != null ? enrLong.Secondes : 0, enrLong != null ? enrLong.SecondesMax : (nouveauLong != null ? nouveauLong.SecondesMax : 0),
-                            enrLong != null ? enrLong.Tics : 0, enrLong != null ? enrLong.Ennemis : 0, absence.Absent && (cap == null || ren == null));
+                            enrLong != null ? enrLong.Tics : 0, enrLong != null ? enrLong.Ennemis : 0, absence.Absent && (cap == null || ren == null), ren != null && canaux > 2 && !ren.EnStereo ? 3 : voies != null ? voies.Etat : 0);
                         lock (verrouEtat)
                         {
                             etatEnAttente = ligne;
@@ -812,16 +843,19 @@ namespace NettoyagePC
                                 for (int i = 0; i < n; i++) { tampon[i] *= gainEntree; float a = Math.Abs(tampon[i]); if (a > crete) crete = a; }   // le volume de Windows retiré
                                 if (crete > 2f && montre.ElapsedMilliseconds - derniereVariation > 500 && ++depassements >= 3)
                                 {
-                                    sansCompensation = true; JournalDemarrage.Noter("Moteur audio : le pilote du câble n'applique pas le volume de Windows, compensation coupée.");
+                                    sansCompensation = true; ThreadPool.QueueUserWorkItem(_ => JournalDemarrage.Noter("Moteur audio : le pilote du câble n'applique pas le volume de Windows, compensation coupée."));
                                     for (int i = 0; i < n; i++) tampon[i] /= gainEntree;
                                     gainEntree = 1; gainSortie = 1;
                                 }
                             }
+                            if (jeu && jeuCle != "" && canaux > 2) { if (voies == null || voies.Canaux != canaux) voies = new VoiesDuJeu(canaux, fe); voies.Suivre(tampon, images); }
+                            AnneauMort am = null;
                             if (memoire == null || memoire.Phase == 0)
                             {
                                 if (memoire != null) memoire.GarderSec(tampon, images);
-                                var am = veilleurMort.Anneau(canaux, fe);
+                                am = veilleurMort.Anneau(canaux, fe);
                                 if (am != null) am.GarderSans(tampon, images);
+                                extraits.Garder(tampon, images, canaux, fe);
                                 if (enrLong != null) { if (copieSans.Length < n) copieSans = new float[n]; Array.Copy(tampon, copieSans, n); }
                                 relais.Traiter(tampon, images);
                                 comp = relais.Actuel;
@@ -830,14 +864,20 @@ namespace NettoyagePC
                                 if (comp != voyantVu) { if (comp != null) Array.Clear(comp.PasParCote, 0, 3); voyantVu = comp; }
                                 else if (comp != null) VoyantPas.Publier(comp.PasParCote, comp.SeuilVoyant);
                                 if (memoire != null) memoire.GarderTraite(tampon, images);
-                                if (am != null) am.GarderAvec(tampon, images);
                                 if (enrLong != null) enrLong.Ajouter(copieSans, tampon, images);
                             }
                             else { relais.Garder(tampon, images); memoire.Remplir(tampon, images); }   // réécoute : le son du jeu est remplacé par l'enregistrement
                             OndeSon.Publier(tampon, images, canaux, fe);   // pour le relief du Studio son (rien si personne ne le regarde)
+                            if (am != null) am.GarderVoies(tampon, images);
                             if (gainSortie != 1) for (int i = 0; i < n; i++) tampon[i] *= gainSortie;   // et remis : c'est le volume d'écoute
                             int manques = ren.Manques, pertes = ren.Pertes;
                             Jouer(ren, tampon, images, canaux, fe, flottant);
+                            // la mort gardée est ce que le casque vient de recevoir, son 3D compris (volume d'écoute retiré)
+                            if (am != null)
+                            {
+                                veilleurMort.Relief = ren.EnStereo && ren.Relief != null ? ren.Relief3D : Son3D.Coupe;
+                                if (ren.EnStereo && gainSortie > 0.01f) am.GarderEcoute(ren.Stereo, images, 0.5f / gainSortie); else am.GarderAvec(tampon, images, gainSortie > 0.01f ? 1 / gainSortie : 1);
+                            }
                             if (enrLong != null)
                             {
                                 if (ren.Manques != manques) enrLong.Noter("manque casque");
@@ -856,6 +896,7 @@ namespace NettoyagePC
             finally
             {
                 fini.Set();
+                extraits.Arreter();
                 veilleurMort.Arreter();   // une mort en attente est écrite avant de quitter
                 // enregistrement long en cours : les fichiers sont fermés proprement avant de quitter
                 if (enrLong != null) { enrLong.Finir(); enrLong.Attendre(3000); }
@@ -886,7 +927,9 @@ namespace NettoyagePC
             if (ren.EnStereo)
             {
                 if (ren.Stereo.Length < 2 * images) ren.Stereo = new float[2 * images + 128];
-                ReunirStereo(t, images, canaux, ren.Stereo, fe, ref ren.GainStereo);
+                if (ren.Relief != null) ren.Relief.Choisir(ren.Relief3D);
+                if (ren.Relief != null && ren.Relief.Agit) ren.Relief.Traiter(t, images, ren.Stereo, ref ren.GainStereo);
+                else ReunirStereo(t, images, canaux, ren.Stereo, fe, ref ren.GainStereo);
                 t = ren.Stereo; canaux = 2;
             }
             int pad;
@@ -1125,6 +1168,7 @@ namespace NettoyagePC
             IntPtr formatCasque = ren.EnStereo ? FormatEtendu(2, fe, bits, bits, flottant ? FormatFlottant : FormatEntier) : format;
             int hr = ren.Client.Initialize(0, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, 800000, 0, formatCasque, IntPtr.Zero);
             if (ren.EnStereo) Marshal.FreeCoTaskMem(formatCasque);
+            if (ren.EnStereo && Son3D.Possible(canaux)) ren.Relief = new Son3D(canaux, fe);   // prêt d'avance : ses filtres prennent quelques ms à 96 kHz
             if (hr != 0) return "Windows refuse la lecture sur le casque (code " + hr.ToString("X8", CultureInfo.InvariantCulture) + ").";
             if (ren.Client.GetBufferSize(out ren.Images) != 0 || ren.Images <= 0) return "Lecture sur le casque impossible.";
             iid = IID_IAudioRenderClient;

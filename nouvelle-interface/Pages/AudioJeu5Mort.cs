@@ -33,6 +33,8 @@ namespace NettoyagePC.Nouveau
         private float[] sonMortSans, sonMortAvec; private int feMort; private float kMortSans = 1, kMortAvec = 1;
         private AnalyseMort analyseMort; private string erreurMort = "";
         private double departMort;
+        // son 3D de cette mort : celui de la partie, ou un autre choix pour comparer (voies gardées)
+        private int profilMort = -1; private bool calculMort;
         private FriseMort5 friseMort; private Border bMortSans, bMortAvec, bMortStop;
         private int lectureMort;                 // 0 rien, 1 sans, 2 avec
         private int generationMort; private long debutLectureMort; private DispatcherTimer minuterieMort;
@@ -61,7 +63,8 @@ namespace NettoyagePC.Nouveau
             if (cache && lectureMort != 0) ArreterMort();
             if (!morts.Any(x => x.Base == mortChoisie)) { if (lectureMort != 0) ArreterMort(); mortChoisie = morts.Count > 0 ? morts[0].Base : ""; }
             if (!cache && mortChoisie != "" && mortChargee != mortChoisie) ChargerMort(morts.First(x => x.Base == mortChoisie));
-            string sig = string.Join("|", m.Mort, m.Actif, m.ToucheMort, cache, mortChoisie, mortChargee, analyseMort != null, erreurMort, string.Join(";", morts.Select(x => x.Base)), DateTime.Now.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+            string echec = v.EchecMort == null ? "" : QuandPartie(v.EchecMort.Value, DateTime.Now);
+            string sig = string.Join("|", m.Mort, m.Actif, m.ToucheMort, cache, mortChoisie, mortChargee, analyseMort != null, erreurMort, string.Join(";", morts.Select(x => x.Base)), profilMort, calculMort, echec, DateTime.Now.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
             if (sig == signatureMort) return;
             signatureMort = sig;
             zoneMort.Children.Clear();
@@ -80,6 +83,7 @@ namespace NettoyagePC.Nouveau
             if (m.Mort)
                 reglages.Children.Add(Segment(ReecouteMort.Touches.Select(t => Tuple.Create(ReecouteMort.NomTouche(t), t == m.ToucheMort, (Action)(() => ReglerMort(null, t)), Langue.T("La touche est seulement lue : ton jeu la reçoit aussi. Choisis-en une qui n'y sert à rien.")))));
             zoneMort.Children.Add(reglages);
+            if (echec != "") zoneMort.Children.Add(Studio.T(Langue.F("{0} : ta touche a bien été vue, mais cette mort n'a pas pu être enregistrée. Coupe puis rallume Pas boostés, et réessaie.", echec), 13, Studio.Ambre));
             if (morts.Count == 0) { zoneMort.Children.Add(Studio.T(Langue.T("Aucune mort gardée pour l'instant. Il faut Pas boostés allumé et un jeu reconnu par Velox."), 12.5, Studio.Faible)); return; }
             if (cache)
             {
@@ -104,12 +108,14 @@ namespace NettoyagePC.Nouveau
             string detail; Color couleur; string titre = TexteMort(analyseMort, out detail, out couleur);
             zoneMort.Children.Add(Studio.T(titre, 20, couleur, true, Studio.Titre));
             zoneMort.Children.Add(Studio.T(detail, 13, Studio.Texte));
+            string autre = TexteAutreCote(analyseMort);
+            if (autre != "") zoneMort.Children.Add(Studio.T(autre, 13, Studio.Texte));
             string voies = TexteVoies(morts.FirstOrDefault(x => x.Base == mortChoisie));
             if (voies != "") zoneMort.Children.Add(Studio.T(voies, 13, Studio.Discret));
             friseMort = new FriseMort5();
             friseMort.Montrer(analyseMort, departMort);
             friseMort.Choisi += s => { departMort = s; if (lectureMort != 0) JouerMort(lectureMort); };
-            AutomationProperties.SetName(friseMort, Langue.T("Les dernières secondes : gauche en haut, droite en bas"));
+            AutomationProperties.SetName(friseMort, Langue.T(analyseMort.ArriereConnu ? "Les dernières secondes : gauche en haut, droite au milieu, derrière en bas" : "Les dernières secondes : gauche en haut, droite en bas"));
             ToolTip.SetTip(friseMort, Langue.T("Clique pour choisir d'où part la réécoute."));
             zoneMort.Children.Add(friseMort);
             bMortSans = Studio.Bouton("▶ " + Langue.T("Sans Velox"), false, () => JouerMort(1));
@@ -117,7 +123,55 @@ namespace NettoyagePC.Nouveau
             bMortStop = Studio.Bouton(Langue.T("Arrêter"), false, ArreterMort);
             zoneMort.Children.Add(new WrapPanel { Children = { bMortSans, bMortAvec, bMortStop, BoutonEffacerMort() } });
             MarquerMort();
-            zoneMort.Children.Add(Studio.T(Langue.F("Les deux sont joués au même volume. Velox distingue la gauche de la droite, pas devant de derrière. Un coéquipier qui tire compte aussi. Tout reste sur ton PC : les {0} dernières morts, puis les plus anciennes s'effacent.", ReecouteMort.Max), 12, Studio.Faible));
+            AjouterSon3DMort(morts.FirstOrDefault(x => x.Base == mortChoisie));
+            zoneMort.Children.Add(Studio.T(Langue.T(analyseMort.ArriereConnu ? "Velox reconnaît la gauche, la droite et derrière. Devant, il ne dit rien : tes propres tirs et tes pas en viennent aussi."
+                : "Sur cette mort, Velox distingue la gauche de la droite, pas devant de derrière : il faut un jeu en 5.1 ou 7.1 et une mort gardée depuis la 5.37.") + " " + Langue.F("Les deux sont joués au même volume. Un coéquipier qui tire compte aussi. Tout reste sur ton PC : les {0} dernières morts, puis les plus anciennes s'effacent.", ReecouteMort.Max), 12, Studio.Faible));
+        }
+
+        /// <summary>Le son 3D de cette mort : ce qui jouait vraiment, et la même mort avec chaque choix si ses voies sont gardées.</summary>
+        private void AjouterSon3DMort(MortGardee x)
+        {
+            string dit = TexteSon3DMort(x);
+            if (dit != "") zoneMort.Children.Add(Studio.T(dit, 13, x.Son3D > 0 ? Studio.Vert : Studio.Discret));
+            if (x == null || !x.VoiesGardees) return;
+            zoneMort.Children.Add(Studio.T(Langue.T("Compare sur cette mort (ton réglage de jeu ne change pas) :"), 13, Studio.Texte));
+            int vu = profilMort >= 0 ? profilMort : Math.Max(0, x.Son3D);
+            zoneMort.Children.Add(new WrapPanel { Children = { Segment(Enumerable.Range(0, Son3D.Noms.Length).Select(p => Tuple.Create(Son3D.Noms[p], p == vu, (Action)(() => EcouterSon3DMort(p)), "")).ToArray()) } });
+            if (calculMort) zoneMort.Children.Add(Studio.T(Langue.T("Préparation du son…"), 12.5, Studio.Discret));
+        }
+
+        internal static string TexteSon3DMort(MortGardee x)
+        {
+            if (x == null || x.Son3D < 0) return "";
+            return x.Son3D == 0 ? Langue.T("Le son 3D n'agissait pas pendant cette mort.") : Langue.F("Le son 3D agissait bien pendant cette mort : {0}.", Langue.T(Son3D.Noms[Math.Min(x.Son3D, Son3D.Dernier)]));
+        }
+
+        /// <summary>Recalcule « Avec Velox » avec ce son 3D, puis le joue.</summary>
+        private void EcouterSon3DMort(int profil)
+        {
+            if (exemple || analyseMort == null || sonMortSans == null || calculMort) return;
+            ArreterMort();
+            string nom = mortChoisie; int gen = generationMort; var sans = sonMortSans;
+            calculMort = true; profilMort = profil; MajMort(Releve ?? new ReleveAudioJeu());
+            Task.Run(() =>
+            {
+                int fe, canaux; var v = ReecouteMort.LireWavVoies(ReecouteMort.CheminVoies(nom), out fe, out canaux);
+                var a = ReecouteMort.AvecSon3D(v, canaux, fe, profil);
+                float ks, ka; ReecouteMort.MemeVolume(sans, a, out ks, out ka);
+                return Tuple.Create(a, ks, ka);
+            }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+            {
+                calculMort = false;
+                if (gen != generationMort) { signatureMort = null; return; }   // autre mort, ou page fermée
+                if (t.IsFaulted)
+                {
+                    JournalDemarrage.Erreur("réécouter ma mort (son 3D)", t.Exception.InnerException ?? t.Exception);
+                    profilMort = -1; F.Statut(Langue.T("Cette mort ne peut plus être comparée : ses voies ont été effacées."), true);
+                }
+                else { sonMortAvec = t.Result.Item1; kMortSans = t.Result.Item2; kMortAvec = t.Result.Item3; }
+                MajMort(Releve ?? new ReleveAudioJeu());
+                if (!t.IsFaulted) JouerMort(2);
+            }));
         }
 
         private Border BoutonEffacerMort() { return Studio.Bouton(Langue.T("Effacer cette mort"), false, EffacerMort); }
@@ -131,10 +185,23 @@ namespace NettoyagePC.Nouveau
                 : Langue.F("{0} : ton jeu n'a rien envoyé sur les côtés ni derrière. Regarde son réglage audio (mode casque ou stéréo).", nom);
         }
 
+        /// <summary>Un son net venait de derrière, et le plus fort venait d'un autre côté : les deux sont dits. "" sinon.</summary>
+        internal static string TexteAutreCote(AnalyseMort a)
+        {
+            if (!a.Derriere || (a.Verdict != -1 && a.Verdict != 1) || a.Verdict == a.CoteDerriere) return "";
+            return Langue.T(a.Verdict < 0 ? "Le son le plus fort sur un côté venait de la gauche." : "Le son le plus fort sur un côté venait de la droite.");
+        }
+
         /// <summary>Ce que Velox dit de cette mort : seulement ce qui s'entend (un côté, les deux, ou rien de net).</summary>
         internal static string TexteMort(AnalyseMort a, out string detail, out Color couleur)
         {
             string avant = Langue.T(a.SilenceVu ? "ta mort" : "la touche");
+            if (a.Derriere)
+            {
+                couleur = FriseMort5.CouleurDerriere;
+                detail = Langue.F("Le premier son net derrière toi arrive {0} s avant {1}.", a.DerriereAvant.ToString("0.0", Langue.Culture), avant);
+                return Langue.T(a.CoteDerriere < 0 ? "Juste avant, un son venait de derrière toi, à gauche." : a.CoteDerriere > 0 ? "Juste avant, un son venait de derrière toi, à droite." : "Juste avant, un son venait de derrière toi.");
+            }
             if (a.Verdict == -1 || a.Verdict == 1)
             {
                 couleur = a.Verdict < 0 ? FriseMort5.CouleurGauche : FriseMort5.CouleurDroite;
@@ -144,10 +211,11 @@ namespace NettoyagePC.Nouveau
             couleur = Studio.Texte;
             if (a.Verdict == 2)
             {
-                detail = Langue.F("Dans les {0} s avant {1}, aucun côté ne domine.", ((int)ReecouteMort.VerdictS).ToString(CultureInfo.InvariantCulture), avant);
+                detail = Langue.F("Dans les {0} s avant {1}, aucun côté ne domine.", ((int)a.FenetreS).ToString(CultureInfo.InvariantCulture), avant);
                 return Langue.T("Juste avant, ça venait des deux côtés.");
             }
-            detail = Langue.T("Le danger était devant toi, derrière toi, ou il n'a pas fait de bruit.");
+            detail = Langue.T(a.ArriereConnu ? "Derrière toi non plus : le danger était devant toi, couvert par tes propres tirs, ou il n'a pas fait de bruit."
+                : "Le danger était devant toi, derrière toi, ou il n'a pas fait de bruit.");
             return Langue.T("Rien de net sur un côté.");
         }
 
@@ -162,14 +230,14 @@ namespace NettoyagePC.Nouveau
 
         private void ChargerMort(MortGardee x)
         {
-            mortChargee = x.Base; sonMortSans = sonMortAvec = null; analyseMort = null; erreurMort = "";
+            mortChargee = x.Base; profilMort = -1; sonMortSans = sonMortAvec = null; analyseMort = null; erreurMort = "";
             if (exemple) { analyseMort = ExempleAnalyseMort; departMort = analyseMort == null ? 0 : Math.Max(0, analyseMort.Fin - AvantMortS); return; }
             int gen = ++generationMort;
             Task.Run(() =>
             {
                 int fe, fe2; var s = ReecouteMort.LireWav(ReecouteMort.Chemin(x.Base, false), out fe); var a = ReecouteMort.LireWav(ReecouteMort.Chemin(x.Base, true), out fe2);
                 float ks, ka; ReecouteMort.MemeVolume(s, a, out ks, out ka);
-                return Tuple.Create(s, a, fe, ks, ka, ReecouteMort.Analyser(s, fe, x.Touche));
+                return Tuple.Create(s, a, fe, ks, ka, ReecouteMort.Analyser(s, fe, x.Touche, x.Autour, x.Voies.Length));
             }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
                 if (gen != generationMort) return;   // une autre mort choisie entre-temps, ou page fermée
@@ -194,6 +262,7 @@ namespace NettoyagePC.Nouveau
             // jusqu'à une seconde après la mort : la suite n'apprend rien
             var bout = Extrait(son, feMort, departMort, Math.Min(analyseMort.Duree, analyseMort.Fin + 1), k);
             if (bout.Length == 0) return;
+            ArreterTests();   // un test d'écoute en cours s'arrête proprement (égaliseur remis)
             double depart = departMort;
             int gen = ++generationLecture;
             System.Threading.Interlocked.Exchange(ref debutLectureMort, 0);
@@ -201,7 +270,7 @@ namespace NettoyagePC.Nouveau
             lectureMort = quoi; MarquerMort();
             if (minuterieMort == null)
             {
-                minuterieMort = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+                minuterieMort = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };   // 30 et non 33 : pas de 15,6 ms
                 minuterieMort.Tick += (o, e) =>
                 {
                     long d = System.Threading.Interlocked.Read(ref debutLectureMort);

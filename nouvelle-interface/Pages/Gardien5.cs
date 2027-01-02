@@ -5,10 +5,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 
 namespace NettoyagePC.Nouveau
 {
@@ -18,10 +20,12 @@ namespace NettoyagePC.Nouveau
         private readonly ReglagesGardien R;
         private readonly TextBlock tEtat, tSauvegarde;
         private readonly BoutonNoyau bActiver;
-        private readonly CheckBox cDemarrage, cDisque, cNettoyage, cAntivirus, cMemoire, cChaleur, cArnaque, cSante, cRappel, cSauvegarde;
+        private readonly CheckBox cDemarrage, cDisque, cNettoyage, cAntivirus, cMemoire, cChaleur, cArnaque, cVigie, cSante, cRappel, cSauvegarde;
         private readonly ComboBox cbDest = new ComboBox { MinWidth = 380 }, cbFrequence = new ComboBox { Width = 240 };
         private readonly List<CheckBox> casesDossiers = new List<CheckBox>();
         private readonly List<string> racines = new List<string>();
+        private string destinationActuelle;
+        private bool lectureDisques;
         private FenetreInterieure fenetre;
 
         /// <summary>(captures) réglages d'exemple, sans lire ni écrire le fichier des réglages.</summary>
@@ -54,6 +58,7 @@ namespace NettoyagePC.Nouveau
             cAntivirus = Case("l'antivirus est désactivé", R.Antivirus);
             cMemoire = Case("la mémoire vive est saturée", R.Memoire);
             cChaleur = Case("la carte graphique surchauffe (plus de 90 °C)", R.Temperature);
+            cVigie = Case("un jeu perd des FPS ou la carte graphique chauffe plus qu'avant (comparé partie après partie)", R.Vigie);
             cArnaque = Case("un logiciel de prise en main à distance s'ouvre (anti-arnaque)", R.Arnaque);
             cSante = Case("le matériel montre des signes de faiblesse (erreurs du disque, du processeur, arrêts brutaux)", R.Sante);
             cRappel = Case("le PC a besoin d'un petit entretien (une fois par mois au plus : espace à récupérer, programmes au démarrage qui peuvent attendre)", R.RappelMensuel);
@@ -102,25 +107,53 @@ namespace NettoyagePC.Nouveau
 
         private void RemplirDestinations()
         {
-            string systeme = Path.GetPathRoot(Chemins.Windows ?? "C:\\");
-            string actuelle = null;
-            try { actuelle = Exemple != null ? null : Gardien.TrouverDestination(R.SauvegardeId); } catch { }
+            if (Exemple != null || !Natif.EstWindows) { MontrerDestinations(new List<Tuple<string, string, bool>>(), null); return; }
+            // hors du fil de l'interface : un disque endormi met plusieurs secondes à répondre, un lecteur réseau absent
+            // jusqu'à une vingtaine (la fenêtre se figeait)
+            lectureDisques = true;
             cbDest.Items.Clear(); racines.Clear();
-            if (Exemple == null && Natif.EstWindows)
-                foreach (var d in DriveInfo.GetDrives())
+            cbDest.Items.Add(Langue.T("Recherche des disques…")); racines.Add(""); cbDest.SelectedIndex = 0;
+            string id = R.SauvegardeId;
+            Task.Run(() =>
+            {
+                string actuelle = null;
+                try { actuelle = Gardien.TrouverDestination(id); } catch { }
+                return Tuple.Create(LireDisques(), actuelle);
+            }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+            {
+                lectureDisques = false;
+                if (t.IsFaulted) MontrerDestinations(new List<Tuple<string, string, bool>>(), null);
+                else MontrerDestinations(t.Result.Item1, t.Result.Item2);
+            }));
+        }
+
+        /// <summary>Disques où ranger la sauvegarde : (texte affiché, racine, clé USB).</summary>
+        private static List<Tuple<string, string, bool>> LireDisques()
+        {
+            var l = new List<Tuple<string, string, bool>>();
+            string systeme = Path.GetPathRoot(Chemins.Windows ?? "C:\\");
+            foreach (var d in DriveInfo.GetDrives())
+            {
+                try
                 {
-                    try
-                    {
-                        if (!d.IsReady || string.Equals(d.Name, systeme, StringComparison.OrdinalIgnoreCase)) continue;
-                        if (d.DriveType != DriveType.Removable && d.DriveType != DriveType.Fixed && d.DriveType != DriveType.Network) continue;
-                        cbDest.Items.Add(d.Name.TrimEnd('\\') + "  " + (d.DriveType == DriveType.Removable ? Langue.T("Clé USB / carte") : Langue.T("Disque")) + (d.VolumeLabel != "" ? " « " + d.VolumeLabel + " »" : "") + " — " + Format.Taille(d.AvailableFreeSpace) + " " + Langue.T("libres"));
-                        racines.Add(d.RootDirectory.FullName);
-                    }
-                    catch { }
+                    if (string.Equals(d.Name, systeme, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (d.DriveType != DriveType.Removable && d.DriveType != DriveType.Fixed && d.DriveType != DriveType.Network) continue;
+                    if (!d.IsReady) continue;
+                    l.Add(Tuple.Create(d.Name.TrimEnd('\\') + "  " + (d.DriveType == DriveType.Removable ? Langue.T("Clé USB / carte") : Langue.T("Disque")) + (d.VolumeLabel != "" ? " « " + d.VolumeLabel + " »" : "") + " — " + Format.Taille(d.AvailableFreeSpace) + " " + Langue.T("libres"), d.RootDirectory.FullName, d.DriveType == DriveType.Removable));
                 }
+                catch { }
+            }
+            return l;
+        }
+
+        private void MontrerDestinations(List<Tuple<string, string, bool>> disques, string actuelle)
+        {
+            destinationActuelle = actuelle;
+            cbDest.Items.Clear(); racines.Clear();
+            foreach (var d in disques) { cbDest.Items.Add(d.Item1); racines.Add(d.Item2); }
             if (racines.Count == 0) { cbDest.Items.Add(Langue.T("Branche une clé USB ou un disque externe")); racines.Add(""); }
             int i = actuelle == null ? -1 : racines.FindIndex(r => string.Equals(r, actuelle, StringComparison.OrdinalIgnoreCase));
-            if (i < 0) i = racines.FindIndex(r => { try { return r != "" && new DriveInfo(r).DriveType == DriveType.Removable; } catch { return false; } });
+            if (i < 0) i = disques.FindIndex(d => d.Item3);
             cbDest.SelectedIndex = Math.Max(0, i);
         }
 
@@ -188,18 +221,20 @@ namespace NettoyagePC.Nouveau
             ReglagesGardien r;
             try { r = ReglagesGardien.Lire(); } catch { r = new ReglagesGardien(); }
             r.Demarrage = cDemarrage.IsChecked == true; r.Disque = cDisque.IsChecked == true; r.NettoyageAuto = cNettoyage.IsChecked == true; r.Antivirus = cAntivirus.IsChecked == true;
-            r.Memoire = cMemoire.IsChecked == true; r.Temperature = cChaleur.IsChecked == true; r.Arnaque = cArnaque.IsChecked == true; r.Sante = cSante.IsChecked == true; r.RappelMensuel = cRappel.IsChecked == true;
+            r.Memoire = cMemoire.IsChecked == true; r.Temperature = cChaleur.IsChecked == true; r.Vigie = cVigie.IsChecked == true; r.Arnaque = cArnaque.IsChecked == true; r.Sante = cSante.IsChecked == true; r.RappelMensuel = cRappel.IsChecked == true;
             r.SauvegardeJours = cbFrequence.SelectedIndex == 1 ? 7 : 1;
             r.SauvegardeDossiers = casesDossiers.Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToList();
             r.SauvegardeAuto = cSauvegarde.IsChecked == true;
-            if (r.SauvegardeAuto)
+            // disques encore en cours de lecture et sauvegarde déjà réglée : sa destination ne change pas
+            if (r.SauvegardeAuto && !(lectureDisques && r.SauvegardeId != ""))
             {
+                if (lectureDisques) { F.Statut("Velox cherche encore tes disques : réessaie dans un instant."); return false; }
                 string racine = cbDest.SelectedIndex >= 0 && cbDest.SelectedIndex < racines.Count ? racines[cbDest.SelectedIndex] : "";
                 if (racine == "" || !Directory.Exists(racine)) { F.Demander("Sauvegarde automatique", "Branche la clé USB ou le disque externe de sauvegarde, puis choisis-le dans la liste.", "Compris", null, x => { }); return false; }
                 if (r.SauvegardeDossiers.Count == 0) { F.Demander("Sauvegarde automatique", "Choisis au moins un dossier à sauvegarder.", "Compris", null, x => { }); return false; }
                 try
                 {
-                    r.SauvegardeId = Gardien.MarquerDestination(racine, string.Equals(Gardien.TrouverDestination(r.SauvegardeId), racine, StringComparison.OrdinalIgnoreCase) ? r.SauvegardeId : "");
+                    r.SauvegardeId = Gardien.MarquerDestination(racine, string.Equals(destinationActuelle, racine, StringComparison.OrdinalIgnoreCase) ? r.SauvegardeId : "");
                     var di = new DriveInfo(racine); r.SauvegardeLibelle = di.VolumeLabel != "" ? di.VolumeLabel : racine.TrimEnd('\\');
                 }
                 catch (Exception ex) { F.Demander("Sauvegarde automatique", Langue.T("Impossible de préparer cette destination :") + " " + ex.Message, "Compris", null, x => { }, true); return false; }

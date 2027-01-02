@@ -11,14 +11,26 @@ on:
       - 'src/Noyau/InstallationCable.cs'
       - 'src/Noyau/CableMulticanal.cs'
       - 'src/Noyau/Elevation.cs'
+      - 'src/Noyau/MoteurSonDirect.cs'
+      - 'src/Noyau/AnneauMort.cs'
+      - 'src/Noyau/ReecouteMort.cs'
+      - 'src/Noyau/Son3D.cs'
+      - 'installateur.nsi'
       - 'tests/Velox.Tests/VbCableReel.cs'
+      - 'tests/Velox.Tests/ChaineMortReelle.cs'
       - '.github/workflows/essai-vbcable.yml'
   pull_request:
     paths:
       - 'src/Noyau/InstallationCable.cs'
       - 'src/Noyau/CableMulticanal.cs'
       - 'src/Noyau/Elevation.cs'
+      - 'src/Noyau/MoteurSonDirect.cs'
+      - 'src/Noyau/AnneauMort.cs'
+      - 'src/Noyau/ReecouteMort.cs'
+      - 'src/Noyau/Son3D.cs'
+      - 'installateur.nsi'
       - 'tests/Velox.Tests/VbCableReel.cs'
+      - 'tests/Velox.Tests/ChaineMortReelle.cs'
       - '.github/workflows/essai-vbcable.yml'
   workflow_dispatch:
 
@@ -32,7 +44,7 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 
@@ -90,6 +102,32 @@ jobs:
         env:
           VELOX_VBCABLE_REEL: '1'
         run: dotnet test tests/Velox.Tests -c Release --filter "FullyQualifiedName~VbCableReel" --logger "console;verbosity=detailed"
+
+      # « Réécouter ma mort » de bout en bout : programme publié, installateur, moteur, faux jeu en 7.1, vraie touche F10, fichiers
+      - name: Programme et installateur
+        shell: pwsh
+        run: |
+          dotnet publish nouvelle-interface/NettoyagePC.Nouveau.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publie
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $mk = 'C:\Program Files (x86)\NSIS\makensis.exe'
+          if (-not (Test-Path $mk)) { choco install nsis -y --no-progress | Out-Null }
+          Copy-Item publie\Velox.exe . -Force
+          $num = (Select-String src\Noyau\Base.cs -Pattern 'Version = "([\d.]+)";\s*// version 5').Matches[0].Groups[1].Value
+          $num4 = $num.Split('.'); while ($num4.Count -lt 4) { $num4 += '0' }
+          & $mk /V2 /DV5 "/DVERSION=$num" "/DVERSION4=$($num4 -join '.')" installateur.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis a échoué" }
+          "VELOX_CHAINE_SETUP=$((Get-Item "Velox-Setup-$num.exe").FullName)" >> $env:GITHUB_ENV
+
+      - name: Réécouter ma mort, de l'installation au fichier
+        shell: pwsh
+        env:
+          VELOX_CHAINE_REELLE: 'C:\Program Files\Velox'
+        run: dotnet test tests/Velox.Tests -c Release --filter "FullyQualifiedName~ChaineMortReelle" --logger "console;verbosity=detailed"
+
+      - name: Velox fermé
+        if: always()
+        shell: pwsh
+        run: Get-Process Velox, cod -ErrorAction SilentlyContinue | Stop-Process -Force
 
       - name: Câble visible dans les sorties de Windows
         if: always()

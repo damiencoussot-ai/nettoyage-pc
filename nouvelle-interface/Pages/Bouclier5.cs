@@ -16,6 +16,8 @@ namespace NettoyagePC.Nouveau
         private readonly TextBlock tEtat, tDetail;
         private readonly StackPanel liste = new StackPanel { Spacing = 8 };
         private List<AccesDistant> detectes = new List<AccesDistant>();
+        private int tour;
+        private bool lu, urgenceDemandee;
         /// <summary>(captures) liste fictive affichée à la place de la vraie détection.</summary>
         public static List<AccesDistant> Exemple;
 
@@ -49,8 +51,19 @@ namespace NettoyagePC.Nouveau
 
         private void Actualiser()
         {
+            if (Exemple != null) { detectes = Exemple; Montrer(); return; }
+            // hors du fil de l'interface : la liste des programmes et des connexions prend un instant sur un PC lent
+            int t0 = ++tour;
+            if (tEtat.Text == null) { tEtat.Text = Langue.T("Vérification en cours…"); tEtat.Foreground = Habillage.Pinceau(Habillage.P.Discret); }
+            System.Threading.Tasks.Task.Run(() => { try { return Bouclier.Detecter(); } catch { return new List<AccesDistant>(); } })
+                .ContinueWith(t => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (t0 == tour) { detectes = t.Result; Montrer(); } }));
+        }
+
+        private void Montrer()
+        {
+            lu = true;
+            if (urgenceDemandee) { urgenceDemandee = false; Avalonia.Threading.Dispatcher.UIThread.Post(Urgence); }
             var P = Habillage.P;
-            try { detectes = Exemple ?? Bouclier.Detecter(); } catch { detectes = new List<AccesDistant>(); }
             HashSet<string> confiance;
             try { confiance = new HashSet<string>(Bouclier.Confiance()); } catch { confiance = new HashSet<string>(); }
             var aSignaler = detectes.Where(a => !confiance.Contains(a.Nom)).ToList();
@@ -125,6 +138,7 @@ namespace NettoyagePC.Nouveau
         /// <summary>Écran d'urgence : quoi faire tout de suite, et fermeture (avec confirmation) des logiciels ouverts.</summary>
         public void Urgence()
         {
+            if (!lu) { urgenceDemandee = true; return; }   // première lecture en cours : ouvert dès qu'elle est finie
             HashSet<string> confiance;
             try { confiance = new HashSet<string>(Bouclier.Confiance()); } catch { confiance = new HashSet<string>(); }
             var aFermer = detectes.Where(a => !confiance.Contains(a.Nom)).ToList();

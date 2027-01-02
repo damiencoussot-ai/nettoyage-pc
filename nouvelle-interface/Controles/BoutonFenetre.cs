@@ -1,4 +1,4 @@
-// Velox 5 - boutons « réduire » et « quitter » dessinés dans l'en-tête de Velox, à la place de la barre de titre de Windows.
+// Velox 5 - boutons « réduire », « agrandir » et « quitter » dessinés dans l'en-tête de Velox, à la place de la barre de titre de Windows.
 // Discrets au repos (trait gris), case claire au survol ; « quitter » passe au rouge au survol, comme sous Windows.
 using System;
 using Avalonia;
@@ -10,19 +10,28 @@ namespace NettoyagePC.Nouveau
 {
     public sealed class BoutonFenetre : Control
     {
-        /// <summary>"reduire" ou "quitter".</summary>
+        /// <summary>"reduire", "agrandir" ou "quitter".</summary>
         public readonly string Sorte;
         public event Action Clic;
 
-        private bool survol, appui;
+        private bool survol, appui, agrandie;
+
+        /// <summary>« agrandir » : fenêtre déjà agrandie, le bouton rend sa taille d'avant (deux carrés).</summary>
+        public bool Agrandie { get { return agrandie; } set { if (agrandie != value) { agrandie = value; Nommer(); InvalidateVisual(); } } }
 
         public BoutonFenetre(string sorte)
         {
             Sorte = sorte;
             Width = 34; Height = 30;
             Cursor = new Cursor(StandardCursorType.Hand);
-            ToolTip.SetTip(this, Langue.T(sorte == "quitter" ? "Quitter" : "Réduire"));
-            Avalonia.Automation.AutomationProperties.SetName(this, Langue.T(sorte == "quitter" ? "Quitter" : "Réduire"));
+            Nommer();
+        }
+
+        private void Nommer()
+        {
+            string nom = Langue.T(Sorte == "quitter" ? "Quitter" : Sorte == "reduire" ? "Réduire" : agrandie ? "Rétablir la taille" : "Agrandir");
+            ToolTip.SetTip(this, nom);
+            Avalonia.Automation.AutomationProperties.SetName(this, nom);
         }
 
         protected override void OnPointerEntered(PointerEventArgs e) { base.OnPointerEntered(e); survol = true; InvalidateVisual(); }
@@ -66,6 +75,16 @@ namespace NettoyagePC.Nouveau
             {
                 ctx.DrawLine(crayon, new Point(c.X - 5, c.Y - 5), new Point(c.X + 5, c.Y + 5));
                 ctx.DrawLine(crayon, new Point(c.X + 5, c.Y - 5), new Point(c.X - 5, c.Y + 5));
+            }
+            else if (Sorte == "agrandir")
+            {
+                if (!agrandie) ctx.DrawRectangle(null, crayon, new Rect(c.X - 5, c.Y - 5, 10, 10), 2, 2);
+                else
+                {
+                    ctx.DrawRectangle(null, crayon, new Rect(c.X - 5, c.Y - 2, 7, 7), 1.5, 1.5);
+                    ctx.DrawLine(crayon, new Point(c.X - 2, c.Y - 5), new Point(c.X + 5, c.Y - 5));
+                    ctx.DrawLine(crayon, new Point(c.X + 5, c.Y - 5), new Point(c.X + 5, c.Y + 2));
+                }
             }
             else ctx.DrawLine(crayon, new Point(c.X - 5.5, c.Y), new Point(c.X + 5.5, c.Y));
         }

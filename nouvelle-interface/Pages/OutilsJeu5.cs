@@ -169,7 +169,7 @@ namespace NettoyagePC.Nouveau
             tableau = new Tableau(false, false, new Colonne("Jeu", "2.4*"), new Colonne("Plateforme", "1.1*"),
                 new Colonne("Place", "110", true, true, o => -((Jeu)o).Taille), new Colonne("Disque", "70", false, true));
             tableau.HauteurListe = 380;
-            Children.Add(new Border { Child = tableau, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3), ClipToBounds = true });
+            Children.Add(Habillage.Cadre(tableau));
             var boutons = new WrapPanel { Orientation = Orientation.Horizontal };
             bLancer = new BoutonNoyau("Lancer le jeu", true, 0, 36) { TaillePolice = 13.5, IsEnabled = false, Margin = new Thickness(0, 0, 10, 6) };
             bDossier = new BoutonNoyau("Ouvrir son dossier", false, 0, 36) { TaillePolice = 13.5, IsEnabled = false, Margin = new Thickness(0, 0, 10, 6) };

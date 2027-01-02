@@ -331,7 +331,7 @@ namespace NettoyagePC.Nouveau
             var p = AudioJeu.ProfilDe(r.Gains);
             var parties = (v.Parties ?? new List<PartieJouee>()).AsEnumerable().Reverse().Take(5).ToList();
             var studio = LireStudio(v);
-            string sig = string.Join("|", studio, nomOccupe, AudioJeu.JeuVise(v.Jeu, r).Nom, cable, m.Actif, forceVue, armeVue, styleVu, mesPasVu, pasOccupe, et.Marche, et.Erreur, guideComplet, jeu, r.Actif, r.CalibActive, r.CalibNom, r.CalibSource,
+            string sig = string.Join("|", studio, nomOccupe, AudioJeu.JeuVise(v.Jeu, r).Nom, cable, m.Actif, forceVue, armeVue, styleVu, mesPasVu, m.Son3D, NoteSon3D(m, et, v.HeSuVi), Son3DAgit(m, et, v.HeSuVi), pasOccupe, et.Marche, et.Erreur, guideComplet, jeu, r.Actif, r.CalibActive, r.CalibNom, r.CalibSource,
                 AudioJeu.NomProfil(r), ok, probleme, string.Join(";", parties.Select(x => x.Ligne())), DateTime.Now.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
             if (sig != signatureSimple)
             {
@@ -341,7 +341,7 @@ namespace NettoyagePC.Nouveau
                 grilleStudio = null; menuStudio = null;
                 if (cable) { zoneSimple.Children.Add(CarteStudio(v, studio)); zoneSimple.Children.Add(CarteOnde()); }
                 zoneSimple.Children.Add(Heros(m, et, cable, forceVue, styleVu, armeVue, mesPasVu));
-                zoneSimple.Children.Add(Cartes(p, ok, probleme));
+                zoneSimple.Children.Add(Cartes(p, ok, probleme, cable));
                 zoneSimple.Children.Add(DernieresParties(parties));
                 AjusterSimple(zoneSimple.Bounds.Width > 0 ? zoneSimple.Bounds.Width : 1000);
             }
@@ -359,7 +359,7 @@ namespace NettoyagePC.Nouveau
                 MontrerRetard(marche ? et.LatenceMs : 0);
                 tTuileExplosions.Text = marche && et.Reduction >= 0.5 ? "−" + et.Reduction.ToString("0", c) + " dB" : marche ? "0 dB" : "—";
                 tTuileArme.Text = !marche ? "—" : armeVue == 0 ? Langue.T("Normale") : et.ReductionArme >= 0.5 ? "−" + et.ReductionArme.ToString("0", c) + " dB" : "0 dB";
-                tTuileSon.Text = !marche ? "—" : "● " + (et.Canaux >= 6 ? "7.1" : Langue.T("Stéréo"));
+                tTuileSon.Text = !marche ? "—" : "● " + (et.Canaux >= 8 ? "7.1" : et.Canaux >= 6 ? "5.1" : Langue.T("Stéréo"));
                 tTuileSon.Foreground = Studio.P(marche ? Studio.Vert : Studio.Discret);
                 // jauges : 24 dB de baisse remplissent la barre
                 RemplirJauge(gJaugeExplosions, marche ? et.Reduction / 24.0 : 0);
@@ -419,8 +419,8 @@ namespace NettoyagePC.Nouveau
             foreach (Control x in new Control[] { onde, texte }) { var parent = x.Parent as Panel; if (parent != null) parent.Children.Remove(x); }
             var cadre = new Border
             {
-                Height = hauteur, CornerRadius = new CornerRadius(18), ClipToBounds = true, BorderBrush = Studio.P(Studio.Bord, 210), BorderThickness = new Thickness(1),
-                Background = Brushes.Transparent, Child = new Grid { Children = { onde, texte } },
+                Height = hauteur, CornerRadius = new CornerRadius(18), BorderBrush = Studio.P(Studio.Bord, 210), BorderThickness = new Thickness(1),
+                Background = Brushes.Transparent, Child = Habillage.Interieur(new Grid { Children = { onde, texte } }, new CornerRadius(18)),
             };
             AutomationProperties.SetName(cadre, Langue.T("Relief du son"));
             ToolTip.SetTip(cadre, Langue.T("Le son que tu entends, en direct : les graves à gauche, les aigus à droite. Le trait est le plafond des explosions, il s'éclaire quand Velox en retient une."));
@@ -552,6 +552,11 @@ namespace NettoyagePC.Nouveau
                 reecoute.Opacity = reecoute.IsEnabled ? 1 : 0.5;
                 ligne.Children.Add(reecoute);
                 centre.Children.Add(ligne);
+                centre.Children.Add(Etiquette("Son 3D au casque"));
+                centre.Children.Add(new WrapPanel { Children = { Segment(Son3D.Noms.Select((n, i) => Tuple.Create(n, m.Son3D == i, (Action)(() => ReglerSon3D(i)), Langue.T(AideSon3D))), "son3d", 12, 13) } });
+                string note3D = NoteSon3D(m, et, (Releve ?? new ReleveAudioJeu()).HeSuVi);
+                bool agit3D = Son3DAgit(m, et, (Releve ?? new ReleveAudioJeu()).HeSuVi);
+                centre.Children.Add(Studio.T(Langue.T(agit3D ? PreuveSon3D : note3D != "" ? note3D : "Un pas derrière toi sonne derrière toi. Coupe le son 3D du jeu et de Windows."), 12.5, agit3D ? Studio.Vert : note3D != "" ? Studio.Ambre : Studio.Discret));
                 // ton arme et tes propres pas (avant : seulement dans Expert)
                 sons = new StackPanel { Spacing = 10, Children = { Etiquette("Tes propres sons"), Studio.T(Langue.T("Ton arme"), 13, Studio.Texte, false, Studio.Titre) } };
                 string[] niveauxArme = { "Normale", "Réduite", "Très réduite" };
@@ -577,8 +582,11 @@ namespace NettoyagePC.Nouveau
             return grilleHeros;
         }
 
-        private Control Cartes(ProfilAudio p, bool ok, string probleme)
+        private Control Cartes(ProfilAudio p, bool ok, string probleme, bool cable)
         {
+            // sans câble, Pas boostés ne peut pas tourner : jamais « Tout fonctionne » à côté de « À installer »
+            bool sansCable = !cable;
+            if (sansCable) { ok = false; probleme = Langue.T("Il manque VB-Cable pour Pas boostés : suis le guide."); }
             grilleCartes = new Grid { ColumnDefinitions = new ColumnDefinitions("*,12,*,12,*") };
             Func<string, Color, Control> icone = (cle, c) => new Border
             {
@@ -610,7 +618,7 @@ namespace NettoyagePC.Nouveau
             var c2 = carte("Curseurs", Studio.Violet, "Profil", p != null ? Langue.T(p.Carte) : Langue.T(AudioJeu.NomProfil(r)), Studio.Texte,
                 p != null ? Langue.T(p.Texte) : Langue.T("Réglage personnalisé"), "Changer", () => Ouvrir(moduleProfils));
             var c3 = carte(ok ? "Coche" : "Alerte", ok ? Studio.Vert : Studio.Ambre, "Vérification", Langue.T(ok ? "Tout fonctionne" : "À vérifier"), ok ? Studio.Vert : Studio.Ambre,
-                ok ? Langue.T("Égaliseur, câble, casque") : probleme, "Détails", () => Ouvrir(moduleVerif));
+                ok ? Langue.T("Égaliseur, câble, casque") : probleme, "Détails", () => Ouvrir(sansCable ? moduleGuide : moduleVerif));
             Grid.SetColumn(c2, 2); Grid.SetColumn(c3, 4);
             grilleCartes.Children.Add(c1); grilleCartes.Children.Add(c2); grilleCartes.Children.Add(c3);
             return grilleCartes;

@@ -79,7 +79,8 @@ namespace NettoyagePC
                     Appliquer = () =>
                     {
                         string actuel = Registre.Texte(CleGpuPref, "DirectXUserGlobalSettings");
-                        string nouveau = Regex.Replace(actuel, @"SwapEffectUpgradeEnable=\d;?", "").Trim() + "SwapEffectUpgradeEnable=1;";
+                        string nouveau = Regex.Replace(actuel, @"SwapEffectUpgradeEnable=\d;?", "").Trim();
+                        nouveau += (nouveau == "" || nouveau.EndsWith(";") ? "" : ";") + "SwapEffectUpgradeEnable=1;";
                         return Registre.EcrireSuivi(CleGpuPref, "DirectXUserGlobalSettings", nouveau, RegistryValueKind.String, "Jeux : optimisations pour les jeux en mode fenêtré");
                     }
                 });

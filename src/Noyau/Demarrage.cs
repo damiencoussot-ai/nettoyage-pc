@@ -36,13 +36,18 @@ namespace NettoyagePC
             if (args[0] == MoteurSon.CommandeCanaux) return MoteurSon.CanauxEnProcessus(args);
             // (Audio jeu) moteur « Pas boostés » : processus à part, indépendant de la fenêtre
             if (args[0] == "--moteur-son") return MoteurSon.Executer();
+            // (voix) reconnaissance de la voix : processus à part, 500 Mo rendus dès qu'il se ferme
+            if (args[0] == VoixReconnaissance.Commande) return VoixReconnaissance.Executer(args);
             if (args[0] == "--retirer-audio-jeu")
             {
-                try { MoteurSon.Retirer(); } catch { }
-                try { NomStudio.Retablir(); } catch { }   // « Velox Studio » : les sorties reprennent leur nom d'origine   // moteur « Pas boostés » arrêté, sortie par défaut remise
+                try { MoteurSon.Retirer(); } catch { }   // moteur « Pas boostés » arrêté, sortie par défaut remise
+                try { NomStudio.Retablir(); } catch { }   // « Velox Studio » : les sorties reprennent leur nom d'origine
                 int code = AudioJeu.Retirer();
                 try { var r = AudioJeu.Lire(); if (r.VmEcrit >= 0) Voicemeeter.Couper(r.VmEcrit, false); } catch { }
                 try { Voicemeeter.Etiqueter(-1, -1); } catch { }   // nom « Velox Studio » retiré de Voicemeeter (s'il est lancé)
+                try { DemarrageDiffere.ToutRemettre(); } catch { }   // « Lancer plus tard » : sans Velox, ces programmes ne seraient plus lancés par personne
+                // mode jeu encore allumé : l'alimentation et les programmes d'avant reviennent
+                try { if (File.Exists(Chemins.Fichier("modejeu.json"))) Moteur.Executer(new[] { "--fin-mode-jeu", "--seul" }); } catch { }
                 return code;
             }
             if (args[0] == "--mesurer")

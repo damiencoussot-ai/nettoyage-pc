@@ -67,6 +67,7 @@ namespace NettoyagePC.Nouveau.Planete
         [DllImport("user32.dll")] public static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string nom);
         [DllImport("kernel32.dll")] public static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS s);
+        [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr h, int attribut, out int v, int taille);
         [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int etat);
         [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint drapeau);
         [DllImport("user32.dll")] public static extern bool SetLayeredWindowAttributes(IntPtr h, uint cle, byte alpha, uint drapeaux);
@@ -161,6 +162,17 @@ namespace NettoyagePC.Nouveau.Planete
             return Parent(fenetre) == c.Parent;
         }
 
+        /// <summary>(essais) Ce que voit BureauCache : état donné par Windows et fenêtre au premier plan.</summary>
+        internal static string EtatPremierPlan()
+        {
+            try
+            {
+                int etat, masquee; SHQueryUserNotificationState(out etat); IntPtr fg = GetForegroundWindow(); RECT r; GetWindowRect(fg, out r); DwmGetWindowAttribute(fg, 14, out masquee, 4);
+                return "état " + etat + ", premier plan " + Classe(fg) + " " + (r.Right - r.Left) + "×" + (r.Bottom - r.Top) + (IsWindowVisible(fg) ? "" : ", invisible") + (masquee != 0 ? ", masquée" : "");
+            }
+            catch (Exception ex) { return ex.Message; }
+        }
+
         /// <summary>Le bureau est-il caché (application plein écran, jeu, présentation, fenêtre qui couvre l'écran) ?</summary>
         public static bool BureauCache()
         {
@@ -172,6 +184,8 @@ namespace NettoyagePC.Nouveau.Planete
                 if (fg == IntPtr.Zero) return false;
                 string cl = Classe(fg);
                 if (cl == "Progman" || cl == "WorkerW" || cl == "Shell_TrayWnd") return false;
+                // premier plan tenu par une fenêtre que Windows garde invisible (menu Démarrer refermé, application en veille) : rien n'est caché
+                int masquee; if (DwmGetWindowAttribute(fg, 14, out masquee, 4) == 0 && masquee != 0) return false;   // DWMWA_CLOAKED
                 RECT r, zone = new RECT();
                 if (!GetWindowRect(fg, out r) || !SystemParametersInfo(0x30, 0, ref zone, 0)) return false;   // SPI_GETWORKAREA
                 return IsWindowVisible(fg) && r.Left <= zone.Left && r.Top <= zone.Top && r.Right >= zone.Right && r.Bottom >= zone.Bottom;
@@ -210,6 +224,8 @@ namespace NettoyagePC.Nouveau.Planete
         private double derniere;
         public int Images;
         public static readonly Stopwatch TempsDessin = new Stopwatch();
+        /// <summary>(essai) Moments des images, en millisecondes : cadence réelle et régularité.</summary>
+        public static System.Collections.Generic.List<double> Moments;
 
         public override void Render(DrawingContext context)
         {
@@ -241,6 +257,7 @@ namespace NettoyagePC.Nouveau.Planete
                         c.Restore();
                     }
                     vue.Images++;
+                    var m = Moments; if (m != null) lock (m) m.Add(vue.chrono.Elapsed.TotalMilliseconds);
                 }
                 TempsDessin.Stop();
             }
@@ -311,7 +328,7 @@ namespace NettoyagePC.Nouveau.Planete
         private static IntPtr hwndCrochet;   // copie lue par le fil de la souris
         private static DateTime prochainEssai = DateTime.MinValue; private static double delaiEssai = 2;
         private static int largeurEcran, hauteurEcran, largeurPrincipal; private static double echelleEcran; private static bool masquee;
-        private static DispatcherTimer image, garde;
+        private static DispatcherTimer garde; private static BattementImages image;
         private static bool enPause, invisible, touchee, arret, bas;
         private static RythmePlanete rythme;
         private static string detailAccroche = "non accrochée";
@@ -336,11 +353,9 @@ namespace NettoyagePC.Nouveau.Planete
             // la licence : thèmes Premium de la planète, IA en ligne du Témoin (horloge du soir)
             try { Licence.Charger(); } catch (Exception ex) { JournalDemarrage.Erreur("planète : licence", ex); }
             JournalDemarrage.Noter("--- Planète de Velox " + Appli.Version + " : Windows " + Environment.OSVersion.Version);
-            int ic = Array.IndexOf(args, "--composition");
             // mode d'affichage d'Avalonia : celui par défaut s'affiche aussi sur le bureau surélevé (vérifié sous 24H2)
-            string compo = ic >= 0 && ic + 1 < args.Length ? args[ic + 1] : "defaut";
-            var b = AppBuilder.Configure<AppPlanete>().UsePlatformDetect().LogToTrace();
-            if (compo == "classique") b = b.With(new Win32PlatformOptions { CompositionMode = new[] { Win32CompositionMode.RedirectionSurface } });
+            string compo = ModeAffichage.Demande(args);
+            var b = AppBuilder.Configure<AppPlanete>().UsePlatformDetect().LogToTrace().AvecPolicesSures().AvecAffichage(compo);
             Composition = compo;
             AppDomain.CurrentDomain.UnhandledException += (o, e) => { try { JournalDemarrage.Erreur("planète : plantage", e.ExceptionObject as Exception); } catch { } };
             int code = b.StartWithClassicDesktopLifetime(args);
@@ -430,7 +445,7 @@ namespace NettoyagePC.Nouveau.Planete
             // horloge : données à jour, pause si le bureau est caché, raccrochage si l'Explorateur a redémarré, Témoin
             int tics = 0;
             // frein : le coût réel (processeur, carte graphique) toutes les 6 s, et la cadence qui tient dans le budget
-            var proc = Process.GetCurrentProcess(); var cpuAvant = proc.TotalProcessorTime; var tAvant = DateTime.Now; int imagesAvant = 0, mesuresFrein = 0; bool mesurePropre = false;
+            var verrouGpu = new object(); double cpuAvant = TempsProcesseur.Ms; var tAvant = DateTime.Now; int imagesAvant = 0, mesuresFrein = 0; bool mesurePropre = false;
             double gpuIps = 0; int gpuEnCours = 0; int imagesGpu = 0; var tGpu = DateTime.MinValue; double gpuLu = -1;
             garde = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (s, e) =>
             {
@@ -471,9 +486,9 @@ namespace NettoyagePC.Nouveau.Planete
                 }
                 if (tics % 3 == 0 && !enPause && !invisible && !masquee)
                 {
-                    proc.Refresh(); var cpu = proc.TotalProcessorTime; var t = DateTime.Now; int images = fenetre.Vue.Images;
+                    double cpu = TempsProcesseur.Ms; var t = DateTime.Now; int images = fenetre.Vue.Images;
                     double secondes = Math.Max(1, (t - tAvant).TotalSeconds), ips = (images - imagesAvant) / secondes;
-                    double pct = (cpu - cpuAvant).TotalSeconds / secondes / Environment.ProcessorCount * 100;
+                    double pct = (cpu - cpuAvant) / 1000 / secondes / Environment.ProcessorCount * 100;
                     cpuAvant = cpu; tAvant = t; imagesAvant = images;
                     // une mesure compte si la planète a dessiné du début à la fin, sans comptage de fichiers à côté, et après le démarrage
                     bool compte = mesurePropre && !DonneesPlanete.Occupe && accrochee && ++mesuresFrein > 1;
@@ -481,7 +496,7 @@ namespace NettoyagePC.Nouveau.Planete
                     if (compte)
                     {
                         ConsoMesuree = pct;
-                        double gpu; lock (proc) { gpu = gpuLu < 0 || gpuIps < 1 ? -1 : gpuLu * ips / gpuIps; }   // ramené à la cadence du moment
+                        double gpu; lock (verrouGpu) { gpu = gpuLu < 0 || gpuIps < 1 ? -1 : gpuLu * ips / gpuIps; }   // ramené à la cadence du moment
                         if (rythme.Mesurer(pct, gpu, ips))
                         {
                             DonneesPlanete.Allege = rythme.Allege; RegleRythme();
@@ -501,7 +516,7 @@ namespace NettoyagePC.Nouveau.Planete
                     if (Interlocked.Exchange(ref gpuEnCours, 1) == 0)
                         System.Threading.Tasks.Task.Run(() =>
                         {
-                            try { double g = UsageGpu.DuProcessus(Environment.ProcessId); lock (proc) { if (ips >= 1) { gpuLu = g; gpuIps = ips; } } }
+                            try { double g = UsageGpu.DuProcessus(Environment.ProcessId); lock (verrouGpu) { if (ips >= 1) { gpuLu = g; gpuIps = ips; } } }
                             finally { Interlocked.Exchange(ref gpuEnCours, 0); }
                         });
                 }
@@ -517,12 +532,12 @@ namespace NettoyagePC.Nouveau.Planete
                 }
             });
             garde.Start();
-            image = new DispatcherTimer(TimeSpan.FromMilliseconds(1000.0 / fps), DispatcherPriority.Render, (s, e) =>
+            image = new BattementImages(() =>
             {
                 if (accrochee && !masquee) fenetre?.Vue.InvalidateVisual();
                 SuivreSouris();   // plus touchée : retour à la cadence de repos
             });   // rien n'est dessiné tant qu'elle est cachée
-            image.Start();
+            image.Demarrer(fps);
             InstallerCrochet();
             if (AppPlanete.FichierEssai != null) Essai();
         }
@@ -531,10 +546,8 @@ namespace NettoyagePC.Nouveau.Planete
         {
             if (image == null) return;
             fps = rythme.Cadence(touchee, bas);
-            if (masquee || enPause || invisible) { image.Stop(); return; }   // personne ne la voit : aucune image dessinée
-            var intervalle = TimeSpan.FromMilliseconds(1000.0 / fps);
-            if (image.Interval != intervalle) image.Interval = intervalle;
-            if (!image.IsEnabled) image.Start();
+            if (masquee || enPause || invisible) { image.Arreter(); return; }   // personne ne la voit : aucune image dessinée
+            image.Demarrer(fps);
         }
 
         /// <summary>60 images par seconde dès que la souris touche la planète, 30 au plus ensuite.</summary>
@@ -590,6 +603,7 @@ namespace NettoyagePC.Nouveau.Planete
             {
                 hwndCrochet = fenetre.Hwnd; delaiEssai = 2;
                 JournalDemarrage.Noter("Planète accrochée : " + detailAccroche);
+                RegleRythme();   // un autre écran n'a pas forcément la même fréquence (60, 144 Hz…)
                 return;
             }
             hwndCrochet = IntPtr.Zero;
@@ -720,7 +734,7 @@ namespace NettoyagePC.Nouveau.Planete
         {
             arret = true;
             RetirerCrochet();
-            image?.Stop(); garde?.Stop(); donnees.Arreter();
+            image?.Arreter(); garde?.Stop(); donnees.Arreter();
             try { fenetre?.Close(); } catch { }
             Bureau.RafraichirFond();
             vie?.Shutdown(0);
@@ -732,7 +746,7 @@ namespace NettoyagePC.Nouveau.Planete
             // les autres fenêtres sont réduites pour voir le bureau (comme le bouton « Afficher le bureau »)
             try { var t = Type.GetTypeFromProgID("Shell.Application"); var shell = Activator.CreateInstance(t); t.InvokeMember("MinimizeAll", System.Reflection.BindingFlags.InvokeMethod, null, shell, null); } catch { }
             var debut = DateTime.Now;
-            var cpu0 = Process.GetCurrentProcess().TotalProcessorTime;
+            double cpu0 = TempsProcesseur.Ms, cpu0w = TempsProcesseur.MsWindows;
             DispatcherTimer.RunOnce(() =>
             {
                 var rapport = new StringBuilder();
@@ -740,11 +754,11 @@ namespace NettoyagePC.Nouveau.Planete
                 {
                     var proc = Process.GetCurrentProcess(); proc.Refresh();
                     double secondes = (DateTime.Now - debut).TotalSeconds;
-                    double cpu = (proc.TotalProcessorTime - cpu0).TotalSeconds / secondes / Environment.ProcessorCount * 100;
+                    double cpu = (TempsProcesseur.Ms - cpu0) / 1000 / secondes / Environment.ProcessorCount * 100, cpuw = (TempsProcesseur.MsWindows - cpu0w) / 1000 / secondes / Environment.ProcessorCount * 100;
                     int images = fenetre?.Vue.Images ?? 0;
                     rapport.AppendLine("accrochage : " + detailAccroche + " ; parent " + (calque != null ? Bureau.Classe(calque.Parent) : "-") + " ; parent réel " + (fenetre != null ? Bureau.Classe(Bureau.Parent(fenetre.Hwnd)) : "-") + " ; composition " + Composition);
-                    rapport.AppendLine("images : " + images + " en " + secondes.ToString("0.0") + " s (" + (images / secondes).ToString("0.0") + " par seconde) ; pause : " + enPause + " ; batterie : " + bas);
-                    rapport.AppendLine("processeur utilisé : " + cpu.ToString("0.00") + " % en moyenne (démarrage et premier comptage des fichiers compris) ; dernière mesure du régulateur : " + ConsoMesuree.ToString("0.00") + " % ; images par seconde visées : " + fps + " ; mémoire : " + (proc.WorkingSet64 / 1048576) + " Mo (privée " + (proc.PrivateMemorySize64 / 1048576) + " Mo, tas .NET " + (GC.GetGCMemoryInfo().HeapSizeBytes / 1048576) + " Mo) ; souris suivie : " + (crochet != IntPtr.Zero));
+                    rapport.AppendLine("images : " + images + " en " + secondes.ToString("0.0") + " s (" + (images / secondes).ToString("0.0") + " par seconde) ; pause : " + enPause + " (" + Bureau.EtatPremierPlan() + ") ; batterie : " + bas);
+                    rapport.AppendLine("processeur utilisé : " + cpu.ToString("0.00") + " % en moyenne (démarrage et premier comptage des fichiers compris ; compte de Windows : " + cpuw.ToString("0.00") + " %) ; dernière mesure du régulateur : " + ConsoMesuree.ToString("0.00") + " % ; images par seconde visées : " + fps + " ; mémoire : " + (proc.WorkingSet64 / 1048576) + " Mo (privée " + (proc.PrivateMemorySize64 / 1048576) + " Mo, tas .NET " + (GC.GetGCMemoryInfo().HeapSizeBytes / 1048576) + " Mo) ; souris suivie : " + (crochet != IntPtr.Zero));
                     var e = donnees.Etat;
                     rapport.AppendLine("temps : dessin " + VuePlanete.TempsDessin.Elapsed.TotalMilliseconds.ToString("0") + " ms (" + (VuePlanete.TempsDessin.Elapsed.TotalMilliseconds / Math.Max(1, images)).ToString("0.0") + " ms par image), mesures " + DonneesPlanete.TempsMesures.Elapsed.TotalMilliseconds.ToString("0") + " ms, comptage des temporaires " + DonneesPlanete.TempsComptage.Elapsed.TotalMilliseconds.ToString("0") + " ms");
                     rapport.AppendLine("mesures : processeur " + e.Cpu + " %, mémoire " + e.Ram + " %, disque " + e.Lecteur + " " + e.Disque + " %, temporaires " + e.TempGo + " Go, " + e.Programmes.Count + " programmes (" + string.Join(", ", e.Programmes.ConvertAll(p => p.Nom)) + "), santé " + e.Sante);
@@ -779,8 +793,15 @@ namespace NettoyagePC.Nouveau.Planete
                         bool sansImages = vue && i2 - i1 <= 1, reprise = i4 > i3;
                         rapport.AppendLine("sous deux fenêtres côte à côte : " + (i2 - i1) + " image(s) en 3 s (cachée : " + vue + ") ; fermées : " + (i4 - i3) + " image(s) en 1 s");
                         // la souris touche la planète : 60 images par seconde visées (si le PC suit)
+                        double cpu1 = TempsProcesseur.Ms, cpu1w = TempsProcesseur.MsWindows; long t1 = Stopwatch.GetTimestamp();
+                        string repos = await Mesurer(3000);
+                        double diviseur = Stopwatch.GetElapsedTime(t1).TotalMilliseconds * Environment.ProcessorCount / 100;
+                        rapport.AppendLine("au repos : " + repos + ", " + ((TempsProcesseur.Ms - cpu1) / diviseur).ToString("0.0") + " % du processeur (compte de Windows : " + ((TempsProcesseur.MsWindows - cpu1w) / diviseur).ToString("0.0") + " %)");
                         lock (fenetre.Vue.Scene) fenetre.Vue.Scene.Appui(-5000, -5000); SuivreSouris();
                         rapport.AppendLine("cadence : " + rythme.Cadence(false, false) + " au repos, " + fps + " touchée, plafond " + rythme.Plafond + ", dessin allégé : " + rythme.Allege + ", carte graphique : " + rythme.Gpu.ToString("0.0") + " %");
+                        rapport.AppendLine("touchée : " + await Mesurer(1000));
+                        // l'horloge des images seule, sans dessin : ce que donnerait un PC dont la carte graphique suit
+                        rapport.AppendLine("horloge : " + (image.Precis ? "précise" : "ordinaire") + ", écran " + BattementImages.FrequenceEcran().ToString("0.0") + " Hz ; " + string.Join(" ; ", await Horloge(15), await Horloge(30), await Horloge(60)));
                         bool ok = sansImages && reprise && images > 20 && calque != null && Bureau.Parent(fenetre.Hwnd) == calque.Parent && ecart > 8;
                         rapport.AppendLine(ok ? "RÉSULTAT : OK" : "RÉSULTAT : ÉCHEC");
                         try { File.WriteAllText(AppPlanete.FichierEssai, rapport.ToString()); } catch { }
@@ -789,6 +810,28 @@ namespace NettoyagePC.Nouveau.Planete
                 }
                 catch (Exception ex) { rapport.AppendLine("ERREUR : " + ex); try { File.WriteAllText(AppPlanete.FichierEssai, rapport.ToString()); } catch { } vie?.Shutdown(1); }
             }, TimeSpan.FromSeconds(25));
+        }
+
+        private static async System.Threading.Tasks.Task<string> Mesurer(int ms)
+        {
+            var l = new System.Collections.Generic.List<double>(); VuePlanete.Moments = l;
+            await System.Threading.Tasks.Task.Delay(ms); VuePlanete.Moments = null;
+            lock (l) return Regularite(l);
+        }
+        private static async System.Threading.Tasks.Task<string> Horloge(int parSeconde)
+        {
+            var l = new System.Collections.Generic.List<double>(); var c = Stopwatch.StartNew();
+            var b = new BattementImages(() => l.Add(c.Elapsed.TotalMilliseconds));
+            image.Arreter(); b.Demarrer(parSeconde); await System.Threading.Tasks.Task.Delay(2000); b.Arreter();
+            return parSeconde + " voulues, " + Regularite(l);
+        }
+        internal static string Regularite(System.Collections.Generic.List<double> moments)
+        {
+            var e = new System.Collections.Generic.List<double>();
+            for (int i = 1; i < moments.Count; i++) e.Add(moments[i] - moments[i - 1]);
+            if (e.Count < 2) return moments.Count + " image(s)";
+            double duree = moments[moments.Count - 1] - moments[0]; e.Sort();
+            return (e.Count * 1000 / duree).ToString("0.0") + " images par seconde, une toutes les " + e[e.Count / 2].ToString("0.0") + " ms (les 5 % plus lentes : " + e[(int)(e.Count * .95)].ToString("0.0") + " ms)";
         }
 
         private static System.Drawing.Bitmap Capturer(string fichier)
@@ -873,12 +916,9 @@ namespace NettoyagePC.Nouveau.Planete
         {
             try
             {
-                Directory.CreateDirectory(Chemins.Local);
                 // écrit à côté puis remplace d'un coup : la planète ne lit jamais un fichier à moitié écrit
-                string provisoire = Fichier + ".tmp";
-                File.WriteAllText(provisoire, Json.Ecrire(new System.Collections.Generic.Dictionary<string, object> { { "v", 2 }, { "active", Active }, { "fps", Fps }, { "ville", Ville ?? "" }, { "lat", Latitude }, { "lon", Longitude }, { "theme", Theme ?? "classique" },
+                FichierPartage.Remplacer(Fichier, Json.Ecrire(new System.Collections.Generic.Dictionary<string, object> { { "v", 2 }, { "active", Active }, { "fps", Fps }, { "ville", Ville ?? "" }, { "lat", Latitude }, { "lon", Longitude }, { "theme", Theme ?? "classique" },
                     { "position", Position ?? "centre" }, { "taille", Taille ?? "moyenne" }, { "profil", Profil ?? "auto" }, { "fetes", Fetes }, { "tousEcrans", TousEcrans }, { "nomsToujours", NomsToujours } }));
-                File.Move(provisoire, Fichier, true);
                 cacheLu = null;
             }
             catch { }

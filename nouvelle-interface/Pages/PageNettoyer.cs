@@ -78,6 +78,7 @@ namespace NettoyagePC.Nouveau
             var P = Habillage.P;
             Spacing = 10;
             Margin = new Thickness(0, 0, 12, 0);
+            Habillage.Liste(liste);
             Children.Add(new TextBlock { Text = "Gros fichiers", FontFamily = Habillage.Affichage, FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(P.Texte) });
             var ligne = new WrapPanel { Orientation = Orientation.Horizontal };
             dossier.Text = Chemins.Profil;
@@ -209,17 +210,20 @@ namespace NettoyagePC.Nouveau
                 "Tu pourras les récupérer depuis la corbeille tant qu'elle n'est pas vidée, ou depuis l'Historique de Velox.", "Mettre à la corbeille", "Annuler", oui =>
             {
                 if (!oui) return;
-                int ok = 0, refus = 0;
-                var faits = new List<string>();
-                foreach (var fi in choisis)
+                // hors du fil de l'interface : Windows met plusieurs secondes à ranger un gros lot (la fenêtre se figeait)
+                bCorbeille.IsEnabled = bAnalyser.IsEnabled = false;
+                info.Text = Langue.T("Mise à la corbeille…");
+                Task.Run(() => choisis.Where(fi => { try { return !Protection.CheminProtege(fi.FullName) && Corbeille.Envoyer(fi.FullName); } catch { return false; } }).ToList()).ContinueWith(t => Dispatcher.UIThread.Post(() =>
                 {
-                    string c = fi.FullName;
-                    if (Protection.CheminProtege(c)) { refus++; continue; }
-                    if (Corbeille.Envoyer(c)) { ok++; faits.Add(c); trouves.Remove(fi); } else refus++;
-                }
-                if (faits.Count > 0) Historique.Ajouter("corbeille", "Gros fichiers : " + faits.Count + " fichier(s) mis à la corbeille", new Dictionary<string, object> { { "Fichiers", faits.ToArray() } });
+                bAnalyser.IsEnabled = !enCours;
+                var partis = t.IsFaulted ? new List<FileInfo>() : t.Result;
+                foreach (var fi in partis) trouves.Remove(fi);
+                int ok = partis.Count, refus = choisis.Count - ok;
+                var faits = partis.Select(fi => fi.FullName).ToList();
+                if (faits.Count > 0) Historique.Ajouter("corbeille", "Gros fichiers : " + faits.Count + (faits.Count > 1 ? " fichiers" : " fichier") + " mis à la corbeille", new Dictionary<string, object> { { "Fichiers", faits.ToArray() } });
                 Remplir();
                 info.Text = Langue.F("{0} fichier(s) mis à la corbeille (restaurables depuis l'Historique).", ok) + (refus > 0 ? " " + Langue.F("{0} ignoré(s) (fichiers système protégés, en cours d'utilisation, ou hors d'un disque local).", refus) : "");
+                }));
             }, true);
         }
     }

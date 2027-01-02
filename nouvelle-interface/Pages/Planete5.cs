@@ -20,7 +20,7 @@ namespace NettoyagePC.Nouveau
         private readonly FenetrePrincipale F;
         private readonly VuePlanete vue = new VuePlanete { Height = 440 };
         private readonly DonneesPlanete donnees = new DonneesPlanete(false) { DelaiComptage = TimeSpan.FromSeconds(2) };
-        private readonly DispatcherTimer image = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(1000.0 / 30) };
+        private int suite; private double derniereImage;   // images au rythme de l'écran (une minuterie de Windows en donnait 21 au lieu de 30)
         private readonly DispatcherTimer mesures = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         private readonly BoutonNoyau bActiver;
         private readonly TextBlock tEtat;
@@ -56,7 +56,7 @@ namespace NettoyagePC.Nouveau
             Grid.SetColumn(boutons, 1); etat.Children.Add(boutons);
             Children.Add(Premium5.Carte(etat, Habillage.Alpha(P.Accent, 90)));
 
-            Children.Add(new Border { Child = vue, CornerRadius = Habillage.Rayon(3), ClipToBounds = true, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1) });
+            Children.Add(Habillage.Cadre(vue));
 
             var r = Exemple ? new ReglagesPlanete() : ReglagesPlanete.Lire();
 
@@ -92,7 +92,7 @@ namespace NettoyagePC.Nouveau
             {
                 if (Exemple || theme.SelectedIndex < 0) return;
                 string id = ScenePlanete.Themes[theme.SelectedIndex].Id;
-                if (id != "classique" && !Licence.Premium) { F.Statut(Langue.T("Ce thème fait partie de Velox Premium (avec les créatures rares du jour).")); theme.SelectedIndex = 0; return; }
+                if (id != "classique" && !Licence.Premium) { theme.SelectedIndex = 0; F.Statut(Langue.T("Ce thème fait partie de Velox Premium (avec les créatures rares du jour).")); return; }
                 Regler(rr => rr.Theme = id, et => et.Theme = id);
                 F.Statut(Langue.T("Thème appliqué : ta planète change de couleurs."));
             };
@@ -165,8 +165,14 @@ namespace NettoyagePC.Nouveau
             if (Exemple) { vue.Scene.Etat = EtatPlanete.Exemple(); vue.Scene.Demo = true; }
             else vue.Scene.Etat = donnees.Etat;
             vue.Scene.PanneauVisible = false;
-            image.Tick += (s, e) =>
+            Action<TimeSpan, int> image = null;
+            image = (t, n) =>
             {
+                if (n != suite) return;   // page quittée, ou quittée puis remise (fenêtre réduite) : une seule suite d'images
+                TopLevel.GetTopLevel(this)?.RequestAnimationFrame(x => image(x, n));
+                // 30 par seconde ; 15 si ce PC peine à dessiner (pas de vraie carte graphique), sauf quand la souris la touche
+                if (t.TotalMilliseconds - derniereImage < 1000.0 / (Horloge.Rythme.Niveau > 0 && !vue.Scene.Touche ? 15 : 30) - 3) return;
+                derniereImage = t.TotalMilliseconds;
                 // Velox derrière une autre fenêtre : 10 images par seconde ; un jeu est ouvert : aucune (la carte graphique est à lui)
                 if (!F.IsActive && !Exemple && (DonneesPlanete.JeuOuvert || ++imagesFond % 3 != 0)) return;
                 vue.InvalidateVisual();
@@ -184,8 +190,8 @@ namespace NettoyagePC.Nouveau
             vue.PointerExited += (s, e) => { lock (vue.Scene) vue.Scene.Survoler(float.NaN, float.NaN); };
             vue.PointerMoved += (s, e) => { var p = e.GetPosition(vue); lock (vue.Scene) { vue.Scene.Survoler((float)p.X, (float)p.Y); vue.Scene.Deplacer((float)p.X, (float)p.Y); vue.Cursor = vue.Scene.Survol((float)p.X, (float)p.Y) != null ? new Cursor(StandardCursorType.Hand) : Cursor.Default; } };
             vue.PointerReleased += (s, e) => { if (e.InitialPressMouseButton != MouseButton.Left) return; var p = e.GetPosition(vue); lock (vue.Scene) vue.Scene.Relacher((float)p.X, (float)p.Y); };
-            AttachedToVisualTree += (o, e) => { attachee = true; vue.Scene.Echelle = (float)(TopLevel.GetTopLevel(this)?.RenderScaling ?? 1); if (!Exemple) donnees.Demarrer(); image.Start(); mesures.Start(); MajEtat(); };
-            DetachedFromVisualTree += (o, e) => { image.Stop(); mesures.Stop(); donnees.Arreter(); attachee = false; donnees.CroissanceEcrite = false; };
+            AttachedToVisualTree += (o, e) => { attachee = true; vue.Scene.Echelle = (float)(TopLevel.GetTopLevel(this)?.RenderScaling ?? 1); if (!Exemple) donnees.Demarrer(); mesures.Start(); MajEtat(); int n = ++suite; TopLevel.GetTopLevel(this)?.RequestAnimationFrame(x => image(x, n)); };
+            DetachedFromVisualTree += (o, e) => { suite++; mesures.Stop(); donnees.Arreter(); attachee = false; donnees.CroissanceEcrite = false; };
             MajEtat();
         }
 
@@ -273,7 +279,7 @@ namespace NettoyagePC.Nouveau
             int cap = Croissance.CapsAlbum.FirstOrDefault(c => c > fiches.Count);
             tAlbum.Text = fiches.Count == 0
                 ? Langue.T("Ton album est encore vide : mets la planète en fond d'écran, et chaque programme qui passe dessus y entrera.")
-                : string.Format(Langue.T("{0} créature(s) découverte(s) · {1} apprivoisée(s) · {2} dorée(s) · {3} légendaire(s)."), fiches.Count, nAppr, nDore, nLeg)
+                : Langue.F("{0} créature(s) découverte(s) · {1} apprivoisée(s) · {2} dorée(s) · {3} légendaire(s).", fiches.Count, nAppr, nDore, nLeg)
                   + (cap > 0 ? " " + string.Format(Langue.T("Prochain cap : {0} créatures (+10 d'énergie)."), cap) : "");
             int max = albumTout ? fiches.Count : Math.Min(fiches.Count, 12);
             foreach (var (f, rang) in fiches.Take(max)) grilleAlbum.Children.Add(CarteCreature(f, rang, et.Surnoms.TryGetValue(f.Nom, out var sn) ? sn : null));
@@ -306,12 +312,12 @@ namespace NettoyagePC.Nouveau
             if (surnom != null) sp.Children.Add(new TextBlock { Text = nom, FontFamily = Habillage.Corps, FontSize = 11, Foreground = Habillage.Pinceau(P.Discret), TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
             Color teinte = rang == "Légendaire" ? Color.FromRgb(255, 196, 70) : rang == "Dorée" ? Color.FromRgb(240, 190, 60) : rang == "Apprivoisée" ? P.Accent : rang == "Fidèle" ? P.Vert : P.Discret;
             sp.Children.Add(new TextBlock { Text = Langue.T(rang), FontFamily = Habillage.Corps, FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = Habillage.Pinceau(teinte), HorizontalAlignment = HorizontalAlignment.Center });
-            string vue = string.Format(Langue.T("Vue {0} jour(s)"), f.Jours) + (f.Dore > 0 ? " · " + string.Format(Langue.T("dorée {0} fois"), f.Dore) : "");
+            string vue = Langue.F("Vue {0} jour(s)", f.Jours) + (f.Dore > 0 ? " · " + string.Format(Langue.T("dorée {0} fois"), f.Dore) : "");
             sp.Children.Add(new TextBlock { Text = vue, FontFamily = Habillage.Corps, FontSize = 11, Foreground = Habillage.Pinceau(P.Discret), HorizontalAlignment = HorizontalAlignment.Center, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center });
             DateTime d0;
             string depuis = DateTime.TryParseExact(f.Premier, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out d0) ? string.Format(Langue.T("Découverte le {0}"), d0.ToString("d", Langue.Culture)) : "";
             string conseil = rang == "Légendaire" ? Langue.T("Légendaire : vue 30 jours différents.")
-                : string.Format(Langue.T("Encore {0} jour(s) de visite pour qu'elle devienne légendaire."), Croissance.JoursLegende - f.Jours);
+                : Langue.F("Encore {0} jour(s) de visite pour qu'elle devienne légendaire.", Croissance.JoursLegende - f.Jours);
             ToolTip.SetTip(sp, depuis + "\n" + conseil + (f.Monstre ? "\n" + Langue.T("A déjà été un monstre : son programme a dévoré ta mémoire ou ton processeur.") : ""));
             return new Border
             {
@@ -342,7 +348,7 @@ namespace NettoyagePC.Nouveau
             {
                 var rg = Exemple ? new ReglagesPlanete() : ReglagesPlanete.LireCache();
                 int nEcrans = 1; try { nEcrans = TopLevel.GetTopLevel(this)?.Screens?.ScreenCount ?? 1; } catch { }
-                tDiagnostic.Text = string.Format(Langue.T("Sur ce PC : {0} écran(s). Elle ralentit toute seule si elle coûte trop ou sur batterie, et s'arrête pendant les jeux ou quand des fenêtres la cachent."), nEcrans)
+                tDiagnostic.Text = Langue.F("Sur ce PC : {0} écran(s). Elle ralentit toute seule si elle coûte trop ou sur batterie, et s'arrête pendant les jeux ou quand des fenêtres la cachent.", nEcrans)
                     + " " + (marche ? Langue.T("En marche.") : Langue.T("Pas en marche."));
                 var bilan = marche ? BilanRythme.Lire() : null;
                 if (bilan != null)

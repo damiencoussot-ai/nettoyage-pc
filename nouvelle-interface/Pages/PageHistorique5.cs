@@ -35,8 +35,8 @@ namespace NettoyagePC.Nouveau
             Children.Add(tModifs);
             tableau = new Tableau(false, true, new Colonne("Date", "140", false, true, o => ((Modif)o).Date), new Colonne("Modification", "*"), new Colonne("État", "110"));
             tableau.HauteurListe = 360;
-            tableau.SelectionChangee += () => bAnnuler.IsEnabled = tableau.Selections.Cast<Modif>().Any(m => !m.Annule);
-            Children.Add(new Border { Child = tableau, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3), ClipToBounds = true });
+            tableau.SelectionChangee += () => bAnnuler.IsEnabled = !enAnnulation && tableau.Selections.Cast<Modif>().Any(m => !m.Annule);
+            Children.Add(Habillage.Cadre(tableau));
             var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
             bAnnuler = new BoutonNoyau("Annuler la sélection", true, 180, 32) { TaillePolice = 13.5, IsEnabled = false };
             bAnnuler.Clic += () => Annuler(tableau.Selections.Cast<Modif>().Where(m => !m.Annule).Select(m => m.Id).ToList(), false);
@@ -97,18 +97,20 @@ namespace NettoyagePC.Nouveau
                 var liste = t.Result.Item3;
                 int actives = liste.Count(m => !m.Annule);
                 tableau.Remplir(Enumerable.Reverse(liste).Cast<object>(), o => { var m = (Modif)o; DateTime dm; string date = DateTime.TryParseExact(m.Date, "yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out dm) ? dm.ToString("dd/MM/yyyy HH:mm") : m.Date; return new[] { date, Langue.T(m.Titre), m.Annule ? "Annulée" : "Active" }; }, null, o => ((Modif)o).Annule);
-                bTout.IsEnabled = actives > 0;
+                bTout.IsEnabled = actives > 0 && !enAnnulation;
                 tModifs.Text = liste.Count == 0 ? Langue.T("Modifications réversibles : aucune pour l'instant") : Langue.F("Modifications réversibles : {0} active(s)", actives);
             }));
         }
 
-        private void Annuler(List<string> ids, bool tout)
+        private bool enAnnulation;
+
+        private static Tuple<int, List<string>> AnnulerListe(List<string> ids, bool tout)
         {
-            Action faire = () =>
+            var liste = Historique.Lire();
+            if (tout) ids = liste.Where(m => !m.Annule).Select(m => m.Id).ToList();
+            int ok = 0; var echecs = new List<string>(); var annulees = new HashSet<string>();
+            try
             {
-                var liste = Historique.Lire();
-                if (tout) ids = liste.Where(m => !m.Annule).Select(m => m.Id).ToList();
-                int ok = 0; var echecs = new List<string>();
                 // de la plus récente à la plus ancienne : quand plusieurs changements se suivent sur le même réglage,
                 // c'est l'état d'avant le plus ancien qui doit rester à la fin
                 for (int i = liste.Count - 1; i >= 0; i--)
@@ -117,13 +119,38 @@ namespace NettoyagePC.Nouveau
                     if (!ids.Contains(m.Id) || m.Annule) continue;
                     string raison = Historique.Annuler(m);
                     if (raison != "") { echecs.Add(Langue.T(m.Titre) + " : " + Langue.T(raison)); continue; }
-                    m.Annule = true; ok++;
+                    m.Annule = true; annulees.Add(m.Id); ok++;
                     // audio jeu : revenir à un état ancien défait aussi les changements faits après lui
-                    if (m.Type == "audiojeu") for (int k = i + 1; k < liste.Count; k++) if (liste[k].Type == "audiojeu") liste[k].Annule = true;
+                    if (m.Type == "audiojeu") for (int k = i + 1; k < liste.Count; k++) if (liste[k].Type == "audiojeu") { liste[k].Annule = true; annulees.Add(liste[k].Id); }
                 }
-                Historique.Ecrire(liste);
-                Charger();
-                F.Demander(Langue.F("{0} modification(s) annulée(s).", ok), echecs.Count > 0 ? Langue.T("Impossible d'annuler :") + "\n- " + string.Join("\n- ", echecs) : null, "Compris", null, r => { }, echecs.Count > 0);
+            }
+            // seulement ces entrées : réécrire la liste lue au début effaçait ce qui a été ajouté ou marqué entre-temps
+            finally { Historique.MarquerAnnulees(m => annulees.Contains(m.Id)); }
+            return Tuple.Create(ok, echecs);
+        }
+
+        private void Annuler(List<string> ids, bool tout)
+        {
+            // hors du fil de l'interface : powercfg, la corbeille ou l'accord de Windows peuvent prendre du temps, la fenêtre ne se fige pas
+            Action faire = () =>
+            {
+                if (enAnnulation) return;
+                enAnnulation = true; bAnnuler.IsEnabled = bTout.IsEnabled = false;
+                F.Statut("Annulation en cours…");
+                Task.Run(() => AnnulerListe(ids, tout)).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+                {
+                    enAnnulation = false; F.Statut("");
+                    Charger();
+                    if (t.IsFaulted)
+                    {
+                        var ex = t.Exception.GetBaseException();
+                        JournalDemarrage.Erreur("historique : annulation", ex);
+                        F.Demander("Impossible d'annuler :", ex.Message, "Compris", null, r => { }, true);
+                        return;
+                    }
+                    var echecs = t.Result.Item2;
+                    F.Demander(Langue.F("{0} modification(s) annulée(s).", t.Result.Item1), echecs.Count > 0 ? Langue.T("Impossible d'annuler :") + "\n- " + string.Join("\n- ", echecs) : null, "Compris", null, r => { }, echecs.Count > 0);
+                }));
             };
             if (!tout) { faire(); return; }
             F.Demander("Annuler toutes les modifications actives ?", "Les téléchargements reviennent à leur place, les programmes au démarrage sont réactivés et le mode d'alimentation précédent est rétabli.", "Tout annuler", "Garder", oui => { if (oui) faire(); }, true);
@@ -145,7 +172,7 @@ namespace NettoyagePC.Nouveau
         {
             var P = Habillage.P;
             double w = Bounds.Width, h = Bounds.Height;
-            ctx.DrawRectangle(Habillage.Pinceau(P.Carte), new Pen(Habillage.Pinceau(P.Bordure), 1), new RoundedRect(new Rect(0.5, 0.5, w - 1, h - 1), 3));
+            ctx.DrawRectangle(Habillage.Pinceau(P.Carte), new Pen(Habillage.Pinceau(P.Bordure), 1), new RoundedRect(new Rect(0.5, 0.5, w - 1, h - 1), Habillage.Rayon(3).TopLeft));
             double demi = w / 2, haut = 66, bas = h - 34;
             ctx.DrawLine(new Pen(Habillage.Pinceau(P.Bordure), 1), new Point(demi, 18), new Point(demi, h - 18));
 

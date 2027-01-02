@@ -35,6 +35,8 @@ Ce qui est vérifié
   raccourcis Ctrl+Alt+F7 / F8, fenêtre retenue (fenetre.json, position reprise seulement sur un écran branché).
 - Overlay.cs : overlay en jeu déplacé à la souris (Ctrl+Alt+M) : coin d'accroche le plus proche, overlay qui grandit
   du bon côté, jamais hors de l'écran (deuxième écran débranché), position retenue dans parametres.json.
+- VigieEssais.cs : « Velox prévient » (src/Noyau/Vigie.cs, PiloteGraphique.cs) : rien n'est annoncé sans assez de parties
+  avant et après, même écran et même charge ; relevé de chaleur ; paramètres du retour au pilote précédent vérifiés.
 - Reglages.cs : fichier moteur-son.json (aller-retour, bornes, fichier abîmé, réglage par jeu) et réécoute
   « avant / après » au même volume.
 

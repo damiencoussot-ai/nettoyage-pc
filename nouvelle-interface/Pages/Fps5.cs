@@ -105,7 +105,7 @@ namespace NettoyagePC.Nouveau
                 new Colonne("0,1 % lents", "95", true, true, o => ((MesureFps)o).Bas01), new Colonne("Durée", "70", true, true, o => ((MesureFps)o).Secondes));
             tableau.HauteurListe = 200;
             tableau.SelectionChangee += () => { var m = tableau.Selection as MesureFps; bSupprimer.IsEnabled = m != null && !enCours; if (m != null) AfficherMesure(m); };
-            Children.Add(new Border { Child = tableau, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3), ClipToBounds = true });
+            Children.Add(Habillage.Cadre(tableau));
             bSupprimer = new BoutonNoyau("Supprimer la mesure", false, 0, 32) { TaillePolice = 13, IsEnabled = false, HorizontalAlignment = HorizontalAlignment.Left };
             bSupprimer.Clic += Supprimer;
             Children.Add(bSupprimer);

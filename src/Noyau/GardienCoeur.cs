@@ -57,7 +57,7 @@ namespace NettoyagePC
 
         public void Pause() { PauseJusqua = DateTime.Now.AddHours(1); S.Infobulle(Langue.T("Velox : gardien en pause")); }
 
-        public void Recharger() { R = ReglagesGardien.Lire(); if (!R.Actif) S.Quitter(); }
+        public void Recharger() { var lus = ReglagesGardien.Lire(); if (ReglagesGardien.Illisible) return; R = lus; if (!R.Actif) S.Quitter(); }
 
         public static void OuvrirAppli(string args)
         {
@@ -73,12 +73,12 @@ namespace NettoyagePC
         // ------------------------------------------------------------ État (dates des dernières alertes, programmes connus au démarrage)
         private DateTime Date(string cle)
         {
-            DateTime d;
-            return DateTime.TryParse(Json.Texte(etat, cle), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out d) ? d : DateTime.MinValue;
+            DateTime d; string note; lock (etat) note = Json.Texte(etat, cle);
+            return DateTime.TryParse(note, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out d) ? d : DateTime.MinValue;
         }
         private void Noter(string cle) { lock (etat) etat[cle] = DateTime.Now.ToString("o"); EnregistrerEtat(); }
         private bool Depuis(string cle, double heures) { return (DateTime.Now - Date(cle)).TotalHours >= heures; }
-        private void EnregistrerEtat() { try { Directory.CreateDirectory(Chemins.Local); string t; lock (etat) t = Json.Ecrire(etat); File.WriteAllText(FichierEtat, t); } catch { } }
+        private void EnregistrerEtat() { try { Directory.CreateDirectory(Chemins.Local); string t; lock (etat) t = Json.Ecrire(etat); FichierPartage.Remplacer(FichierEtat, t); } catch { } }
 
         // ------------------------------------------------------------ Vérifications (une fois par minute)
         public void Verifier()
@@ -95,6 +95,7 @@ namespace NettoyagePC
                     if (n == 1) TempsDemarrage.Noter();
                     if (R.Memoire) VerifierMemoire();
                     if (R.Temperature) VerifierTemperature();
+                    if (R.Vigie) VerifierVigie();
                     if (R.Demarrage && n % 2 == 1) VerifierDemarrage();
                     if (R.Disque && n % 5 == 1) VerifierDisque();
                     if (R.SauvegardeAuto && n % 5 == 3) S.SurUi(() => LancerSauvegarde(false));
@@ -122,10 +123,10 @@ namespace NettoyagePC
             double pct = 100.0 * (total - dispo) / total;
             memoireHaute = pct >= 92 ? memoireHaute + 1 : 0;
             if (memoireHaute < 3 || !Depuis("alerteMemoire", 2)) return;
-            Process pire = null; long max = 0;
-            int moi = Process.GetCurrentProcess().Id;
-            foreach (var p in Process.GetProcesses()) { try { if (p.WorkingSet64 > max && p.Id != moi) { max = p.WorkingSet64; pire = p; } } catch { } }
-            string qui = pire == null ? "" : " " + Langue.F("« {0} » utilise à lui seul {1}.", pire.ProcessName, Format.Taille(max));
+            string pire = null; long max = 0;
+            int moi = Environment.ProcessId;
+            foreach (var p in Process.GetProcesses()) using (p) { try { if (p.WorkingSet64 > max && p.Id != moi) { max = p.WorkingSet64; pire = p.ProcessName; } } catch { } }
+            string qui = pire == null ? "" : " " + Langue.F("« {0} » utilise à lui seul {1}.", pire, Format.Taille(max));
             Noter("alerteMemoire");
             string titre = Langue.F("Mémoire vive presque pleine ({0} %)", pct.ToString("0")), texte = Langue.T("Le PC risque de ralentir.") + qui + " " + Langue.T("Ferme les programmes dont tu n'as pas besoin.");
             S.SurUi(() => Notifier(titre, texte, 1, () => OuvrirAppli("--page Optimisation")));
@@ -167,6 +168,30 @@ namespace NettoyagePC
             S.SurUi(() => Notifier(Langue.F("Carte graphique très chaude ({0} °C)", t.ToString("0")), "Vérifie que les ventilateurs tournent et que l'air circule autour du PC (poussière, PC collé au mur).", 1, () => OuvrirAppli(null)));
         }
 
+        // « Velox prévient » : pendant une partie, seulement une température et une charge par minute ; la comparaison avec les
+        // parties d'avant attend que le jeu soit fermé, et ne se refait que si une partie s'est ajoutée.
+        private readonly SuiviChaleur suiviChaleur = new SuiviChaleur();
+        private DateTime vigieVue = DateTime.MinValue;
+        private volatile string jeuVu;   // jeu trouvé par le mode jeu automatique (regardé toutes les 5 s)
+        private void VerifierVigie()
+        {
+            string jeu = JeuRapide && R.ModeJeuAuto ? jeuVu : ModeJeuAuto.JeuEnCours() != null ? ModeJeuAuto.DernierExe : null;
+            double t = -1, charge = -1;
+            if (jeu != null) { t = Natif.TemperatureCarteGraphique(); charge = UsageGpu.Lire(); }
+            Vigie.NoterChaleur(suiviChaleur.Minute(jeu, t, charge, DateTime.Now));
+            if (jeu != null || DateTime.Now < PauseJusqua) return;
+            var ajout = Vigie.DernierAjout();
+            if (ajout <= vigieVue) return;
+            vigieVue = ajout;
+            var ignorees = Vigie.Ignorees();
+            // une seule notification à la fois, la plus nette ; la même revient au plus toutes les deux semaines
+            var a = Vigie.Analyser().FirstOrDefault(x => x.Etat == "pire" && !ignorees.Contains(x.Cle) && Depuis("vigie|" + x.Cle, 24 * 14));
+            if (a == null) return;
+            Noter("vigie|" + a.Cle);
+            string texte = Vigie.Titre(a) + ". " + Langue.T(a.Repere == "pilote" ? "Clique pour comparer et, si tu veux, revenir au pilote d'avant." : "Clique pour voir la comparaison.");
+            S.SurUi(() => Notifier(a.Mesure == "fps" ? "Ton jeu tourne moins bien qu'avant" : "Ta carte graphique chauffe plus qu'avant", texte, 1, () => OuvrirAppli("--ouvrir vigie")));
+        }
+
         private static IEnumerable<string> ProgrammesAuDemarrage()
         {
             var l = new List<string>();
@@ -192,6 +217,8 @@ namespace NettoyagePC
                 liste = connus == null || connus is string ? null : connus.Cast<object>().Select(Convert.ToString).ToList();
                 etat["demarrage"] = actuels.ToArray();
             }
+            // rien n'a changé : pas d'écriture sur le disque (elle se faisait toutes les deux minutes, toute la journée)
+            if (liste != null && liste.SequenceEqual(actuels)) return;
             EnregistrerEtat();
             if (liste == null) return;   // premier passage : on mémorise
             var nouveaux = actuels.Where(a => !liste.Contains(a)).Select(a => a.Substring(a.IndexOf('|') + 1)).Select(n => n.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? n.Substring(0, n.Length - 4) : n).ToList();
@@ -296,6 +323,7 @@ namespace NettoyagePC
             if (coupe != null) suiviJeu.CoupeParLaPersonne(coupe);
             string jeu = R.ModeJeuAuto ? ModeJeuAuto.JeuEnCours() : null;
             string exe = jeu != null ? ModeJeuAuto.DernierExe : null;
+            jeuVu = exe;
             bool manuel = File.Exists(Chemins.Fichier("modejeu.json"));   // BOOST lancé à la main : il reste à la main
             var action = suiviJeu.Suivre(exe, ModeJeuAuto.Actif, manuel);
             if (action == ActionBoost.Demarrer)

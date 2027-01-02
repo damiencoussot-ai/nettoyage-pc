@@ -49,6 +49,7 @@ namespace NettoyagePC.Nouveau
                     // nouveautés après une mise à jour, puis recherche d'une nouvelle version (« Installer maintenant »)
                     if (!Installation5.Apercu && FichierEssaiDemarrage == null) Dispatcher.UIThread.Post(() => MisesAJourAuto5.AuDemarrage(f, ProfilCree), DispatcherPriority.Background);
                 });
+                if (FichierEssaiDemarrage == null) f.PremiereOuverture(() => GardeInterface.Poser(t => f.Statut(t, true)));
                 bureau.MainWindow = f;
                 if (FichierEssaiDemarrage != null)
                 {
@@ -59,7 +60,14 @@ namespace NettoyagePC.Nouveau
                     {
                         string texte = "fenêtre ouverte : " + ouverture + " ms\nbilan affiché : " + (int)(DateTime.Now - debut).TotalMilliseconds + " ms (note " + b.Score + ", " + b.Points.Count + " points)\n";
                         try { File.WriteAllText(FichierEssaiDemarrage, texte); } catch { }
-                        DispatcherTimer.RunOnce(() => bureau.Shutdown(0), TimeSpan.FromSeconds(2));
+                        // puis ce que coûte la vraie fenêtre posée à l'écran, sans que personne y touche (contour qui tourne compris)
+                        double avant = 0, avantW = 0;
+                        DispatcherTimer.RunOnce(() => { avant = TempsProcesseur.Ms; avantW = TempsProcesseur.MsWindows; }, TimeSpan.FromSeconds(10));
+                        DispatcherTimer.RunOnce(() =>
+                        {
+                            try { File.AppendAllText(FichierEssaiDemarrage, "accueil au repos : " + ((TempsProcesseur.Ms - avant) / 80).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " % d'un cœur (compte de Windows : " + ((TempsProcesseur.MsWindows - avantW) / 80).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + ")\n"); } catch { }
+                            bureau.Shutdown(0);
+                        }, TimeSpan.FromSeconds(18));
                     };
                     DispatcherTimer.RunOnce(() => { try { File.AppendAllText(FichierEssaiDemarrage, "délai dépassé (fenêtre : " + ouverture + " ms)\n"); } catch { } bureau.Shutdown(2); }, TimeSpan.FromSeconds(60));
                 }
@@ -75,6 +83,7 @@ namespace NettoyagePC.Nouveau
         [STAThread]
         public static int Main(string[] args)
         {
+            Langue.FixerFormats();
             int i = Array.IndexOf(args, "--captures");
             // --captures DOSSIER [--reel] : avec --reel (sous Windows), l'accueil montre le vrai bilan du PC (lecture seule)
             if (i >= 0 && i + 1 < args.Length) return Captures.Faire(args[i + 1], Array.IndexOf(args, "--reel") >= 0);
@@ -197,7 +206,7 @@ namespace NettoyagePC.Nouveau
 
         public static AppBuilder BuildAvaloniaApp()
         {
-            return AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace();
+            return AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace().AvecPolicesSures().AvecAffichage(ModeAffichage.PourFenetre(Environment.GetCommandLineArgs()));
         }
     }
 
@@ -234,13 +243,14 @@ namespace NettoyagePC.Nouveau
         /// </summary>
         public static int AutoControle()
         {
+            Appli.Controle = true;
             var garde = new System.Threading.Thread(() => { System.Threading.Thread.Sleep(120000); JournalDemarrage.Noter("Auto-contrôle (version 5) : délai dépassé."); Environment.Exit(3); }) { IsBackground = true };
             garde.Start();
             try
             {
                 JournalDemarrage.Noter("--- Auto-contrôle de Velox " + Appli.Version);
                 Habillage.Animations = false;
-                AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+                AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).AvecPolicesSures().SetupWithoutStarting();
                 try { Licence.Charger(); } catch { }
                 foreach (var code in new[] { "fr", "en" })
                 {
@@ -261,6 +271,7 @@ namespace NettoyagePC.Nouveau
                     f.Close();
                 }
                 Langue.Choisir("fr");
+                if (PolicesSures.Protegees == 0) throw new InvalidOperationException("lecture sûre des polices inactive");
                 JournalDemarrage.Noter("Auto-contrôle (version 5) réussi.");
                 return 0;
             }
@@ -289,7 +300,7 @@ namespace NettoyagePC.Nouveau
             releve.Defaut = casque; releve.NomDefaut = "Casque (Arctis Nova Pro)"; releve.Jeu = "cod.exe"; releve.Configurator = true;
             releve.HeSuVi = new EtatHeSuVi { Present = true, Inclus = true, Actif = true, Modele = "gsx", Appareil = "Casque (Arctis Nova Pro)" };
             releve.Cables.Add(new CableVirtuel { Nom = "VB-Cable", Sortie = "{0.0.0.00000000}.{abcdef01-2345-6789-abcd-ef0123456789}", Entree = "{0.0.1.00000000}.{abcdef01-2345-6789-abcd-ef0123456780}" });
-            releve.Moteur = new ReglagesMoteurSon { Actif = true, Force = 65, JeuxSeulement = true };
+            releve.Moteur = new ReglagesMoteurSon { Actif = true, Force = 65, JeuxSeulement = true, Son3D = Son3D.Accentue };
             releve.Moteur.ParJeu["cod"] = new[] { 100, 1 };
             releve.MoteurEtat = new MoteurSon.EtatMoteur { Marche = true, Jeu = true, LatenceMs = 24, Reduction = 14, Canaux = 8, ReductionArme = 7, Memoire = 10, JeuCle = "cod" };
             foreach (var m in new[] { "gsx;Sennheiser GSX", "atmos;Dolby Atmos for Headphones", "dtshx;DTS Headphone:X", "razer;Razer Surround", "sbx;Sound Blaster X-Fi MB", "cmss_game;Creative CMSS-3D Game", "dh-;Dolby Headphone", "oal;OpenAL" })
@@ -308,7 +319,14 @@ namespace NettoyagePC.Nouveau
             son(0, 30, 0.004, 0.004);
             for (double p = 1; p < 27; p += 0.42) { double c = 0.02 + 0.015 * Math.Sin(p); son(p, p + 0.09, c, c); }
             son(8, 9.4, 0.3, 0.09); son(11, 11.8, 0.16, 0.16); son(17, 18.1, 0.22, 0.2); son(25.9, 26.5, 0.05, 0.16); son(28.2, 29.9, 0.12, 0.42);
-            return ReecouteMort.Analyser(t, fe, 30.6);
+            // en 7.1 : tout est devant (le joueur, l'échange), sauf des pas derrière à droite juste avant la fin
+            var autour = new byte[32 * 50 * 8];
+            for (int k = 0; k < 32 * 50; k++)
+            {
+                double s = k * AnalyseMort.PasS; bool pas = s >= 28.3 && s < 29.9 && s % 0.4 < 0.14, ancien = s >= 11 && s < 11.8;
+                for (int c = 0; c < 8; c++) autour[k * 8 + c] = (byte)(s >= 29.9 && s < 30.6 ? 0 : c == 3 ? 0 : c == 5 && pas ? 190 : c == 4 && (pas || ancien) ? 172 : c < 3 && !pas ? 150 + 25 * Math.Abs(Math.Sin(k)) : 118 + 12 * Math.Abs(Math.Sin(k * 0.7 + c)));
+            }
+            return ReecouteMort.Analyser(t, fe, 30.6, autour, 8);
         }
 
         /// <summary>(captures) Voicemeeter Banana lancé, avec des niveaux d'exemple.</summary>
@@ -1461,7 +1479,7 @@ namespace NettoyagePC.Nouveau
             // Audio jeu : calcul du fichier d'Equalizer APO, config.txt, Historique et annulation (dans un dossier d'essai : rien n'est lu ni écrit ailleurs)
             try { EssaisAudioJeu(rapport, ref erreurs); }
             catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : essais de l'audio jeu : " + ex); }
-            AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+            AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).AvecPolicesSures().SetupWithoutStarting();
             var f = new FenetrePrincipale(source) { Pseudo = "Damien" };
             f.Show();
             // style classique (l'apparence d'avant la 5.5), pour comparer
@@ -1602,6 +1620,13 @@ namespace NettoyagePC.Nouveau
                 for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(80); }
                 Capturer(f, dossier, "sombre-mode-streamer.png", rapport, ref erreurs);
                 f.ViderCalques(); ModeStreamer5.Exemple = null;
+                // Velox te parle : réglages d'exemple (rien n'est écouté ni écrit)
+                Voix5.Exemple = new ReglagesVoix { Mode = ReglagesVoix.ParTouche };
+                Voix5.Ouvrir(f);
+                for (int k = 0; k < 10; k++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(80); }
+                Capturer(f, dossier, "sombre-voix.png", rapport, ref erreurs);
+                f.ViderCalques(); Voix5.Exemple = null;
+                VoixEnJeu5.Capturer(dossier, (w, nom) => { using (var i = w.CaptureRenderedFrame()) i.Save(Path.Combine(dossier, nom)); rapport.AppendLine("OK : " + nom); });
                 // Velox Sync : classement d'exemple (rien n'est demandé au service)
                 VeloxSync5.Exemple = new System.Collections.Generic.List<PresetPartage>
                 {
@@ -1756,7 +1781,7 @@ namespace NettoyagePC.Nouveau
                 Habillage.ChoisirCouleur("aurore"); f.ChangerTheme(true);
                 Etat5.Exemple = new System.Collections.Generic.List<EtatFonction>
                 {
-                    new EtatFonction { Id = "premium", Nom = "Premium", Groupe = EtatFonctions.Application, Actif = true, Detail = "Actif sur ce PC, pour les versions 4 et 5." },
+                    new EtatFonction { Id = "premium", Nom = "Premium", Groupe = EtatFonctions.Application, Actif = true, Detail = "Actif sur ce PC, pour les versions 4, 5 et 6." },
                     new EtatFonction { Id = "entretien", Nom = "Entretien automatique", Groupe = EtatFonctions.Automatique, Actif = true, Detail = "Nettoyage rapide chaque dimanche, optimisation complète toutes les 4 semaines, surveillance des disques." },
                     new EtatFonction { Id = "verifmaj", Nom = "Recherche des nouvelles versions", Groupe = EtatFonctions.Automatique, Actif = true, Detail = "À l'ouverture, puis toutes les 6 heures si la fenêtre reste ouverte." },
                     new EtatFonction { Id = "gardien", Nom = "Gardien en temps réel", Groupe = EtatFonctions.Automatique, Actif = true, Premium = true, Detail = "Veille en continu : démarrage, disque, antivirus, mémoire, chauffe.", Probleme = Langue.T("Activé, mais il ne tourne pas en ce moment."), Reparation = "gardien-demarrer" },
@@ -1927,6 +1952,18 @@ namespace NettoyagePC.Nouveau
                 Capturer(f, dossier, "sombre-sante.png", rapport, ref erreurs);
                 f.ViderCalques(); Sante5.Exemple = null;
 
+                Vigie5.Exemple = Vigie.Exemple();
+                foreach (var sombre in new[] { true, false })
+                {
+                    f.ChangerTheme(sombre); Vigie5.Ouvrir(f);
+                    Capturer(f, dossier, (sombre ? "sombre" : "clair") + "-velox-previent.png", rapport, ref erreurs);
+                    f.ViderCalques();
+                }
+                Vigie5.Exemple = new System.Collections.Generic.List<ComparaisonVigie>();
+                f.ChangerTheme(true); Vigie5.Ouvrir(f);
+                Capturer(f, dossier, "sombre-velox-previent-debut.png", rapport, ref erreurs);
+                f.ViderCalques(); Vigie5.Exemple = null;
+
                 Gardien5.Exemple = new ReglagesGardien { Actif = true, SauvegardeAuto = true };
                 Gardien5.Ouvrir(f);
                 Capturer(f, dossier, "sombre-gardien.png", rapport, ref erreurs);
@@ -1960,7 +1997,7 @@ namespace NettoyagePC.Nouveau
                 Capturer(f, dossier, "sombre-assistant.png", rapport, ref erreurs);
                 f.ViderCalques(); Assistant5.Essai = false;
             }
-            catch (Exception ex) { Batterie5.Exemple = null; Sante5.Exemple = null; Gardien5.Exemple = null; Enqueteur5.Exemple = null; Benchmark5.Exemple = null; Assistant5.Essai = false; erreurs++; rapport.AppendLine("ERREUR : outils Premium : " + ex); }
+            catch (Exception ex) { Batterie5.Exemple = null; Sante5.Exemple = null; Vigie5.Exemple = null; Gardien5.Exemple = null; Enqueteur5.Exemple = null; Benchmark5.Exemple = null; Assistant5.Essai = false; erreurs++; rapport.AppendLine("ERREUR : outils Premium : " + ex); }
 
             // outils Premium de la 5.2, avec des données d'exemple (rien n'est lu ni modifié)
             try
@@ -2040,6 +2077,13 @@ namespace NettoyagePC.Nouveau
                 Autopilote5.Ouvrir(f);
                 Capturer(f, dossier, "sombre-autopilote.png", rapport, ref erreurs);
                 Autopilote5.Exemple = null;
+                f.ViderCalques();
+                ReglageAuto5.Exemple = ReglageAuto.Exemple();
+                ReglageAuto5.Ouvrir(f);
+                Capturer(f, dossier, "sombre-reglageauto.png", rapport, ref erreurs);
+                f.ViderCalques(); ReglageAuto5.Exemple = null;
+                ReglageAuto5.Ouvrir(f);
+                Capturer(f, dossier, "sombre-reglageauto-debut.png", rapport, ref erreurs);
                 f.ViderCalques(); Coupable5.Exemple = null;
 
                 MajApps5.Exemple = new System.Collections.Generic.List<AppAMettreAJour>
@@ -2206,6 +2250,15 @@ namespace NettoyagePC.Nouveau
                         && !visibles.Contains("Affichage :") && !visibles.Any(t => t.StartsWith("D'autres traitements sont actifs", StringComparison.Ordinal));
                     if (!simpleOk) { erreurs++; rapport.AppendLine("ERREUR : audio : mode Simple (modules experts encore visibles, ou essentiels cachés)"); }
                     Capturer(f, dossier, "sombre-audio-simple.png", rapport, ref erreurs);
+                    // son 3D : le choix et sa note (HeSuVi allumé dans l'exemple)
+                    if (!visibles.Contains("Accentué") || !visibles.Any(t => t.StartsWith("HeSuVi fait déjà du son 3D", StringComparison.Ordinal))) { erreurs++; rapport.AppendLine("ERREUR : audio : son 3D absent du mode Simple"); }
+                    foreach (var defil in f.GetVisualDescendants().OfType<ScrollViewer>().Where(x => x.Content is AudioJeu5).Take(1))
+                    {
+                        defil.Offset = new Vector(0, 460); Capturer(f, dossier, "sombre-audio-simple-son3d.png", rapport, ref erreurs);
+                        double l = f.Width; f.Width = 1000; for (int k = 0; k < 3; k++) Dispatcher.UIThread.RunJobs();
+                        Capturer(f, dossier, "petit-audio-simple-son3d.png", rapport, ref erreurs);
+                        f.Width = l; defil.Offset = new Vector(0, 0); for (int k = 0; k < 3; k++) Dispatcher.UIThread.RunJobs();
+                    }
                     // carte « Velox Studio » : à nommer, branché, Pas boostés coupé (son normal), débranché
                     {
                         var ex = AudioJeu5.Exemple; string idCable = ex.Cables[0].Sortie;
@@ -2285,7 +2338,7 @@ namespace NettoyagePC.Nouveau
                         bool aucune = textesMort().Any(t => t.StartsWith("Aucune mort gardée pour l'instant.", StringComparison.Ordinal));
                         AudioJeu5.Exemple.Morts = new System.Collections.Generic.List<MortGardee>
                         {
-                            new MortGardee { Base = "m3", Jeu = "cod", Quand = DateTime.Now.Date.AddMinutes(8), Reglage = "Net Ultra (force 130), ton arme 1" },
+                            new MortGardee { Base = "m3", Jeu = "cod", Quand = DateTime.Now.Date.AddMinutes(8), Reglage = "Net Ultra (force 130), ton arme 1", Son3D = 3, VoiesGardees = true },
                             new MortGardee { Base = "m2", Jeu = "cod", Quand = DateTime.Now.Date.AddMinutes(2), Reglage = "Net Ultra (force 130), ton arme 1" },
                             new MortGardee { Base = "m1", Jeu = "cod", Quand = hier.AddHours(21).AddMinutes(46), Reglage = "Net Ultra (force 130), ton arme 1" },
                         };
@@ -2296,7 +2349,7 @@ namespace NettoyagePC.Nouveau
                         AudioJeu5.ExempleAnalyseMort = ExempleMort();
                         pageMort.MettreAJour();
                         var ta = textesMort();
-                        bool ouverte = ta.Contains("Juste avant, ça venait de la droite.") && ta.Contains("▶ Sans Velox") && ta.Contains("▶ Avec Velox") && f.GetVisualDescendants().OfType<FriseMort5>().Count(x => x.IsEffectivelyVisible) == 1;
+                        bool ouverte = ta.Contains("Juste avant, un son venait de derrière toi, à droite.") && ta.Contains("▶ Sans Velox") && ta.Contains("▶ Avec Velox") && f.GetVisualDescendants().OfType<FriseMort5>().Count(x => x.IsEffectivelyVisible) == 1;
                         if (!aucune || !enJeu || !ouverte) { erreurs++; rapport.AppendLine("ERREUR : audio : réécouter ma mort (aucune " + aucune + ", cachée en jeu " + enJeu + ", ouverte " + ouverte + ")"); }
                         Action cadrer = () => { var frise = f.GetVisualDescendants().OfType<FriseMort5>().FirstOrDefault(); if (frise != null) frise.BringIntoView(new Rect(0, -330, 10, 700)); for (int k = 0; k < 3; k++) Dispatcher.UIThread.RunJobs(); };
                         cadrer(); Capturer(f, dossier, "sombre-audio-mort.png", rapport, ref erreurs);
@@ -2527,6 +2580,30 @@ namespace NettoyagePC.Nouveau
             }
             catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : mode simple : " + ex); f.ModeSimple = false; f.Simulation = false; }
 
+            // pastille « Mode réel » : la question d'abord, « Rester » ne change rien, « Passer » passe en simulation, retour direct
+            try
+            {
+                Action<string> cliquer = texte =>
+                {
+                    for (int k = 0; k < 4; k++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+                    Control c = f.GetVisualDescendants().OfType<TextBlock>().LastOrDefault(t => t.IsEffectivelyVisible && t.Text == texte);
+                    if (c == null) c = f.GetVisualDescendants().OfType<BoutonNoyau>().LastOrDefault(b => b.IsEffectivelyVisible && b.Texte == texte);
+                    var ou = c == null ? null : c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), f);
+                    if (ou == null) throw new InvalidOperationException("« " + texte + " » introuvable");
+                    f.MouseDown(ou.Value, Avalonia.Input.MouseButton.Left); f.MouseUp(ou.Value, Avalonia.Input.MouseButton.Left);
+                    for (int k = 0; k < 4; k++) Dispatcher.UIThread.RunJobs();
+                };
+                cliquer("Mode réel"); bool demande = !f.Simulation;
+                Capturer(f, dossier, "sombre-question-simulation.png", rapport, ref erreurs);
+                cliquer("Rester en mode réel"); bool reste = !f.Simulation;
+                cliquer("Mode réel"); cliquer("Passer en simulation"); bool passe = f.Simulation;
+                cliquer("Simulation : rien n'est modifié"); bool revient = !f.Simulation;
+                if (!demande || !reste || !passe || !revient) { erreurs++; rapport.AppendLine("ERREUR : pastille Mode réel (demande " + demande + ", reste " + reste + ", passe " + passe + ", revient " + revient + ")"); }
+                else rapport.AppendLine("Pastille Mode réel : question, refus, accord et retour OK");
+            }
+            catch (Exception ex) { erreurs++; rapport.AppendLine("ERREUR : pastille Mode réel : " + ex); }
+            f.Simulation = false; f.ChangerTheme(true);
+
             // Réglages
             try
             {
@@ -2718,6 +2795,8 @@ namespace NettoyagePC.Nouveau
             rapport.AppendLine("Fin : " + erreurs + " erreur(s).");
             // planète vivante : scènes d'exemple dessinées sans écran
             erreurs += Planete.CapturesPlanete.Faire(dossier, rapport);
+            rapport.AppendLine("polices protégées : " + PolicesSures.Protegees + ", relectures sûres : " + PolicesSures.Relectures);
+            if (PolicesSures.Protegees == 0 || PolicesSures.Relectures == 0) { erreurs++; rapport.AppendLine("ERREUR : lecture sûre des polices inactive"); }
             File.WriteAllText(Path.Combine(dossier, "rapport.txt"), rapport.ToString());
             Console.WriteLine(rapport.ToString());
             return erreurs == 0 ? 0 : 1;

@@ -17,7 +17,7 @@ namespace NettoyagePC
 #if !NET5_0_OR_GREATER
         public static readonly string Version = "4.6";   // version 4 (lu par la fabrication : .github/workflows/fabrication.yml)
 #else
-        public static readonly string Version = "5.36";   // version 5
+        public static readonly string Version = "6.0";   // version 5
 #endif
         public const string Depot = "damiencoussot-ai/nettoyage-pc";
 
@@ -34,6 +34,14 @@ namespace NettoyagePC
 
         /// <summary>Dossier de l'essai automatique de l'interface (null en temps normal) : fixé au démarrage par l'interface.</summary>
         public static string DossierAutotest;
+
+        /// <summary>
+        /// « --autocontrole » : l'installateur ouvre toutes les pages de la nouvelle version, posée dans un dossier provisoire et
+        /// en administrateur, avant de la mettre en place. Rien ne doit être lancé ni changé sur le PC pendant ce temps. Le
+        /// 30/12/2026, la page Audio jeu y relançait « Pas boostés » : le moteur du son restait en marche depuis un programme
+        /// déplacé juste après, .NET ne trouvait plus ce qu'il charge au besoin, et aucune mort ne s'enregistrait.
+        /// </summary>
+        public static bool Controle;
         public static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
     }
 
@@ -241,7 +249,21 @@ namespace NettoyagePC
 
         public static object LireFichier(string chemin)
         {
-            try { return File.Exists(chemin) ? Lire(File.ReadAllText(chemin, Encoding.UTF8)) : null; } catch { return null; }
+            try { string t = FichierPartage.Lire(chemin); FichierPartage.NoterLecture(chemin, true); return t == null ? null : Lire(t); }
+            catch { FichierPartage.NoterLecture(chemin, false); return null; }
+        }
+
+        /// <summary>Comme LireFichier, avant de modifier puis réécrire : null si le fichier manque ou est abîmé (une copie
+        /// « .abime » est gardée), exception s'il existe mais reste illisible (retenu par un antivirus, un autre programme).
+        /// Le croire vide aurait remplacé tout son contenu.</summary>
+        public static object LirePourModifier(string chemin)
+        {
+            string t = FichierPartage.Lire(chemin);
+            FichierPartage.NoterLecture(chemin, true);
+            if (string.IsNullOrWhiteSpace(t)) return null;
+            var o = Lire(t);
+            if (o == null) { try { File.Copy(chemin, chemin + ".abime", true); } catch { } }
+            return o;
         }
 
         /// <summary>JSON lisible (indenté), pour les fichiers.</summary>
@@ -640,6 +662,10 @@ namespace NettoyagePC
         public static string Fichier { get { return Chemins.Fichier("parametres.json"); } }
 
         public static Parametres Lire() { return Depuis(Json.LireFichier(Fichier) as Dictionary<string, object>); }
+
+        /// <summary>Réglages à modifier puis réécrire : exception si le fichier est retenu (les réglages par défaut auraient
+        /// remplacé les vrais).</summary>
+        public static Parametres LirePourModifier() { return Depuis(Json.LirePourModifier(Fichier) as Dictionary<string, object>); }
 
         /// <summary>Réglages lus depuis leur contenu JSON déjà décodé (null : réglages par défaut).</summary>
         internal static Parametres Depuis(Dictionary<string, object> d)

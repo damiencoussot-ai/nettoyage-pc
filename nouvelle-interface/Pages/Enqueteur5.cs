@@ -60,11 +60,11 @@ namespace NettoyagePC.Nouveau
             cbCourbe.SelectionChanged += (s, e) => AfficherCourbe();
             zone.Children.Add(cbCourbe);
             Children.Add(zone);
-            tableau = new Tableau(false, false, new Colonne("Date", "105", false, true, o => ((Changement)o).Date), new Colonne("Ce qui a changé", "2.6*"), new Colonne("Type", "130"), new Colonne("Pourquoi c'est suspect", "2.4*"));
+            tableau = new Tableau(false, false, new Colonne("Date", "105", false, true, o => ((Changement)o).Date), new Colonne("Ce qui a changé", "2.6*"), new Colonne("Type", "160"), new Colonne("Pourquoi c'est suspect", "2.4*"));
             tableau.HauteurListe = 240;
             tableau.SelectionChangee += () => { var c = tableau.Selection as Changement; bCorriger.IsEnabled = c != null && c.Cible != ""; };
             tableau.DoubleClic += o => Corriger();
-            Children.Add(new Border { Child = tableau, BorderBrush = Habillage.Pinceau(P.Bordure), BorderThickness = new Thickness(1), CornerRadius = Habillage.Rayon(3), ClipToBounds = true });
+            Children.Add(Habillage.Cadre(tableau));
             var bas = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
             bCorriger = new BoutonNoyau("Voir et corriger", true, 0, 34) { TaillePolice = 13.5, IsEnabled = false };
             bCorriger.Clic += Corriger;

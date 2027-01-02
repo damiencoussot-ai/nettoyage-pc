@@ -20,7 +20,7 @@ namespace NettoyagePC
         public bool Montrer;
         public bool Vide { get { return Page == null && Ouvrir == null && Action == null && Question == null; } }
 
-        public static readonly string[] Outils = { "gardien", "bouclier", "assistant", "enqueteur", "sante", "fps", "modejeu", "majapps", "photos", "reseau", "audiojeu", "temoin", "planete" };
+        public static readonly string[] Outils = { "gardien", "bouclier", "assistant", "enqueteur", "sante", "vigie", "fps", "modejeu", "majapps", "photos", "reseau", "audiojeu", "temoin", "planete" };
         private const string NomSignal = @"Local\NettoyagePC-Commande";
         private static string Fichier { get { return Path.Combine(Chemins.Local, "commande.json"); } }
 
@@ -57,7 +57,7 @@ namespace NettoyagePC
                 Directory.CreateDirectory(Chemins.Local);
                 var d = VersJson();
                 if (Vide) d["montrer"] = true;   // simple relance : la fenêtre revient (même cachée en fond)
-                File.WriteAllText(Fichier, Json.Ecrire(d));
+                FichierPartage.Remplacer(Fichier, Json.Ecrire(d));
                 using (var e = EventWaitHandle.OpenExisting(NomSignal)) e.Set();
                 return true;
             }

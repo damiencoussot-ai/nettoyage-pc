@@ -56,7 +56,7 @@ namespace NettoyagePC.Nouveau
                 Text = Langue.T(rien ? "Ton PC était déjà propre : presque rien à supprimer cette fois." : "Nettoyage terminé. Voici ce que ton PC y a gagné :"),
                 FontFamily = Habillage.Corps, FontSize = 14.5, Foreground = Habillage.Pinceau(P.Texte), TextWrapping = TextWrapping.Wrap
             });
-            var tuiles = new Avalonia.Controls.Primitives.UniformGrid { Columns = 3 };
+            var tuiles = new Avalonia.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(0, 0, -10, 0) };
             var t1 = new TuileChiffre5("espace libéré");
             t1.Definir(Format.Taille(g.DernierOctets), rien ? 0 : 3);
             tuiles.Children.Add(t1);

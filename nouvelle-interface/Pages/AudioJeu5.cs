@@ -43,6 +43,8 @@ namespace NettoyagePC.Nouveau
         public List<PartieJouee> Parties = new List<PartieJouee>();
         /// <summary>« Réécouter ma mort » : morts gardées, de la plus récente à la plus ancienne.</summary>
         public List<MortGardee> Morts = new List<MortGardee>();
+        /// <summary>Quand une mort n'a pas pu être écrite (null : la dernière a bien été gardée).</summary>
+        public DateTime? EchecMort;
         /// <summary>Faux pour un relevé léger de la veille (page fermée) : la page attend un relevé complet pour s'afficher.</summary>
         public bool Complet = true;
 
@@ -75,7 +77,7 @@ namespace NettoyagePC.Nouveau
                     r.Cables = MoteurSon.Cables(r.Windows);
                     r.MoteurEtat = MoteurSon.LireEtat();
                     r.Parties = MoteurSon.Parties();
-                    r.Morts = ReecouteMort.Lister();
+                    r.Morts = ReecouteMort.Lister(); r.EchecMort = ReecouteMort.Echec();
                 }
                 // allumé mais moteur arrêté (PC redémarré sans gardien…) : relancé, ou coupé (casque remis) s'il ne démarre
                 // pas ou si Premium n'est plus actif
@@ -502,7 +504,7 @@ namespace NettoyagePC.Nouveau
 
         internal static void Comparer(FenetrePrincipale f, bool appuye)
         {
-            if (Exemple != null || f == null || !Licence.Premium || appuye == comparaison) return;
+            if (Exemple != null || f == null || (appuye && !Licence.Premium) || appuye == comparaison) return;   // (au relâchement, toujours remis : Premium a pu finir entre-temps)
             var r = Reglages;
             if (appuye && !r.Actif) { f.Statut(Langue.T("L'égaliseur est coupé : rien à comparer.")); return; }
             if (f.Simulation) { if (appuye) f.Statut(Langue.T("Simulation : le fichier d'Equalizer APO serait réécrit, rien n'est modifié."), true); return; }
@@ -689,7 +691,7 @@ namespace NettoyagePC.Nouveau
         private const int OngletInstallation = 4;
         private readonly List<Tuple<Control, int>> modulesOnglet = new List<Tuple<Control, int>>();
         private int ongletExpert;
-        private StackPanel barreOnglets;
+        private WrapPanel barreOnglets;
 
         /// <summary>Range le module dans l'onglet o du mode Expert (renvoie son enveloppe, à ajouter à la place du module).</summary>
         private Control Onglet(int o, Control module)
@@ -701,11 +703,11 @@ namespace NettoyagePC.Nouveau
 
         private Control ConstruireOnglets()
         {
-            barreOnglets = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-            var defile = new ScrollViewer { Content = barreOnglets, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
+            // à la ligne quand la place manque : dans une zone qui défile, la barre passait sur les onglets et le dernier était coupé
+            barreOnglets = new WrapPanel { Orientation = Orientation.Horizontal };
             var cadre = new Border
             {
-                Child = defile, Padding = new Thickness(4), CornerRadius = new CornerRadius(14), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 12, 0),
+                Child = barreOnglets, Padding = new Thickness(2), CornerRadius = new CornerRadius(14), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 12, 0),
                 Background = Studio.P(Studio.Fond1, 220), BorderBrush = Studio.P(Studio.Bord), BorderThickness = new Thickness(1),
             };
             var mode = Segment(new[]
@@ -739,7 +741,7 @@ namespace NettoyagePC.Nouveau
                 };
                 var b = new Border
                 {
-                    Child = texte, Padding = new Thickness(16, 8), CornerRadius = new CornerRadius(10), Cursor = new Cursor(StandardCursorType.Hand), Focusable = true,
+                    Child = texte, Padding = new Thickness(14, 8), Margin = new Thickness(2), CornerRadius = new CornerRadius(10), Cursor = new Cursor(StandardCursorType.Hand), Focusable = true,
                     Background = actif ? Studio.Degrade(0, Studio.Violet, Studio.Magenta) : Brushes.Transparent,
                 };
                 AutomationProperties.SetName(b, Langue.T(OngletsExpert[i]));
@@ -874,7 +876,7 @@ namespace NettoyagePC.Nouveau
                 EcouteDirecte.Demarrer();
                 if (minuterieDirect == null)
                 {
-                    minuterieDirect = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
+                    minuterieDirect = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(30) };   // 30 et non 33 : Windows compte par pas de 15,6 ms, 33 en donnait 47
                     minuterieDirect.Tick += (s, a) => ImageDirect();
                 }
                 minuterieDirect.Start();
@@ -2029,7 +2031,7 @@ namespace NettoyagePC.Nouveau
             var et = v.MoteurEtat ?? new MoteurSon.EtatMoteur();
             bool cable = v.Cables.Count > 0;
             int forceVue, armeVue, styleVu; bool mesPasVu; m.Effectifs(et.JeuCle, out forceVue, out armeVue, out styleVu, out mesPasVu);
-            string sig = cable + "|" + m.Actif + "|" + forceVue + "|" + armeVue + "|" + m.ParJeuActif + "|" + styleVu + "|" + et.JeuCle + "|" + m.JeuxSeulement + "|" + mesPasVu + "|" + pasOccupe + "|" + (et.Erreur != "");
+            string sig = cable + "|" + m.Actif + "|" + forceVue + "|" + armeVue + "|" + m.ParJeuActif + "|" + styleVu + "|" + et.JeuCle + "|" + m.JeuxSeulement + "|" + m.Tournoi + "|" + mesPasVu + "|" + pasOccupe + "|" + (et.Erreur != "") + "|" + m.Son3D + "|" + NoteSon3D(m, et, v.HeSuVi) + "|" + Son3DAgit(m, et, v.HeSuVi);
             if (sig != signaturePas)
             {
                 signaturePas = sig;
@@ -2081,6 +2083,21 @@ namespace NettoyagePC.Nouveau
                     }
                     ToolTip.SetTip(ligneArme, Langue.T("Tes tirs sont joués au centre du son, ceux des ennemis viennent d'une direction. Velox baisse seulement tes rafales : un ennemi qui marche sur le côté pendant que tu tires reste audible. Un son faible devant toi n'est pas touché."));
                     blocReglages.Children.Add(ligneArme);
+                    // son 3D pour casque : devant, côté et derrière séparés
+                    var ligne3D = new WrapPanel();
+                    ligne3D.Children.Add(NomLigne("Son 3D :"));
+                    for (int i = 0; i < Son3D.Noms.Length; i++)
+                    {
+                        int i3 = i;
+                        var b = Puce(Langue.T(Son3D.Noms[i]), () => ReglerSon3D(i3));
+                        Marquer(b, m.Son3D == i, Studio.Magenta);
+                        ligne3D.Children.Add(b);
+                    }
+                    ToolTip.SetTip(ligne3D, Langue.T(AideSon3D));
+                    blocReglages.Children.Add(ligne3D);
+                    string note3D = NoteSon3D(m, et, v.HeSuVi);
+                    if (note3D != "") blocReglages.Children.Add(Studio.T(Langue.T(note3D), 12, Studio.Ambre));
+                    if (Son3DAgit(m, et, v.HeSuVi)) blocReglages.Children.Add(Studio.T(Langue.T(PreuveSon3D), 12, Studio.Vert));
                     var ligneOptions = new WrapPanel();
                     var bJeux = Puce(Langue.T("Seulement en jeu"), () => ReglerPas(null, !m.JeuxSeulement));
                     ToolTip.SetTip(bJeux, Langue.T("Le son est traité seulement quand un jeu reconnu tourne (Warzone, Valorant, CS2…) : musique et vidéos restent intactes."));
@@ -2116,7 +2133,7 @@ namespace NettoyagePC.Nouveau
                         : Langue.F("{0} en cours : ton prochain changement sera retenu pour ce jeu.", nomJeu);
                     tParJeu = Studio.T(txtJeu, 12, Studio.Discret);
                     tParJeu.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
-                    tParJeu.Margin = new Thickness(8, 0, 0, 0);
+                    tParJeu.Margin = new Thickness(0, 0, 12, 8);   // même marge basse que les boutons de la ligne
                     ligneJeu.Children.Add(tParJeu);
                     if (m.ParJeuActif && m.ParJeu.Count > 0)
                     {
@@ -2144,7 +2161,7 @@ namespace NettoyagePC.Nouveau
                         bool flechesVues = Array.IndexOf(actuelles, 0x26) >= 0;
                         var saisie = new TextBox
                         {
-                            Text = lettres.ToString(), Width = 120, MaxLength = 16, FontFamily = Studio.Chiffres, FontSize = 12, Margin = new Thickness(0, 0, 8, 8), Watermark = "ZQSD", Padding = new Thickness(10, 5),
+                            Text = lettres.ToString(), Width = 120, MaxLength = 16, FontFamily = Studio.Chiffres, FontSize = 12, Margin = new Thickness(0, 0, 8, 8), Watermark = "ZQSD", Padding = new Thickness(10, 5), VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
                             Background = Studio.P(Studio.Fond1, 200), Foreground = Studio.P(Studio.Texte), BorderBrush = Studio.P(Studio.Bord), CornerRadius = new CornerRadius(10),
                         };
                         AutomationProperties.SetName(saisie, Langue.T("Tes touches de déplacement :"));
@@ -2521,6 +2538,42 @@ namespace NettoyagePC.Nouveau
             catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
         }
 
+        private const string AideSon3D = "Au casque, un pas derrière toi sonne derrière toi, et plus comme un pas devant. Chaque oreille est différente : essaie les profils et garde celui où tu te repères le mieux. Il faut le jeu en 5.1 ou 7.1 ; la musique et les vidéos ne changent pas.";
+
+        /// <summary>Ce qui empêche le son 3D de bien agir en ce moment, ou "".</summary>
+        internal static string NoteSon3D(ReglagesMoteurSon m, MoteurSon.EtatMoteur et, EtatHeSuVi h)
+        {
+            if (m.Son3D == Son3D.Coupe) return "";
+            if (h != null && h.Present && h.Inclus && h.Actif) return "HeSuVi fait déjà du son 3D : coupe-le, sinon les deux se mélangent et la direction se brouille.";
+            if (m.Actif && et.Marche && et.Erreur == "" && !Son3D.Possible(et.Canaux)) return "Le son arrive en stéréo : le son 3D attend un jeu réglé en 7.1 dans Velox Studio.";
+            if (m.Actif && et.Marche && et.CasqueMultivoies) return "Ton casque est réglé en 5.1 ou 7.1 dans Windows : le son 3D n'agit pas. Règle-le en stéréo.";
+            if (m.Actif && et.Marche && et.Jeu && et.DevantSeulement) return "Ton jeu n'envoie rien derrière ni sur les côtés pour l'instant. Dans les menus, c'est normal. En pleine partie, mets la sortie du jeu en 7.1 et coupe son mode casque amélioré.";
+            return "";
+        }
+
+        private const string PreuveSon3D = "Le son 3D agit en ce moment dans ton jeu : du son arrive sur les côtés ou derrière.";
+
+        /// <summary>Le son 3D est vraiment en train d'agir : un jeu tourne et envoie du son autour du joueur.</summary>
+        internal static bool Son3DAgit(ReglagesMoteurSon m, MoteurSon.EtatMoteur et, EtatHeSuVi h)
+        {
+            return m.Actif && m.Son3D != Son3D.Coupe && et.Marche && et.Erreur == "" && et.Jeu && et.AutourEntendu && NoteSon3D(m, et, h) == "";
+        }
+
+        private void ReglerSon3D(int profil)
+        {
+            if (exemple) return;
+            if (simulation) { F.Statut(Langue.T("Simulation : rien n'est modifié."), true); return; }
+            try
+            {
+                var m = MoteurSon.LirePourModifier(); m.Son3D = profil; MoteurSon.Ecrire(m);   // le moteur glisse d'un son à l'autre en 30 ms
+                if (Releve != null) Releve.Moteur = m;
+                Confirmer(F, Langue.T("Son 3D"), Langue.T(Son3D.Noms[profil]), profil != Son3D.Coupe);
+                signaturePas = null; MajPas(Releve ?? new ReleveAudioJeu());
+                signatureSimple = null; MajSimple(Releve ?? new ReleveAudioJeu());
+            }
+            catch (Exception ex) { F.Statut(Langue.T(ex.Message), true); }
+        }
+
         private void ReglerMesPas(bool actif)
         {
             if (exemple) return;
@@ -2794,7 +2847,7 @@ namespace NettoyagePC.Nouveau
             else if (h.Actif && jeuVise.Cle == "cs2")
                 zoneSurround.Children.Add(Studio.T(Langue.T("Counter-Strike 2 spatialise déjà le son au casque : coupe le 7.1 virtuel pendant tes parties de CS2."), 12, Studio.Ambre));
             if (h.Actif) zoneSurround.Children.Add(Studio.T(Langue.T("Une seule spatialisation à la fois : laisse aussi coupés le son spatial de Windows (Windows Sonic, Dolby Atmos, DTS) sur cette sortie et le surround virtuel du logiciel de ton casque."), 11.5, Studio.Faible));
-            zoneSurround.Children.Add(Studio.T(Langue.T("Pour un vrai 7.1, ta sortie Windows doit être réglée en 7.1 (Paramètres > Son > ta sortie > Configurer), ou passe par Voicemeeter Input en 7.1. En stéréo, HeSuVi spatialise quand même la gauche et la droite. Le 7.1 maison de Velox arrive dans une prochaine version."), 11.5, Studio.Faible));
+            zoneSurround.Children.Add(Studio.T(Langue.T("Pour un vrai 7.1, ta sortie Windows doit être réglée en 7.1 (Paramètres > Son > ta sortie > Configurer), ou passe par Voicemeeter Input en 7.1. En stéréo, HeSuVi spatialise quand même la gauche et la droite. Velox a aussi son propre « Son 3D » (Pas boostés) : n'allume que l'un des deux."), 11.5, Studio.Faible));
         }
 
         private void ReglerSurround(bool? actif, string modele)
@@ -2901,6 +2954,16 @@ namespace NettoyagePC.Nouveau
             }));
         }
 
+        /// <summary>(réglage automatique) Correction de ce casque dans l'égaliseur, comme si le joueur l'avait choisie ici. Le
+        /// changement est noté dans l'Historique.</summary>
+        internal static void CalibrerCasque(FenetrePrincipale f, CasqueAutoEq c, List<FiltreAudio> filtres)
+        {
+            var g = Reglages;
+            g.CalibNom = c.Nom; g.CalibSource = c.Source; g.CalibFiltres = filtres; g.CalibActive = true;
+            Ecrire(f, true, false, Langue.F("Casque calibré : {0}. Écoute la différence avec le bouton « Calibration active ».", c.Nom));
+            if (page != null) { page.signatureCasque = null; page.Recharger(); }
+        }
+
         private void ChoisirCasque(CasqueAutoEq c)
         {
             if (exemple) return;
@@ -2994,12 +3057,13 @@ namespace NettoyagePC.Nouveau
                 sorties.Children.Add(CreerTranche(t, nom, sous, b.Physique ? Studio.Ambre : Studio.Cyan, b.Gain, b.G, b.D));
                 tranches.Add(t);
             }
+            rang.Margin = new Thickness(0, 0, 0, 16);   // place de la barre de défilement, sous les tranches
             zoneMix.Children.Add(new ScrollViewer { Content = rang, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled });
         }
 
         private static Control Etiquette(string texte)
         {
-            return new TextBlock { Text = texte.ToUpper(Langue.Culture), FontFamily = Studio.Chiffres, FontSize = 10.5, LetterSpacing = 2, Foreground = Studio.P(Studio.Faible), Margin = new Thickness(4, 0, 0, 0) };
+            return new TextBlock { Text = Langue.T(texte).ToUpper(Langue.Culture), FontFamily = Studio.Chiffres, FontSize = 10.5, LetterSpacing = 2, Foreground = Studio.P(Studio.Faible), Margin = new Thickness(4, 0, 0, 0) };
         }
 
         private Border CreerTranche(Tranche t, string nom, string sous, Color couleur, float gain, float g, float d)

@@ -21,7 +21,7 @@ namespace NettoyagePC.Nouveau
 
         private readonly FenetrePrincipale F;
         private readonly TextBlock bilan;
-        private readonly Grid barres = new Grid { Height = 190 };
+        private readonly Grid barres = new Grid { Height = 190, RowDefinitions = new RowDefinitions("*,Auto,Auto") };
 
         private TempsDemarrage5(FenetrePrincipale f)
         {
@@ -58,17 +58,20 @@ namespace NettoyagePC.Nouveau
                 barres.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
                 var j = jours[i];
                 Color c = j.Item2 <= moy * 0.9 ? P.Vert : j.Item2 >= moy * 1.25 ? P.Orange : P.Accent;
-                var colonne = new Grid { RowDefinitions = new RowDefinitions("*,Auto,Auto"), Margin = new Thickness(2, 0) };
-                var barre = new Border { Height = Math.Max(4, 140 * j.Item2 / max), VerticalAlignment = VerticalAlignment.Bottom, Background = Habillage.Pinceau(c, 210), CornerRadius = new CornerRadius(2, 2, 0, 0) };
+                                var barre = new Border { Margin = new Thickness(2, 0), Height = Math.Max(4, 140 * j.Item2 / max), VerticalAlignment = VerticalAlignment.Bottom, Background = Habillage.Pinceau(c, 210), CornerRadius = new CornerRadius(2, 2, 0, 0) };
                 ToolTip.SetTip(barre, j.Item1.ToString("dddd dd/MM", Langue.Culture) + " : " + Math.Round(j.Item2) + " s");
-                colonne.Children.Add(barre);
-                if (jours.Count <= 12 || i % 3 == 0 || i == jours.Count - 1)
+                Grid.SetColumn(barre, i); barres.Children.Add(barre);
+                int derniere = jours.Count - 1;
+                if (jours.Count <= 12 || (derniere - i) % 3 == 0)
                 {
-                    var val = new TextBlock { Text = Math.Round(j.Item2) + "", FontFamily = Habillage.Console, FontSize = 10.5, Foreground = Habillage.Pinceau(P.Texte), HorizontalAlignment = HorizontalAlignment.Center };
-                    var date = new TextBlock { Text = j.Item1.ToString("dd/MM"), FontFamily = Habillage.Console, FontSize = 10, Foreground = Habillage.Pinceau(P.Discret), HorizontalAlignment = HorizontalAlignment.Center };
-                    Grid.SetRow(val, 1); Grid.SetRow(date, 2); colonne.Children.Add(val); colonne.Children.Add(date);
+                    // les barres partent toutes de la même ligne ; la date d'une barre étroite prend la place des deux voisines
+                    int de = jours.Count <= 12 ? i : Math.Max(0, i - 1), a = jours.Count <= 12 ? i : Math.Min(derniere, i + 1);
+                    var cote = jours.Count <= 12 || (i > 0 && i < derniere) ? HorizontalAlignment.Center : i == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+                    var val = new TextBlock { Text = Math.Round(j.Item2) + "", FontFamily = Habillage.Console, FontSize = 10.5, Foreground = Habillage.Pinceau(P.Texte), HorizontalAlignment = cote };
+                    var date = new TextBlock { Text = j.Item1.ToString("dd/MM"), FontFamily = Habillage.Console, FontSize = 10, Foreground = Habillage.Pinceau(P.Discret), HorizontalAlignment = cote };
+                    int rang = 1;
+                    foreach (var t in new[] { val, date }) { Grid.SetRow(t, rang++); Grid.SetColumn(t, de); Grid.SetColumnSpan(t, a - de + 1); barres.Children.Add(t); }
                 }
-                Grid.SetColumn(colonne, i); barres.Children.Add(colonne);
             }
         }
     }

@@ -69,12 +69,25 @@ namespace NettoyagePC
         /// </summary>
         internal static void ReunirStereo(float[] src, int images, int canaux, float[] dst, int fe, ref float gain)
         {
+            for (int i = 0; i < images; i++) SommeStereo(src, i * canaux, canaux, out dst[2 * i], out dst[2 * i + 1]);
+            Limiter(dst, images, dst, fe, ref gain);
+        }
+
+        /// <summary>Une image réunie en stéréo, chaque voie à son niveau entier.</summary>
+        internal static void SommeStereo(float[] src, int b, int canaux, out float g, out float d)
+        {
+            AnneauMort.Stereo(src, b, canaux, out g, out d);   // (moitié du niveau)
+            g *= 2; d *= 2;
+        }
+
+        /// <summary>Tient une stéréo sous le maximum : le gain baisse juste ce qu'il faut, puis remonte. « src » peut être « dst ».</summary>
+        internal static void Limiter(float[] src, int images, float[] dst, int fe, ref float gain)
+        {
             const float max = 0.98f;
             float monte = 1 - (float)Math.Exp(-1 / (0.1 * fe));
             for (int i = 0; i < images; i++)
             {
-                float g, d; AnneauMort.Stereo(src, i * canaux, canaux, out g, out d);   // (moitié du niveau)
-                g *= 2; d *= 2;
+                float g = src[2 * i], d = src[2 * i + 1];
                 float crete = Math.Max(Math.Abs(g), Math.Abs(d));
                 gain += (1 - gain) * monte;
                 if (crete * gain > max) gain = max / crete;
@@ -198,6 +211,47 @@ namespace NettoyagePC
             Marshal.WriteInt32(f, 20, canaux == 8 ? 0x63F : canaux == 6 ? 0x3F : 0x3);
             Marshal.Copy(type.ToByteArray(), 0, f + 24, 16);
             return f;
+        }
+    }
+
+    /// <summary>
+    /// Ce que le jeu envoie vraiment. Un câble en 7.1 ne dit pas que le jeu joue en 7.1 : réglé pour un casque (ou en stéréo),
+    /// il ne remplit que l'avant gauche et l'avant droite. « Derrière » n'existe alors nulle part dans le son, et le son 3D ne
+    /// fait que changer le timbre. Appelé par le moteur sur le son reçu, avant tout traitement.
+    /// </summary>
+    internal sealed class VoiesDuJeu
+    {
+        /// <summary>Secondes de son devant, sans rien autour, avant de le dire.</summary>
+        internal const int Assez = 20;
+        private const float Entendu = 0.003f, Present = 0.0002f;   // -50 et -74 dB
+        private readonly int fe; private long devant;
+        private readonly double[] energie; private long mesurees;
+        public VoiesDuJeu(int canaux, int fe) { Canaux = canaux; this.fe = fe; energie = new double[canaux]; }
+        public readonly int Canaux;
+        /// <summary>0 : pas encore su, 1 : le jeu joue aussi sur les côtés et derrière, 2 : seulement devant.</summary>
+        public int Etat { get; private set; }
+
+        public void Suivre(float[] t, int images)
+        {
+            if (Canaux != 6 && Canaux != 8 || Etat == 1) return;   // une fois entendu autour, c'est su : un menu en stéréo n'y change rien
+            float av = 0, au = 0;
+            for (int i = 0; i < images; i++)
+                for (int c = 0; c < Canaux; c++)
+                {
+                    float x = Math.Abs(t[i * Canaux + c]);
+                    energie[c] += x * x;
+                    if (c < 2) { if (x > av) av = x; } else if (c > 3 && x > au) au = x;
+                }
+            mesurees += images;
+            if (au > Present) Etat = 1;
+            else if (av > Entendu) { devant += images; if (devant >= (long)Assez * fe) Etat = 2; }
+        }
+
+        /// <summary>Niveau moyen de chaque voie depuis le début (dB), pour le journal.</summary>
+        public string Niveaux()
+        {
+            string[] noms = { "AvG", "AvD", "Centre", "Graves", Canaux == 8 ? "ArG" : "CôtéG", Canaux == 8 ? "ArD" : "CôtéD", "CôtéG", "CôtéD" };
+            return string.Join(", ", energie.Select((x, c) => noms[Math.Min(c, 7)] + " " + (x <= 0 || mesurees == 0 ? "vide" : (10 * Math.Log10(x / mesurees)).ToString("F0", CultureInfo.InvariantCulture))));
         }
     }
 }

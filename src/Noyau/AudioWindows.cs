@@ -401,6 +401,18 @@ namespace NettoyagePC
             return x;
         }
 
+        /// <summary>Crête de gauche et de droite d'une sortie de 2 voies ou plus (ordre de Windows : avant gauche, avant droite,
+        /// centre, caisson, puis arrières et côtés, un à gauche, un à droite).</summary>
+        internal static void Cotes(float[] voies, out float gauche, out float droite)
+        {
+            gauche = 0; droite = 0;
+            for (int i = 0; i < voies.Length; i++)
+            {
+                if (voies.Length >= 6 && (i == 2 || i == 3)) continue;
+                if (i % 2 == 0) gauche = Math.Max(gauche, voies[i]); else droite = Math.Max(droite, voies[i]);
+            }
+        }
+
         private static void Boucle()
         {
             IMMDeviceEnumerator e = null; Ecoute x = null;
@@ -428,8 +440,8 @@ namespace NettoyagePC
                     {
                         try
                         {
-                            int paquet;
-                            while (x.Capture.GetNextPacketSize(out paquet) == 0 && paquet > 0)
+                            int paquet, etat;
+                            while ((etat = x.Capture.GetNextPacketSize(out paquet)) == 0 && paquet > 0)
                             {
                                 IntPtr donnees; int images, drapeaux; long p1, p2;
                                 if (x.Capture.GetBuffer(out donnees, out images, out drapeaux, out p1, out p2) != 0) break;
@@ -450,6 +462,9 @@ namespace NettoyagePC
                                 }
                                 x.Capture.ReleaseBuffer(images);
                             }
+                            // format de la sortie changé (passage en 7.1…) : Windows ferme cette écoute sans changer de sortie. Elle
+                            // est rouverte au prochain tour (avant, le spectre restait figé jusqu'au changement de sortie)
+                            if (etat < 0) { x.Fermer(); x = null; dernierDefaut = t; }
                         }
                         catch (Exception ex) { Erreur = "Écoute interrompue : " + ex.Message; x.Fermer(); x = null; }
                     }
@@ -461,7 +476,9 @@ namespace NettoyagePC
                         try
                         {
                             int nb; float g;
-                            if (x.Metre.GetMeteringChannelCount(out nb) == 0 && nb >= 2 && x.Metre.GetChannelsPeakValues(2, crete) == 0) { CreteG = crete[0]; CreteD = crete[1]; }
+                            // Windows veut toutes les voies d'un coup : en demander 2 sur une sortie 7.1 était refusé (même niveau affiché
+                            // à gauche et à droite)
+                            if (x.Metre.GetMeteringChannelCount(out nb) == 0 && nb >= 2 && nb <= 64 && x.Metre.GetChannelsPeakValues(nb, crete.Length == nb ? crete : crete = new float[nb]) == 0) { float cg, cd; Cotes(crete, out cg, out cd); CreteG = cg; CreteD = cd; }
                             else if (x.Metre.GetPeakValue(out g) == 0) { CreteG = g; CreteD = g; }
                         }
                         catch { }

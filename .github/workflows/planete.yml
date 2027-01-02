@@ -1,5 +1,5 @@
-# Planète vivante : essai rapide sur un vrai Windows (bureau Windows Server 2025, même bureau « surélevé » que
-# Windows 11 24H2). Compile le programme, l'accroche derrière les icônes avec les profils « auto » et « PC modeste »,
+# Planète vivante et fenêtre de Velox : essai rapide sur trois vrais Windows : Server 2022 (même base que Windows 10),
+# Server 2025 (même bureau « surélevé » que Windows 11 24H2) et Windows 11 ARM (programme x64 émulé). Compile le programme, l'accroche derrière les icônes avec les profils « auto » et « PC modeste »,
 # prouve qu'il est visible (capture planète visible / cachée) et mesure le processeur utilisé.
 # Se lance à chaque envoi sur une branche « claude/planete-* », ou à la main ; résultats sur la branche
 # « captures-planete ». Rien n'est publié.
@@ -18,19 +18,34 @@ permissions:
   contents: write
 
 jobs:
-  windows:
-    runs-on: windows-latest
+  programme:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
       - name: Programme Windows
-        id: publication
-        shell: pwsh
-        run: |
-          dotnet publish nouvelle-interface/NettoyagePC.Nouveau.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publie 2>&1 | Tee-Object publication.txt | Select-String -Pattern ' error ' | Select-Object -First 30
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+        run: dotnet publish nouvelle-interface/NettoyagePC.Nouveau.csproj -c Release -r win-x64 --self-contained true -p:EnableWindowsTargeting=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publie
+      - uses: actions/upload-artifact@v4
+        with:
+          name: programme
+          path: publie/
+          retention-days: 2
+
+  windows:
+    needs: programme
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-2022, windows-2025, windows-11-arm ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: programme
+          path: publie
       - name: Essais de la planète
         id: essais
         continue-on-error: true
@@ -38,29 +53,54 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force resultats\auto, resultats\modeste | Out-Null
           $exe = (Resolve-Path publie\Velox.exe).Path
-          $codes = @()
+          $codes = @((Get-CimInstance Win32_OperatingSystem | ForEach-Object { "$($_.Caption) $($_.Version) $($_.OSArchitecture)" }), (Get-CimInstance Win32_Processor | ForEach-Object { "$($_.Name), $($_.NumberOfLogicalProcessors) fils" }), (Get-CimInstance Win32_VideoController | ForEach-Object { "$($_.Name) $($_.CurrentHorizontalResolution)x$($_.CurrentVerticalResolution)" }))
           $env:DOTNET_GCgen0size = '0x800000'; $env:DOTNET_GCConserveMemory = '7'   # réglages mémoire que le surveillant donne à la planète
           $local = Join-Path $env:LOCALAPPDATA 'NettoyagePC'; New-Item -ItemType Directory -Force $local | Out-Null
+          # Windows 11 neuf : l'écran de bienvenue, le menu Démarrer et une question de WSL couvrent le bureau ; ils sont fermés pour l'essai
+          Stop-Process -Name WWAHost, UserOOBEBroker, wsl, StartMenuExperienceHost -Force -ErrorAction SilentlyContinue; Start-Sleep 3
           foreach ($mode in 'auto', 'modeste') {
-            # les profils de la page « Fond d'écran » (cette machine n'a pas de carte graphique : le cas le plus dur)
-            Set-Content (Join-Path $local 'planete-reglages.json') ('{"v":2,"profil":"' + $mode + '"}')
+            # « auto » et « modeste » : les profils de la page « Fond d'écran » (cette machine n'a pas de carte graphique : le cas le plus dur)
+            $profil = $mode
+            New-Item -ItemType Directory -Force resultats\$mode | Out-Null
+            Set-Content (Join-Path $local 'planete-reglages.json') ('{"v":2,"profil":"' + $profil + '"}')
             Remove-Item (Join-Path $local 'planete-rythme.json') -ErrorAction SilentlyContinue
-            $p = Start-Process -FilePath $exe -ArgumentList "--planete --composition defaut --essai-planete $PWD\resultats\$mode\planete-rapport.txt" -PassThru
+            $p = Start-Process -FilePath $exe -ArgumentList "--planete --essai-planete $PWD\resultats\$mode\planete-rapport.txt" -PassThru
             if (-not $p.WaitForExit(120000)) { $p.Kill(); $codes += "$mode : délai dépassé" } else { $codes += "$mode : code $($p.ExitCode)" }
             Start-Sleep 3
+          }
+          # la fenêtre de Velox : ouverture, puis chaque rubrique avec les vraies lectures du PC
+          # « defaut » : ce que Velox choisit sur ce PC ; « carte » : comme s'il y avait une carte graphique
+          foreach ($i in 'defaut', 'carte') {
+            $p = Start-Process $exe -ArgumentList '--essai-demarrage', "$PWD\resultats\demarrage-$i.txt", '--composition', $i -PassThru; $null = $p.Handle
+            if (-not $p.WaitForExit(120000)) { $p.Kill(); $codes += "ouverture $i : délai dépassé" } else { $codes += "ouverture $i : code $($p.ExitCode)" }
+          }
+          foreach ($g in '', '--gamer') {
+            $p = Start-Process $exe -ArgumentList "--mesurer-interface $PWD\resultats\interface$g.txt --reel $g" -PassThru; $null = $p.Handle
+            if (-not $p.WaitForExit(300000)) { $p.Kill(); $codes += "interface $g : délai dépassé" } else { $codes += "interface $g : code $($p.ExitCode)" }
           }
           $codes | Tee-Object resultats\resume.txt
           $journal = Join-Path $env:LOCALAPPDATA 'NettoyagePC\demarrage.log'
           if (Test-Path $journal) { Copy-Item $journal resultats\demarrage.log }
-      - name: Résultats sur la branche captures-planete
+      - uses: actions/upload-artifact@v4
         if: always()
-        shell: bash
+        with:
+          name: resultats-${{ matrix.os }}
+          path: resultats/
+          if-no-files-found: ignore
+
+  resultats:
+    needs: windows
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: resultats-*
+          path: /tmp/envoi
+      - name: Résultats sur la branche captures-planete
         run: |
-          mkdir -p /tmp/envoi
-          cp -r resultats /tmp/envoi/ 2>/dev/null || true
-          cp publication.txt /tmp/envoi/ 2>/dev/null || true
-          printf 'commit %s\npublication %s\nessais %s\n' "$GITHUB_SHA" "${{ steps.publication.outcome }}" "${{ steps.essais.outcome }}" > /tmp/envoi/etat.txt
-          cd /tmp/envoi
+          mkdir -p /tmp/envoi; cd /tmp/envoi
+          printf 'commit %s\nessais %s\n' "$GITHUB_SHA" "${{ needs.windows.result }}" > etat.txt
           git init -q
           git checkout -q -b captures-planete
           git config user.name "github-actions[bot]"

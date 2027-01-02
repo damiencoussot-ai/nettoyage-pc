@@ -124,13 +124,13 @@ namespace NettoyagePC.Nouveau
             }, Langue.T("Outils de jeu"), OuvrirMenu);
             // l'Onde : 30 images par seconde au plus ; plate et immobile sans son, elle n'est pas redessinée
             long derniere = -1000;
-            Action<long> image = ms => { if (ms - derniere < 33) return; derniere = ms; onde.Image(ms); };
+            Action<long> image = ms => { if (ms - derniere < 30) return; derniere = ms; onde.Image(ms); };
             onde.AttachedToVisualTree += (o, e) => Horloge.Ambiance(image);
             onde.DetachedFromVisualTree += (o, e) => Horloge.RetirerAmbiance(image);
             scene = new Border
             {
-                Height = 354, CornerRadius = new CornerRadius(Habillage.Arrondi ? 20 : 3), ClipToBounds = true, BorderBrush = Habillage.Pinceau(Magenta, 160), BorderThickness = new Thickness(1),
-                Background = Habillage.Pinceau(Color.FromRgb(10, 4, 26)), Child = new Panel { Children = { onde, colonne, bOutils } },
+                Height = 354, CornerRadius = new CornerRadius(Habillage.Arrondi ? 20 : 3), BorderBrush = Habillage.Pinceau(Magenta, 160), BorderThickness = new Thickness(1),
+                Background = Habillage.Pinceau(Color.FromRgb(10, 4, 26)), Child = Habillage.Interieur(new Panel { Children = { onde, colonne, bOutils } }, new CornerRadius(Habillage.Arrondi ? 20 : 3)),
             };
             scene.SizeChanged += (o, e) =>
             {
@@ -270,8 +270,12 @@ namespace NettoyagePC.Nouveau
         {
             if (Exemple != null) return;
             if (F.Simulation) { F.Statut(Langue.F("Simulation : {0} serait lancé, rien n'est modifié.", j.Nom), true); return; }
-            try { Programmes.Ouvrir(j.Lancer, j.Arguments == "" ? null : j.Arguments); F.Statut(Langue.F("{0} se lance…", j.Nom)); }
-            catch (Exception ex) { F.Statut(Langue.T("Impossible de lancer ce jeu :") + " " + ex.Message, true); }
+            // réglage automatique : les FPS se mettent en route juste avant le jeu (autorisation de Windows), s'il reste à mesurer
+            ReglageAuto5.AvantJeu(F, j, () =>
+            {
+                try { Programmes.Ouvrir(j.Lancer, j.Arguments == "" ? null : j.Arguments); F.Statut(Langue.F("{0} se lance…", j.Nom)); }
+                catch (Exception ex) { F.Statut(Langue.T("Impossible de lancer ce jeu :") + " " + ex.Message, true); }
+            });
         }
 
         private void ChargerJeux()
@@ -504,14 +508,15 @@ namespace NettoyagePC.Nouveau
                 Grid.SetColumn(s, col); g.Children.Add(s);
             };
             bool premium = etat.Premium;
+            Func<bool, string> ouiNon = v => Langue.T(v ? "Oui" : "Non");
             groupe(0, "Préparer", new[]
             {
+                Outil("Réglage automatique", () => premium ? ouiNon(Exemple == null && ReglageAuto5.Actif) : "PRO", "Premium : Velox essaie plusieurs réglages pendant tes vraies parties, mesure les FPS et le son, et garde le meilleur.", () => ReglageAuto5.Ouvrir(F)),
                 Outil("Réglages des jeux", null, null, () => F.OuvrirOutil("reglagesjeux")),
                 Outil("Diagnostic sur 100", null, "Windows, disque, pilotes, réseau, son et chaleur : une note sur 100 pour jouer, et un bouton pour chaque correction.", () => DiagnosticJeu5.Ouvrir(F)),
                 Outil("Preuve en FPS", null, null, () => F.OuvrirOutil("fps")),
                 Outil("Boîte noire", premium ? null : (Func<string>)(() => "PRO"), "Premium : pendant les FPS en direct, Velox enregistre ta partie et t'explique chaque saccade. Ici, le rapport de tes dernières parties.", () => BoiteNoire5.Ouvrir(F)),
             });
-            Func<bool, string> ouiNon = v => Langue.T(v ? "Oui" : "Non");
             Border overlay = null, fps = null, auto = null, sons = null;
             overlay = Outil("Overlay", () => ouiNon(Exemple == null && Overlay5.Ouvert), "Processeur, carte graphique et mémoire par-dessus tes jeux. Ctrl+Alt+O pour l'afficher ou le cacher, même en jeu. Ctrl+Alt+M pour le glisser où tu veux à la souris. Clic droit : changer de coin de l'écran.", () => { Overlay5.Basculer(F, false); MajEtat(overlay); }, true);
             overlay.PointerPressed += (o, e) => { if (e.GetCurrentPoint(overlay).Properties.IsRightButtonPressed) Overlay5.ChangerCoin(F); };
@@ -723,7 +728,7 @@ namespace NettoyagePC.Nouveau
                     var c = new StackPanel { Spacing = 4 };
                     c.Children.Add(new TextBlock { Text = (x.Obtenu ? "◆  " : "◇  ") + Langue.T(x.Nom), FontFamily = Habillage.Affichage, FontSize = 15, FontWeight = FontWeight.Bold, Foreground = Habillage.Pinceau(x.Obtenu ? P.Texte : P.Discret) });
                     c.Children.Add(new TextBlock { Text = Langue.T(x.Condition), FontFamily = Habillage.Corps, FontSize = 12, Foreground = Habillage.Pinceau(P.Discret), TextWrapping = TextWrapping.Wrap });
-                    c.Children.Add(new TextBlock { Text = Langue.T(x.Obtenu ? "DÉBLOQUÉ" : "VERROUILLÉ") + "  ·  " + Langue.T(Progression5.NomRarete(x.Rarete)) + "  ·  +" + x.Xp + " XP", FontFamily = Habillage.Console, FontSize = 10.5, LetterSpacing = 1.5, Foreground = Habillage.Pinceau(x.Obtenu ? rc : P.Discret) });
+                    c.Children.Add(new TextBlock { Text = Langue.T(x.Obtenu ? "DÉBLOQUÉ" : "VERROUILLÉ") + " · " + Langue.T(Progression5.NomRarete(x.Rarete)) + " · +" + x.Xp + "\u00A0XP", FontFamily = Habillage.Console, FontSize = 10.5, LetterSpacing = 0.5, TextWrapping = TextWrapping.Wrap, Foreground = Habillage.Pinceau(x.Obtenu ? rc : P.Discret) });
                     grille.Children.Add(new Cadre5
                     {
                         Child = c, Coupe = 10, Padding = new Thickness(14, 12), Margin = new Thickness(0, 0, 10, 10),

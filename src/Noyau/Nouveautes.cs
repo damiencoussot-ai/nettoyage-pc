@@ -7,6 +7,21 @@ namespace NettoyagePC
     {
         public static readonly List<KeyValuePair<string, string[]>> Liste = new List<KeyValuePair<string, string[]>>
         {
+            N("6.0", "Velox te parle : dis ce qui ne va pas sans quitter ton jeu, par exemple « j'entends mal les pas » ou « mon jeu saccade ». Velox cherche la cause, répare ce qu'il peut et te répond dans le casque. « Remets comme avant » défait son dernier changement.",
+                "La voix est coupée tant que tu ne l'allumes pas, dans l'Aide. Tu choisis une touche à maintenir ou le mot « Velox ». Tout se passe sur ton PC : ta voix n'est ni enregistrée ni envoyée.",
+                "Son 3D au casque : quand ton jeu envoie du 5.1 ou du 7.1 dans Velox Studio, un pas derrière toi sonne derrière toi, et plus comme un pas devant. Trois sons au choix dans le Studio son, à comparer aussi sur tes propres morts. Il est coupé tant que tu ne l'allumes pas.",
+                "Autopilote : après une partie où le mode jeu était allumé, Windows ne reste plus en « Performances élevées » : ton mode d'alimentation d'avant revient.",
+                "Fluidité : la planète avance à une cadence régulière au lieu de saccader, Velox tient dans les petits écrans, et ses animations s'allègent toutes seules sur un PC sans carte graphique."),
+            N("5.39", "Velox prévient : Velox compare tes parties jeu par jeu. Si un jeu perd des FPS ou si ta carte graphique chauffe plus qu'avant, il te le dit une fois le jeu fermé, avec les chiffres d'avant et d'après.",
+                "Revenir au pilote d'avant : si tes FPS ont baissé depuis un nouveau pilote graphique, un bouton remet celui que Windows a gardé. Rien ne change sans ton clic."),
+            N("5.38", "Réglage automatique : joue comme d'habitude, Velox essaie plusieurs réglages pendant tes parties, mesure les FPS et le son, et garde le meilleur. Si rien ne fait mieux que ton réglage, il ne change rien.",
+                "Le son est comparé sur ton propre jeu : Velox garde quelques extraits de 20 secondes, passe 6 ou 7 réglages dessus une fois le jeu fermé, puis les efface. Rien n'est envoyé, et chaque changement s'annule.",
+                "Ton casque : si Windows donne son modèle exact, Velox applique sa correction tout seul. Sinon, il te propose les modèles les plus proches.",
+                "Autopilote : un réglage qui a fait ses preuves reste appliqué à tes parties, même sans les FPS en direct."),
+            N("5.37", "Réécouter ma mort dit aussi « derrière » : quand ton jeu envoie du 5.1 ou du 7.1 dans Velox Studio, Velox te dit si un son net venait de derrière toi juste avant ta mort, de quel côté, et depuis combien de temps.",
+                "Mises à jour plus sûres : la nouvelle version est contrôlée à part avant de remplacer l'ancienne. Si elle ne démarre pas sur ton PC, ta version actuelle reste en place et Velox te le dit.",
+                "Mode simulation : Velox demande avant d'y passer, pour ne plus croire à un vrai nettoyage quand rien n'est supprimé.",
+                "Petits détails : le Studio son ne dit plus « Tout fonctionne » quand le câble manque, un bouton agrandit la fenêtre, les pluriels sont justes, et les champs et cases à cocher prennent les couleurs de Velox."),
             N("5.36", "Velox Studio, la sortie audio de ton jeu : un clic dans le Studio son, puis choisis « Velox Studio » dans le menu audio du jeu. Si tu coupes Pas boostés, ton jeu garde son son normal, sans rien changer.",
                 "Velox Studio en 7.1 : Velox Studio se place sur la sortie du câble qui accepte le 7.1, et Velox capte toutes les voies du jeu, y compris les côtés et l'arrière. Dans un casque stéréo, Velox réunit lui-même ces voies : même niveau qu'en stéréo, et chaque son reste de son côté. Un pas derrière toi est remonté même quand ça tire devant.",
                 "Réécouter ma mort : après une mort, appuie sur F10 et Velox garde les 30 dernières secondes. Après ta partie, réécoute-les sans et avec Velox, et vois si le son venait de la gauche ou de la droite. Rien ne s'affiche pendant que tu joues.",

@@ -29,7 +29,7 @@ namespace NettoyagePC.Nouveau
         public static void Cadre(DrawingContext ctx, Rect r)
         {
             var P = Habillage.P;
-            ctx.DrawRectangle(Habillage.Pinceau(P.Carte), new Pen(Habillage.Pinceau(P.Bordure), 1), new RoundedRect(r.Deflate(0.5), 3));
+            ctx.DrawRectangle(Habillage.Pinceau(P.Carte), new Pen(Habillage.Pinceau(P.Bordure), 1), new RoundedRect(r.Deflate(0.5), Habillage.Rayon(3).TopLeft));
         }
 
         public static IBrush Degrade(bool vertical = false)

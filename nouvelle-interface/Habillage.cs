@@ -108,6 +108,27 @@ namespace NettoyagePC.Nouveau
 
         public static string CouleurActuelle { get; private set; } = "aurore";
 
+        /// <summary>Champs de texte, listes et cases à cocher aux couleurs de Velox (sinon : bord blanc et bleu de Windows).
+        /// Appelé à chaque construction de la fenêtre, donc à chaque changement de thème, de style ou de couleur.</summary>
+        public static void HabillerChamps(Avalonia.Controls.IResourceDictionary r)
+        {
+            Action<IBrush, string[]> poser = (b, cles) => { foreach (var c in cles) r[c] = b; };
+            poser(Pinceau(P.Discret, 110), new[] { "TextControlBorderBrush", "ComboBoxBorderBrush" });
+            poser(Pinceau(P.Discret, 190), new[] { "TextControlBorderBrushPointerOver", "ComboBoxBorderBrushPointerOver", "CheckBoxCheckBackgroundStrokeUnchecked" });
+            poser(Pinceau(P.Accent), new[]
+            {
+                "TextControlBorderBrushFocused", "ComboBoxBorderBrushPressed", "CheckBoxCheckBackgroundStrokeUncheckedPointerOver", "CheckBoxCheckBackgroundStrokeUncheckedPressed",
+                "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundFillCheckedPressed", "CheckBoxCheckBackgroundStrokeChecked", "CheckBoxCheckBackgroundStrokeCheckedPressed",
+            });
+            poser(Pinceau(Melanger(P.Accent, P.Accent2, 0.35)), new[] { "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundStrokeCheckedPointerOver" });
+            poser(Pinceau(TexteSur(P.Accent)), new[] { "CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundCheckedPointerOver", "CheckBoxCheckGlyphForegroundCheckedPressed" });
+            poser(Pinceau(P.Carte), new[] { "TextControlBackground", "TextControlBackgroundPointerOver", "TextControlBackgroundFocused", "ComboBoxBackground", "ComboBoxDropDownBackground" });
+            poser(Pinceau(P.CarteSurvol), new[] { "ComboBoxBackgroundPointerOver", "ComboBoxBackgroundPressed" });
+            poser(Pinceau(P.Accent, 70), new[] { "ComboBoxItemBackgroundSelected", "ComboBoxItemBackgroundSelectedPointerOver", "ComboBoxItemBackgroundSelectedPressed" });
+            poser(Pinceau(P.Bordure), new[] { "ComboBoxDropDownBorderBrush" });
+            r["ControlCornerRadius"] = new CornerRadius(Hud ? 0 : Arrondi ? 7 : 3);
+        }
+
         /// <summary>Applique une couleur aux deux palettes (sombre et clair) ; l'interface doit ensuite être reconstruite.</summary>
         public static void ChoisirCouleur(string cle)
         {
@@ -184,6 +205,59 @@ namespace NettoyagePC.Nouveau
         /// <summary>Rayon d'un coin prévu « presque carré » (2 à 4 px) pour le style classique : bien arrondi en style
         /// arrondi (8 pour les petites étiquettes, 12 pour les cadres et les lignes).</summary>
         public static Avalonia.CornerRadius Rayon(double classique) { return new Avalonia.CornerRadius(!Arrondi ? classique : classique <= 2 ? 8 : 12); }
+
+        /// <summary>Cadre à coins arrondis autour d'un contenu qui va jusqu'au bord (tableau, carte, image). Le contenu est
+        /// découpé par un cadre intérieur, au rayon réduit de l'épaisseur du trait : découpé par le cadre qui porte le
+        /// trait, il recouvrait la ligne dans les quatre coins.</summary>
+        public static Avalonia.Controls.Border Cadre(Avalonia.Controls.Control contenu, Avalonia.CornerRadius? rayon = null, IBrush trait = null, double epaisseur = 1)
+        {
+            var r = rayon ?? Rayon(3);
+            return new Avalonia.Controls.Border
+            {
+                Child = Interieur(contenu, r, epaisseur), CornerRadius = r, BorderThickness = new Avalonia.Thickness(epaisseur),
+                BorderBrush = trait ?? Pinceau(P.Bordure),
+            };
+        }
+
+        /// <summary>Contenu découpé à l'intérieur du trait d'un cadre de ce rayon (voir Cadre).</summary>
+        public static Avalonia.Controls.Border Interieur(Avalonia.Controls.Control contenu, Avalonia.CornerRadius rayon, double epaisseur = 1)
+        {
+            return new Avalonia.Controls.Border { Child = contenu, ClipToBounds = true, CornerRadius = new Avalonia.CornerRadius(Math.Max(0, rayon.TopLeft - epaisseur)) };
+        }
+
+        /// <summary>Liste aux couleurs de Velox : lignes à la largeur de la liste (les colonnes restent alignées d'une ligne à
+        /// l'autre) et ligne choisie à la couleur d'accent, au lieu du bleu de Windows.</summary>
+        public static void Liste(Avalonia.Controls.ListBox liste)
+        {
+            Avalonia.Controls.ScrollViewer.SetHorizontalScrollBarVisibility(liste, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
+            liste.Styles.Add(new Avalonia.Styling.Style(x => Avalonia.Styling.Selectors.OfType<Avalonia.Controls.ListBoxItem>(x))
+            {
+                Setters = { new Avalonia.Styling.Setter(Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty, Avalonia.Layout.HorizontalAlignment.Stretch) },
+            });
+            liste.Resources["SystemControlHighlightListLowBrush"] = Pinceau(P.Accent, P.Sombre ? 18 : 12);
+            liste.Resources["SystemControlHighlightListMediumBrush"] = Pinceau(P.Accent, P.Sombre ? 34 : 24);
+            liste.Resources["SystemControlHighlightListAccentLowBrush"] = Pinceau(P.Accent, P.Sombre ? 56 : 36);
+            liste.Resources["SystemControlHighlightListAccentMediumBrush"] = Pinceau(P.Accent, P.Sombre ? 72 : 50);
+            liste.Resources["SystemControlHighlightListAccentHighBrush"] = Pinceau(P.Accent, P.Sombre ? 88 : 64);
+        }
+
+        /// <summary>Espaces du français devant « ? ! : ; » » et après « « » rendues insécables dans un texte assez long pour passer
+        /// à la ligne : sans cela, une ligne pouvait commencer par « ? » ou finir par un guillemet ouvert seul.</summary>
+        public static string Insecables(string texte)
+        {
+            if (texte == null || texte.Length <= 60 || texte.IndexOfAny(Ponctuation) < 0) return texte;
+            char[] c = null;
+            for (int i = 1; i < texte.Length - 1; i++)
+            {
+                if (texte[i] != ' ') continue;
+                char avant = texte[i - 1], apres = texte[i + 1];
+                if (avant != '«' && apres != '»' && apres != '?' && apres != '!' && apres != ':' && apres != ';') continue;
+                if (c == null) c = texte.ToCharArray();
+                c[i] = '\u00A0';
+            }
+            return c == null ? texte : new string(c);
+        }
+        private static readonly char[] Ponctuation = { '«', '»', '?', '!', ':', ';' };
 
         /// <summary>Rayon des boutons et des champs.</summary>
         public static double RayonBouton { get { return Arrondi ? 12 : 10; } }

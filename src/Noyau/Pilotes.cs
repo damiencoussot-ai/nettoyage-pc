@@ -71,7 +71,7 @@ namespace NettoyagePC
                 vieux = mois >= 4;
             }
             txt += vieux ? ". Les fabricants sortent un nouveau pilote presque chaque mois : une version plus récente existe sûrement (meilleures performances dans les jeux, corrections)." : ". Pilote récent.";
-            if (gpus.Count > 1) txt += "  ·  Autre(s) : " + string.Join(", ", gpus.Skip(1).Select(x => x.Nom));
+            if (gpus.Count > 1) txt += (gpus.Count > 2 ? "  ·  Autres : " : "  ·  Autre : ") + string.Join(", ", gpus.Skip(1).Select(x => x.Nom));
             return txt;
         }
 
@@ -109,7 +109,7 @@ namespace NettoyagePC
             var c = new ClassementMaj { Coche = !m.Facultative };
             string t = m.Titre;
             Func<string, bool> re = motif => Regex.IsMatch(t, motif, RegexOptions.IgnoreCase);
-            if (m.Categories.Contains("3689bdc8-b205-4af4-8d4a-a63924c5e9d5") || re("feature update|mise à jour des fonctionnalités|Windows 1\\d, version"))
+            if (m.Categories.Contains("3689bdc8-b205-4af4-8d4a-a63924c5e9d5") || re("feature update|mise à jour des fonctionnalités|^Windows 1\\d, version"))
             { c.Type = "Nouvelle version"; c.Coche = false; c.Conseil = "Gros changement : à faire depuis Windows Update, quand tu as le temps"; c.Ordre = 6; }
             else if (m.Categories.Contains("e0789628-ce08-4437-be74-2495b842f43b") || re("defender|security intelligence|veille de sécurité|KB2267602"))
             { c.Type = "Antivirus"; c.Coche = true; c.Conseil = "Recommandé : protection à jour"; c.Ordre = 0; }
@@ -141,8 +141,8 @@ namespace NettoyagePC
         {
             double total = choix.Sum(m => m.Taille);
             var ids = choix.Select(m => m.Id).Where(id => Regex.IsMatch(id, "^[0-9a-fA-F-]{36}$")).ToList();
-            question = "Installer " + choix.Count + " mise(s) à jour (" + Format.Taille(total) + ") ?\n\n" + string.Join("\n", choix.Take(8).Select(m => "- " + m.Titre));
-            if (choix.Count > 8) question += "\n- ... et " + (choix.Count - 8) + " autre(s)";
+            question = "Installer " + choix.Count + (choix.Count > 1 ? " mises" : " mise") + " à jour (" + Format.Taille(total) + ") ?\n\n" + string.Join("\n", choix.Take(8).Select(m => "- " + m.Titre));
+            if (choix.Count > 8) question += "\n- ... et " + (choix.Count - 8) + (choix.Count > 9 ? " autres" : " autre");
             question += "\n\nUn point de restauration est créé d'abord. Le téléchargement et l'installation passent par Windows Update et peuvent prendre du temps : laisse le PC allumé.";
             if (choix.Any(m => m.Redemarrage)) question += "\n\nUn redémarrage sera nécessaire à la fin (tu choisis quand).";
             return new[] { "--maj-windows", "--seul", "--point-restauration", "--ids-maj", string.Join(",", ids) };

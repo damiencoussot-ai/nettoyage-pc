@@ -37,6 +37,37 @@ namespace NettoyagePC
                 try { motifs.Add(new KeyValuePair<Regex, string>(new Regex(Motifs[i], RegexOptions.CultureInvariant), Motifs[i + col])); } catch { }
         }
 
+        /// <summary>
+        /// Dates et nombres écrits pareil sur tous les PC, à appeler au tout début du programme. Velox écrit ses dates
+        /// (Historique, FPS, gains, Santé…) puis les relit sous une forme fixe : un Windows réglé avec « 20.13 » pour l'heure
+        /// (finnois, danois…) ou avec un autre calendrier (thaï, persan, saoudien) écrivait des dates que Velox ne relisait plus.
+        /// Le reste (virgule, ordre des dates) suit toujours Windows.
+        /// </summary>
+        public static void FixerFormats()
+        {
+            try
+            {
+                var c = Stable(System.Globalization.CultureInfo.CurrentCulture);
+                System.Globalization.CultureInfo.CurrentCulture = c;
+                System.Globalization.CultureInfo.DefaultThreadCurrentCulture = c;
+            }
+            catch (Exception ex) { JournalDemarrage.Erreur("formats de dates", ex); }
+        }
+
+        internal static System.Globalization.CultureInfo Stable(System.Globalization.CultureInfo culture)
+        {
+            var c = (System.Globalization.CultureInfo)culture.Clone();
+            if (!(c.DateTimeFormat.Calendar is System.Globalization.GregorianCalendar))
+            {
+                var gregorien = c.OptionalCalendars.OfType<System.Globalization.GregorianCalendar>().FirstOrDefault();
+                if (gregorien != null) c.DateTimeFormat.Calendar = gregorien;
+                else c.DateTimeFormat = (System.Globalization.DateTimeFormatInfo)System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.Clone();
+            }
+            c.DateTimeFormat.TimeSeparator = ":";
+            c.NumberFormat.NegativeSign = "-";
+            return c;
+        }
+
         /// <summary>Culture de la langue choisie (majuscules, dates).</summary>
         public static System.Globalization.CultureInfo Culture
         {
@@ -70,7 +101,7 @@ namespace NettoyagePC
         /// <summary>Phrase à trous : le modèle (« {0} écran(s) bleu(s) ») est traduit, puis complété.</summary>
         public static string F(string modele, params object[] valeurs)
         {
-            try { return string.Format(T(modele), valeurs); } catch { return string.Format(modele, valeurs); }
+            try { return string.Format(Pluriels.Accorder(T(modele), valeurs), valeurs); } catch { return string.Format(modele, valeurs); }
         }
 
         /// <summary>Vrai si cette phrase entière a une traduction dans la langue choisie (faux en français : rien à traduire).</summary>
@@ -90,7 +121,7 @@ namespace NettoyagePC
             if (phrases.TryGetValue(texte, out r)) return r;
             // la version 5 écrit « … » là où la table (version 4) a « ... » : même phrase
             if (texte.IndexOf('…') >= 0 && phrases.TryGetValue(texte.Replace("…", "..."), out r)) return r.Replace("...", "…");
-            foreach (var m in motifs) { var x = m.Key.Match(texte); if (x.Success) return x.Result(m.Value); }
+            foreach (var m in motifs) { var x = m.Key.Match(texte); if (x.Success) return Pluriels.Accorder(x.Result(m.Value)); }
             foreach (var d in debuts) if (texte.StartsWith(d.Key, StringComparison.Ordinal) && texte.Length > d.Key.Length) return d.Value + texte.Substring(d.Key.Length);
             if (Manquantes != null) lock (Manquantes) Manquantes.Add(texte);
             return texte;

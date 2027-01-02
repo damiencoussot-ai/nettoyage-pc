@@ -47,7 +47,27 @@ namespace NettoyagePC
             lock (verrou) return Json.Objets(Json.LireFichier(Fichier)).Select(Modif.DepuisJson).ToList();
         }
 
-        public static bool Ecrire(List<Modif> liste)
+        private static List<Modif> LirePourModifier() { return Json.Objets(Json.LirePourModifier(Fichier)).Select(Modif.DepuisJson).ToList(); }
+
+        /// <summary>Lire, modifier et réécrire sans qu'un autre processus de Velox (le moteur d'une action, le gardien) écrive
+        /// au milieu : sa modification disparaissait de l'Historique, et ne pouvait plus être annulée.</summary>
+        private static void SeulAModifier(Action f)
+        {
+            lock (verrou)
+            {
+                System.Threading.Mutex m = null; bool pris = false;
+                try
+                {
+                    m = new System.Threading.Mutex(false, @"Local\NettoyagePC-Historique");
+                    try { pris = m.WaitOne(5000); } catch (System.Threading.AbandonedMutexException) { pris = true; }
+                }
+                catch { }
+                try { f(); }
+                finally { if (pris) { try { m.ReleaseMutex(); } catch { } } if (m != null) m.Dispose(); }
+            }
+        }
+
+        private static bool Ecrire(List<Modif> liste)
         {
             lock (verrou)
             {
@@ -60,12 +80,12 @@ namespace NettoyagePC
         {
             try
             {
-                lock (verrou)
+                SeulAModifier(() =>
                 {
-                    var l = Lire();
+                    var l = LirePourModifier();
                     l.Add(new Modif { Type = type, Titre = titre, Donnees = donnees ?? new Dictionary<string, object>() });
                     Ecrire(l);
-                }
+                });
             }
             catch { }
         }
@@ -73,23 +93,19 @@ namespace NettoyagePC
         /// <summary>Lit l'historique, le modifie et le réécrit d'un seul tenant (« modifier » renvoie vrai s'il faut l'enregistrer).</summary>
         public static void Modifier(Func<List<Modif>, bool> modifier)
         {
-            try { lock (verrou) { var l = Lire(); if (modifier(l)) Ecrire(l); } }
+            try { SeulAModifier(() => { var l = LirePourModifier(); if (modifier(l)) Ecrire(l); }); }
             catch { }
         }
 
         /// <summary>Marque comme annulées les entrées actives qui correspondent (l'utilisateur a défait lui-même).</summary>
         public static void MarquerAnnulees(Func<Modif, bool> filtre)
         {
-            try
+            Modifier(l =>
             {
-                lock (verrou)
-                {
-                    var l = Lire(); bool change = false;
-                    foreach (var m in l) if (!m.Annule && filtre(m)) { m.Annule = true; change = true; }
-                    if (change) Ecrire(l);
-                }
-            }
-            catch { }
+                bool change = false;
+                foreach (var m in l) if (!m.Annule && filtre(m)) { m.Annule = true; change = true; }
+                return change;
+            });
         }
 
         // ------------------------------------------------------------ Annulation
@@ -168,7 +184,7 @@ namespace NettoyagePC
                             int ok, introuvables;
                             RestaurerCorbeille(Json.Textes(e.Donnees, "Fichiers"), out ok, out introuvables);
                             if (introuvables == 0) return "";
-                            return ok + " fichier(s) restauré(s), " + introuvables + " introuvable(s) dans la corbeille (vidée entre-temps ?)";
+                            return Pluriels.Accorder(ok + " fichier(s) restauré(s), " + introuvables + " introuvable(s) dans la corbeille (vidée entre-temps ?)");
                         }
                     case "demarrage":
                         {
