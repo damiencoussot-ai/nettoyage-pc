@@ -1,0 +1,109 @@
+Velox complet - 02/01/2027 12:39 - SIMULATION (rien n'est supprimé ni déplacé) + OPTIMISATION + SÉCURITÉ + PROFOND + DISQUES
+  Windows Server 2025 Datacenter (build 26100, 64 bits) - PC fixe - 16 Go de RAM - Velox 6.0
+
+=== Point de restauration ===
+  Un point de restauration serait créé avant les modifications (simulation : non créé).
+
+=== Windows : temporaires, rapports d'erreurs, miniatures ===
+  Temporaires utilisateur                              329,5 Mo
+  Cache des miniatures                                 1,0 Mo
+  Temporaires Windows                                  2 Ko
+  -> Total windows : 330,5 Mo libérables
+
+=== Navigateurs (cache uniquement) ===
+  Edge - ShaderCache                                   544 Ko
+  Edge (Default) - Code Cache                          0 Ko
+  -> Total navigateurs : 544 Ko libérables
+
+  (Cookies, mots de passe, historiques et favoris ne sont pas touchés.)
+
+=== Applications et outils de développement ===
+  Cache NuGet                                          360,7 Mo
+  -> Total applications : 360,7 Mo libérables
+
+  (Ces caches se reconstituent tout seuls au besoin.)
+
+=== Corbeille ===
+  Corbeille non vidée (0 Ko à l'intérieur) : ce qu'elle contient reste récupérable.
+  Pour la vider pendant le nettoyage : Réglages > Corbeille pendant le nettoyage.
+
+=== Téléchargements de plus de 90 jours ===
+  -> 0 élément(s) seraient déplacés vers '_A_verifier' (0 Ko)
+
+=== Nettoyage profond de Windows ===
+  Cache de téléchargement Windows Update               225,2 Mo
+  Nettoyage du magasin de composants (DISM) : non exécuté en simulation.
+  Nettoyage de disque Windows : 19 catégories seraient nettoyées (anciennes mises à jour, anciens pilotes, journaux d'installation...).
+  -> Total profond mesurable : 225,2 Mo libérables (DISM : voir l'espace libre dans le résumé)
+
+=== Disques : santé, SSD, optimisation ===
+  Disque 0 : Msft Virtual Disk - Inconnu, 150,00 Go, bus SAS
+    État : Healthy (OK)
+  Disque 1 : Msft Virtual Disk - Inconnu, 150,00 Go, bus SAS
+    État : Healthy (OK)
+
+  Volume C: 25,77 Go libres sur 149,89 Go (17 % libre) - disque Inconnu
+    Type de disque non signalé : Windows choisirait lui-même l'optimisation adaptée (defrag /O).
+
+  Volume D: 146,50 Go libres sur 150,00 Go (98 % libre) - disque Inconnu
+    Type de disque non signalé : Windows choisirait lui-même l'optimisation adaptée (defrag /O).
+
+  Optimisation automatique de Windows : désactivée
+    Elle est désactivée : réactive-la dans 'Défragmenter et optimiser les lecteurs'.
+
+  Dossiers racine les plus volumineux par volume (lecture seule, peut être long) :
+  Volume C:
+      61,58 Go  Program Files
+      30,90 Go  Program Files (x86)
+       7,07 Go  ProgramData
+       5,51 Go  Users
+       4,87 Go  hostedtoolcache
+       4,19 Go  ghcup
+       3,08 Go  rtools45
+       1,63 Go  Miniconda
+  Volume D:
+      539,3 Mo  a
+        1,6 Mo  CollectGuestLogsTemp
+    (Le dossier Windows n'est pas analysé : il est géré par Windows.)
+
+  Conseils SSD : ne défragmente jamais un SSD (Velox ne fait que le ReTrim) ; garde 10 à 20 % d'espace libre ;
+  mets à jour son firmware avec l'outil de son fabricant (Samsung Magician, Crucial Storage Executive, WD Dashboard...).
+
+=== Bilan d'optimisation ===
+  Allumé depuis : 0 jour(s) 0 h (dernier démarrage le 02/01/2027 12:33)
+  Programmes lancés au démarrage : 3
+    - AzureArcSetup
+    - SecurityHealth
+    - Service Fabric Local Cluster Manager
+  Mode d'alimentation : High performance
+  Assistant de stockage de Windows : activé
+  Mises à jour d'applications disponibles : 21
+
+  -> 1 conseil(s) d'optimisation :
+     - 21 applications peuvent être mises à jour : bouton « Mettre à jour les applications » (corrige aussi des failles de sécurité).
+
+=== Bilan de sécurité ===
+    ATTENTION : La protection en temps réel de Microsoft Defender est désactivée et aucun autre antivirus n'est déclaré : réactive-la dans Sécurité Windows > Protection contre les virus et menaces.
+  Pare-feu Windows : actif sur tous les profils
+  Contrôle de compte d'utilisateur (UAC) : actif
+  Démarrage sécurisé (Secure Boot) : désactivé (il protège contre les logiciels malveillants au démarrage ; il s'active dans le BIOS/UEFI).
+  Chiffrement BitLocker de C: : inactif (utile surtout sur un portable, en cas de vol).
+  Dernière mise à jour Windows installée : il y a 24 jour(s) (KB5137282)
+  Points de restauration : aucun (le bouton « Créer un point de restauration » en crée un).
+
+  -> 1 point(s) de sécurité à corriger (détails ci-dessus). Velox ne modifie pas ces réglages à ta place.
+
+=== Résumé ===
+  Windows               : 330,5 Mo
+  Navigateurs           : 544 Ko
+  Applications / outils : 360,7 Mo
+  Corbeille             : 0 Ko
+  Nettoyage profond     : 225,2 Mo (hors DISM)
+  Téléchargements       : 0 élément(s) à vérifier (0 Ko)
+  TOTAL libérables : 917,0 Mo
+  Optimisation          : 1 conseil(s)
+  Sécurité              : 1 point(s) à corriger
+    - La protection en temps réel de Microsoft Defender est désactivée et aucun autre antivirus n'est déclaré : réactive-la dans Sécurité Windows > Protection contre les virus et menaces.
+  Disques               : aucune alerte
+
+Journal : C:\Users\runneradmin\Documents\Velox\journal_2027-01-02_12-39.txt

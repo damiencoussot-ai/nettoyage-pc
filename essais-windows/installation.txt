@@ -1,0 +1,14 @@
+installateur Velox-Setup-6.0.exe : 66.3 Mo
+version publiée de départ (Velox-Setup-5.35.exe) : installateur code 0, programme 5.35
+entretien automatique (version 4) : code 0, tâche Velox - complet (toutes les 4 semaines)
+version 5 : installateur code 0 en 18 s, programme 6.0-essai+49effd2c92ba5affcab0d3c602210302e2a3df93 (72.4 Mo)
+Applications installées : Velox 6.0
+entretien automatique (version 5) : Velox - applications (Premium) -> C:\Program Files\Velox\Velox.exe --moteur --tache applications
+ancien dossier : reste Velox-Setup-6.0.exe (effacé au redémarrage)
+auto-contrôle : code 0
+état du PC (programme installé) : code 0
+gardien sans Premium : s'arrête tout seul (code 0)
+fenêtre du programme installé : code 0 ; fenêtre ouverte : 777 ms / bilan affiché : 951 ms (note 52, 11 points) / accueil au repos : 9.0 % d'un cœur (compte de Windows : 8.2)
+mise à jour avec Velox ouvert : installateur code 0 en 39 s, Velox relancé : oui
+désinstallation : code 0, programme retiré, tâches retirées
+programme retardé après la désinstallation : rendu à Windows, entrée de Velox retirée

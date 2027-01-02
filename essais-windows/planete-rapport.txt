@@ -1,0 +1,12 @@
+accrochage : Progman (Windows 11 24H2), 1024×768 à 0,0 ; parent Progman ; parent réel Progman ; composition defaut
+images : 744 en 25.0 s (29.7 par seconde) ; pause : False (état 6, premier plan CASCADIA_HOSTING_WINDOW_CLASS 160×28) ; batterie : False
+processeur utilisé : 34.65 % en moyenne (démarrage et premier comptage des fichiers compris ; compte de Windows : 32.79 %) ; dernière mesure du régulateur : 33.79 % ; images par seconde visées : 6 ; mémoire : 252 Mo (privée 193 Mo, tas .NET 4 Mo) ; souris suivie : True
+temps : dessin 809 ms (1.1 ms par image), mesures 201 ms, comptage des temporaires 0 ms
+mesures : processeur 37.5 %, mémoire 21.8 %, disque C: 82.8 %, temporaires 1.6 Go, 9 programmes (Velox, svchost, VBCSCompiler, MSBuild, explorer, WindowsTerminal, StartMenuExperienceHost, MsMpEng, SearchHost), santé 76
+affichée sur le bureau : OUI (écart moyen au centre : 94.5)
+sous deux fenêtres côte à côte : 0 image(s) en 3 s (cachée : True) ; fermées : 6 image(s) en 1 s
+au repos : 5.8 images par seconde, une toutes les 173.9 ms (les 5 % plus lentes : 189.8 ms), 5.3 % du processeur (compte de Windows : 5.5 %)
+cadence : 6 au repos, 6 touchée, plafond 6, dessin allégé : True, carte graphique : -1.0 %
+touchée : 5.9 images par seconde, une toutes les 173.8 ms (les 5 % plus lentes : 189.6 ms)
+horloge : précise, écran 64.0 Hz ; 15 voulues, 16.0 images par seconde, une toutes les 62.6 ms (les 5 % plus lentes : 62.8 ms) ; 30 voulues, 32.0 images par seconde, une toutes les 31.4 ms (les 5 % plus lentes : 31.4 ms) ; 60 voulues, 64.0 images par seconde, une toutes les 15.6 ms (les 5 % plus lentes : 15.7 ms)
+RÉSULTAT : OK

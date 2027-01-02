@@ -1,0 +1,3 @@
+fenêtre ouverte : 773 ms
+bilan affiché : 972 ms (note 52, 11 points)
+accueil au repos : 9.4 % d'un cœur (compte de Windows : 7.8)

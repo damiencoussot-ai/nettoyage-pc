@@ -1,0 +1,23 @@
+2027-01-02 12:39:06.927  --- Planète de Velox 6.0 : Windows 10.0.26100.0
+2027-01-02 12:39:07.230  Planète accrochée : Progman (Windows 11 24H2), 1024×768 à 0,0
+2027-01-02 12:39:31.335  Planète : 33.8 % du processeur, au plus 6 images par seconde, dessin allégé.
+2027-01-02 12:39:35.366  Planète : couverte par des fenêtres, elle ne dessine plus.
+2027-01-02 12:39:41.380  Planète : de nouveau visible.
+2027-01-02 12:39:55.360  Planète : fin (arrêt demandé, code 0).
+2027-01-02 12:47:24.835  Température GPU : carte 1/2, état 0xC000000D puis 0xC000000D
+2027-01-02 12:47:24.835  Température GPU : carte 2/2, état 0xC000000D puis 0xC000000D
+2027-01-02 12:47:24.837  Température GPU lue : non disponible
+2027-01-02 12:48:58.400  --- Démarrage de Velox 6.0 : Windows 10.0.26100.0, .NET 10.0.16, dossier D:\a\nettoyage-pc\nettoyage-pc\publie
+2027-01-02 12:48:58.451  Affichage : aucune carte graphique utilisable, dessin par le processeur.
+2027-01-02 12:48:58.718  Température GPU : carte 1/2, état 0xC000000D puis 0xC000000D
+2027-01-02 12:48:58.718  Température GPU : carte 2/2, état 0xC000000D puis 0xC000000D
+2027-01-02 12:48:58.718  Température GPU lue : non disponible
+2027-01-02 12:49:03.935  Interface : ambiances à 30 images par seconde au plus.
+2027-01-02 12:49:17.043  Fin normale (version 5).
+2027-01-02 12:49:17.424  --- Démarrage de Velox 6.0 : Windows 10.0.26100.0, .NET 10.0.16, dossier D:\a\nettoyage-pc\nettoyage-pc\publie
+2027-01-02 12:49:17.475  Affichage : aucune carte graphique utilisable, dessin par le processeur.
+2027-01-02 12:49:17.740  Température GPU : carte 1/2, état 0xC000000D puis 0xC000000D
+2027-01-02 12:49:17.741  Température GPU : carte 2/2, état 0xC000000D puis 0xC000000D
+2027-01-02 12:49:17.741  Température GPU lue : non disponible
+2027-01-02 12:49:22.965  Interface : ambiances à 30 images par seconde au plus.
+2027-01-02 12:49:36.048  Fin normale (version 5).
