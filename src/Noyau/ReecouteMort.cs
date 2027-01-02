@@ -60,6 +60,8 @@ namespace NettoyagePC
         public List<SonDeCote> Cotes = new List<SonDeCote>();
         /// <summary>D'où venait le son le plus fort sur un côté dans les dernières secondes : −1, +1, 2 (les deux), 0 (rien de net).</summary>
         public int Verdict;
+        /// <summary>Durée regardée avant la fin (secondes) : plus longue si le jeu ne s'est pas tu et que rien ne ressort juste avant la touche.</summary>
+        public double FenetreS = ReecouteMort.VerdictS;
         /// <summary>Première fois où ce côté s'est fait entendre dans les cinq dernières secondes (secondes avant la fin).</summary>
         public double PremierAvant;
         /// <summary>Vrai si l'arrière a pu être jugé (jeu en 5.1 ou 7.1).</summary>
@@ -273,6 +275,9 @@ namespace NettoyagePC
         internal const double EcartCote = 4, AuDessusDuFond = 6;
         /// <summary>Le verdict porte sur ces dernières secondes.</summary>
         internal const double VerdictS = 3, AvantS = 5;
+        /// <summary>Sans silence du jeu, la fin est la touche, souvent appuyée 2 ou 3 s après la mort : si rien ne ressort dans les
+        /// VerdictS dernières secondes, Velox regarde jusque-là.</summary>
+        internal const double VerdictLongS = 6;
 
         /// <summary>« Derrière » : son porté surtout par l'arrière, au moins ce temps-là dans les dernières secondes. Un écho très
         /// bref d'un tir du joueur ne suffit pas.</summary>
@@ -319,7 +324,7 @@ namespace NettoyagePC
                 r.Gauche[k] = Hauteur(eg[k]); r.Droite[k] = Hauteur(ed[k]);
             }
             var tri = Enumerable.Range(0, finK).Where(k => !muet[k]).Select(k => db[k]).OrderBy(x => x).ToList();
-            if (tri.Count == 0) return r;
+            if (tri.Count == 0) { Juger(r); return r; }
             double fond = Math.Max(-75, tri[tri.Count / 5]);
             SonDeCote c = null;
             for (int k = 0; k < finK; k++)
@@ -376,10 +381,6 @@ namespace NettoyagePC
             // (Energie : ici, le nombre de tranches vraiment portées par l'arrière)
             r.Derrieres.RemoveAll(x => x.Energie * AnalyseMort.PasS < 0.05);
             foreach (var x in r.Derrieres) x.Cote = CoteNet(x.EnergieG, x.EnergieD);
-            var proches = r.Derrieres.Where(x => x.Fin > r.Fin - VerdictS).ToList();
-            if (proches.Sum(x => x.Energie) * AnalyseMort.PasS < DerriereMinS) return;
-            r.Derriere = true; r.CoteDerriere = CoteNet(proches.Sum(x => x.EnergieG), proches.Sum(x => x.EnergieD));
-            r.DerriereAvant = r.Fin - Math.Max(r.Fin - AvantS, r.Derrieres.First(x => x.Fin > r.Fin - AvantS).Debut);
         }
 
         /// <summary>−1 ou +1 si un côté dépasse l'autre de EcartCote dB, sinon 0.</summary>
@@ -404,12 +405,28 @@ namespace NettoyagePC
 
         private static void Juger(AnalyseMort r)
         {
+            if (!r.SilenceVu && !Ressort(r)) { r.FenetreS = VerdictLongS; if (!Ressort(r)) r.FenetreS = VerdictS; }
+            double debut = r.Fin - r.FenetreS, loin = debut - (AvantS - VerdictS);
+            if (ArriereNet(r))
+            {
+                var proches = r.Derrieres.Where(x => x.Fin > debut).ToList();
+                r.Derriere = true; r.CoteDerriere = CoteNet(proches.Sum(x => x.EnergieG), proches.Sum(x => x.EnergieD));
+                r.DerriereAvant = r.Fin - Math.Max(loin, r.Derrieres.First(x => x.Fin > loin).Debut);
+            }
             double g = 0, d = 0;
-            foreach (var c in r.Cotes.Where(x => x.Fin > r.Fin - VerdictS)) { if (c.Cote < 0) g += c.Energie; else d += c.Energie; }
+            foreach (var c in r.Cotes.Where(x => x.Fin > debut)) { if (c.Cote < 0) g += c.Energie; else d += c.Energie; }
             if (g + d <= 0) return;
             r.Verdict = g > 2 * d ? -1 : d > 2 * g ? 1 : 2;
             if (r.Verdict == 2) return;
-            r.PremierAvant = r.Fin - r.Cotes.First(x => x.Cote == r.Verdict && x.Fin > r.Fin - AvantS).Debut;
+            r.PremierAvant = r.Fin - r.Cotes.First(x => x.Cote == r.Verdict && x.Fin > loin).Debut;
+        }
+
+        /// <summary>Un son net, sur un côté ou derrière, dans la durée regardée.</summary>
+        private static bool Ressort(AnalyseMort r) { return r.Cotes.Exists(x => x.Fin > r.Fin - r.FenetreS) || ArriereNet(r); }
+        private static bool ArriereNet(AnalyseMort r)
+        {
+            double n = r.Derrieres.Where(x => x.Fin > r.Fin - r.FenetreS).Sum(x => x.Energie);
+            return n > 0 && n * AnalyseMort.PasS >= DerriereMinS;
         }
 
         private static double[] Lisser(double[] e)

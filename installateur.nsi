@@ -519,7 +519,7 @@ Section "Uninstall"
 
     ; Audio : retire le fichier de l'égaliseur (MW_optimizer.txt) et sa ligne Include du dossier d'Equalizer APO
     ; (le reste de config.txt n'est pas touché ; sans Equalizer APO, rien n'est fait), et coupe l'égaliseur de
-    ; Voicemeeter si Velox l'avait allumé
+    ; Voicemeeter si Velox l'avait allumé. Rend aussi à Windows les programmes « Lancer plus tard » et termine le mode jeu
     ${If} ${FileExists} "$INSTDIR\Velox.exe"
         nsExec::ExecToLog '"$INSTDIR\Velox.exe" --retirer-audio-jeu'
         Pop $0
@@ -534,6 +534,7 @@ Section "Uninstall"
     ${EndIf}
     DeleteRegValue HKCU "${CLE_RUN}" "Velox Gardien"
     DeleteRegValue HKCU "${CLE_RUN}" "NettoyagePC-Gardien"
+    DeleteRegValue HKCU "${CLE_RUN}" "Velox Demarrage differe"
 
     ; Arrête la planète en fond d'écran et retire son lancement automatique (Windows remet son propre fond)
     System::Call 'kernel32::OpenEventW(i 0x0002, i 0, w "Local\NettoyagePC-Planete-Arret") p .r2'
@@ -600,9 +601,11 @@ Section "Uninstall"
 
     DeleteRegKey HKLM "${CLE_DESINST}"
 
-    ; Fichiers de « Velox te parle » (plus de 300 Mo, téléchargés) et extraits du son du réglage automatique : inutiles sans Velox
+    ; Fichiers de « Velox te parle » (plus de 300 Mo, téléchargés), extraits du son du réglage automatique et morts gardées
+    ; pour « Réécouter ma mort » (jusqu'à 10 enregistrements) : inutiles sans Velox
     RMDir /r "$LOCALAPPDATA\NettoyagePC\voix"
     RMDir /r "$LOCALAPPDATA\NettoyagePC\extraits-son"
+    RMDir /r "$LOCALAPPDATA\NettoyagePC\morts"
 
     ; Journaux : supprimés seulement si l'utilisateur le demande (parametres.json : c'est bien le dossier de Velox)
     StrCpy $5 "$DOCUMENTS\Velox"

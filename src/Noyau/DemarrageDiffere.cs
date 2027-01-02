@@ -104,6 +104,20 @@ namespace NettoyagePC
             }
         }
 
+        /// <summary>Désinstallation de Velox : plus personne ne lancerait les programmes retardés. Windows les relance de nouveau
+        /// tout de suite, comme avant, et l'entrée de Velox au démarrage est retirée.</summary>
+        public static void ToutRemettre()
+        {
+            lock (verrou)
+            {
+                foreach (var e in Lire())
+                    // un programme désinstallé entre-temps : rien à remettre
+                    try { if (Commande(e) != "") GestionDemarrage.Approuver(e.Appro, e.NomAppro, true); }
+                    catch (Exception ex) { JournalDemarrage.Erreur("démarrage remis : " + e.Nom, ex); }
+                try { Ecrire(new List<ElementDiffere>()); } catch { MajRun(false); }
+            }
+        }
+
         /// <summary>Commande de l'entrée, relue à son emplacement d'origine (clé Run ou dossier Démarrage) ; "" si elle n'existe plus.</summary>
         public static string Commande(ElementDiffere e)
         {

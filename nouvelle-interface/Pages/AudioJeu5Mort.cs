@@ -211,7 +211,7 @@ namespace NettoyagePC.Nouveau
             couleur = Studio.Texte;
             if (a.Verdict == 2)
             {
-                detail = Langue.F("Dans les {0} s avant {1}, aucun côté ne domine.", ((int)ReecouteMort.VerdictS).ToString(CultureInfo.InvariantCulture), avant);
+                detail = Langue.F("Dans les {0} s avant {1}, aucun côté ne domine.", ((int)a.FenetreS).ToString(CultureInfo.InvariantCulture), avant);
                 return Langue.T("Juste avant, ça venait des deux côtés.");
             }
             detail = Langue.T(a.ArriereConnu ? "Derrière toi non plus : le danger était devant toi, couvert par tes propres tirs, ou il n'a pas fait de bruit."

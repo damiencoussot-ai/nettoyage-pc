@@ -141,6 +141,16 @@ namespace Velox.Tests
             Assert.Contains("gauche", AudioJeu5.TexteMort(r, out detail, out c)); Assert.Contains("la touche", detail);
         }
 
+        /// <summary>La touche est souvent appuyée 3 s après la mort : sans silence du jeu, le son d'avant la mort est retrouvé.</summary>
+        [Fact]
+        public void Touche_tardive_sans_silence_le_cote_est_retrouve()
+        {
+            var r = ReecouteMort.Analyser(Scene(0.8, 0.3, 26.5, false), 48000, 30);
+            Assert.False(r.SilenceVu); Assert.Equal(-1, r.Verdict); Assert.InRange(r.PremierAvant, 4.8, 5.1); Assert.Equal(6, r.FenetreS);
+            r = ReecouteMort.Analyser(Scene(0.8, 0.3, 22, false), 48000, 30);   // trop loin : rien n'est inventé
+            Assert.Equal(0, r.Verdict); Assert.Equal(3, r.FenetreS);
+        }
+
         [Fact]
         public void Son_vide_ou_muet_pas_d_erreur()
         {

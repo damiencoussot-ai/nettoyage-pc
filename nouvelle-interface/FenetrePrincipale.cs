@@ -632,6 +632,8 @@ namespace NettoyagePC.Nouveau
             droite.Children.Add(new Panel { Children = { contenu, balayage } });
             racine.Children.Add(droite);
             // calque des questions (par-dessus tout, caché tant qu'aucune question n'est posée)
+            // style ou thème changé par Ctrl+K au-dessus d'une fenêtre ouverte : elle se ferme proprement (ses minuteries aussi)
+            if (calqueDialogue != null) foreach (var ouverte in calqueDialogue.Children.OfType<FenetreInterieure>().ToList()) ouverte.Fermer();
             calqueDialogue = new Panel { IsVisible = false };
             var fond = new Panel();
             if (Habillage.Hud) fond.Children.Add(new GrilleFond { IsHitTestVisible = false });   // grille holographique derrière les pages

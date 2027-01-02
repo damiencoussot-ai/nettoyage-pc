@@ -349,7 +349,7 @@ namespace NettoyagePC
         }
 
         /// <summary>Programme qui a le plus fait saccader ce jeu d'après la Boîte noire (au moins 3 saccades), en écartant
-        /// l'antivirus, Windows Update et les services de Windows, auxquels Velox ne touche jamais.</summary>
+        /// les anti-triche, l'antivirus, Windows Update et les services de Windows, auxquels Velox ne touche jamais.</summary>
         public static string CibleRetrait(string application)
         {
             try
@@ -359,7 +359,7 @@ namespace NettoyagePC
                     foreach (var s in p.Saccades.Where(k => k.Cause == "programme" && k.Programme != ""))
                     {
                         string f = ActiviteProgrammes.Famille(s.Programme);
-                        if (f == "antivirus" || f == "windowsupdate" || f == "windows" || f == "indexation" || ActiviteProgrammes.Ignore(s.Programme)) continue;
+                        if (f == "antivirus" || f == "windowsupdate" || f == "windows" || f == "indexation" || ActiviteProgrammes.Ignore(s.Programme) || EstAntiTriche(s.Programme)) continue;
                         int n; compte.TryGetValue(s.Programme, out n); compte[s.Programme] = n + 1;
                     }
                 var meilleur = compte.OrderByDescending(kv => kv.Value).FirstOrDefault();

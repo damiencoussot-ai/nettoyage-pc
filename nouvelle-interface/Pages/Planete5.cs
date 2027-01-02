@@ -92,7 +92,7 @@ namespace NettoyagePC.Nouveau
             {
                 if (Exemple || theme.SelectedIndex < 0) return;
                 string id = ScenePlanete.Themes[theme.SelectedIndex].Id;
-                if (id != "classique" && !Licence.Premium) { F.Statut(Langue.T("Ce thème fait partie de Velox Premium (avec les créatures rares du jour).")); theme.SelectedIndex = 0; return; }
+                if (id != "classique" && !Licence.Premium) { theme.SelectedIndex = 0; F.Statut(Langue.T("Ce thème fait partie de Velox Premium (avec les créatures rares du jour).")); return; }
                 Regler(rr => rr.Theme = id, et => et.Theme = id);
                 F.Statut(Langue.T("Thème appliqué : ta planète change de couleurs."));
             };

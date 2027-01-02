@@ -276,12 +276,23 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "mise à jour avec Velox ouvert : échec" }
           if (-not (Test-Path "$dossier\precedente\Velox.exe")) { throw "version précédente non gardée" }
           Fermer
+          # un programme réglé sur « Lancer plus tard » (coupé au démarrage de Windows, lancé par Velox) doit être rendu à Windows
+          $appro = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
+          New-Item $appro -Force -ErrorAction SilentlyContinue | Out-Null
+          Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'EssaiRetarde' -Value "$env:windir\System32\where.exe"
+          Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Velox Demarrage differe' -Value "`"$exe`" --demarrage-differe"
+          Set-ItemProperty $appro -Name 'EssaiRetarde' -Type Binary -Value ([byte[]](3,0,0,0,0,0,0,0,0,0,0,0))
+          [IO.File]::WriteAllText("$env:LOCALAPPDATA\NettoyagePC\demarrage-differe.json", '[{"Nom":"Essai","Appro":"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run","NomAppro":"EssaiRetarde","Secondes":60}]')
           $p = Start-Process (Join-Path $dossier 'Desinstaller.exe') -ArgumentList '/S', "_?=$dossier" -Wait -PassThru   # _?= : le désinstalleur ne se relance pas depuis TEMP, donc -Wait attend vraiment la fin
           Start-Sleep 5
           $reste = Test-Path $exe
           $tache = Get-ScheduledTask -TaskName 'Velox - *','Nettoyage PC*' -ErrorAction SilentlyContinue
           Noter ("désinstallation : code {0}, programme {1}, tâches {2}" -f $p.ExitCode, $(if ($reste) { 'encore là' } else { 'retiré' }), $(if ($tache) { 'encore là' } else { 'retirées' }))
           if ($reste) { throw "le programme est resté après la désinstallation" }
+          $octets = (Get-ItemProperty $appro).EssaiRetarde
+          $entree = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').'Velox Demarrage differe'
+          Noter ("programme retardé après la désinstallation : {0}, entrée de Velox {1}" -f $(if ($octets[0] -eq 2) { 'rendu à Windows' } else { 'encore coupé' }), $(if ($entree) { 'encore là' } else { 'retirée' }))
+          if ($octets[0] -ne 2 -or $entree) { throw "programme « Lancer plus tard » perdu par la désinstallation" }
 
       - name: Installateur de la version 5 (artefact)
         if: steps.installation.outcome == 'success'
