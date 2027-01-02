@@ -1,0 +1,12 @@
+accrochage : Progman (Windows 11 24H2), 1024×768 à 0,0 ; parent Progman ; parent réel Progman ; composition defaut
+images : 384 en 25.0 s (15.4 par seconde) ; pause : False (état 6, premier plan Windows.UI.Core.CoreWindow 1024×768, masquée) ; batterie : False
+processeur utilisé : 20.23 % en moyenne (démarrage et premier comptage des fichiers compris ; compte de Windows : 20.37 %) ; dernière mesure du régulateur : 17.41 % ; images par seconde visées : 6 ; mémoire : 301 Mo (privée 234 Mo, tas .NET 4 Mo) ; souris suivie : True
+temps : dessin 674 ms (1.8 ms par image), mesures 547 ms, comptage des temporaires 0 ms
+mesures : processeur 62.3 %, mémoire 25.1 %, disque C: 52.7 %, temporaires 1.6 Go, 9 programmes (svchost, Velox, OneDriveSetup, msedgewebview2, explorer, MsMpEng, SearchProtocolHost, SearchIndexer, RuntimeBroker), santé 90
+affichée sur le bureau : OUI (écart moyen au centre : 49.9)
+sous deux fenêtres côte à côte : 0 image(s) en 3 s (cachée : True) ; fermées : 5 image(s) en 1 s
+au repos : 5.8 images par seconde, une toutes les 174.7 ms (les 5 % plus lentes : 175.9 ms), 6.5 % du processeur (compte de Windows : 6.9 %)
+cadence : 6 au repos, 6 touchée, plafond 6, dessin allégé : False, carte graphique : -1.0 %
+touchée : 5.8 images par seconde, une toutes les 175.5 ms (les 5 % plus lentes : 175.9 ms)
+horloge : précise, écran 64.0 Hz ; 15 voulues, 16.0 images par seconde, une toutes les 62.5 ms (les 5 % plus lentes : 62.8 ms) ; 30 voulues, 32.0 images par seconde, une toutes les 31.3 ms (les 5 % plus lentes : 31.6 ms) ; 60 voulues, 64.0 images par seconde, une toutes les 15.6 ms (les 5 % plus lentes : 16.0 ms)
+RÉSULTAT : OK

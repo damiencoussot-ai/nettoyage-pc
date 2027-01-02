@@ -1,0 +1,12 @@
+accrochage : WorkerW (Windows 10/11), 1024×768 à 0,0 ; parent WorkerW ; parent réel WorkerW ; composition defaut
+images : 759 en 25.0 s (30.3 par seconde) ; pause : False (état 6, premier plan ConsoleWindowClass 160×28) ; batterie : False
+processeur utilisé : 31.78 % en moyenne (démarrage et premier comptage des fichiers compris ; compte de Windows : 6.62 %) ; dernière mesure du régulateur : 31.04 % ; images par seconde visées : 6 ; mémoire : 237 Mo (privée 183 Mo, tas .NET 6 Mo) ; souris suivie : True
+temps : dessin 694 ms (0.9 ms par image), mesures 161 ms, comptage des temporaires 0 ms
+mesures : processeur 1 %, mémoire 15.4 %, disque C: 68.8 %, temporaires 1.6 Go, 9 programmes (svchost, Velox, RuntimeBroker, pwsh, explorer, Runner.Worker, MsMpEng, WaAppAgent, SearchApp), santé 95
+affichée sur le bureau : OUI (écart moyen au centre : 76.7)
+sous deux fenêtres côte à côte : 0 image(s) en 3 s (cachée : True) ; fermées : 6 image(s) en 1 s
+au repos : 5.8 images par seconde, une toutes les 172.5 ms (les 5 % plus lentes : 185.9 ms), 4.7 % du processeur (compte de Windows : 0.0 %)
+cadence : 6 au repos, 6 touchée, plafond 6, dessin allégé : True, carte graphique : -1.0 %
+touchée : 5.9 images par seconde, une toutes les 172.4 ms (les 5 % plus lentes : 173.3 ms)
+horloge : précise, écran 64.0 Hz ; 15 voulues, 16.0 images par seconde, une toutes les 62.6 ms (les 5 % plus lentes : 62.7 ms) ; 30 voulues, 32.0 images par seconde, une toutes les 31.3 ms (les 5 % plus lentes : 31.3 ms) ; 60 voulues, 64.0 images par seconde, une toutes les 15.7 ms (les 5 % plus lentes : 15.8 ms)
+RÉSULTAT : OK

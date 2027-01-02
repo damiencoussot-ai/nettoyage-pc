@@ -1,0 +1,9 @@
+Microsoft Windows 11 Enterprise 10.0.26200 ARM 64-bit Processor
+Cobalt 200, 4 fils
+Microsoft Hyper-V Video 1024x768
+auto : code 1
+modeste : code 0
+ouverture defaut : code 0
+ouverture carte : code 0
+interface  : code 0
+interface --gamer : code 0

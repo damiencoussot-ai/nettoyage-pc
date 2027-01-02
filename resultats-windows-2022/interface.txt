@@ -1,0 +1,29 @@
+fenêtre : 339 ms
+rubrique : 1re ouverture / médiane des 7 suivantes / la plus lente des suivantes (ms)
+  Accueil         14    17.2    60
+  Nettoyer        35    11.2    14
+  Accelerer       22    13.8    18
+  Proteger        19    12.6    17
+  Outils          16    17.7    37
+  Premium        220    48.4    81
+  Audio           36    26.5    37
+  FondEcran      130    63.0    80
+  Assistance      28    19.1    22
+  MisesAJour      80    63.9    67
+  Historique      24     9.1    12
+  Reglages        32    25.2    32
+  total          656   327.7
+processeur au repos, page affichée (% d'un cœur, dessin compris) :
+  Accueil       16.9
+  Nettoyer      11.4
+  Accelerer     10.5
+  Proteger      11.9
+  Outils        11.5
+  Premium       12.0
+  Audio         12.2
+  FondEcran     41.2
+  Assistance    11.5
+  MisesAJour    12.1
+  Historique    10.4
+  Reglages      11.7
+  en arrière-plan  6.0

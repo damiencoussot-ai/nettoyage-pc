@@ -1,0 +1,37 @@
+2027-01-02 12:37:37.135  --- Planète de Velox 6.0 : Windows 10.0.20348.0
+2027-01-02 12:37:37.604  Planète accrochée : WorkerW (Windows 10/11), 1024×768 à 0,0
+2027-01-02 12:38:01.691  Planète : 31.0 % du processeur, au plus 6 images par seconde, dessin allégé.
+2027-01-02 12:38:05.710  Planète : couverte par des fenêtres, elle ne dessine plus.
+2027-01-02 12:38:11.718  Planète : de nouveau visible.
+2027-01-02 12:38:25.663  Planète : fin (arrêt demandé, code 0).
+2027-01-02 12:38:29.058  --- Planète de Velox 6.0 : Windows 10.0.20348.0
+2027-01-02 12:38:29.280  Planète accrochée : WorkerW (Windows 10/11), 1024×768 à 0,0
+2027-01-02 12:38:53.385  Planète : 12.3 % du processeur, au plus 6 images par seconde.
+2027-01-02 12:38:57.401  Planète : couverte par des fenêtres, elle ne dessine plus.
+2027-01-02 12:39:03.409  Planète : de nouveau visible.
+2027-01-02 12:39:17.346  Planète : fin (arrêt demandé, code 0).
+2027-01-02 12:39:20.711  --- Démarrage de Velox 6.0 : Windows 10.0.20348.0, .NET 10.0.16, dossier D:\a\nettoyage-pc\nettoyage-pc\publie
+2027-01-02 12:39:20.754  Affichage : aucune carte graphique utilisable, dessin par le processeur.
+2027-01-02 12:39:21.036  Température GPU : carte 1/2, état 0xC000000D puis 0xC000000D
+2027-01-02 12:39:21.036  Température GPU : carte 2/2, état 0xC000000D puis 0xC000000D
+2027-01-02 12:39:21.036  Température GPU lue : non disponible
+2027-01-02 12:39:27.332  Interface : ambiances à 30 images par seconde au plus.
+2027-01-02 12:39:40.450  Fin normale (version 5).
+2027-01-02 12:39:40.800  --- Démarrage de Velox 6.0 : Windows 10.0.20348.0, .NET 10.0.16, dossier D:\a\nettoyage-pc\nettoyage-pc\publie
+2027-01-02 12:39:41.090  Température GPU : carte 1/2, état 0xC000000D puis 0xC000000D
+2027-01-02 12:39:41.091  Température GPU : carte 2/2, état 0xC000000D puis 0xC000000D
+2027-01-02 12:39:41.091  Température GPU lue : non disponible
+2027-01-02 12:39:46.291  Interface : ambiances à 30 images par seconde au plus.
+2027-01-02 12:39:50.311  Interface : ambiances à 15 images par seconde au plus.
+2027-01-02 12:39:59.410  Fin normale (version 5).
+2027-01-02 12:39:59.997  Température GPU : carte 1/2, état 0xC000000D puis 0xC000000D
+2027-01-02 12:40:00.000  Température GPU : carte 2/2, état 0xC000000D puis 0xC000000D
+2027-01-02 12:40:00.000  Température GPU lue : non disponible
+2027-01-02 12:40:08.157  Interface : ambiances à 30 images par seconde au plus.
+2027-01-02 12:40:12.189  Interface : ambiances à 15 images par seconde au plus.
+2027-01-02 12:41:00.008  Température GPU : carte 1/2, état 0xC000000D puis 0xC000000D
+2027-01-02 12:41:00.009  Température GPU : carte 2/2, état 0xC000000D puis 0xC000000D
+2027-01-02 12:41:00.009  Température GPU lue : non disponible
+2027-01-02 12:41:08.345  Interface : ambiances à 30 images par seconde au plus.
+2027-01-02 12:41:12.367  Interface : ambiances à 15 images par seconde au plus.
+2027-01-02 12:41:59.401  Fenêtre fermée avec des raccourcis en jeu actifs : Velox reste en fond (icône près de l'horloge).
